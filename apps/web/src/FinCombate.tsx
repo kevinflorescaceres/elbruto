@@ -4,13 +4,14 @@
  * enteraba), y el dueno tenia que volver a la ficha a buscar que hacer. Ahora el
  * resultado va en texto, y debajo una sola accion: la que toca.
  */
-import type { Ref } from 'react';
+import { useMemo, type Ref } from 'react';
 import { Link } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
 import { BuscarPelea, Resultado } from './ui.js';
 import { CompartirEnlace } from './CompartirEnlace.js';
 import { Cuenta } from './Cuenta.js';
+import { resumenDelCombate } from './fightLines.js';
 
 /** Lo que devuelve el servidor al pelear y la arena pasa al navegar aqui. */
 export interface ResultadoReciente {
@@ -55,6 +56,7 @@ export function FinCombate({
   // El replay no trae los turnos aparte: los dice el evento con que acaba el log.
   const fin = replay.log.at(-1);
   const turnos = fin?.type === 'end' ? fin.turns : null;
+  const resumen = useMemo(() => resumenDelCombate(replay), [replay]);
 
   return (
     <section className="tarjeta fin" aria-labelledby="fin-titulo">
@@ -64,10 +66,18 @@ export function FinCombate({
           Gana {ganador.name}
         </h2>
         {/* Antes era la ultima linea del pie y tapaba la caida. Aqui es un dato, no la noticia. */}
-        {turnos !== null && (
-          <p className="apagado fin-turnos">
-            Tras {turnos} {turnos === 1 ? 'turno' : 'turnos'}.
-          </p>
+        {/*
+         * Lo que decidio el combate, en una frase: es lo unico que ve quien salta
+         * al final. Antes era "Tras N turnos.", en gris, y no contaba nada.
+         */}
+        {resumen !== null ? (
+          <p className="fin-cronica">{resumen.texto}</p>
+        ) : (
+          turnos !== null && (
+            <p className="apagado fin-turnos">
+              Tras {turnos} {turnos === 1 ? 'turno' : 'turnos'}.
+            </p>
+          )
         )}
         {gano !== undefined && (
           <p className="fin-resumen">

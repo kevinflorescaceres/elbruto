@@ -1392,6 +1392,13 @@ th {
   margin: 0 0 var(--e-2);
 }
 
+/* El resumen es la noticia despues del titulo: en tinta, no en gris. */
+.fin-cronica {
+  margin: var(--e-1) 0 var(--e-3);
+  max-width: 40ch;
+  text-wrap: pretty;
+}
+
 .fin-resumen {
   display: flex;
   flex-wrap: wrap;

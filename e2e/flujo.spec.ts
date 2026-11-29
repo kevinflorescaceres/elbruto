@@ -60,8 +60,8 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
     await expect(paginaMia).toHaveURL(/\/fight\//);
     await expect(paginaMia.locator('canvas')).toBeVisible();
     await paginaMia.getByRole('button', { name: 'Ir al final' }).click();
-    // El pie se queda con la ultima accion; los turnos van en la tarjeta final.
-    await expect(paginaMia.locator('.fin-turnos')).toHaveText(/^Tras \d+ turnos?\.$/);
+    // La tarjeta final cuenta en una frase lo que decidio el combate.
+    await expect(paginaMia.locator('.fin-cronica')).toHaveText(/^\S.{8,74}\.$/);
     await expect(paginaMia.locator('.combate-pie')).not.toHaveText(/Se acabó/);
     peleas += 1;
 
