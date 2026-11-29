@@ -5,7 +5,8 @@
  * llegar el reproductor todo lo de debajo daba un salto.
  */
 import type { ReactNode, Ref } from 'react';
-import type { Pie } from './fightScene.js';
+import type { Frase, Pie } from './fightScene.js';
+import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir } from './iconos.js';
 
 /**
  * Marcador en HTML, no dentro del lienzo. En pantalla estrecha el lienzo se
@@ -38,12 +39,13 @@ export interface Controles {
   pausa: () => void;
   acelerar: () => void;
   alFinal: () => void;
-  repetir: () => void;
+  otraVez: () => void;
 }
 
 export function EscenaCombate({
   nombres,
   pie,
+  frases,
   narracion,
   controles,
   barras,
@@ -54,6 +56,11 @@ export function EscenaCombate({
   nombres: [string, string];
   /** Lo que se ve bajo el lienzo. */
   pie: string;
+  /**
+   * Lo que va bajo el lienzo una vez empezado: frases sueltas, cada una del lado
+   * de quien la hace. Puede ir vacio: hay acciones que el lienzo cuenta solo.
+   */
+  frases?: Frase[];
   /** El combate contado entero; sin el, se lee `pie`. */
   narracion?: Pie | null;
   /** Sin controles, los botones salen apagados: la escena aun no esta. */
@@ -61,7 +68,7 @@ export function EscenaCombate({
   barras?: [Ref<HTMLDivElement>, Ref<HTMLDivElement>];
   lienzo?: Ref<HTMLDivElement>;
   aviso?: ReactNode;
-  /** Acabado: los cuatro controles sobran, queda volver a verlo. */
+  /** Acabado: en la barra solo queda volver a verlo. */
   terminado?: boolean;
 }) {
   const c = controles;
@@ -75,12 +82,61 @@ export function EscenaCombate({
 
       <div ref={lienzo} className="lienzo-combate" />
 
+      {/*
+       * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
+       * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con
+       * la misma pinta que las acciones del juego, y "Repetir" se leia como
+       * revancha. Al acabar se queda con el mismo alto y solo "Ver otra vez": si se
+       * quitara, todo lo de debajo subiria de golpe, y volveria a bajar al pulsarlo.
+       */}
+      {terminado && c !== undefined ? (
+        <div className="reproductor" role="group" aria-label="Controles del combate">
+          <button onClick={c.otraVez}>
+            <IconoOtraVez /> Ver otra vez
+          </button>
+        </div>
+      ) : (
+        <div className="reproductor" role="group" aria-label="Controles del combate">
+          <button disabled={apagado} onClick={c?.pausa}>
+            {c === undefined || c.reproduciendo ? (
+              <>
+                <IconoPausa /> Pausa
+              </>
+            ) : (
+              <>
+                <IconoSeguir /> Seguir
+              </>
+            )}
+          </button>
+          {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
+          <button
+            disabled={apagado}
+            onClick={c?.acelerar}
+            aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
+            title="Velocidad"
+          >
+            ×{c?.velocidad ?? 1}
+          </button>
+          <button disabled={apagado} onClick={c?.alFinal}>
+            Ir al final <IconoAlFinal />
+          </button>
+        </div>
+      )}
+
       {aviso}
 
       {/* La linea visible se salta lo que ya ensena el lienzo: no es para el lector. */}
-      {/* El span es el unico hijo flex: el texto entero se alinea abajo de una pieza. */}
+      {/* El span es el unico hijo flex: el texto entero se mueve de una pieza. */}
       <p className="combate-pie" aria-hidden="true">
-        <span>{pie}</span>
+        <span>
+          {frases === undefined
+            ? pie
+            : frases.map((f, i) => (
+                <span key={i} className={`frase frase-${f.lado === 'A' ? 'izq' : 'der'}`}>
+                  {f.texto}
+                </span>
+              ))}
+        </span>
       </p>
 
       {/*
@@ -97,32 +153,6 @@ export function EscenaCombate({
           <span key={`espera-${pie}`}>{pie}</span>
         )}
       </p>
-
-      {terminado && c !== undefined ? (
-        <div className="fila">
-          <button onClick={c.repetir}>Repetir</button>
-        </div>
-      ) : (
-        <div className="fila">
-          <button disabled={apagado} onClick={c?.pausa}>
-            {c === undefined || c.reproduciendo ? 'Pausa' : 'Seguir'}
-          </button>
-          {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
-          <button
-            disabled={apagado}
-            onClick={c?.acelerar}
-            aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
-          >
-            ×{c?.velocidad ?? 1}
-          </button>
-          <button disabled={apagado} onClick={c?.alFinal}>
-            Ir al final
-          </button>
-          <button disabled={apagado} onClick={c?.repetir}>
-            Repetir
-          </button>
-        </div>
-      )}
     </div>
   );
 }

@@ -38,6 +38,8 @@ interface Escena {
   menosMovimiento: boolean;
   /** Donde esta cada uno y hacia donde mira, al ir montando la linea de tiempo. */
   sitios: Map<string, Sitio>;
+  /** El ultimo letrero de cada uno: cuando salio y en que hueco. */
+  letreros: Map<string, { at: number; hueco: number }>;
 }
 
 /**
@@ -131,6 +133,20 @@ const arriba = (px: number): number => px * ESCALA_ACTOR;
 
 /** Lo que tarda un numero de dano en subir y apagarse (COMBATE.md §5). */
 const FLOTA = 0.6 * TIME_SCALE;
+
+/**
+ * Dos letreros sobre el mismo peleon con menos de esto entre ellos (los golpes
+ * de un combo, la contra y su dano) salian del mismo punto y el segundo tapaba
+ * al primero. Cada uno se aparta a un lado, alternando: hay combos de cuatro
+ * letreros en 0,4 s. Hacia arriba no hay sitio: el letrero ya sube hasta casi
+ * el borde del lienzo.
+ */
+export const LETRERO_RECIENTE = FLOTA * 0.5;
+const HUECOS = [0, 1, -1, 2, -2] as const;
+const ANCHO_HUECO = 64;
+
+/** El rotulo del arma se lee entero: vive mas que un numero. */
+const ROTULO = FLOTA * 1.6;
 
 /**
  * A que distancia del rival se planta quien ataca. Con punos se acercan hasta
@@ -373,9 +389,27 @@ function addMove(
     }
 
     case 'float': {
+      if (move.rotulo === true) {
+        // Bajo los pies, en la franja del suelo: ahi no hay cuerpos ni numeros
+        // con los que chocar, y se lee como una placa con lo que lleva. Va
+        // colgado del peleon, no del mundo: si echa a andar, se lo lleva.
+        const rotulo = makeFloater(move.text, move.color, true);
+        rotulo.y = 33;
+        rotulo.alpha = 0;
+        root.addChild(rotulo);
+        fromTo(tl, rotulo, { alpha: 0 }, { alpha: 1, duration: 0.12 }, at);
+        tl.to(rotulo, { alpha: 0, duration: ROTULO * 0.3, ease: 'power1.in' }, at + ROTULO * 0.7);
+        break;
+      }
       const label = makeFloater(move.text, move.color);
       const y0 = homeY - arriba(view.rig === null ? 60 : 135);
-      label.x = sitio.x;
+      const previo = escena.letreros.get(id);
+      const hueco =
+        previo !== undefined && at - previo.at < LETRERO_RECIENTE
+          ? (previo.hueco + 1) % HUECOS.length
+          : 0;
+      escena.letreros.set(id, { at, hueco });
+      label.x = sitio.x + (HUECOS[hueco] ?? 0) * ANCHO_HUECO;
       label.y = y0;
       label.alpha = 0;
       mundo.addChild(label);
@@ -573,6 +607,7 @@ export function buildTimeline(
     sitios: new Map(
       scene.actors.map((a) => [a.id, { x: a.home.x * SIZE.width, facing: a.facing }]),
     ),
+    letreros: new Map(),
   };
 
   // El fondo se pasa del lienzo por todos los lados, o el temblor destapa una

@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { createBrute, growTo, mulberry32, simulate, type FightEvent } from '@camorra/engine';
-import { buildSteps, describe } from './fightLines.js';
+import { buildSteps, describe, resumenDelCombate, type Momento } from './fightLines.js';
 
 const replay = (seed: number) => {
   const rng = mulberry32(seed);
@@ -69,7 +69,7 @@ group('describe', () => {
     expect(describe(rota, nameOf)).toBe('A Rufo se le rompe Banqueta de Taberna.');
     expect(describe(rota, nameOf, { corto: true })).toBe('Banqueta de Taberna se hace añicos.');
     expect(describe(agotada, nameOf)).toBe('Pepa se queda sin Cuchillos de Tiro.');
-    expect(describe(agotada, nameOf, { corto: true })).toBe('Pepa se queda sin Cuchillos de Tiro.');
+    expect(describe(agotada, nameOf, { corto: true })).toBe('Se queda sin Cuchillos de Tiro.');
     // Cascote es singular: "se le acaban Cascote" no concordaba.
     expect(describe({ ...agotada, weapon: 'cascote' }, nameOf)).toBe('Pepa se queda sin Cascote.');
   });
@@ -84,16 +84,24 @@ group('describe', () => {
       'Pepa responde a Rufo con Cascote.',
     );
     expect(describe(ataque('B', 'A'), nameOf, { previo: contra, corto: true })).toBe(
-      'Pepa responde con Cascote.',
+      'Responde con Cascote.',
     );
   });
 
-  it('la forma corta no nombra al rival, que se ve en el lienzo, pero si a un bicho', () => {
-    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Rufo ataca con Cascote.');
-    expect(describe(lanza, nameOf, { corto: true })).toBe('Rufo lanza Cascote.');
+  it('la forma corta no nombra a ningun peleon (la frase sale de su lado), pero si a un bicho', () => {
+    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Ataca con Cascote.');
+    expect(describe(lanza, nameOf, { corto: true })).toBe('Lanza Cascote.');
     expect(describe(ataque('A', 'B-pet-0'), nameOf, { corto: true })).toBe(
-      'Rufo ataca a Chucho con Cascote.',
+      'Ataca a Chucho con Cascote.',
     );
+    expect(describe(ataque('B-pet-0', 'A'), nameOf, { corto: true })).toBe(
+      'Chucho ataca con Cascote.',
+    );
+  });
+
+  it('la forma larga sigue nombrando a todos: es la del combate en texto', () => {
+    expect(describe(ataque('A', 'B'), nameOf)).toBe('Rufo ataca a Pepa con Cascote.');
+    expect(describe(lanza, nameOf)).toBe('Rufo le tira Cascote a Pepa.');
   });
 
   it('la transcripcion no repite ninguna accion', () => {
@@ -106,5 +114,96 @@ group('describe', () => {
         expect(texto[i]).not.toMatch(/responde en el acto/);
       }
     }
+  });
+});
+
+group('resumenDelCombate', () => {
+  /** Combates variados, con nombres de 20 letras: el maximo que hay hoy en la base. */
+  const combate = (seed: number) => {
+    const rng = mulberry32(seed);
+    const level = (seed % 30) + 1;
+    const a0 = growTo(
+      createBrute(`Bartolome de Ventas${String.fromCharCode(97 + (seed % 26))}`),
+      level,
+      rng,
+    );
+    const a = seed % 3 === 0 ? { ...a0, pets: ['chucho'] } : a0;
+    const b = growTo(
+      createBrute(`Chirlo de la Cavaaa${String.fromCharCode(97 + ((seed * 7) % 26))}`),
+      level,
+      rng,
+    );
+    const semilla = seed * 7 + 1;
+    return { ...simulate(a, b, semilla), seed: semilla };
+  };
+
+  it('todo combate tiene su frase: entera, estable y en dos lineas de la tarjeta del movil', () => {
+    const vistos = new Set<Momento | 'generica'>();
+    for (let seed = 1; seed <= 600; seed++) {
+      const replay = combate(seed);
+      const resumen = resumenDelCombate(replay);
+      expect(resumen).not.toBeNull();
+      if (resumen === null) continue;
+      vistos.add(resumen.momento);
+      // Mismo combate, misma frase: sale de la semilla, no del azar.
+      expect(resumenDelCombate(replay)).toEqual(resumen);
+      expect(resumen.texto).toMatch(/^[A-ZÁÉÍÓÚÑ0-9¡].*\.$/);
+      expect(resumen.texto).not.toMatch(/undefined|null|NaN|\s\s|\s[.,;:]/);
+      // Unos 38 caracteres por linea en la tarjeta a 390 px.
+      expect(resumen.texto.length).toBeLessThanOrEqual(76);
+    }
+    for (const m of [
+      'paliza',
+      'aguante',
+      'remontada',
+      'bicho',
+      'corto',
+      'largo',
+      'desarme',
+      'trago',
+      'resuello',
+      'generica',
+    ] as const) {
+      expect(vistos).toContain(m);
+    }
+  });
+
+  it('cuenta el momento mas raro: quien aguanta con 1 de vida tambien remonta, y gana el aguante', () => {
+    const log: FightEvent[] = [
+      { type: 'start', seed: 5 },
+      {
+        type: 'spawn',
+        id: 'A',
+        name: 'Rufo',
+        side: 'A',
+        isPet: false,
+        hp: 50,
+        maxHp: 50,
+        weapon: 'punos',
+      },
+      {
+        type: 'spawn',
+        id: 'B',
+        name: 'Pepa',
+        side: 'B',
+        isPet: false,
+        hp: 50,
+        maxHp: 50,
+        weapon: 'punos',
+      },
+      { type: 'damage', id: 'A', amount: 49, hp: 1 },
+      { type: 'skill', id: 'A', skill: 'cuero-curtido' },
+      { type: 'death', id: 'B' },
+      { type: 'end', winner: 'A', turns: 20 },
+    ];
+    expect(resumenDelCombate({ log, seed: 5 })?.momento).toBe('aguante');
+    // Sin la maña, lo mismo es una remontada.
+    expect(
+      resumenDelCombate({ log: log.filter((e) => e.type !== 'skill'), seed: 5 })?.momento,
+    ).toBe('remontada');
+  });
+
+  it('un combate a medias o sin final no inventa nada', () => {
+    expect(resumenDelCombate({ log: [{ type: 'start', seed: 1 }], seed: 1 })).toBeNull();
   });
 });

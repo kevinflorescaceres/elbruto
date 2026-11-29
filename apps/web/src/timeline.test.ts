@@ -17,6 +17,9 @@ import {
   type PartName,
 } from './art/parts.js';
 
+/** Los letreros flotantes, en el orden en que se crean, para mirar donde salen. */
+const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
+
 /** Las partes de cada rig, por id de actor, para leerlas desde el test. */
 const rigs = new Map<
   string,
@@ -31,7 +34,11 @@ vi.mock('./pixiScene.js', async (original) => {
     ...real,
     drawEscenario: vacio,
     drawGround: vacio,
-    makeFloater: vacio,
+    makeFloater: () => {
+      const c = new Container();
+      flotantes.push(c);
+      return c;
+    },
     makeImpacto: vacio,
     makeRing: vacio,
     makeProjectile: vacio,
@@ -62,7 +69,7 @@ vi.mock('./pixiScene.js', async (original) => {
   };
 });
 
-const { buildTimeline } = await import('./timeline.js');
+const { buildTimeline, LETRERO_RECIENTE } = await import('./timeline.js');
 
 function fight(seed: number) {
   const rng = mulberry32(seed);
@@ -175,4 +182,31 @@ group('buildTimeline', () => {
     expect(vistos.armas).toBeGreaterThan(0);
     expect(vistos.remates).toBeGreaterThan(0);
   }, 30_000);
+
+  it('dos letreros seguidos sobre el mismo peleon no salen del mismo punto', () => {
+    let seguidos = 0;
+    for (let seed = 0; seed < 120; seed++) {
+      flotantes.length = 0;
+      const scene = planFight(fight(seed));
+      buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      // Mismo orden en que la linea de tiempo los crea: beat a beat, movimiento a movimiento.
+      const letreros = scene.beats.flatMap((beat) =>
+        beat.moves.flatMap((m) =>
+          m.kind === 'float' ? [{ at: beat.at, id: m.id, rotulo: m.rotulo === true }] : [],
+        ),
+      );
+      expect(letreros.length).toBe(flotantes.length);
+      letreros.forEach((l, i) => {
+        if (l.rotulo) return;
+        for (let j = i - 1; j >= 0; j--) {
+          const otro = letreros[j];
+          if (otro === undefined || l.at - otro.at >= LETRERO_RECIENTE) break;
+          if (otro.rotulo || otro.id !== l.id) continue;
+          seguidos++;
+          expect(flotantes[i]?.x).not.toBe(flotantes[j]?.x);
+        }
+      });
+    }
+    expect(seguidos).toBeGreaterThan(0);
+  });
 });
