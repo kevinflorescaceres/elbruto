@@ -4,6 +4,7 @@
  * enteraba), y el dueno tenia que volver a la ficha a buscar que hacer. Ahora el
  * resultado va en texto, y debajo una sola accion: la que toca.
  */
+import type { Ref } from 'react';
 import { Link } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
@@ -35,9 +36,12 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
 export function FinCombate({
   replay,
   reciente,
+  refTitulo,
 }: {
   replay: FightReplay;
   reciente: ResultadoReciente | null;
+  /** Para llevar el foco al resultado cuando se quita la barra del reproductor. */
+  refTitulo?: Ref<HTMLHeadingElement>;
 }) {
   const me = useMe();
   const ganador = replay.winner === 'A' ? replay.snapshotA : replay.snapshotB;
@@ -56,7 +60,7 @@ export function FinCombate({
     <section className="tarjeta fin" aria-labelledby="fin-titulo">
       {/* Se anuncia al aparecer: es lo que el lienzo no puede decir. */}
       <div role="status">
-        <h2 id="fin-titulo" className="fin-titulo">
+        <h2 id="fin-titulo" className="fin-titulo" ref={refTitulo} tabIndex={-1}>
           Gana {ganador.name}
         </h2>
         {/* Antes era la ultima linea del pie y tapaba la caida. Aqui es un dato, no la noticia. */}

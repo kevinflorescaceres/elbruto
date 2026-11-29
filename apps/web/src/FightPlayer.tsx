@@ -177,7 +177,7 @@ export function FightPlayer({
                 setReproduciendo(false);
                 setTerminado(true);
               },
-              repetir: () => {
+              otraVez: () => {
                 // restart() no dispara las llamadas: sin esto quedaria el pie del final.
                 setPie(null);
                 tl.restart();

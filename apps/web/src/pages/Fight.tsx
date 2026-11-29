@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { api, ApiError } from '../api.js';
@@ -21,6 +21,30 @@ export function FightPage() {
   const me = useMe();
   const location = useLocation();
   const [terminado, setTerminado] = useState(false);
+  // La tarjeta del final se queda tras el primer final: volver a verlo no debe
+  // quitarle a nadie "Buscar pelea" ni el "¿Y tú?".
+  const [yaTermino, setYaTermino] = useState(false);
+  const finTitulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (terminado) setYaTermino(true);
+  }, [terminado]);
+  // Al acabar se va la barra del reproductor, y con ella el foco si estaba en
+  // "Ir al final": pasa al resultado. Y si la tarjeta queda bajo el pliegue (en
+  // escritorio queda justo debajo), se trae a la vista.
+  useEffect(() => {
+    if (!terminado) return;
+    const titulo = finTitulo.current;
+    if (titulo === null) return;
+    const perdido = document.activeElement === null || document.activeElement === document.body;
+    if (perdido) titulo.focus({ preventScroll: true });
+    const tarjeta = titulo.closest('section');
+    if (tarjeta === null) return;
+    const caja = tarjeta.getBoundingClientRect();
+    if (caja.top > 0 && caja.bottom > window.innerHeight) {
+      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      tarjeta.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+    }
+  }, [terminado, yaTermino]);
   // El reproductor se pide a la vez que el combate, no despues: `lazy` no lo
   // pediria hasta pintarlo, y eso es cuando ya han llegado los datos. En un
   // movil son dos viajes seguidos en vez de dos a la vez.
@@ -89,11 +113,17 @@ export function FightPage() {
         <FightPlayer replay={fight.data} alTerminar={setTerminado} />
       </Suspense>
 
-      {terminado && <FinCombate replay={fight.data} reciente={resultadoDe(location.state)} />}
+      {yaTermino && (
+        <FinCombate
+          replay={fight.data}
+          reciente={resultadoDe(location.state)}
+          refTitulo={finTitulo}
+        />
+      )}
 
       {/* Quien llega por el enlace y no tiene peleon: el suyo, aqui mismo. Al final,
           cuando ya ha visto el golpe que lo decide: antes se lo pedia a mitad. */}
-      {terminado && me.data !== undefined && me.data.brutes.length === 0 && (
+      {yaTermino && me.data !== undefined && me.data.brutes.length === 0 && (
         <div className="combate-ytu">
           <CrearAqui
             titulo="¿Y tú?"
@@ -112,7 +142,7 @@ export function FightPage() {
 
       {/* Al acabar, compartir sube al panel del final: aqui sobraria repetido. */}
       <div className="fila combate-acciones">
-        {terminado ? (
+        {yaTermino ? (
           <Link to={`/b/${snapshotB.slug}`} className="apagado">
             Ver a {snapshotB.name}
           </Link>

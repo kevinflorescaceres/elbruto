@@ -409,6 +409,60 @@ time {
   border-bottom: var(--borde) solid var(--tinta);
 }
 
+/*
+ * La barra del reproductor: la banda de madera del marcador, repetida bajo el
+ * lienzo, para que marcador, escena y controles se lean como un solo aparato.
+ * Botones sin papel ni borde, en oro: los de papel son las acciones del juego,
+ * y antes los dos tipos se confundian.
+ */
+.reproductor {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  gap: var(--e-1);
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding: var(--e-1) var(--e-4);
+  background: var(--madera);
+  border-bottom: var(--borde) solid var(--tinta);
+}
+
+.reproductor button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 var(--e-3);
+  border: 0;
+  background: transparent;
+  color: var(--oro);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-apoyo);
+  font-weight: 700;
+  /* Que "×1" y "×4" no muevan la barra al cambiar. */
+  font-variant-numeric: tabular-nums;
+}
+
+.reproductor button:focus-visible {
+  outline-color: var(--oro);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .reproductor button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--oro) 16%, transparent);
+    color: var(--papel-claro);
+  }
+}
+
+.icono {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
 @media (max-width: 48rem) {
   /*
    * De otro modo la escena cabria en 114 px de alto y no se leeria nada. La
@@ -1245,8 +1299,8 @@ th {
 /*
  * La narracion: es lo que cuenta el combate a quien no conoce el juego, asi que
  * va en tinta y a tamano de entrada, no en gris pequeno. La linea crece durante
- * la accion, asi que va como un subtitulo: pegada abajo y creciendo hacia arriba.
- * Alto fijo de tres lineas, para no empujar los botones; si una accion no cabe,
+ * la accion: empieza pegada a la barra del reproductor y crece hacia abajo.
+ * Alto fijo de tres lineas, para no empujar lo de debajo; si una accion no cabe,
  * lo que sale por arriba es lo mas viejo, y lo ultimo que paso siempre se ve.
  * El alto es multiplo exacto del interlineado: nunca corta una linea a medias.
  */
@@ -1263,6 +1317,16 @@ th {
 }
 
 /*
+ * Arriba mientras cabe, abajo cuando no: el margen automatico se come el hueco
+ * sobrante y deja el texto pegado a la barra del reproductor, sin dos lineas
+ * vacias encima. Si la accion no cabe, no hay hueco que comer, manda el
+ * `flex-end` del padre y lo que se corta por arriba es lo mas viejo.
+ */
+.combate-pie > span {
+  margin-bottom: auto;
+}
+
+/*
  * El final: el resultado en texto (el lienzo no se lee en voz alta) y la
  * siguiente accion. Es el momento de mas emocion y el de compartir.
  */
@@ -1273,6 +1337,11 @@ th {
 .fin-titulo {
   margin: 0;
   font-size: var(--t-h2);
+}
+
+/* Recibe el foco al acabar (tabindex -1): con raton no hace falta el anillo. */
+.fin-titulo:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .fin-turnos {
