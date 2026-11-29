@@ -8,7 +8,7 @@ import { useMemo, type Ref } from 'react';
 import { Link } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
-import { BuscarPelea, Resultado } from './ui.js';
+import { BuscarPelea } from './ui.js';
 import { CompartirEnlace } from './CompartirEnlace.js';
 import { Cuenta } from './Cuenta.js';
 import { resumenDelCombate } from './fightLines.js';
@@ -56,16 +56,25 @@ export function FinCombate({
   // El replay no trae los turnos aparte: los dice el evento con que acaba el log.
   const fin = replay.log.at(-1);
   const turnos = fin?.type === 'end' ? fin.turns : null;
-  const resumen = useMemo(() => resumenDelCombate(replay), [replay]);
+  // Quien mira sin peleon en el combate lee "Gana X": la frase no repite el nombre.
+  const resumen = useMemo(
+    () => resumenDelCombate(replay, { sinGanadorDelante: gano === undefined }),
+    [replay, gano],
+  );
 
   return (
     <section className="tarjeta fin" aria-labelledby="fin-titulo">
       {/* Se anuncia al aparecer: es lo que el lienzo no puede decir. */}
       <div role="status">
+        {/*
+         * Al dueño se le habla a el: "Ganaste" o "Perdiste". Antes leia "Gana
+         * <rival>" (lo mismo que el cartel del lienzo) y tenia que cruzarlo con una
+         * pastilla de "Perdió" para saber que le habia pasado. Quien mira sin
+         * peleon en el combate sigue leyendo quien gano.
+         */}
         <h2 id="fin-titulo" className="fin-titulo" ref={refTitulo} tabIndex={-1}>
-          Gana {ganador.name}
+          {gano === undefined ? `Gana ${ganador.name}` : gano ? 'Ganaste' : 'Perdiste'}
         </h2>
-        {/* Antes era la ultima linea del pie y tapaba la caida. Aqui es un dato, no la noticia. */}
         {/*
          * Lo que decidio el combate, en una frase: es lo unico que ve quien salta
          * al final. Antes era "Tras N turnos.", en gris, y no contaba nada.
@@ -79,11 +88,10 @@ export function FinCombate({
             </p>
           )
         )}
-        {gano !== undefined && (
+        {reciente !== null && (
           <p className="fin-resumen">
-            <Resultado gano={gano} />
-            {reciente !== null && <span>+{reciente.xpGained} de experiencia</span>}
-            {reciente?.leveledUp === true && b !== undefined && (
+            <span>+{reciente.xpGained} de experiencia</span>
+            {reciente.leveledUp && b !== undefined && (
               <strong className="fin-nivel">¡Sube a nivel {b.level}!</strong>
             )}
           </p>

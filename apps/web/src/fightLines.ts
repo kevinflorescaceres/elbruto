@@ -255,6 +255,12 @@ const elegir = <T>(lista: readonly T[], seed: number, sal: number): T | undefine
 
 export function resumenDelCombate(
   replay: Pick<FightReplay, 'log' | 'seed'>,
+  /**
+   * Para quien ya lee "Gana X" justo encima: si la frase empieza por el nombre
+   * del ganador, se lo quita ("Acabó con 18 de vida…"). Al dueño no: a el se le
+   * dice "Ganaste" o "Perdiste", y la frase es donde sale el otro.
+   */
+  { sinGanadorDelante = false }: { sinGanadorDelante?: boolean } = {},
 ): { momento: Momento | 'generica'; texto: string } | null {
   const log = replay.log as FightEvent[];
   const fin = log.at(-1);
@@ -324,10 +330,20 @@ export function resumenDelCombate(
     trago: efectos.has('heal'),
     resuello: efectos.has('secondWind'),
   };
+  const delante = `${datos.G} `;
+  // Si el perdedor se llama como el ganador y algo mas ("Rufo" y "Rufo el
+  // Malo"), una frase que empieza por el perdedor tambien empieza por "Rufo ".
+  const empiezaPorPerdedor = (texto: string): boolean =>
+    datos.P.startsWith(delante) && texto.startsWith(datos.P);
+  const pulir = (texto: string): string =>
+    sinGanadorDelante && texto.startsWith(delante) && !empiezaPorPerdedor(texto)
+      ? texto.charAt(delante.length).toUpperCase() + texto.slice(delante.length + 1)
+      : texto;
+
   const momento = (Object.keys(MOMENTOS) as Momento[]).find((m) => se[m]);
   if (momento !== undefined) {
     const redaccion = elegir(MOMENTOS[momento], replay.seed, 1);
-    if (redaccion !== undefined) return { momento, texto: redaccion(datos) };
+    if (redaccion !== undefined) return { momento, texto: pulir(redaccion(datos)) };
   }
 
   // Sin momento: una de las genericas que tengan su dato, alternando con la semilla.
@@ -337,5 +353,5 @@ export function resumenDelCombate(
   ];
   const familia = elegir(familias, replay.seed, 2) ?? GENERICAS.punos;
   const redaccion = elegir(familia, replay.seed, 3);
-  return redaccion === undefined ? null : { momento: 'generica', texto: redaccion(datos) };
+  return redaccion === undefined ? null : { momento: 'generica', texto: pulir(redaccion(datos)) };
 }
