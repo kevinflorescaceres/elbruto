@@ -5,7 +5,7 @@
  * llegar el reproductor todo lo de debajo daba un salto.
  */
 import type { ReactNode, Ref } from 'react';
-import type { Pie } from './fightScene.js';
+import type { Frase, Pie } from './fightScene.js';
 import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir } from './iconos.js';
 
 /**
@@ -45,6 +45,7 @@ export interface Controles {
 export function EscenaCombate({
   nombres,
   pie,
+  frases,
   narracion,
   controles,
   barras,
@@ -55,6 +56,11 @@ export function EscenaCombate({
   nombres: [string, string];
   /** Lo que se ve bajo el lienzo. */
   pie: string;
+  /**
+   * Lo que va bajo el lienzo una vez empezado: frases sueltas, cada una del lado
+   * de quien la hace. Puede ir vacio: hay acciones que el lienzo cuenta solo.
+   */
+  frases?: Frase[];
   /** El combate contado entero; sin el, se lee `pie`. */
   narracion?: Pie | null;
   /** Sin controles, los botones salen apagados: la escena aun no esta. */
@@ -122,7 +128,15 @@ export function EscenaCombate({
       {/* La linea visible se salta lo que ya ensena el lienzo: no es para el lector. */}
       {/* El span es el unico hijo flex: el texto entero se mueve de una pieza. */}
       <p className="combate-pie" aria-hidden="true">
-        <span>{pie}</span>
+        <span>
+          {frases === undefined
+            ? pie
+            : frases.map((f, i) => (
+                <span key={i} className={`frase frase-${f.lado === 'A' ? 'izq' : 'der'}`}>
+                  {f.texto}
+                </span>
+              ))}
+        </span>
       </p>
 
       {/*

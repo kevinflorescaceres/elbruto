@@ -236,15 +236,16 @@ export function drawGround(): Graphics {
  * Numero de dano. Grande y con contorno de tinta, como el resto del dibujo:
  * a 20 px y sin borde se perdia sobre la madera del fondo.
  */
-export function makeFloater(text: string, color: number): Text {
+export function makeFloater(text: string, color: number, rotulo = false): Text {
+  // El rotulo (el nombre del arma) va mas pequeno: es un dato, no un golpe.
   const label = new Text({
     text,
     style: {
       fontFamily: 'Alegreya, Georgia, serif',
-      fontSize: 38,
+      fontSize: rotulo ? 32 : 38,
       fontWeight: 'bold',
       fill: color,
-      stroke: { color: aEntero(TRAZO), width: 7, join: 'round' },
+      stroke: { color: aEntero(TRAZO), width: rotulo ? 6 : 7, join: 'round' },
     },
   });
   label.anchor.set(0.5);

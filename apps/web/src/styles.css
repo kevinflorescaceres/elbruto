@@ -1300,7 +1300,9 @@ th {
  * La narracion: es lo que cuenta el combate a quien no conoce el juego, asi que
  * va en tinta y a tamano de entrada, no en gris pequeno. La linea crece durante
  * la accion: empieza pegada a la barra del reproductor y crece hacia abajo.
- * Alto fijo de tres lineas, para no empujar lo de debajo; si una accion no cabe,
+ * Alto fijo de dos lineas, para no empujar lo de debajo: cada frase cabe en una
+ * (la mas larga mide 39 letras) y solo el 0,6% de las acciones trae tres o mas
+ * (medido con 400 combates). Si una accion no cabe,
  * lo que sale por arriba es lo mas viejo, y lo ultimo que paso siempre se ve.
  * El alto es multiplo exacto del interlineado: nunca corta una linea a medias.
  */
@@ -1308,7 +1310,7 @@ th {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: calc(3 * 1.4em);
+  height: calc(2 * 1.4em);
   overflow: hidden;
   margin: var(--e-3) 0;
   font-size: var(--t-entrada);
@@ -1324,6 +1326,48 @@ th {
  */
 .combate-pie > span {
   margin-bottom: auto;
+}
+
+/*
+ * Sin nombres: cada frase sale del lado de quien la hace, como su barra en el
+ * marcador. Una por linea, para que dos del mismo turno no se mezclen.
+ */
+.combate-pie .frase {
+  display: block;
+}
+
+.combate-pie .frase-der {
+  text-align: right;
+}
+
+/*
+ * En escritorio la escena va de lado a lado y los peleones quedan al 37,5% y al
+ * 62,5% de la ventana, lejos de los bordes de la columna. Cada frase se centra
+ * bajo el suyo: la de la izquierda ocupa del borde al 75% y la de la derecha del
+ * 25% al otro borde. En el movil la escena se recorta y los peleones se acercan
+ * a los bordes, asi que alli basta con alinear a cada lado.
+ */
+@media (min-width: 48rem) {
+  /* Recorta solo en vertical: las frases se salen de la columna por los lados. */
+  .combate-pie {
+    overflow: visible clip;
+  }
+
+  .combate-pie .frase {
+    box-sizing: border-box;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  .combate-pie .frase-izq {
+    padding-right: 25vw;
+    text-align: center;
+  }
+
+  .combate-pie .frase-der {
+    padding-left: 25vw;
+    text-align: center;
+  }
 }
 
 /*

@@ -9,7 +9,7 @@
  * escala y el guion no sabe nada de pixeles.
  */
 import { getSkill, getWeapon, type Appearance, type FightEvent } from '@camorra/engine';
-import type { FightReplay } from '@camorra/shared';
+import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import type { Expresion } from './art/parts.js';
 import type { AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
@@ -59,8 +59,12 @@ export type Move =
   | { kind: 'flash'; id: string; color: number }
   /** Mueve la barra de vida a su nuevo valor. */
   | { kind: 'hp'; id: string; hp: number }
-  /** Numero que sube y se desvanece. */
-  | { kind: 'float'; id: string; text: string; color: number }
+  /**
+   * Numero que sube y se desvanece. `rotulo` es otra cosa: el nombre del arma la
+   * primera vez que sale, mas pequeno, en papel y sin salto. Dice que lleva, no
+   * que ha pasado, y asi no compite con el golpe.
+   */
+  | { kind: 'float'; id: string; text: string; color: number; rotulo?: boolean }
   /** Cambia el arma que lleva en la mano. */
   | { kind: 'weapon'; id: string; weapon: string }
   /** Proyectil que cruza de uno a otro. */
@@ -98,12 +102,19 @@ export type Move =
  * Antes cada evento cambiaba el pie, y una accion traia hasta cuatro frases en
  * poco mas de un segundo: la mediana de lo que duraba cada una era 0,36 s.
  */
+/** Una frase de la linea visible y de que lado sale: el de quien la hace. */
+export interface Frase {
+  texto: string;
+  lado: 'A' | 'B';
+}
+
 export interface Pie {
   /**
    * Lo que se ve: las frases de la accion en curso, que van sumandose hasta que
-   * empieza la siguiente. Solo lo que el lienzo no cuenta por si solo.
+   * empieza la siguiente. Solo lo que el lienzo no cuenta por si solo, y sin
+   * nombres: cada frase sale del lado de quien la hace.
    */
-  linea: string[];
+  linea: Frase[];
   /** La accion en curso entera, para quien no ve el lienzo. Reutiliza la fase 3. */
   narracion: string[];
   /** Que accion es. Al cambiar, el lector de pantalla empieza de cero. */
@@ -120,21 +131,14 @@ export interface Beat {
 }
 
 /**
- * Lo que va en la linea visible. Fuera: el dano (numero flotante y barra), la
- * esquiva y la parada (su pose y un letrero flotante, como el del dano) y la
- * curacion (numero verde). El contraataque no falta: lo cuenta el `attack` que
- * lo sigue. Y el final tampoco: "Se acabó en N turnos" tapaba la caida, que es
- * lo que de verdad cierra el combate. El ganador ya lo dice el cartel.
+ * Lo que va en la linea visible: solo lo que el lienzo no cuenta. Fuera el dano
+ * (numero y barra), la esquiva, la parada y la curacion (sus letreros), el
+ * ataque (se ve quien pega, y con que), sacar y lanzar un arma (su nombre flota
+ * la primera vez) y la caida (pose, cara y el cartel de quien gana). Quedan la
+ * frase de cada maña, que el letrero solo nombra, y perder el arma o que te la
+ * quiten. Antes iba casi todo, y dos de cada tres frases repetian el lienzo.
  */
-const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set([
-  'attack',
-  'drawWeapon',
-  'throwWeapon',
-  'disarm',
-  'weaponLost',
-  'skill',
-  'death',
-]);
+const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set(['disarm', 'weaponLost', 'skill']);
 
 export interface Scene {
   actors: Actor[];
@@ -151,7 +155,7 @@ interface Crudo {
   /** La frase entera, para la narracion. */
   caption: string | null;
   /** La forma corta, para la linea visible. */
-  linea: string | null;
+  linea: Frase | null;
   moves: Move[];
 }
 
@@ -211,8 +215,10 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
 
   const beats: Beat[] = [];
   let at = 0;
-  // Si una accion no trae nada para la linea, se queda la de la anterior.
-  let lineaAnterior: string[] = [];
+  // La linea es de su accion: la siguiente la vacia aunque no traiga nada. Antes
+  // se quedaba la anterior, y con tan pocas frases una maña seguia ahi varios
+  // turnos despues. Solo el cierre la conserva, para no tapar la caida.
+  let lineaAnterior: Frase[] = [];
   let narracionAnterior: string[] = [];
   let accionAnterior = -1;
 
@@ -237,7 +243,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     const util = esTurno ? Math.max(0, total - RESPIRO) : total;
     const peso = grupo.reduce((suma, c) => suma + c.weight, 0);
     let usado = 0;
-    const linea: string[] = [];
+    const linea: Frase[] = [];
     const narracion: string[] = esCierre ? [...narracionAnterior] : [];
 
     for (const crudo of grupo) {
@@ -249,7 +255,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
         narracion.push(crudo.caption);
         if (EN_LA_LINEA.has(crudo.type) && crudo.linea !== null) linea.push(crudo.linea);
         pie = {
-          linea: linea.length > 0 ? [...linea] : lineaAnterior,
+          linea: linea.length > 0 ? [...linea] : esCierre ? lineaAnterior : [],
           narracion: [...narracion],
           accion,
         };
@@ -258,7 +264,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
       at += duration;
       usado += duration;
     }
-    if (linea.length > 0) lineaAnterior = linea;
+    if (!esCierre) lineaAnterior = linea;
     if (narracion.length > 0) {
       narracionAnterior = narracion;
       accionAnterior = accion;
@@ -276,6 +282,7 @@ const COLOR = {
   parada: 0x4477cc,
   esquiva: 0xf4efe4,
   maña: 0xccaa33,
+  rotulo: aEntero(TOKENS.papelClaro),
 } as const;
 
 /**
@@ -384,6 +391,15 @@ export function planFight(replay: Replayable): Scene {
   const empuña = new Map<string, string>();
   /** Lo ultimo que lanzo cada uno, y a quien: una de un tiro revienta alli. */
   const lanzada = new Map<string, { weapon: string; target: string }>();
+  // El nombre del arma flota solo la primera vez que cada uno la usa: luego ya
+  // se reconoce por el dibujo, y repetirlo en cada tiro llenaba el lienzo.
+  const nombradas = new Set<string>();
+  const rotuloDeArma = (id: string, weapon: string): Move[] => {
+    const clave = `${id}:${weapon}`;
+    if (nombradas.has(clave) || weapon.startsWith('pet:')) return [];
+    nombradas.add(clave);
+    return [{ kind: 'float', id, text: getWeapon(weapon).name, color: COLOR.rotulo, rotulo: true }];
+  };
   const petCount = { A: 0, B: 0 };
   const crudos: Crudo[] = [];
   let eventoPrevio: FightEvent | null = null;
@@ -410,11 +426,13 @@ export function planFight(replay: Replayable): Scene {
     const weight = WEIGHT[event.type];
     if (moves.length === 0 && weight === 0) return;
     const names = (id: string): string => byId.get(id)?.name ?? id;
+    const corta = describe(event, names, { previo: eventoPrevio, corto: true });
+    const lado = 'id' in event && typeof event.id === 'string' ? event.id.charAt(0) : '';
     crudos.push({
       type: event.type,
       weight,
       caption: describe(event, names, { previo: eventoPrevio }),
-      linea: describe(event, names, { previo: eventoPrevio, corto: true }),
+      linea: corta !== null && (lado === 'A' || lado === 'B') ? { texto: corta, lado } : null,
       moves,
     });
   };
@@ -584,7 +602,10 @@ export function planFight(replay: Replayable): Scene {
 
       case 'drawWeapon': {
         empuña.set(event.id, event.weapon);
-        push(event, [{ kind: 'weapon', id: event.id, weapon: event.weapon }]);
+        push(event, [
+          { kind: 'weapon', id: event.id, weapon: event.weapon },
+          ...rotuloDeArma(event.id, event.weapon),
+        ]);
         break;
       }
 
@@ -596,6 +617,7 @@ export function planFight(replay: Replayable): Scene {
           { kind: 'face', id: event.id, cara: 'esfuerzo' },
           { kind: 'projectile', from: event.id, to: event.target, weapon: event.weapon },
           { kind: 'weapon', id: event.id, weapon: 'punos' },
+          ...rotuloDeArma(event.id, event.weapon),
         ]);
         break;
 

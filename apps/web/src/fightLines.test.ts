@@ -69,7 +69,7 @@ group('describe', () => {
     expect(describe(rota, nameOf)).toBe('A Rufo se le rompe Banqueta de Taberna.');
     expect(describe(rota, nameOf, { corto: true })).toBe('Banqueta de Taberna se hace añicos.');
     expect(describe(agotada, nameOf)).toBe('Pepa se queda sin Cuchillos de Tiro.');
-    expect(describe(agotada, nameOf, { corto: true })).toBe('Pepa se queda sin Cuchillos de Tiro.');
+    expect(describe(agotada, nameOf, { corto: true })).toBe('Se queda sin Cuchillos de Tiro.');
     // Cascote es singular: "se le acaban Cascote" no concordaba.
     expect(describe({ ...agotada, weapon: 'cascote' }, nameOf)).toBe('Pepa se queda sin Cascote.');
   });
@@ -84,16 +84,24 @@ group('describe', () => {
       'Pepa responde a Rufo con Cascote.',
     );
     expect(describe(ataque('B', 'A'), nameOf, { previo: contra, corto: true })).toBe(
-      'Pepa responde con Cascote.',
+      'Responde con Cascote.',
     );
   });
 
-  it('la forma corta no nombra al rival, que se ve en el lienzo, pero si a un bicho', () => {
-    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Rufo ataca con Cascote.');
-    expect(describe(lanza, nameOf, { corto: true })).toBe('Rufo lanza Cascote.');
+  it('la forma corta no nombra a ningun peleon (la frase sale de su lado), pero si a un bicho', () => {
+    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Ataca con Cascote.');
+    expect(describe(lanza, nameOf, { corto: true })).toBe('Lanza Cascote.');
     expect(describe(ataque('A', 'B-pet-0'), nameOf, { corto: true })).toBe(
-      'Rufo ataca a Chucho con Cascote.',
+      'Ataca a Chucho con Cascote.',
     );
+    expect(describe(ataque('B-pet-0', 'A'), nameOf, { corto: true })).toBe(
+      'Chucho ataca con Cascote.',
+    );
+  });
+
+  it('la forma larga sigue nombrando a todos: es la del combate en texto', () => {
+    expect(describe(ataque('A', 'B'), nameOf)).toBe('Rufo ataca a Pepa con Cascote.');
+    expect(describe(lanza, nameOf)).toBe('Rufo le tira Cascote a Pepa.');
   });
 
   it('la transcripcion no repite ninguna accion', () => {

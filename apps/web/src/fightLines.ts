@@ -22,8 +22,9 @@ export interface Contexto {
    */
   previo?: FightEvent | null;
   /**
-   * Para la linea bajo el lienzo: al rival no se le nombra, que se ve a quien
-   * se pega. A un bicho si, porque podria ser cualquiera de los de la arena.
+   * Para la linea bajo el lienzo: no se nombra a ningun peleon. Al rival se le
+   * ve recibir, y quien hace la accion lo dice el lado en que sale la frase. A
+   * un bicho si, porque podria ser cualquiera de los de la arena.
    */
   corto?: boolean;
 }
@@ -41,6 +42,11 @@ export function describe(
 ): string | null {
   // " a Pepa", o nada si el rival se sobreentiende.
   const a = (id: string): string => (corto && esPeleon(id) ? '' : ` a ${nameOf(id)}`);
+  // "Pepa toma resuello", o "Toma resuello" si la frase sale de su lado.
+  const quien = (id: string, resto: string): string =>
+    corto && esPeleon(id)
+      ? resto.charAt(0).toUpperCase() + resto.slice(1)
+      : `${nameOf(id)} ${resto}`;
 
   switch (event.type) {
     case 'attack':
@@ -48,34 +54,37 @@ export function describe(
       if (previo?.type === 'throwWeapon' && previo.id === event.id) return null;
       // Contraatacar es `counter` y luego su `attack`: se cuenta con el golpe.
       if (previo?.type === 'counter' && previo.id === event.id) {
-        return `${nameOf(event.id)} responde${a(event.target)} con ${weaponName(event.weapon)}.`;
+        return quien(event.id, `responde${a(event.target)} con ${weaponName(event.weapon)}.`);
       }
-      return `${nameOf(event.id)} ataca${a(event.target)} con ${weaponName(event.weapon)}.`;
+      return quien(event.id, `ataca${a(event.target)} con ${weaponName(event.weapon)}.`);
     case 'evade':
-      return `${nameOf(event.id)} se aparta a tiempo.`;
+      return quien(event.id, `se aparta a tiempo.`);
     case 'block':
-      return `${nameOf(event.id)} para el golpe.`;
+      return quien(event.id, `para el golpe.`);
     // Lo dice el `attack` que viene detras, que ya sabe con que responde.
     case 'counter':
       return null;
     case 'damage':
-      return `${nameOf(event.id)} encaja ${event.amount} y se queda en ${event.hp}.`;
+      return quien(event.id, `encaja ${event.amount} y se queda en ${event.hp}.`);
     case 'heal':
-      return `${nameOf(event.id)} recupera ${event.amount} y sube a ${event.hp}.`;
+      return quien(event.id, `recupera ${event.amount} y sube a ${event.hp}.`);
     case 'drawWeapon':
-      return `${nameOf(event.id)} echa mano de ${weaponName(event.weapon)}.`;
+      return quien(event.id, `echa mano de ${weaponName(event.weapon)}.`);
     case 'throwWeapon':
       return corto && esPeleon(event.target)
-        ? `${nameOf(event.id)} lanza ${weaponName(event.weapon)}.`
-        : `${nameOf(event.id)} le tira ${weaponName(event.weapon)} a ${nameOf(event.target)}.`;
+        ? quien(event.id, `lanza ${weaponName(event.weapon)}.`)
+        : quien(event.id, `le tira ${weaponName(event.weapon)} a ${nameOf(event.target)}.`);
     case 'disarm':
       return corto && esPeleon(event.target)
-        ? `${nameOf(event.id)} le quita ${weaponName(event.weapon)}.`
-        : `${nameOf(event.id)} desarma a ${nameOf(event.target)}: ${weaponName(event.weapon)} al suelo.`;
+        ? quien(event.id, `le quita ${weaponName(event.weapon)}.`)
+        : quien(
+            event.id,
+            `desarma a ${nameOf(event.target)}: ${weaponName(event.weapon)} al suelo.`,
+          );
     case 'weaponLost':
       // "Se queda sin" concuerda con Cascote y con Cuchillos de Tiro por igual.
       if (event.reason === 'agotada') {
-        return `${nameOf(event.id)} se queda sin ${weaponName(event.weapon)}.`;
+        return quien(event.id, `se queda sin ${weaponName(event.weapon)}.`);
       }
       return corto
         ? `${weaponName(event.weapon)} se hace añicos.`
@@ -85,21 +94,21 @@ export function describe(
       const skill = getSkill(event.skill);
       switch (skill.effect.kind) {
         case 'lastStand':
-          return `${nameOf(event.id)} aguanta de pie con 1 de vida.`;
+          return quien(event.id, `aguanta de pie con 1 de vida.`);
         case 'secondWind':
-          return `${nameOf(event.id)} toma resuello y se acelera.`;
+          return quien(event.id, `toma resuello y se acelera.`);
         case 'afterDodge':
-          return `${nameOf(event.id)} sale del quiebro y entra seguro.`;
+          return quien(event.id, `sale del quiebro y entra seguro.`);
         case 'firstBlow':
-          return `${nameOf(event.id)} mete el primer golpe con todo el brazo.`;
+          return quien(event.id, `mete el primer golpe con todo el brazo.`);
         case 'disarm':
-          return `${nameOf(event.id)} le tira un tajo a las piernas.`;
+          return quien(event.id, `le tira un tajo a las piernas.`);
         default:
-          return `${nameOf(event.id)} tira de ${skill.name}.`;
+          return quien(event.id, `tira de ${skill.name}.`);
       }
     }
     case 'death':
-      return `${nameOf(event.id)} se desploma.`;
+      return quien(event.id, `se desploma.`);
     case 'end':
       return `Se acabó en ${event.turns} turnos.`;
     // start, spawn, turn, move y hit son estructurales: el cliente los usa para

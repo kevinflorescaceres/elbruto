@@ -140,7 +140,6 @@ export function FightPlayer({
   }, [velocidad, listo]);
 
   const tl = timeline.current;
-  const linea = pie !== null && pie.linea.length > 0 ? pie.linea.join(' ') : null;
 
   return (
     <EscenaCombate
@@ -148,7 +147,8 @@ export function FightPlayer({
       barras={[barraA, barraB]}
       lienzo={host}
       terminado={terminado}
-      pie={linea ?? (listo ? 'Preparados…' : 'Montando la escena…')}
+      pie={listo ? 'Preparados…' : 'Montando la escena…'}
+      frases={pie?.linea}
       narracion={pie}
       aviso={
         fallo !== null && (
