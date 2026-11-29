@@ -24,6 +24,53 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-11-29',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto: 'Al final del combate, una frase cuenta lo que lo decidió.',
+      },
+      {
+        tipo: 'nuevo',
+        texto: 'La primera vez que un peleón saca un arma, su nombre aparece a sus pies.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Al terminar se te dice «Ganaste» o «Perdiste», sin tener que buscar el nombre de tu peleón.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Los controles del combate van justo debajo de la escena, y «Repetir» ahora se llama «Ver otra vez», para que nadie lo confunda con pelear de nuevo.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'El combate en texto se abre con el botón «En texto» de esos mismos controles, en vez de estar al fondo de la página.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'La línea bajo la escena solo cuenta lo que no se ve, como las mañas o un arma perdida, y sale bajo el peleón al que le pasa.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Si llegas a un combate sin peleón, puedes crear el tuyo en la misma tarjeta del final.',
+      },
+      {
+        tipo: 'arreglo',
+        texto: 'Los números de un combo ya no se pisan unos a otros.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Al volver a ver un combate, cada peleón empieza con el arma que llevaba, aunque la perdiera a mitad.',
+      },
+    ],
+  },
+  {
     fecha: '2026-11-28',
     puntos: [
       {
