@@ -1,8 +1,33 @@
 # Imagen unica: el servidor Fastify sirve la API y el frontend construido.
 # Generica a proposito: la usa Kamal y vale igual para cualquier PaaS con Docker.
-FROM node:22-alpine AS build
-WORKDIR /app
+#
+# Por capas: las dependencias del servidor van en una capa propia que solo cambia
+# con el lockfile o el schema de Prisma, y el codigo en otra de pocos MB. Antes
+# todo `/app` iba en una sola capa de 142 MiB comprimidos, nueva en cada deploy:
+# con la imagen viajando por el tunel SSH de Kamal, cada deploy subia eso entero.
 
+# Lo que el servidor necesita para correr: sus dependencias (con prisma y tsx,
+# que arrancan el contenedor) y las de los paquetes del workspace. Sin las de la
+# web: en produccion la web es `dist`, y pixi.js o React no se ejecutan.
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN corepack enable pnpm
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY packages/engine/package.json packages/engine/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile --filter "@camorra/server..."
+# El cliente de Prisma se genera dentro de node_modules: va en esta capa, y solo
+# la cambia el schema.
+COPY apps/server/prisma/schema.prisma apps/server/prisma/
+COPY apps/server/prisma.config.ts apps/server/
+RUN pnpm --filter @camorra/server exec prisma generate
+
+# El frontend: todas las dependencias, el codigo y `vite build`. De aqui solo
+# sale `apps/web/dist`.
+FROM node:22-alpine AS web
+WORKDIR /app
 RUN corepack enable pnpm
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/server/package.json apps/server/
@@ -10,20 +35,20 @@ COPY apps/web/package.json apps/web/
 COPY packages/engine/package.json packages/engine/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
-
 COPY . .
-RUN pnpm --filter @camorra/server exec prisma generate
 RUN pnpm --filter @camorra/web build
-# Sin las dependencias de desarrollo la imagen baja a la mitad; tsx se queda
-# porque los paquetes del workspace se publican como TypeScript fuente.
-RUN pnpm prune --prod && pnpm --filter @camorra/server add -D tsx
 
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 RUN corepack enable pnpm
 
-COPY --from=build /app /app
+# Primero lo que casi nunca cambia; el codigo, al final y en capas pequeñas.
+COPY --from=deps /app /app
+COPY packages/engine packages/engine
+COPY packages/shared packages/shared
+COPY apps/server apps/server
+COPY --from=web /app/apps/web/dist apps/web/dist
 
 EXPOSE 8080
 # Las migraciones corren al arrancar y van por DIRECT_URL: a traves de un pooler
