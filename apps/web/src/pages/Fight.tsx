@@ -8,8 +8,7 @@ import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
-import { CompartirEnlace } from '../CompartirEnlace.js';
-import { FinCombate, resultadoDe } from '../FinCombate.js';
+import { EnlacesCombate, FinCombate, resultadoDe, useSlugMio } from '../FinCombate.js';
 import { tieneFrases } from '../fightLines.js';
 
 // Pixi y GSAP son la mitad del peso del bundle y solo se usan en esta pantalla.
@@ -73,6 +72,7 @@ export function FightPage() {
 export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: ReactNode }) {
   const me = useMe();
   const location = useLocation();
+  const slugMio = useSlugMio(replay, resultadoDe(location.state));
   const [terminado, setTerminado] = useState(false);
   // La tarjeta del final se queda tras el primer final: volver a verlo no debe
   // quitarle a nadie "Buscar pelea" ni el "¿Y tú?".
@@ -142,24 +142,9 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
         <FinCombate replay={replay} reciente={resultadoDe(location.state)} refTitulo={finTitulo} />
       )}
 
-      {/* Al acabar, compartir sube al panel del final: aqui sobraria repetido. */}
-      <div className="fila combate-acciones">
-        {yaTermino ? (
-          <Link to={`/b/${snapshotB.slug}`} className="apagado">
-            Ver a {snapshotB.name}
-          </Link>
-        ) : (
-          <CompartirEnlace
-            url={window.location.href}
-            titulo={titulo}
-            dondeCopiar="de la barra de direcciones"
-          >
-            <Link to={`/b/${snapshotB.slug}`} className="apagado">
-              Ver a {snapshotB.name}
-            </Link>
-          </CompartirEnlace>
-        )}
-      </div>
+      {/* Mientras se ve, la fila de enlaces va bajo la escena; al acabar sube al
+          pie de la tarjeta del final, y debajo de la tarjeta no queda nada. */}
+      {!yaTermino && <EnlacesCombate replay={replay} slugMio={slugMio} />}
     </Pagina>
   );
 }

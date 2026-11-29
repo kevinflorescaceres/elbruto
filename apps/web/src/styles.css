@@ -1425,17 +1425,42 @@ th {
   display: none;
 }
 
-.fin-compartir {
-  margin-top: var(--e-4);
-  padding-top: var(--e-4);
-  border-top: 1px solid var(--linea);
+/*
+ * Compartir y mirar al rival: texto, no botones. Ni raya ni banda propia; la
+ * accion principal de la tarjeta es la de arriba. Bajo la escena (mientras se
+ * ve) y al pie de la tarjeta, la misma fila.
+ */
+.enlaces-combate {
+  gap: 0 var(--e-5);
+  margin-top: var(--e-3);
+  font-size: var(--t-apoyo);
+  color: var(--tinta-suave);
 }
 
-/* Sin accion propia (quien mira sin peleon), la raya separaria del titulo nada. */
-.fin-acciones:empty + .fin-compartir {
-  margin-top: var(--e-3);
-  padding-top: 0;
-  border-top: 0;
+/* Pequeños a la vista, 44 px para el dedo. */
+.enlaces-combate a,
+.boton-texto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Un boton que se lee como enlace: el de compartir en la fila de enlaces. */
+.boton-texto {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (hover: hover) {
+  .boton-texto:hover:not(:disabled) {
+    background: none;
+    color: var(--acento);
+  }
 }
 
 /*
@@ -1461,10 +1486,6 @@ th {
 /* El combate en texto, desplegado por la barra del reproductor justo debajo. */
 .combate-texto {
   margin-top: var(--e-3);
-}
-
-.combate-acciones {
-  margin-top: var(--e-4);
 }
 
 /* --- Subida de nivel --- */

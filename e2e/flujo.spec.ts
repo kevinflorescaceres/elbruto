@@ -102,7 +102,9 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   const paginaAnonima = await anonimo.newPage();
   await paginaAnonima.goto(paginaMia.url());
   await expect(paginaAnonima.locator('canvas')).toBeVisible();
-  await expect(paginaAnonima.getByRole('button', { name: 'Copiar enlace' })).toBeVisible();
+  await expect(
+    paginaAnonima.getByRole('button', { name: 'Copiar el enlace del combate' }),
+  ).toBeVisible();
 });
 
 test('el punto de novedades se apaga al verlas y no vuelve', async ({ page }) => {

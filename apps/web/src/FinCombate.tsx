@@ -35,6 +35,50 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
     : null;
 }
 
+/**
+ * El peleon mio en este combate: el que acaba de pelear, o si no, cualquiera de
+ * los dos que sea mio. `undefined` si miro un combate ajeno.
+ */
+export function useSlugMio(replay: FightReplay, reciente: ResultadoReciente | null) {
+  const me = useMe();
+  const mios = new Set(me.data?.brutes.map((b) => b.slug) ?? []);
+  return (
+    reciente?.slug ?? [replay.snapshotA.slug, replay.snapshotB.slug].find((slug) => mios.has(slug))
+  );
+}
+
+/**
+ * Lo terciario del combate en una fila de texto: compartirlo y mirar al rival.
+ * La misma bajo la escena mientras se ve y al pie de la tarjeta del final, asi
+ * que se reconoce al cambiar de sitio. Antes compartir era un boton de papel con
+ * raya propia, casi tan pesado como "Buscar pelea", y "Ver a X" iba suelto
+ * debajo de todo.
+ */
+export function EnlacesCombate({
+  replay,
+  slugMio,
+}: {
+  replay: FightReplay;
+  slugMio: string | undefined;
+}) {
+  // Al dueño, el otro: es a quien quiere mirar, sobre todo si acaba de perder.
+  // A quien mira sin peleon, B como siempre: el ganador desvelaria el final.
+  const rival = slugMio === replay.snapshotB.slug ? replay.snapshotA : replay.snapshotB;
+  return (
+    <div className="fila enlaces-combate">
+      <CompartirEnlace
+        url={window.location.href}
+        titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
+        dondeCopiar="de la barra de direcciones"
+        textos={{ compartir: 'Compartir el combate', copiar: 'Copiar el enlace del combate' }}
+        discreto
+      >
+        <Link to={`/b/${rival.slug}`}>Ver a {rival.name}</Link>
+      </CompartirEnlace>
+    </div>
+  );
+}
+
 export function FinCombate({
   replay,
   reciente,
@@ -47,10 +91,7 @@ export function FinCombate({
 }) {
   const me = useMe();
   const ganador = replay.winner === 'A' ? replay.snapshotA : replay.snapshotB;
-  // El mio: el que acaba de pelear, o si no, cualquiera de los dos que sea mio.
-  const mios = new Set(me.data?.brutes.map((b) => b.slug) ?? []);
-  const slugMio =
-    reciente?.slug ?? [replay.snapshotA.slug, replay.snapshotB.slug].find((slug) => mios.has(slug));
+  const slugMio = useSlugMio(replay, reciente);
   const mio = useBrute(slugMio ?? '', slugMio !== undefined);
   const b = slugMio === undefined ? undefined : mio.data;
   const sinPeleon = me.data !== undefined && me.data.brutes.length === 0;
@@ -137,13 +178,7 @@ export function FinCombate({
         </div>
       )}
 
-      <div className="fila fin-compartir">
-        <CompartirEnlace
-          url={window.location.href}
-          titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
-          dondeCopiar="de la barra de direcciones"
-        />
-      </div>
+      <EnlacesCombate replay={replay} slugMio={slugMio} />
     </section>
   );
 }
