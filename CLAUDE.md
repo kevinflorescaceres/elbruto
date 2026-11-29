@@ -50,6 +50,9 @@ tests, asi que nunca pisan la base de desarrollo.
 - `src/fightLines.ts` es puro y no depende de React: convierte el log en lineas de
   texto. La Fase 4 reutiliza ese mismo recorrido para la linea de tiempo de PixiJS.
 - Estilos: un `styles.css` y ya. Sin framework de CSS.
+- **`/dev/combate/:semilla`** (solo con `pnpm dev`, fuera del build): un combate de nivel 10-30 simulado
+  en el navegador y pintado con la pantalla de combate de verdad. La base local solo tiene peleones
+  de nivel 1 a puños; es la forma de ver mañas, armas rotas, rótulos y resúmenes sin desplegar.
 
 ## Arte (Fase 5)
 

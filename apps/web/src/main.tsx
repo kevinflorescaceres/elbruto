@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, Route, Routes } from 'react-router';
@@ -15,6 +15,12 @@ import { RankingPage } from './pages/Ranking.js';
 import { NovedadesPage } from './pages/Novedades.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import './styles.css';
+
+// Solo en desarrollo: en el build, `import.meta.env.DEV` es `false` y Vite
+// quita la ruta y el trozo entero.
+const DevCombatePage = import.meta.env.DEV
+  ? lazy(() => import('./pages/DevCombate.js').then((m) => ({ default: m.DevCombatePage })))
+  : null;
 
 // Un 403 o un 404 no se arreglan repitiendo la peticion.
 const queryClient = new QueryClient({
@@ -50,6 +56,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/ranking" element={<RankingPage />} />
             <Route path="/novedades" element={<NovedadesPage />} />
             <Route path="/legal" element={<LegalPage />} />
+            {DevCombatePage !== null && (
+              <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />
+            )}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
