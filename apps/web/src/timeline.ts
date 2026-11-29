@@ -40,6 +40,31 @@ interface Escena {
   sitios: Map<string, Sitio>;
   /** El ultimo letrero de cada uno: cuando salio y en que hueco. */
   letreros: Map<string, { at: number; hueco: number }>;
+  /** El arma en la mano de cada uno, como algo que la linea de tiempo puede deshacer. */
+  manos: Map<string, Mano>;
+}
+
+/**
+ * El arma en la mano, con un accesor que GSAP sabe leer y escribir: `arma()` la
+ * lee y `arma(id)` la cambia. Antes se cambiaba con `tl.call`, que solo se
+ * dispara hacia delante: al volver a ver el combate, quien habia perdido el arma
+ * empezaba a punos. Un `tl.set` sobre el accesor se deshace al retroceder, asi
+ * que el arma sale del punto del combate en que se esta, no del camino hasta el.
+ */
+interface Mano {
+  arma: (id?: string) => string;
+}
+
+function manoDe(view: ActorView): Mano {
+  let actual = view.actor.weapon;
+  return {
+    arma: (id) => {
+      if (id === undefined || id === actual) return actual;
+      actual = id;
+      changeWeapon(view, id);
+      return actual;
+    },
+  };
 }
 
 /**
@@ -144,6 +169,18 @@ const FLOTA = 0.6 * TIME_SCALE;
 export const LETRERO_RECIENTE = FLOTA * 0.5;
 const HUECOS = [0, 1, -1, 2, -2] as const;
 const ANCHO_HUECO = 64;
+
+/** Cambia el arma de golpe en `at`, de forma que retroceder la devuelve. */
+function cambiarArma(
+  tl: gsap.core.Timeline,
+  escena: Escena,
+  id: string,
+  arma: string,
+  at: number,
+): void {
+  const mano = escena.manos.get(id);
+  if (mano !== undefined) tl.set(mano, { arma }, at);
+}
 
 /** El rotulo del arma se lee entero: vive mas que un numero. */
 const ROTULO = FLOTA * 1.6;
@@ -440,7 +477,7 @@ function addMove(
 
     case 'weapon':
       // Cambiar la forma no se puede interpolar: se hace de golpe y se marca con un salto.
-      tl.call(() => changeWeapon(view, move.weapon), undefined, at);
+      cambiarArma(tl, escena, id, move.weapon, at);
       fromTo(
         tl,
         body.scale,
@@ -479,7 +516,7 @@ function addMove(
       const perdida = makeProjectile();
       perdida.alpha = 0;
       mundo.addChild(perdida);
-      tl.call(() => changeWeapon(view, 'punos'), undefined, at);
+      cambiarArma(tl, escena, id, 'punos', at);
       fromTo(
         tl,
         perdida,
@@ -608,6 +645,7 @@ export function buildTimeline(
       scene.actors.map((a) => [a.id, { x: a.home.x * SIZE.width, facing: a.facing }]),
     ),
     letreros: new Map(),
+    manos: new Map(),
   };
 
   // El fondo se pasa del lienzo por todos los lados, o el temblor destapa una
@@ -627,6 +665,7 @@ export function buildTimeline(
     view.root.alpha = 0;
     mundo.addChild(view.root);
     views.set(actor.id, view);
+    escena.manos.set(actor.id, manoDe(view));
   }
 
   const timeline = gsap.timeline();
