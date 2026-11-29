@@ -20,6 +20,9 @@ import {
 /** Los letreros flotantes, en el orden en que se crean, para mirar donde salen. */
 const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 
+/** El arma que lleva cada actor en la mano ahora mismo, por id, segun `changeWeapon`. */
+const enMano = vi.hoisted(() => new Map<string, string>());
+
 /** Las partes de cada rig, por id de actor, para leerlas desde el test. */
 const rigs = new Map<
   string,
@@ -43,7 +46,9 @@ vi.mock('./pixiScene.js', async (original) => {
     makeRing: vacio,
     makeProjectile: vacio,
     makeAnnounce: vacio,
-    changeWeapon: () => undefined,
+    changeWeapon: (view: { actor: { id: string } }, weapon: string) => {
+      enMano.set(view.actor.id, weapon);
+    },
     drawActor: (actor: import('./fightScene.js').Actor) => {
       const root = new Container();
       root.x = actor.home.x * real.SIZE.width;
@@ -208,5 +213,43 @@ group('buildTimeline', () => {
       });
     }
     expect(seguidos).toBeGreaterThan(0);
+  });
+
+  it('al volver al principio cada uno tiene en la mano el arma con que empezo', () => {
+    let conCambios = 0;
+    for (let seed = 0; seed < 80; seed++) {
+      enMano.clear();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      const cambia = scene.beats.some((b) =>
+        b.moves.some((m) => m.kind === 'weapon' || m.kind === 'toss'),
+      );
+      if (!cambia) continue;
+      conCambios++;
+      // Como "Ir al final" y luego "Ver otra vez": hasta el final y de vuelta al cero.
+      tl.progress(1);
+      // Al final, cada uno con el arma del ultimo cambio que tuvo.
+      const ultima = new Map<string, string>();
+      for (const beat of scene.beats) {
+        for (const m of beat.moves) {
+          if (m.kind === 'weapon') ultima.set(m.id, m.weapon);
+          if (m.kind === 'toss') ultima.set(m.id, 'punos');
+        }
+      }
+      for (const [id, arma] of ultima) {
+        if (scene.actors.find((a) => a.id === id)?.appearance === null) continue;
+        expect(enMano.get(id) ?? arma, `semilla ${seed}, ${id} al final`).toBe(arma);
+      }
+      tl.restart();
+      tl.pause();
+      for (const actor of scene.actors) {
+        if (actor.appearance === null) continue;
+        expect(enMano.get(actor.id) ?? actor.weapon, `semilla ${seed}, ${actor.id}`).toBe(
+          actor.weapon,
+        );
+      }
+    }
+    expect(conCambios).toBeGreaterThan(0);
   });
 });

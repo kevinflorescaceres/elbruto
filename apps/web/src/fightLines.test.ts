@@ -203,6 +203,66 @@ group('resumenDelCombate', () => {
     ).toBe('remontada');
   });
 
+  it('bajo "Gana X" la frase no repite el nombre del ganador al principio', () => {
+    let quitados = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const replay = combate(seed);
+      const conNombre = resumenDelCombate(replay);
+      const sinNombre = resumenDelCombate(replay, { sinGanadorDelante: true });
+      if (conNombre === null || sinNombre === null) continue;
+      const fin = replay.log.at(-1);
+      const ganador = replay.log.find(
+        (e) => e.type === 'spawn' && fin?.type === 'end' && e.id === fin.winner,
+      );
+      const nombre = ganador?.type === 'spawn' ? ganador.name : '';
+      if (conNombre.texto.startsWith(`${nombre} `)) {
+        quitados++;
+        expect(sinNombre.texto.startsWith(nombre)).toBe(false);
+        expect(sinNombre.texto).toMatch(/^[A-ZÁÉÍÓÚÑ0-9¡]/);
+        expect(sinNombre.texto.toLowerCase()).toBe(
+          conNombre.texto.slice(nombre.length + 1).toLowerCase(),
+        );
+      } else {
+        expect(sinNombre.texto).toBe(conNombre.texto);
+      }
+    }
+    expect(quitados).toBeGreaterThan(0);
+  });
+
+  it('no le quita el principio al perdedor aunque su nombre empiece por el del ganador', () => {
+    const log: FightEvent[] = [
+      { type: 'start', seed: 2 },
+      {
+        type: 'spawn',
+        id: 'A',
+        name: 'Rufo',
+        side: 'A',
+        isPet: false,
+        hp: 50,
+        maxHp: 50,
+        weapon: 'punos',
+      },
+      {
+        type: 'spawn',
+        id: 'B',
+        name: 'Rufo el Malo',
+        side: 'B',
+        isPet: false,
+        hp: 50,
+        maxHp: 50,
+        weapon: 'punos',
+      },
+      { type: 'damage', id: 'A', amount: 49, hp: 1 },
+      { type: 'skill', id: 'A', skill: 'cuero-curtido' },
+      { type: 'death', id: 'B' },
+      { type: 'end', winner: 'A', turns: 20 },
+    ];
+    for (let seed = 0; seed < 12; seed++) {
+      const texto = resumenDelCombate({ log, seed }, { sinGanadorDelante: true })?.texto ?? '';
+      expect(texto).not.toMatch(/^El Malo/);
+    }
+  });
+
   it('un combate a medias o sin final no inventa nada', () => {
     expect(resumenDelCombate({ log: [{ type: 'start', seed: 1 }], seed: 1 })).toBeNull();
   });

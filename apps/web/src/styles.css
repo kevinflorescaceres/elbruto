@@ -445,6 +445,32 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Cuatro botones en 320 px: sin esto, "Ir al final" y "En texto" se partian en
+ * dos lineas dentro del boton. Por debajo de 24rem el aire de los lados se
+ * recorta para que quepan enteros.
+ */
+.reproductor button {
+  white-space: nowrap;
+}
+
+@media (max-width: 24rem) {
+  .reproductor {
+    gap: 0;
+    padding-inline: var(--e-2);
+  }
+
+  .reproductor button {
+    padding-inline: var(--e-2);
+  }
+}
+
+/* "En texto" abierto: se queda marcado, como un interruptor. */
+.reproductor button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--oro) 16%, transparent);
+  color: var(--papel-claro);
+}
+
 .reproductor button:focus-visible {
   outline-color: var(--oro);
   outline-offset: -3px;
@@ -1419,37 +1445,67 @@ th {
   display: none;
 }
 
-.fin-compartir {
-  margin-top: var(--e-4);
-  padding-top: var(--e-4);
-  border-top: 1px solid var(--linea);
-}
-
-/* Sin accion propia (quien mira sin peleon), la raya separaria del titulo nada. */
-.fin-acciones:empty + .fin-compartir {
+/*
+ * Compartir y mirar al rival: texto, no botones. Ni raya ni banda propia; la
+ * accion principal de la tarjeta es la de arriba. Bajo la escena (mientras se
+ * ve) y al pie de la tarjeta, la misma fila.
+ */
+.enlaces-combate {
+  gap: 0 var(--e-5);
   margin-top: var(--e-3);
-  padding-top: 0;
-  border-top: 0;
+  font-size: var(--t-apoyo);
+  color: var(--tinta-suave);
 }
 
-.combate-ytu {
-  margin-top: var(--e-8);
+/* Pequeños a la vista, 44 px para el dedo. */
+.enlaces-combate a,
+.boton-texto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
-.combate-ytu .tarjeta {
-  margin-bottom: 0;
+/* Un boton que se lee como enlace: el de compartir en la fila de enlaces. */
+.boton-texto {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
+@media (hover: hover) {
+  .boton-texto:hover:not(:disabled) {
+    background: none;
+    color: var(--acento);
+  }
+}
+
+/*
+ * "¿Y tú?" dentro de la tarjeta del final: el formulario trae su propia tarjeta
+ * (en la portada va suelto), y una tarjeta dentro de otra eran dos marcos. Aqui
+ * se queda solo el contenido, y el titulo baja un escalon bajo el del final.
+ */
+.fin-ytu {
+  margin-top: var(--e-4);
+}
+
+.fin-ytu .tarjeta {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+
+.fin-ytu h2 {
+  font-size: var(--t-h3);
+}
+
+/* El combate en texto, desplegado por la barra del reproductor justo debajo. */
 .combate-texto {
-  margin-top: var(--e-6);
-}
-
-.combate-texto-cuerpo {
   margin-top: var(--e-3);
-}
-
-.combate-acciones {
-  margin-top: var(--e-4);
 }
 
 /* --- Subida de nivel --- */

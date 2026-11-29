@@ -13,7 +13,7 @@ import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import type { Expresion } from './art/parts.js';
 import type { AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
-import { cuentaComoPrevio, describe } from './fightLines.js';
+import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
 
 export interface Actor {
   id: string;
@@ -130,15 +130,7 @@ export interface Beat {
   moves: Move[];
 }
 
-/**
- * Lo que va en la linea visible: solo lo que el lienzo no cuenta. Fuera el dano
- * (numero y barra), la esquiva, la parada y la curacion (sus letreros), el
- * ataque (se ve quien pega, y con que), sacar y lanzar un arma (su nombre flota
- * la primera vez) y la caida (pose, cara y el cartel de quien gana). Quedan la
- * frase de cada maña, que el letrero solo nombra, y perder el arma o que te la
- * quiten. Antes iba casi todo, y dos de cada tres frases repetian el lienzo.
- */
-const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set(['disarm', 'weaponLost', 'skill']);
+// Lo que va en la linea visible: `EN_LA_LINEA`, en fightLines.ts.
 
 export interface Scene {
   actors: Actor[];

@@ -54,3 +54,12 @@ export const IconoOtraVez = () => (
     <path d="M2.2 1.9v4.3h4.3Z" />
   </Icono>
 );
+
+/** Renglones de texto: el combate contado, para leerlo. */
+export const IconoTexto = () => (
+  <Icono>
+    <rect x="2.5" y="3" width="11" height="1.9" rx="0.6" />
+    <rect x="2.5" y="7" width="11" height="1.9" rx="0.6" />
+    <rect x="2.5" y="11" width="7" height="1.9" rx="0.6" />
+  </Icono>
+);

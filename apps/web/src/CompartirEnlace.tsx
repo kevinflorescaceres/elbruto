@@ -15,6 +15,8 @@ export function CompartirEnlace({
   texto,
   dondeCopiar,
   children,
+  textos = { compartir: 'Compartir', copiar: 'Copiar enlace' },
+  discreto = false,
 }: {
   url: string;
   /** Lo que ve quien lo recibe en el menu de compartir. */
@@ -24,6 +26,10 @@ export function CompartirEnlace({
   dondeCopiar: string;
   /** Lo que va en la fila entre el boton y el aviso. */
   children?: ReactNode;
+  /** Lo que dice el boton: "Copiar enlace" a secas no dice de que. */
+  textos?: { compartir: string; copiar: string };
+  /** Como enlace de texto y no como boton de papel: cuando no es la accion principal. */
+  discreto?: boolean;
 }) {
   const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
 
@@ -48,10 +54,18 @@ export function CompartirEnlace({
 
   return (
     <>
-      {puedeCompartir() ? (
-        <Boton onClick={() => void compartir()}>Compartir</Boton>
+      {discreto ? (
+        <button
+          type="button"
+          className="boton-texto"
+          onClick={() => void (puedeCompartir() ? compartir() : copiar())}
+        >
+          {puedeCompartir() ? textos.compartir : textos.copiar}
+        </button>
+      ) : puedeCompartir() ? (
+        <Boton onClick={() => void compartir()}>{textos.compartir}</Boton>
       ) : (
-        <Boton onClick={() => void copiar()}>Copiar enlace</Boton>
+        <Boton onClick={() => void copiar()}>{textos.copiar}</Boton>
       )}
       {/* El aviso va al final de la fila: delante empujaria lo de al lado. */}
       {children}
