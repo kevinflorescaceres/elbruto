@@ -118,6 +118,28 @@ export function describe(
   }
 }
 
+/**
+ * Lo que va en la linea visible: solo lo que el lienzo no cuenta. Fuera el dano
+ * (numero y barra), la esquiva, la parada y la curacion (sus letreros), el
+ * ataque (se ve quien pega, y con que), sacar y lanzar un arma (su nombre flota
+ * la primera vez) y la caida (pose, cara y el cartel de quien gana). Quedan la
+ * frase de cada maña, que el letrero solo nombra, y perder el arma o que te la
+ * quiten. Antes iba casi todo, y dos de cada tres frases repetian el lienzo.
+ */
+export const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set([
+  'disarm',
+  'weaponLost',
+  'skill',
+]);
+
+/**
+ * Si el combate trae alguna frase para la linea visible. Se sabe antes de montar
+ * la escena, asi que la pagina reserva su hueco solo cuando hara falta: en los
+ * combates de nivel bajo, a punos y sin mañas, era un hueco vacio de 53 px.
+ */
+export const tieneFrases = (log: readonly FightEvent[]): boolean =>
+  log.some((e) => EN_LA_LINEA.has(e.type));
+
 /** Recorre el log una vez y deja cada linea con la vida que habia en ese momento. */
 export function buildSteps(replay: Pick<FightReplay, 'log'>): Step[] {
   const names = new Map<string, string>();

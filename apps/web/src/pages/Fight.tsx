@@ -7,10 +7,10 @@ import { Boton, Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { NadieAqui } from '../Escenario.js';
-import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { FinCombate, resultadoDe } from '../FinCombate.js';
+import { tieneFrases } from '../fightLines.js';
 
 // Pixi y GSAP son la mitad del peso del bundle y solo se usan en esta pantalla.
 const cargarPlayer = () => import('../FightPlayer.js');
@@ -100,6 +100,10 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
   }, [terminado, yaTermino]);
   const { snapshotA, snapshotB } = replay;
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
+  // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
+  // la barra del reproductor.
+  const texto = <FightLog replay={replay} />;
+  const conFrases = tieneFrases(replay.log);
 
   return (
     <Pagina
@@ -118,34 +122,25 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate nombres={[snapshotA.name, snapshotB.name]} pie="Montando la escena…" />
+          <EscenaCombate
+            nombres={[snapshotA.name, snapshotB.name]}
+            pie="Montando la escena…"
+            texto={texto}
+            conFrases={conFrases}
+          />
         }
       >
-        <FightPlayer replay={replay} alTerminar={setTerminado} />
+        <FightPlayer
+          replay={replay}
+          alTerminar={setTerminado}
+          texto={texto}
+          conFrases={conFrases}
+        />
       </Suspense>
 
       {yaTermino && (
         <FinCombate replay={replay} reciente={resultadoDe(location.state)} refTitulo={finTitulo} />
       )}
-
-      {/* Quien llega por el enlace y no tiene peleon: el suyo, aqui mismo. Al final,
-          cuando ya ha visto el golpe que lo decide: antes se lo pedia a mitad. */}
-      {yaTermino && me.data !== undefined && me.data.brutes.length === 0 && (
-        <div className="combate-ytu">
-          <CrearAqui
-            titulo="¿Y tú?"
-            aviso="Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte."
-          />
-        </div>
-      )}
-
-      <details className="combate-texto">
-        {/* Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. */}
-        <summary>Ver el combate en texto</summary>
-        <div className="combate-texto-cuerpo">
-          <FightLog replay={replay} />
-        </div>
-      </details>
 
       {/* Al acabar, compartir sube al panel del final: aqui sobraria repetido. */}
       <div className="fila combate-acciones">

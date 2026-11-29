@@ -12,6 +12,7 @@ import { BuscarPelea } from './ui.js';
 import { CompartirEnlace } from './CompartirEnlace.js';
 import { Cuenta } from './Cuenta.js';
 import { resumenDelCombate } from './fightLines.js';
+import { CrearAqui } from './CrearPeleon.js';
 
 /** Lo que devuelve el servidor al pelear y la arena pasa al navegar aqui. */
 export interface ResultadoReciente {
@@ -52,6 +53,7 @@ export function FinCombate({
     reciente?.slug ?? [replay.snapshotA.slug, replay.snapshotB.slug].find((slug) => mios.has(slug));
   const mio = useBrute(slugMio ?? '', slugMio !== undefined);
   const b = slugMio === undefined ? undefined : mio.data;
+  const sinPeleon = me.data !== undefined && me.data.brutes.length === 0;
   const gano = slugMio === undefined ? undefined : ganador.slug === slugMio;
   // El replay no trae los turnos aparte: los dice el evento con que acaba el log.
   const fin = replay.log.at(-1);
@@ -119,6 +121,21 @@ export function FinCombate({
             </span>
           ))}
       </div>
+
+      {/*
+       * Quien llega por el enlace y no tiene peleon: su accion es crear el suyo,
+       * aqui, en el sitio donde el dueño tiene "Buscar pelea". Antes era otra
+       * tarjeta debajo, fuera de la primera pantalla, y lo unico con peso en esta
+       * era copiar el enlace de un combate ajeno.
+       */}
+      {sinPeleon && (
+        <div className="fin-ytu">
+          <CrearAqui
+            titulo="¿Y tú?"
+            aviso="Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte."
+          />
+        </div>
+      )}
 
       <div className="fila fin-compartir">
         <CompartirEnlace

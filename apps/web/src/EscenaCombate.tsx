@@ -4,9 +4,9 @@
  * espera ocupa lo mismo que el combate. Antes era una linea de texto, y al
  * llegar el reproductor todo lo de debajo daba un salto.
  */
-import type { ReactNode, Ref } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import type { Frase, Pie } from './fightScene.js';
-import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir } from './iconos.js';
+import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir, IconoTexto } from './iconos.js';
 
 /**
  * Marcador en HTML, no dentro del lienzo. En pantalla estrecha el lienzo se
@@ -52,6 +52,9 @@ export function EscenaCombate({
   lienzo,
   aviso,
   terminado = false,
+  texto,
+  textoAbierto = false,
+  conFrases = true,
 }: {
   nombres: [string, string];
   /** Lo que se ve bajo el lienzo. */
@@ -70,9 +73,39 @@ export function EscenaCombate({
   aviso?: ReactNode;
   /** Acabado: en la barra solo queda volver a verlo. */
   terminado?: boolean;
+  /** El combate contado en texto, que la barra despliega bajo ella. */
+  texto?: ReactNode;
+  /** Abrirlo de entrada: cuando el navegador no ha podido dibujar el lienzo. */
+  textoAbierto?: boolean;
+  /**
+   * Si el combate trae alguna frase para la linea de debajo. Sin ninguna (los de
+   * nivel bajo, a punos) no se le reserva hueco: eran 53 px vacios entre la barra
+   * y la tarjeta del final. Se sabe desde el log, asi que nada salta.
+   */
+  conFrases?: boolean;
 }) {
   const c = controles;
   const apagado = c === undefined;
+  const [leyendo, setLeyendo] = useState(textoAbierto);
+  useEffect(() => {
+    if (textoAbierto) setLeyendo(true);
+  }, [textoAbierto]);
+  /*
+   * El texto es otra forma de ver el mismo combate, no un apendice: va en la
+   * barra, en los dos estados y siempre activo (no depende de que el lienzo haya
+   * cargado). Antes era un desplegable al fondo de la pagina, detras de la
+   * tarjeta del final y del formulario para crear peleon.
+   */
+  const botonTexto =
+    texto === undefined ? null : (
+      <button
+        aria-expanded={leyendo}
+        aria-controls="combate-texto"
+        onClick={() => setLeyendo((v) => !v)}
+      >
+        <IconoTexto /> En texto
+      </button>
+    );
   return (
     <div>
       <div className="marcador">
@@ -89,55 +122,67 @@ export function EscenaCombate({
        * revancha. Al acabar se queda con el mismo alto y solo "Ver otra vez": si se
        * quitara, todo lo de debajo subiria de golpe, y volveria a bajar al pulsarlo.
        */}
-      {terminado && c !== undefined ? (
-        <div className="reproductor" role="group" aria-label="Controles del combate">
+      <div className="reproductor" role="group" aria-label="Controles del combate">
+        {terminado && c !== undefined ? (
           <button onClick={c.otraVez}>
             <IconoOtraVez /> Ver otra vez
           </button>
-        </div>
-      ) : (
-        <div className="reproductor" role="group" aria-label="Controles del combate">
-          <button disabled={apagado} onClick={c?.pausa}>
-            {c === undefined || c.reproduciendo ? (
-              <>
-                <IconoPausa /> Pausa
-              </>
-            ) : (
-              <>
-                <IconoSeguir /> Seguir
-              </>
-            )}
-          </button>
-          {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
-          <button
-            disabled={apagado}
-            onClick={c?.acelerar}
-            aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
-            title="Velocidad"
-          >
-            ×{c?.velocidad ?? 1}
-          </button>
-          <button disabled={apagado} onClick={c?.alFinal}>
-            Ir al final <IconoAlFinal />
-          </button>
+        ) : (
+          <>
+            <button disabled={apagado} onClick={c?.pausa}>
+              {c === undefined || c.reproduciendo ? (
+                <>
+                  <IconoPausa /> Pausa
+                </>
+              ) : (
+                <>
+                  <IconoSeguir /> Seguir
+                </>
+              )}
+            </button>
+            {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
+            <button
+              disabled={apagado}
+              onClick={c?.acelerar}
+              aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
+              title="Velocidad"
+            >
+              ×{c?.velocidad ?? 1}
+            </button>
+            <button disabled={apagado} onClick={c?.alFinal}>
+              Ir al final <IconoAlFinal />
+            </button>
+          </>
+        )}
+        {botonTexto}
+      </div>
+
+      {/* Antes del texto: si el lienzo no carga, el aviso dice que esta justo debajo. */}
+      {aviso}
+
+      {texto !== undefined && (
+        <div id="combate-texto" className="combate-texto" hidden={!leyendo}>
+          {texto}
         </div>
       )}
 
-      {aviso}
-
-      {/* La linea visible se salta lo que ya ensena el lienzo: no es para el lector. */}
-      {/* El span es el unico hijo flex: el texto entero se mueve de una pieza. */}
-      <p className="combate-pie" aria-hidden="true">
-        <span>
-          {frases === undefined
-            ? pie
-            : frases.map((f, i) => (
-                <span key={i} className={`frase frase-${f.lado === 'A' ? 'izq' : 'der'}`}>
-                  {f.texto}
-                </span>
-              ))}
-        </span>
-      </p>
+      {conFrases && (
+        <>
+          {/* La linea visible se salta lo que ya ensena el lienzo: no es para el lector. */}
+          {/* El span es el unico hijo flex: el texto entero se mueve de una pieza. */}
+          <p className="combate-pie" aria-hidden="true">
+            <span>
+              {frases === undefined
+                ? pie
+                : frases.map((f, i) => (
+                    <span key={i} className={`frase frase-${f.lado === 'A' ? 'izq' : 'der'}`}>
+                      {f.texto}
+                    </span>
+                  ))}
+            </span>
+          </p>
+        </>
+      )}
 
       {/*
        * Se anuncia sola mientras pasa: la narracion es el combate para quien no lo

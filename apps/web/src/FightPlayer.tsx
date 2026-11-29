@@ -4,7 +4,7 @@
  * El guion lo construye `fightScene.ts`, que es puro y esta probado. Aqui solo
  * se monta el lienzo, se ata la linea de tiempo y se exponen los controles.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Application } from 'pixi.js';
 // Las extensiones del navegador van en este mismo trozo. Sin esto, Pixi las pide
 // por su cuenta al arrancar, otro viaje de red despues de bajar este fichero.
@@ -31,10 +31,15 @@ function resolucion(contenedor: HTMLElement): number {
 export function FightPlayer({
   replay,
   alTerminar,
+  texto,
+  conFrases,
 }: {
   replay: FightReplay;
   /** Avisa al acabar (o al saltar al final) y al volver a empezar. */
   alTerminar?: (terminado: boolean) => void;
+  /** El combate en texto y si trae frases: pasan tal cual al marco. */
+  texto?: ReactNode;
+  conFrases?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const barraA = useRef<HTMLDivElement>(null);
@@ -147,13 +152,17 @@ export function FightPlayer({
       barras={[barraA, barraB]}
       lienzo={host}
       terminado={terminado}
+      texto={texto}
+      conFrases={conFrases}
+      // Sin lienzo, el texto es el combate: se abre solo.
+      textoAbierto={fallo !== null}
       pie={listo ? 'Preparados…' : 'Montando la escena…'}
       frases={pie?.linea}
       narracion={pie}
       aviso={
         fallo !== null && (
           <p className="error">
-            Este navegador no ha podido dibujar el combate. Lo tienes entero en texto más abajo.
+            Este navegador no ha podido dibujar el combate. Te lo dejamos en texto aquí abajo.
           </p>
         )
       }

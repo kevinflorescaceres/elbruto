@@ -445,6 +445,12 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/* "En texto" abierto: se queda marcado, como un interruptor. */
+.reproductor button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--oro) 16%, transparent);
+  color: var(--papel-claro);
+}
+
 .reproductor button:focus-visible {
   outline-color: var(--oro);
   outline-offset: -3px;
@@ -1432,19 +1438,28 @@ th {
   border-top: 0;
 }
 
-.combate-ytu {
-  margin-top: var(--e-8);
+/*
+ * "¿Y tú?" dentro de la tarjeta del final: el formulario trae su propia tarjeta
+ * (en la portada va suelto), y una tarjeta dentro de otra eran dos marcos. Aqui
+ * se queda solo el contenido, y el titulo baja un escalon bajo el del final.
+ */
+.fin-ytu {
+  margin-top: var(--e-4);
 }
 
-.combate-ytu .tarjeta {
-  margin-bottom: 0;
+.fin-ytu .tarjeta {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
 }
 
+.fin-ytu h2 {
+  font-size: var(--t-h3);
+}
+
+/* El combate en texto, desplegado por la barra del reproductor justo debajo. */
 .combate-texto {
-  margin-top: var(--e-6);
-}
-
-.combate-texto-cuerpo {
   margin-top: var(--e-3);
 }
 
