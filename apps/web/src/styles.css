@@ -445,6 +445,26 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Cuatro botones en 320 px: sin esto, "Ir al final" y "En texto" se partian en
+ * dos lineas dentro del boton. Por debajo de 24rem el aire de los lados se
+ * recorta para que quepan enteros.
+ */
+.reproductor button {
+  white-space: nowrap;
+}
+
+@media (max-width: 24rem) {
+  .reproductor {
+    gap: 0;
+    padding-inline: var(--e-2);
+  }
+
+  .reproductor button {
+    padding-inline: var(--e-2);
+  }
+}
+
 /* "En texto" abierto: se queda marcado, como un interruptor. */
 .reproductor button[aria-expanded='true'] {
   background: color-mix(in srgb, var(--oro) 16%, transparent);
