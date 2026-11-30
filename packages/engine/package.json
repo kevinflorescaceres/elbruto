@@ -11,7 +11,7 @@
     "balance": "tsx src/balance.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.20.3",
+    "@types/node": "^22.20.7",
     "tsx": "^4.23.15"
   }
 }
