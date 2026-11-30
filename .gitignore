@@ -7,8 +7,11 @@ playwright-report/
 test-results/
 CLAUDE.local.md
 
-# Contexto de impeccable. La regla global de git lo ignora; aqui PRODUCT.md y DESIGN.md
-# se versionan y solo .impeccable/ (criticas, capturas, cache) queda fuera.
+# Contexto de impeccable. La regla global de git lo ignora; aqui PRODUCT.md, DESIGN.md y los
+# briefs de cada pantalla se versionan. El resto de .impeccable/ (criticas, capturas, cache,
+# design.json) es estado local. `**/.impeccable/*` y no `.impeccable/`: si se ignora la carpeta
+# entera, git no deja rescatar nada de dentro.
 !/PRODUCT.md
 !/apps/web/DESIGN.md
-.impeccable/
+**/.impeccable/*
+!/apps/web/.impeccable/surfaces/
