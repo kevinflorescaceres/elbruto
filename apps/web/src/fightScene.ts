@@ -87,6 +87,7 @@ export type Move =
       falla?: boolean;
       vacia?: boolean;
       queda?: boolean;
+      revienta?: boolean;
     }
   /** El arma sale volando y cae al suelo. */
   | { kind: 'toss'; id: string; weapon: string }
@@ -414,7 +415,7 @@ export function planFight(replay: Replayable): Scene {
     id: string,
     target: string,
     weapon: string,
-    mano: { vacia?: boolean; queda?: boolean } = {},
+    mano: { vacia?: boolean; queda?: boolean; revienta?: boolean } = {},
   ): Move[] => {
     const bala: Move & { kind: 'projectile' } = {
       kind: 'projectile',
@@ -670,12 +671,15 @@ export function planFight(replay: Replayable): Scene {
       case 'throwWeapon': {
         const arma = getWeapon(event.weapon);
         const queda = !soloSeLanza(arma);
-        const vacia = queda || arma.stock === 1;
+        // La de un solo tiro es una vasija: revienta contra el rival, o contra
+        // el suelo si la esquiva.
+        const revienta = arma.stock === 1;
+        const vacia = queda || revienta;
         lanzada.set(event.id, { weapon: event.weapon, target: event.target });
         if (vacia) empuña.set(event.id, 'punos');
         tiro = { id: event.id, weapon: event.weapon };
         push(event, [
-          ...lanzamiento(event.id, event.target, event.weapon, { vacia, queda }),
+          ...lanzamiento(event.id, event.target, event.weapon, { vacia, queda, revienta }),
           ...rotuloDeArma(event.id, event.weapon),
         ]);
         break;

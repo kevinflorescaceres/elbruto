@@ -414,10 +414,10 @@ group('planFight', () => {
       expect.objectContaining({ kind: 'projectile', vacia: true, queda: true }),
     ]);
     expect(tiro('cascote')).toEqual([
-      expect.objectContaining({ kind: 'projectile', vacia: false, queda: false }),
+      expect.objectContaining({ kind: 'projectile', vacia: false, queda: false, revienta: false }),
     ]);
     expect(tiro('botija')).toEqual([
-      expect.objectContaining({ kind: 'projectile', vacia: true, queda: false }),
+      expect.objectContaining({ kind: 'projectile', vacia: true, queda: false, revienta: true }),
     ]);
   });
 

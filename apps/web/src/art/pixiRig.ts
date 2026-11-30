@@ -135,6 +135,11 @@ export function ordenarBrazoAtras(rig: Rig): void {
   if (brazo.zIndex !== z) brazo.zIndex = z;
 }
 
+/** Formas sueltas del arte (los cascos de una vasija), con su trazo de tinta. */
+export function dibujarFormas(shapes: Shape[], colors: Look['colors']): Graphics {
+  return drawShapes(shapes, colors);
+}
+
 /** El arma sola, como la lleva la mano: para la que sale volando y queda en el suelo. */
 export function dibujarArma(weapon: ArmaVista, colors: Look['colors']): Graphics {
   return drawShapes(weaponShapes(weapon), colors);

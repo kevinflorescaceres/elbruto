@@ -41,7 +41,10 @@ export type Tinte =
   | 'pantalon'
   | 'cuero'
   | 'trapo'
-  | 'lengua';
+  | 'lengua'
+  | 'barro'
+  | 'vino'
+  | 'agua';
 
 export interface Shape {
   d: string;
@@ -65,6 +68,11 @@ export const PALETA = {
   // Solo para el fondo de las bocas abiertas: oscuras del todo se leian como
   // una perilla en las caras sin barba.
   lengua: '#a8443c',
+  // Las vasijas que se hacen anicos: barro cocido, y lo que llevan dentro, que
+  // salpica al reventar.
+  barro: '#b0643c',
+  vino: '#6b1f2e',
+  agua: '#9cc0cc',
 } as const;
 
 // Viven en los tokens compartidos; se reexportan para no romper imports.
@@ -1132,6 +1140,33 @@ export interface ArmaVista {
  * suelo. Mango hasta la punta y la hoja a un lado, en el extremo.
  */
 const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
+  // Las de un solo tiro son vasijas: con la silueta de piedra de su categoria
+  // nadie esperaba que se hicieran anicos. Cuelgan del puno cogidas por el
+  // cuello, de pie (boca arriba, base abajo en reposo): tumbadas a lo largo del
+  // brazo se leian como una raqueta. La boca queda bajo el puno.
+  // Botija: panza redonda, cuello corto, labio oscuro y un brillo de vidriado.
+  botija: [
+    {
+      d: 'M 1 3 L 7 3 L 7 6 Q 14 8 14 14 Q 14 20 9 21 L -1 21 Q -6 20 -6 14 Q -6 8 1 6 Z',
+      fill: 'barro',
+    },
+    { d: 'M -0.5 0 L 8.5 0 L 8.5 3.5 L -0.5 3.5 Z', fill: 'cuero' },
+    { d: 'M -3 11 Q -3.6 14 -2 17', fill: 'trapo', trazo: 1.6 },
+  ],
+  // Garrafa: mas grande, de cuello largo y con su faja de esparto trenzado.
+  garrafa: [
+    {
+      d: 'M 1 3 L 7 3 L 7 9 Q 17 11 17 20 Q 17 29 9 30 L -1 30 Q -9 29 -9 20 Q -9 11 1 9 Z',
+      fill: 'barro',
+    },
+    { d: 'M -0.5 0 L 8.5 0 L 8.5 3.5 L -0.5 3.5 Z', fill: 'barro' },
+    { d: 'M -8.4 16 L 16.4 16 L 16.8 24.5 L -8.8 24.5 Z', fill: 'madera' },
+    {
+      d: 'M -6 16.5 L -2 24 M -1 16.5 L 3 24 M 4 16.5 L 8 24 M 9 16.5 L 13 24',
+      fill: 'cuero',
+      trazo: 1.3,
+    },
+  ],
   hachuela: [
     { d: 'M 0 -2 L 27 -2 L 27 2 L 0 2 Z', fill: 'madera' },
     { d: 'M 19 -4 L 28 -4 L 28 1 Q 33 4 34 11 Q 26 12 19 9 Q 21 4 19 1 Z', fill: 'metal' },
@@ -1158,6 +1193,25 @@ const ARMAS: Record<WeaponCategory, Shape[]> = {
   ],
   arrojadiza: [{ d: 'M 4 -8 L 15 -9 L 19 0 L 14 8 L 4 7 L 1 -1 Z', fill: 'madera' }],
 };
+
+/**
+ * Los cascos de una vasija que revienta: trozos de barro de formas distintas,
+ * centrados en su origen para girar sobre si mismos. Siete, de mayor a menor:
+ * los grandes caen cerca y los pequenos salen mas lejos. Ninguno baja de unos
+ * 10 de ancho: mas pequenos, el trazo de tinta se come el barro.
+ */
+export const CASCOS: Shape[] = [
+  { d: 'M -9 -5.4 L 7.2 -7.2 L 10.8 3.6 L -3.6 7.2 Z', fill: 'barro' },
+  { d: 'M -7.2 -7.2 L 9 -1.8 L 1.8 7.2 L -9 3.6 Z', fill: 'barro' },
+  { d: 'M -7.2 -3.6 Q 0 -9 7.2 -3.6 L 5.4 5.4 L -5.4 3.6 Z', fill: 'barro' },
+  { d: 'M -5.4 -5.4 L 7.2 -3.6 L 0 5.4 Z', fill: 'barro' },
+  { d: 'M -5.4 -3.6 L 5.4 -5.4 L 3.6 3.6 L -3.6 5.4 Z', fill: 'barro' },
+  { d: 'M -5 -4.5 L 6 -1 L -2 5 Z', fill: 'barro' },
+  { d: 'M -5 -2.5 L 5 -4.5 L 2.5 4.5 L -3 3 Z', fill: 'barro' },
+];
+
+/** Lo que salpica al reventar cada vasija. La que no esta, no lleva nada dentro. */
+export const LIQUIDO_DE: Partial<Record<string, Tinte>> = { botija: 'vino', garrafa: 'agua' };
 
 /**
  * Mascotas de perfil, mirando a la derecha. Pies en y=0, el cuerpo crece hacia

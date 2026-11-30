@@ -46,6 +46,7 @@ vi.mock('./pixiScene.js', async (original) => {
     makeRing: vacio,
     makeProjectile: vacio,
     makeArmaSuelta: vacio,
+    makeAnicos: () => ({ cascos: [new Container()], gotas: [new Container()] }),
     makeAnnounce: vacio,
     changeWeapon: (view: { actor: { id: string } }, weapon: string) => {
       enMano.set(view.actor.id, weapon);

@@ -44,7 +44,7 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'cambio',
         texto:
-          'Cada lanzamiento es un solo impacto. Las arrojadizas ya no encadenan golpes, y a cambio la maña pesa más en su daño.',
+          'La botija y la garrafa ya no parecen piedras: son vasijas de barro que revientan en pedazos y salpican vino o agua. Además, cada lanzamiento es un solo impacto: las arrojadizas ya no encadenan golpes, y a cambio la maña pesa más en su daño.',
       },
       {
         tipo: 'arreglo',

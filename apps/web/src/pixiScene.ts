@@ -5,9 +5,18 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { getWeapon } from '@camorra/engine';
 import { aEntero, LIENZO, RADIO, TOKENS } from '@camorra/shared';
-import { colorOf, GROSOR, MASCOTAS, PALETA, TRAZO, type ArmaVista } from './art/parts.js';
+import {
+  CASCOS,
+  colorOf,
+  GROSOR,
+  LIQUIDO_DE,
+  MASCOTAS,
+  PALETA,
+  TRAZO,
+  type ArmaVista,
+} from './art/parts.js';
 import { ESCENARIOS } from './art/escenarios.js';
-import { buildRig, dibujarArma, setWeapon, type Rig } from './art/pixiRig.js';
+import { buildRig, dibujarArma, dibujarFormas, setWeapon, type Rig } from './art/pixiRig.js';
 import type { Actor } from './fightScene.js';
 
 export const SIZE = { width: 1440, height: 420 };
@@ -285,6 +294,35 @@ export const makeProjectile = (): Graphics =>
  * su centro. Los colores son los del peleon, aunque el arma solo usa madera y
  * metal, que salen de la paleta comun.
  */
+/**
+ * Lo que queda de una vasija al reventar: sus cascos de barro y, si llevaba
+ * algo, unas gotas de su color. Cada pieza gira sobre su centro; el timeline
+ * las lanza en abanico desde donde estallo.
+ */
+export function makeAnicos(
+  weaponId: string,
+  colors: Rig['colors'],
+): { cascos: Container[]; gotas: Container[] } {
+  const cascos = CASCOS.map((forma) => {
+    const casco = new Container();
+    casco.addChild(dibujarFormas([forma], colors));
+    // Algo menos que el peleon: juntos no deben abultar mas que la vasija.
+    casco.scale.set(1.1);
+    return casco;
+  });
+  const liquido = LIQUIDO_DE[weaponId];
+  const gotas =
+    liquido === undefined
+      ? []
+      : [4.5, 3.5, 4, 3, 3.5, 2.5].map((radio) =>
+          new Graphics()
+            .circle(0, 0, radio * ESCALA_ACTOR)
+            .fill(colorOf(liquido, colors))
+            .stroke({ width: 2, color: TRAZO }),
+        );
+  return { cascos, gotas };
+}
+
 export function makeArmaSuelta(weaponId: string, colors: Rig['colors']): Container {
   const arma = new Container();
   const vista = weaponOf(weaponId);

@@ -18,6 +18,7 @@ import {
   makeAnnounce,
   makeFloater,
   makeImpacto,
+  makeAnicos,
   makeArmaSuelta,
   makeProjectile,
   makeRing,
@@ -200,6 +201,102 @@ const ROTULO = FLOTA * 1.6;
 function hueco(weaponId: string): number {
   const alcance = weaponOf(weaponId)?.reach ?? 1;
   return MEDIO_CUERPO * 2 + alcance * 12 * ESCALA_ACTOR;
+}
+
+/**
+ * Como salen los cascos de una vasija: hacia donde (-1 izquierda, 1 derecha,
+ * sobre la direccion del tiro), cuanto se alejan y cuanto suben. Fijos, no al
+ * azar: el mismo combate se ve igual cada vez, tambien al rebobinar.
+ */
+const ABANICO = {
+  lado: [-0.9, 0.6, -0.4, 0.95, -0.15, 0.35, -0.7],
+  lejos: [42, 53, 62, 70, 78, 87, 98],
+  sube: [18, 26, 22, 30, 16, 34, 24],
+  giro: [2.4, -3.1, 1.7, -2.2, 3.4, -1.5, 2.8],
+};
+
+/**
+ * La vasija revienta en (x, y) y sus cascos saltan en abanico, rebotando un poco
+ * hacia quien la tiro, y caen al suelo, donde se quedan un momento antes de
+ * apagarse. Las gotas suben mas y se apagan en el aire. `u` es el tiempo del
+ * vuelo: todo el estallido se mide con el, y asi sigue a la velocidad elegida.
+ * Contra el suelo el abanico es bajo y abierto a los dos lados. Con menos
+ * movimiento, los cascos aparecen junto al golpe y se apagan sin volar.
+ */
+function estallido(
+  tl: gsap.core.Timeline,
+  mundo: Container,
+  piezas: { cascos: Container[]; gotas: Container[] },
+  o: {
+    x: number;
+    y: number;
+    pies: number;
+    hacia: number;
+    enSuelo: boolean;
+    t: number;
+    u: number;
+    menosMovimiento: boolean;
+  },
+): void {
+  const { x, y, pies, hacia, enSuelo, t, u } = o;
+  const atras = enSuelo ? 0 : -hacia * 0.35;
+  const altura = enSuelo ? 0.45 : 1;
+  const sale = enSuelo ? 0.8 : 1;
+  piezas.cascos.forEach((casco, i) => {
+    casco.alpha = 0;
+    mundo.addChild(casco);
+    const lado = ABANICO.lado[i % 7] ?? 0;
+    const dx = (lado + atras) * (ABANICO.lejos[i % 7] ?? 40) * sale;
+    const giro = ABANICO.giro[i % 7] ?? 2;
+    if (o.menosMovimiento) {
+      tl.set(casco, { alpha: 1, x: x + dx * 0.25, y: y + (i % 3) * 3, rotation: giro * 0.2 }, t);
+      tl.to(casco, { alpha: 0, duration: u }, t + u * 1.5);
+      return;
+    }
+    const alto = y - (ABANICO.sube[i % 7] ?? 20) * altura;
+    fromTo(
+      tl,
+      casco,
+      { alpha: 1, x, y, rotation: 0 },
+      { x: x + dx * 0.55, y: alto, rotation: giro * 0.4, duration: u * 0.55, ease: 'power2.out' },
+      t,
+    );
+    tl.to(
+      casco,
+      {
+        x: x + dx,
+        y: pies - (i % 3) * 2,
+        rotation: giro,
+        duration: u * (enSuelo ? 0.5 : 0.9),
+        ease: 'power2.in',
+      },
+      t + u * 0.55,
+    );
+    tl.to(casco, { alpha: 0, duration: u }, t + u * 3.5);
+  });
+  piezas.gotas.forEach((gota, i) => {
+    gota.alpha = 0;
+    mundo.addChild(gota);
+    const lado = (ABANICO.lado[(i + 2) % 7] ?? 0) + atras;
+    if (o.menosMovimiento) {
+      tl.set(gota, { alpha: 1, x: x + lado * 10, y: y - 6 }, t);
+      tl.to(gota, { alpha: 0, duration: u * 0.6 }, t + u * 0.6);
+      return;
+    }
+    fromTo(
+      tl,
+      gota,
+      { alpha: 1, x, y },
+      {
+        x: x + lado * (ABANICO.lejos[(i + 1) % 7] ?? 40) * 0.9,
+        y: y - (ABANICO.sube[(i + 3) % 7] ?? 20) * altura * 1.6,
+        duration: u * 0.6,
+        ease: 'power2.out',
+      },
+      t,
+    );
+    tl.to(gota, { alpha: 0, y: `+=${12}`, duration: u * 0.5, ease: 'power1.in' }, t + u * 0.6);
+  });
 }
 
 /**
@@ -499,10 +596,13 @@ function addMove(
       const suyo = sitios.get(move.to);
       if (target === undefined || suyo === undefined) return;
       if (suyo.x !== sitio.x) encarar(tl, view, sitio, suyo.x > sitio.x ? 1 : -1, at);
-      const queda = move.queda === true && view.rig !== null;
+      const colores = view.rig?.colors;
+      const queda = move.queda === true && colores !== undefined;
+      const revienta = move.revienta === true && colores !== undefined;
+      // Lo que tiene dibujo propio vuela con el: el arma de mano y la vasija.
       const bala =
-        queda && view.rig !== null
-          ? makeArmaSuelta(move.weapon, view.rig.colors)
+        (queda || revienta) && colores !== undefined
+          ? makeArmaSuelta(move.weapon, colores)
           : makeProjectile();
       bala.alpha = 0;
       mundo.addChild(bala);
@@ -511,10 +611,13 @@ function addMove(
       const suelta = at + duration * SUELTA_DEL_TIRO;
       const vuelo = duration - duration * SUELTA_DEL_TIRO;
       if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
-      const destinoY = target.actor.home.y * SIZE.height - arriba(70);
+      // A la altura de quien lo recibe: un bicho es bajo, y apuntando al pecho de
+      // un peleon el tiro le pasaba por encima (la chispa ya lo hace asi).
+      const destinoY = target.actor.home.y * SIZE.height - arriba(target.rig === null ? 22 : 70);
       const hacia = suyo.x >= sitio.x ? 1 : -1;
-      // El arma de mano da dos vueltas enteras y llega con el filo por delante.
-      const giro = queda ? hacia * Math.PI * 4 : 8;
+      // El arma de mano da dos vueltas enteras y llega con el filo por delante;
+      // la vasija voltea despacio, que pesa y va llena.
+      const giro = queda ? hacia * Math.PI * 4 : revienta ? hacia * Math.PI * 1.5 : 8;
       fromTo(
         tl,
         bala,
@@ -527,6 +630,32 @@ function addMove(
       // alla si la esquivo. Tumbada y algo ladeada, como cae un arma.
       const pies = target.actor.home.y * SIZE.height - arriba(3);
       const sueloX = move.falla === true ? suyo.x + hacia * 110 : suyo.x - hacia * MEDIO_CUERPO;
+      if (revienta && colores !== undefined) {
+        const piezas = makeAnicos(move.weapon, colores);
+        const reventar = (x: number, y: number, t: number, enSuelo: boolean): void => {
+          tl.set(bala, { alpha: 0 }, t);
+          estallido(tl, mundo, piezas, {
+            x,
+            y,
+            pies,
+            hacia,
+            enSuelo,
+            t,
+            u: vuelo,
+            menosMovimiento,
+          });
+        };
+        if (move.falla !== true) {
+          // Revienta contra el rival, por delante del pecho: ahi cae el golpe.
+          reventar(suyo.x - hacia * MEDIO_CUERPO * 0.6, destinoY, llega, false);
+          break;
+        }
+        // Esquivada: sigue de largo y revienta contra el suelo.
+        const cae = vuelo * 0.6;
+        tl.to(bala, { x: sueloX, y: pies - arriba(8), duration: cae, ease: 'power2.in' }, llega);
+        reventar(sueloX, pies - arriba(4), llega + cae, true);
+        break;
+      }
       if (queda) {
         tl.to(
           bala,
