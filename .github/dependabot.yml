@@ -7,7 +7,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     groups:
       menores:
         update-types: [minor, patch]
