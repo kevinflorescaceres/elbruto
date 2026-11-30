@@ -182,69 +182,17 @@ Dirección elegida: la paleta del arte manda. La interfaz deja de ignorar `parts
 
 ### 2.1 Dónde viven
 
-Nuevo archivo `packages/shared/src/tokens.ts`, importado por la interfaz y por el arte. Las
-paletas de personaje se quedan donde están, en `parts.ts`, pero los valores compartidos
-(`TRAZO`, `GROSOR`, fondos) se mueven a `tokens.ts` y `parts.ts` los reexporta para no romper
-imports.
-
-Se exponen también como variables CSS en `:root`, para poder usarlos desde `styles.css`.
+Los valores, en `packages/shared/src/tokens.ts` (los usan la interfaz y el arte) y como variables en
+`:root` de `apps/web/src/styles.css`. **Qué significa cada uno y cómo se usa está en
+[`apps/web/DESIGN.md`](apps/web/DESIGN.md)**, que es lo que leen los agentes de diseño. Un test
+(`apps/web/src/tokens.test.ts`) falla si las tres copias dejan de coincidir.
 
 ### 2.2 Los tokens
 
-```
---tinta         #241f1c   texto, bordes y contornos. Es TRAZO. El mismo del arte
---tinta-suave   #4a3b2c   texto secundario
---papel         #ede3d0   fondo de página
---papel-claro   #f7efdc   superficie de tarjeta
---papel-hondo   #e2d3b6   superficie hundida: panel de retrato, barras, pie
---madera        #4a2f1c   barra superior. Es madera oscurecida
---oro           #e4c07a   texto sobre madera. Marca y enlaces de la barra
---linea         #8a7860   bordes suaves y separadores
---acento        #7a3a3a   acciones principales. Es PALETA.ropa[7]
---acento-hondo  #5c2b2b   acento en hover
---gana          #3f5c3f   victoria en el historial
---pierde        #7a3a3a   derrota en el historial
---borde         2px       grosor de borde de tarjetas y controles
---radio         3px       esquinas. Casi rectas, a juego con el trazo
-```
-
-Tipografía: **Alegreya** (700, 800) para títulos, cifras y botones; **Alegreya Sans**
-(400, 500, 700) para el resto. Ambas con licencia SIL Open Font License: anotarlas en
-`CREDITS.md` antes de usarlas. Se cargan solo esos cinco pesos.
-
-Escala: 14 · 15 · 17 · 19 · 21 · 25 · 34 · 56 px. Espaciado en múltiplos de 4.
-
-Las dos viven como variables en `:root` de `styles.css`, con nombre de papel y no de valor.
-**No se escribe un tamaño ni un espaciado a mano**: si falta un paso, se añade aquí y allí.
-
-```
---t-meta     14px   cifras pequeñas, fechas, cabeceras de tabla
---t-apoyo    15px   texto secundario (.apagado), ayudas, detalle
---t-cuerpo   17px   texto corrido y botones
---t-entrada  19px   la frase que abre una pantalla
---t-h3 21 · --t-h2 25 · --t-h1 34
---t-cartel   34-56  fluido: título de portada
---e-1 4 · --e-2 8 · --e-3 12 · --e-4 16 · --e-5 20 · --e-6 24 · --e-8 32 · --e-10 40 · --e-12 48 · --e-16 64
---letra-titulo (Alegreya) · --letra-cuerpo (Alegreya Sans)
-```
-
-Ritmo: un título lleva más aire encima que debajo (`* + h2` a `--e-10`, `* + h3` a
-`--e-6`). Títulos con `text-wrap: balance`, párrafos con `pretty`, y cifras que se comparan
-en columna con `tabular-nums`.
-
-**El cartel de la pantalla.** Cada pantalla abre con una franja de madera a todo lo ancho bajo
-la barra superior (`Pagina` con `cabecera`): el título en oro a `--t-cartel`, una bajada en
-`--papel-hondo` y las tablas de la pared de la taberna del combate. Es la región que se lleva
-el color fuerte; lo de debajo, papel y tinta, se queda callado. En el combate, el marcador se
-pega al cartel (`pegada`) y los dos son la misma tabla. Fuera quedan, a propósito, la subida de
-nivel (su cartel cuelga sobre el escenario) y las páginas de error.
-
-Dos usos más del color con significado, y solo esos:
-
-- **Ganó / Perdió** (`Resultado`): `--gana` y `--pierde`, siempre con la palabra y con un
-  fondo tintado del mismo tono. Es el único verde y rojo de la interfaz.
-- **Cartel** (`.cartel`): madera con letra de oro, el color de lo que se gana. Nombres en
-  el escenario, el podio del ranking y el nivel al subir. No se usa para decorar.
+En `apps/web/DESIGN.md`: colores, escala de tipo (14 · 15 · 17 · 19 · 21 · 25 · 34 · 56 px), espaciado
+en múltiplos de 4, el cartel de cada pantalla y los dos únicos usos del color con significado (el
+cartel de madera y oro, y «Ganó»/«Perdió»). La regla de fondo no cambia: **no se escribe un tamaño ni
+un espaciado a mano**; si falta un paso, se añade a `:root` y a DESIGN.md.
 
 ### 2.3 El lienzo de combate, dentro de la paleta
 
@@ -264,24 +212,13 @@ Alegreya Sans con la tinta de la paleta. No queda `Georgia` ni gris suelto.
 
 ### 2.4 Componentes
 
-Había 24 `style={{` repartidos por 9 archivos porque no había dónde poner nada. Los seis de
-base están en `ui.tsx`: `Boton` (principal y secundario) · `Tarjeta` · `Chips` (armas, mañas,
-bichos) · `Estadistica` (etiqueta + cifra) · `Barra` (experiencia y vida) · `Pagina` (barra
-superior + contenedor), más `TarjetaBoton` (una tarjeta entera que se pulsa).
+Los de base viven en `ui.tsx` (`Boton`, `Tarjeta`, `Chips`, `Estadistica`, `Barra`, `Pagina`,
+`TarjetaBoton`), y los propios del juego en su archivo (`Escenario`, `NadieAqui`, `EscenaCombate`,
+`CompartirEnlace`, `Resultado`). Cómo se ven y se comportan: `apps/web/DESIGN.md`, sección
+Components. Dos reglas de código que siguen aquí:
 
-Además, en uso desde 2026-11-24:
-
-| Componente | Dónde | Para qué |
-| --- | --- | --- |
-| `Pagina` con `cabecera` (`ui.tsx`) | portada, ficha, arena, ranking, combate, legal | El cartel de madera con el título de la pantalla |
-| `Escenario` (`Escenario.tsx`) | portada, subida de nivel, páginas vacías | El escenario del combate en pequeño, con un cartel por peleón |
-| `NadieAqui` (`Escenario.tsx`) | 404, peleón o combate que no existe | En escena está **Nadie**, un peleón sacado del motor con ese nombre |
-| `EscenaCombate` | reproductor y su espera | Marcador, lienzo, pie y controles, sin Pixi: la espera ocupa lo mismo |
-| `CompartirEnlace` | combate, reclutamiento | Menú de compartir en el móvil, copiar en escritorio; siempre confirma |
-| `Resultado`, `cuenta()`, `record()` | ficha, arena, ranking | «Ganó», «1 arma», «1 victoria · 3 derrotas»: nada de «1V 3D» |
-
-Un enlace que parece botón es `<Link className="boton">`, nunca un `<Boton>` dentro de un
-`<Link>`. Los `style={{}}` que quedan son anchos que salen de los datos (barras).
+- Un enlace que parece botón es `<Link className="boton">`, nunca un `<Boton>` dentro de un `<Link>`.
+- Los `style={{}}` que quedan son anchos que salen de los datos (barras). Nada más va en línea.
 
 ### 2.5 Responsive
 
@@ -327,21 +264,11 @@ tiene en absoluto. Si se pide más adelante, es un trabajo de arte, no de CSS.
 
 ---
 
-## Parte 3 — Orden de trabajo
+## Parte 3 — Pendiente
 
-Estado a 2026-11-24:
-
-1. ~~Piezas que faltan para los rangos actuales (§1.1).~~ Hecho, y luego el cuerpo y la
-   cabeza rehechos enteros (§1.6).
-2. ~~`tokens.ts` + variables CSS + alinear los tres colores del lienzo (§2.1, §2.3).~~ Hecho.
-3. ~~Componentes base (§2.4) y aplicarlos pantalla por pantalla.~~ Hecho, más la escala de
-   tipo y espaciado como tokens (§2.2).
-4. ~~Ranking en móvil (§2.5).~~ Hecho, salvo los retratos (descartados por ahora).
-5. ~~Semilla por campo y campos nuevos de `Appearance` (§1.2, §1.3).~~ Hecho.
-
-Pendiente: la ficha en móvil con el botón de pelea fijo (§2.5), los sombreros (§1.6, ya
-preparados en el dibujo pero sin campo en `Appearance`) y el modo oscuro, que sigue sin
-hacerse a propósito (§2.6).
+Lo de las partes 1 y 2 está hecho (historial en git). Queda: la ficha en móvil con el botón de pelea
+fijo (§2.5), los sombreros (§1.6, ya preparados en el dibujo pero sin campo en `Appearance`) y el modo
+oscuro, que sigue sin hacerse a propósito (§2.6).
 
 ## Cuidado con esto
 

@@ -10,6 +10,12 @@ import { TRAZO } from './art/parts.js';
  * asi que aqui se comprueba que digan lo mismo.
  */
 const css = readFileSync(resolve(import.meta.dirname, 'styles.css'), 'utf8');
+/** Los colores del frontmatter de DESIGN.md: `  nombre: '#rrggbb'` bajo `colors:`. */
+const design = readFileSync(resolve(import.meta.dirname, '../DESIGN.md'), 'utf8');
+const bloqueColores = /\ncolors:\n((?: {2}\S.*\n)+)/.exec(design)?.[1] ?? '';
+const coloresDesign: Record<string, string> = Object.fromEntries(
+  [...bloqueColores.matchAll(/^ {2}([\w-]+):\s*'(#[0-9a-f]+)'/gim)].map((m) => [m[1] ?? '', m[2] ?? '']),
+);
 const variable = (nombre: string): string | undefined =>
   new RegExp(`--${nombre}:\\s*([^;]+);`).exec(css)?.[1]?.trim();
 
@@ -28,6 +34,17 @@ group('tokens', () => {
   it('el verde de la vida es el mismo en el lienzo y en el marcador', () => {
     // El marcador salio del lienzo al DOM: los dos pintan la misma barra.
     expect(variable('vida')?.toLowerCase()).toBe(LIENZO.vida.toLowerCase());
+  });
+
+  it('DESIGN.md dice los mismos colores que styles.css, y no le falta ninguno de tokens.ts', () => {
+    // Es la tercera copia (la que lee impeccable): sin esto se queda vieja sin que nadie lo note.
+    expect(Object.keys(coloresDesign).length, 'no se leyo el frontmatter').toBeGreaterThan(0);
+    for (const [nombre, valor] of Object.entries(coloresDesign)) {
+      expect(variable(nombre)?.toLowerCase(), `${nombre} de DESIGN.md`).toBe(valor.toLowerCase());
+    }
+    for (const nombre of Object.keys(TOKENS)) {
+      expect(coloresDesign, `falta ${aKebab(nombre)} en DESIGN.md`).toHaveProperty(aKebab(nombre));
+    }
   });
 
   it('el borde y el radio tambien coinciden', () => {
