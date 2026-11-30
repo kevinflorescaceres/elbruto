@@ -203,6 +203,7 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 - Sacar un arma del inventario (acción que consume turno). Evento `drawWeapon`.
 - Descartar el arma en mano para sacar otra.
 - Lanzar el arma en mano: solo la Hachuela tiene `throwable` entre las de mano _(motor 7)_. Lanzada pega ×1,5, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (peso 12 frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
+- **Qué arma se empuña** _(motor 7)_: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
 - **Arrojadizas con stock (motor 6):** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Cascote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.

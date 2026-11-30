@@ -282,6 +282,25 @@ group('lanzar (motor 7)', () => {
   });
 });
 
+group('eleccion de arma', () => {
+  /** El arma con que sale A a pelear: la que la eleccion ve mejor. */
+  const deSalida = (stats: Partial<Brute>, weapons: string[]): string => {
+    const a = { ...peleon(weapons, 'eleccion-a'), ...stats };
+    const spawn = simulate(a, peleon([], 'eleccion-b'), 1).log.find(
+      (e) => e.type === 'spawn' && e.id === 'A',
+    );
+    return spawn?.type === 'spawn' ? spawn.weapon : '';
+  };
+
+  it('un peleon agil y flojo saca la arrojadiza: pega con la mana, no con la fuerza', () => {
+    expect(deSalida({ strength: 1, agility: 25 }, ['jifero', 'cascote'])).toBe('cascote');
+  });
+
+  it('uno fuerte y torpe saca el arma de mano', () => {
+    expect(deSalida({ strength: 25, agility: 1 }, ['jifero', 'cascote'])).toBe('jifero');
+  });
+});
+
 it('ENGINE_VERSION es 7', () => {
   expect(ENGINE_VERSION).toBe(7);
 });

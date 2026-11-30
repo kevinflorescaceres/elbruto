@@ -224,13 +224,39 @@ export function delayWith(weapon: Weapon, speed: number): number {
 }
 
 /**
+ * Lo que pone el brazo en el dano de un impacto. Una piedra bien puesta vale mas
+ * que un brazo fuerte (COMBATE.md §4.5). Lo usan el golpe y la eleccion de arma:
+ * si cada uno lo calculara a su manera, se elegiria con una cuenta y se pegaria
+ * con otra, que es lo que pasaba con las arrojadizas hasta el motor 7.
+ */
+function aporteDe(weapon: Weapon, attacker: Combatant): number {
+  return weapon.category === 'arrojadiza'
+    ? attacker.agility * 0.7 + attacker.strength * 0.3
+    : attacker.strength;
+}
+
+/** Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. */
+function comboDe(weapon: Weapon, attacker: Combatant): number {
+  return clamp(weapon.comboRate + attacker.agility * COMBO_PER_AGILITY, 0, MAX_COMBO_CHANCE);
+}
+
+/**
  * Dano esperado por unidad de tiempo contra un rival concreto. Es la medida que
- * decide que arma se empuna.
+ * decide que arma se empuna, y cuenta lo mismo que el golpe: el aporte de la
+ * mana en las arrojadizas, el combo (que una arrojadiza no tiene: atacar con
+ * ella es lanzarla) y la armadura en cada impacto, salvo con las pesadas.
  */
 export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Combatant): number {
-  const dano = weapon.damage + (attacker.strength * weapon.strengthScale) / 100;
+  const dano = weapon.damage + (aporteDe(weapon, attacker) * weapon.strengthScale) / 100;
+  const c = weapon.category === 'arrojadiza' ? 0 : comboDe(weapon, attacker) / 100;
+  // Hasta 3 impactos: el segundo con probabilidad c y el tercero con c*c, cada
+  // uno al 70% del anterior.
+  const impactos = 1 + c + c * c;
+  const peso = 1 + c * COMBO_FALLOFF + c * c * COMBO_FALLOFF * COMBO_FALLOFF;
+  const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
+  const porAtaque = Math.max(impactos, dano * peso - armadura * impactos);
   const conecta = 100 - dodgeChance(weapon, defender);
-  return (dano * conecta) / delayWith(weapon, attacker.speed);
+  return (porAtaque * conecta) / delayWith(weapon, attacker.speed);
 }
 
 /** La mejor de las que lleva encima, o los punos si no lleva ninguna. */
@@ -338,11 +364,7 @@ function resolveAttack(
     return;
   }
 
-  // Una piedra bien puesta vale mas que un brazo fuerte (COMBATE.md §4.5).
-  const aporte =
-    weapon.category === 'arrojadiza'
-      ? attacker.agility * 0.7 + attacker.strength * 0.3
-      : attacker.strength;
+  const aporte = aporteDe(weapon, attacker);
   // Sin redondear aqui: se redondea una vez, despues de la variacion. Con un
   // floor en este punto, un punto de fuerza que no llegaba al siguiente entero
   // no servia de nada (con los punos, fuerza 3 pegaba igual que fuerza 2).
@@ -354,8 +376,7 @@ function resolveAttack(
   // no gastaban tiro. Con la agilidad de quien lanza, encadenaban al tope.
   const combo = lanzado
     ? 0
-    : clamp(weapon.comboRate + attacker.agility * COMBO_PER_AGILITY, 0, MAX_COMBO_CHANCE) +
-      (quiebro !== null && cargado ? quiebro.combo : 0);
+    : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
   const varied = Math.floor((base * randInt(state.rng, 80, 120)) / 100);
   // Un golpe pesado pasa por encima del acolchado: la dureza no lo amortigua.
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
