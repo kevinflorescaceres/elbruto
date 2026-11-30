@@ -307,6 +307,12 @@ function estallido(
  * toca sonar. Como la linea de tiempo se construye entera de golpe, sin esto los
  * numeros de dano, los anillos y los proyectiles aparecen visibles desde el
  * primer fotograma y se quedan ahi quietos hasta su turno.
+ *
+ * Lo que va en `desde` y no en `hasta` (el `alpha: 1` con que aparece un
+ * proyectil) se copia a `hasta` con el mismo valor. GSAP lo guarda aparte y,
+ * sin `immediateRender`, lo pone en la primera pasada pero no tras `restart()`:
+ * al ver el combate otra vez, la vasija volaba invisible y sus cascos solo se
+ * veian cuando otro tween les tocaba el alpha.
  */
 function fromTo(
   linea: gsap.core.Timeline,
@@ -315,7 +321,7 @@ function fromTo(
   hasta: gsap.TweenVars,
   at: number,
 ): void {
-  linea.fromTo(objetivo, desde, { ...hasta, immediateRender: false }, at);
+  linea.fromTo(objetivo, desde, { ...desde, ...hasta, immediateRender: false }, at);
 }
 
 /**

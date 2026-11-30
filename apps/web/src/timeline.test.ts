@@ -23,6 +23,9 @@ const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 /** El arma que lleva cada actor en la mano ahora mismo, por id, segun `changeWeapon`. */
 const enMano = vi.hoisted(() => new Map<string, string>());
 
+/** Lo que se lanza o salta (proyectiles, armas sueltas, cascos y gotas), en orden de creacion. */
+const piezas = vi.hoisted(() => [] as { alpha: number }[]);
+
 /** Las partes de cada rig, por id de actor, para leerlas desde el test. */
 const rigs = new Map<
   string,
@@ -44,9 +47,22 @@ vi.mock('./pixiScene.js', async (original) => {
     },
     makeImpacto: vacio,
     makeRing: vacio,
-    makeProjectile: vacio,
-    makeArmaSuelta: vacio,
-    makeAnicos: () => ({ cascos: [new Container()], gotas: [new Container()] }),
+    makeProjectile: () => {
+      const c = new Container();
+      piezas.push(c);
+      return c;
+    },
+    makeArmaSuelta: () => {
+      const c = new Container();
+      piezas.push(c);
+      return c;
+    },
+    makeAnicos: () => {
+      const cascos = [new Container()];
+      const gotas = [new Container()];
+      piezas.push(...cascos, ...gotas);
+      return { cascos, gotas };
+    },
     makeAnnounce: vacio,
     changeWeapon: (view: { actor: { id: string } }, weapon: string) => {
       enMano.set(view.actor.id, weapon);
@@ -70,7 +86,14 @@ vi.mock('./pixiScene.js', async (original) => {
         base.set(joint.name, { x: joint.at[0], y: joint.at[1] });
       }
       rigs.set(actor.id, { parts, base });
-      const rig = { root: new Container(), parts, hand: new Container(), base, caras: new Map() };
+      const rig = {
+        root: new Container(),
+        parts,
+        hand: new Container(),
+        base,
+        caras: new Map(),
+        colors: look.colors,
+      };
       return { root, body, rig, hpFill: null, hpDom: null, actor };
     },
   };
@@ -260,5 +283,36 @@ group('buildTimeline', () => {
       }
     }
     expect(conCambios).toBeGreaterThan(0);
+  });
+
+  it('al ver el combate otra vez lo lanzado se ve igual que la primera', () => {
+    let vasijas = 0;
+    for (let seed = 0; seed < 80; seed++) {
+      piezas.length = 0;
+      const scene = planFight(fight(seed));
+      const tiros = scene.beats.filter((b) => b.moves.some((m) => m.kind === 'projectile'));
+      if (tiros.length === 0) continue;
+      if (tiros.some((b) => b.moves.some((m) => m.kind === 'projectile' && m.revienta))) vasijas++;
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      // Fotograma a fotograma desde cada tiro, como lo pinta el ticker, hasta
+      // que los cascos se han apagado.
+      const pasada = () => {
+        const alfas: string[] = [];
+        for (const beat of tiros) {
+          for (let t = beat.at; t <= beat.at + beat.duration * 6; t += 1 / 30) {
+            tl.time(t);
+            alfas.push(piezas.map((p) => p.alpha.toFixed(2)).join(' '));
+          }
+        }
+        return alfas;
+      };
+      const primera = pasada();
+      tl.restart();
+      tl.pause();
+      expect(pasada(), `semilla ${seed}`).toEqual(primera);
+      tl.kill();
+    }
+    expect(vasijas).toBeGreaterThan(0);
   });
 });
