@@ -2,9 +2,11 @@
  * Genera hojas de contacto del arte en SVG para poder mirarlas.
  * Herramienta de desarrollo: `pnpm --filter @camorra/web art`.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createBrute, WEAPONS, type Appearance } from '@camorra/engine';
 import { ESCENARIOS } from './escenarios.js';
+import { ICONOS, iconoSvg } from './iconos.js';
 import {
   brazoAtrasDelante,
   colorOf,
@@ -495,5 +497,12 @@ const og = (): string => {
   </svg>`;
 };
 writeFileSync(`${salida}/og.svg`, og());
+
+// 8. Iconos de app, desde el favicon: un SVG por PNG de `public/`, con el mismo nombre.
+// Se rasterizan a mano a su `px` (art/iconos.ts), igual que og.svg.
+const favicon = readFileSync(resolve(import.meta.dirname, '../../public/favicon.svg'), 'utf8');
+for (const icono of ICONOS) {
+  writeFileSync(`${salida}/${icono.archivo.replace(/\.png$/, '.svg')}`, iconoSvg(favicon, icono));
+}
 
 console.log(`hojas escritas en ${salida}`);

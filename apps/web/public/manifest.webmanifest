@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Camorra",
+  "short_name": "Camorra",
+  "description": "Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#241f1c",
+  "theme_color": "#241f1c",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
