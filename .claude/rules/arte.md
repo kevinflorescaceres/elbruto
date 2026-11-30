@@ -41,3 +41,5 @@ contexto de producto para el trabajo de diseño.
   que no existe.
 - La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
   cambiar el arte no debe cambiar la cara de un peleon ya creado.
+- `Appearance.gender` (`'male' | 'female'`) elige cuerpo y cabeza en `parts.ts`; ausente es hombre, asi los
+  peleones de antes no cambian. La elige el jugador al crear y no se puede cambiar.
