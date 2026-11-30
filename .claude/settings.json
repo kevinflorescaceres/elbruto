@@ -11,8 +11,14 @@
       "Bash(pnpm balance *)",
       "Bash(pnpm e2e)",
       "Bash(pnpm --filter @camorra/web art *)",
-      "Bash(pnpm --filter * typecheck)",
-      "Bash(pnpm --filter * exec vitest *)",
+      "Bash(pnpm --filter @camorra/engine typecheck)",
+      "Bash(pnpm --filter @camorra/shared typecheck)",
+      "Bash(pnpm --filter @camorra/server typecheck)",
+      "Bash(pnpm --filter @camorra/web typecheck)",
+      "Bash(pnpm --filter @camorra/engine exec vitest *)",
+      "Bash(pnpm --filter @camorra/shared exec vitest *)",
+      "Bash(pnpm --filter @camorra/server exec vitest *)",
+      "Bash(pnpm --filter @camorra/web exec vitest *)",
       "Bash(pnpm admin list-feedback)",
       "Bash(pnpm exec prettier --check *)"
     ]
