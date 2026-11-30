@@ -42,6 +42,11 @@ tests, asi que nunca pisan la base de desarrollo.
 - `src/fightLines.ts` es puro y no depende de React: convierte el log en lineas de
   texto. La Fase 4 reutiliza ese mismo recorrido para la linea de tiempo de PixiJS.
 - Estilos: un `styles.css` y ya. Sin framework de CSS.
+- **Diseño con `/impeccable`.** Su proyecto es `apps/web`: desde la raíz, pásale `--target` con un archivo de
+  ahí (`impeccable context --target apps/web/src/pages/Fight.tsx`), o preguntará qué app usar. Lee el
+  `PRODUCT.md` de la raíz; `apps/web/DESIGN.md` aún no existe, así que deduce el sistema visual del código
+  (`packages/shared/src/tokens.ts`, `styles.css`, `ARTE-Y-TOKENS.md`). `PRODUCT.md` y `DESIGN.md` se versionan;
+  `.impeccable/` es estado local. Impeccable decide la dirección; `ux-reviewer` comprueba en el navegador.
 - **`/dev/combate/:semilla`** (solo con `pnpm dev`, fuera del build): un combate de nivel 10-30 simulado
   en el navegador y pintado con la pantalla de combate de verdad. La base local solo tiene peleones
   de nivel 1 a puños; es la forma de ver mañas, armas rotas, rótulos y resúmenes sin desplegar.
@@ -49,7 +54,8 @@ tests, asi que nunca pisan la base de desarrollo.
 ## Arte
 
 El arte son datos (`apps/web/src/art/`), con dos renderers que hay que tocar a la vez. Antes de dar por buena
-una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. Detalle en `.claude/rules/arte.md`.
+una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `art/`, `timeline*.ts` u
+`og.png`, lee `.claude/rules/arte.md`** (se carga sola con Read/Edit, no con la shell).
 
 ## Convenciones
 
@@ -81,14 +87,18 @@ una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. Detalle en `.claude/
 
 ## El combate
 
-`combate.md` manda sobre `plan.md` §6. Las fórmulas implementadas y cómo medir el balance están en
-`.claude/rules/combate.md`. Si tocas números del catálogo, corre `pnpm balance`; si cambian las reglas del combate, sube
+**Antes de tocar `packages/engine/` o `combate.md`, lee `.claude/rules/combate.md`**: se carga sola
+al abrir esos archivos con Read/Edit, pero no si trabajas solo con la shell. Ahí están las fórmulas
+implementadas y cómo medir el balance; `combate.md` manda sobre `plan.md` §6. Si tocas números del catálogo, corre `pnpm balance`; si cambian las reglas del combate, sube
 `ENGINE_VERSION` (ver Convenciones).
 
 ## Despliegue (Kamal en el VPS de Pantheon)
 
 Produccion: `https://camorra.florescaceres.cl`, en un VPS compartido con otras apps
 (Contabo, Ubuntu 24.04, usuario `deploy`). La ficha de despliegue vive en Pantheon.
+
+**Antes de desplegar o de tocar `deploy.yml`, `.kamal/`, el `Dockerfile` o `TRUST_PROXY`, lee
+`.claude/rules/cloudflare-proxy.md`**: un `kamal deploy` por Bash no la carga.
 
 - `config/deploy.yml`: la app, kamal-proxy (TLS con certificado de origen de Cloudflare, healthcheck en
   `/api/health`) y dos accessories: `db` (PostgreSQL 16, alcanzable solo dentro de la red
