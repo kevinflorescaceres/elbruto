@@ -156,10 +156,15 @@ export function brazoAtrasDelante(dx: number, rotBrazo: number, rotAntebrazo: nu
  * Las piernas se abren hacia abajo (`abre` unidades en el tobillo): plantado
  * con los pies separados se lee pendenciero; con las piernas paralelas, de
  * soldadito de plomo.
+ *
+ * `muslo` ensancha el arranque del muslo por fuera: la luchadora ancha de
+ * caderas necesita que la pierna salga de la cadera y no de debajo de ella.
  */
-const pierna = (lado: 'izq' | 'der'): Shape[] => {
+const pierna = (lado: 'izq' | 'der', muslo = 0): Shape[] => {
   const s = lado === 'izq' ? -2.5 : 2.5;
   const p = (x: number) => x + s;
+  const arribaIzq = lado === 'izq' ? -6 - muslo : -6;
+  const arribaDer = lado === 'der' ? 6 + muslo : 6;
   // Puntera hacia su lado: en la izquierda se refleja la bota entera.
   const bota =
     lado === 'der'
@@ -172,7 +177,7 @@ const pierna = (lado: 'izq' | 'der'): Shape[] => {
   return [
     // Pantalon con algo de holgura en la rodilla, que no parezca un tubo.
     {
-      d: `M -6 -2 L 6 -2 Q ${7 + s * 0.4} 12 ${p(5.5)} 25 L ${p(-5.5)} 25 Q ${-7 + s * 0.4} 12 -6 -2 Z`,
+      d: `M ${arribaIzq} -2 L ${arribaDer} -2 Q ${7 + s * 0.4} 12 ${p(5.5)} 25 L ${p(-5.5)} 25 Q ${-7 + s * 0.4} 12 ${arribaIzq} -2 Z`,
       fill: 'pantalon',
     },
     { d: bota, fill: 'cuero' },
@@ -221,9 +226,84 @@ const BRAZO: Shape[] = [
 ];
 
 /**
+ * Un costado del torso como cuadratica: tres puntos de control, de arriba
+ * abajo, del lado derecho. El izquierdo es su espejo. La faja de la luchadora
+ * sale de su cadera.
+ */
+type Curva = { x: [number, number, number]; y: [number, number, number] };
+
+/**
+ * Cadera de la luchadora: de la cintura (x=`cintura`, y=-8) al bajo del torso
+ * (x=`bajo`, y=3), con el control en (`control`, -3).
+ */
+function cadera(cintura: number, control: number, bajo: number): Curva {
+  return { x: [cintura, control, bajo], y: [-8, -3, 3] };
+}
+
+/** Combina los tres puntos de control de la curva con esos pesos. */
+const mezcla = ([p0, p1, p2]: [number, number, number], { x, y }: Curva): [number, number] => [
+  p0 * x[0] + p1 * x[1] + p2 * x[2],
+  p0 * y[0] + p1 * y[1] + p2 * y[2],
+];
+
+/** Punto de la curva en `t`; vale tambien fuera de [0,1], por debajo del torso. */
+const puntoCurva = (curva: Curva, t: number): [number, number] => {
+  const u = 1 - t;
+  return mezcla([u * u, 2 * t * u, t * t], curva);
+};
+
+/** El `t` de la curva a la altura `y` (la raiz que cae en el tramo dibujado). */
+const tCurva = ({ y: [a, b, c] }: Curva, y: number): number => {
+  // y(t) = A t^2 + B t + C
+  const A = a - 2 * b + c;
+  const B = 2 * (b - a);
+  const C = a - y;
+  if (A === 0) return -C / B;
+  return (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+};
+
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+
+/**
+ * La faja de la luchadora va en la cadera, no en la cintura: los costados son
+ * el mismo tramo de curva que la cadera, un poco hacia fuera, y los cantos
+ * bajan hacia el centro, que es como se lee una tira ceñida a algo redondo.
+ * Una faja recta se quedaba por dentro de la cadera y la cortaba en escalon.
+ */
+const FAJA_ARRIBA = -4.5;
+const FAJA_ABAJO = 4;
+const FAJA_HOLGURA = 1.3;
+
+const fajaSobre = (curva: Curva, comba: number): string => {
+  const t0 = tCurva(curva, FAJA_ARRIBA);
+  const t1 = tCurva(curva, FAJA_ABAJO);
+  const [x0] = puntoCurva(curva, t0);
+  const [x2] = puntoCurva(curva, t1);
+  // Control del tramo [t0, t1] de una cuadratica: su "blossom" en (t0, t1).
+  const [x1, y1] = mezcla([(1 - t0) * (1 - t1), t0 * (1 - t1) + t1 * (1 - t0), t0 * t1], curva);
+  const [a, b, c] = [r2(x0 + FAJA_HOLGURA), r2(x1 + FAJA_HOLGURA), r2(x2 + FAJA_HOLGURA)];
+  const yc = r2(y1);
+  return [
+    `M ${-a} ${FAJA_ARRIBA}`,
+    `Q 0 ${FAJA_ARRIBA + 2 * comba} ${a} ${FAJA_ARRIBA}`,
+    `Q ${b} ${yc} ${c} ${FAJA_ABAJO}`,
+    `Q 0 ${FAJA_ABAJO + 2 * comba} ${-c} ${FAJA_ABAJO}`,
+    `Q ${-b} ${yc} ${-a} ${FAJA_ARRIBA} Z`,
+  ].join(' ');
+};
+
+/** Media anchura del canto de abajo de una faja que sigue `curva`. */
+const bordeFaja = (curva: Curva): number =>
+  puntoCurva(curva, tCurva(curva, FAJA_ABAJO))[0] + FAJA_HOLGURA;
+
+/**
  * Tres complexiones: enjuto, recio y medio. Tienen que distinguirse a
  * golpe de vista, asi que cambian los hombros y la cintura, no un par de
- * unidades. El recio lleva barriga, que asoma por encima de la faja.
+ * unidades. El recio lleva barriga, que cae por encima de la faja: lo mas
+ * ancho queda en y=-5 y se cierra contra el canto de arriba. Antes lo mas
+ * ancho caia en y=-2, a la altura de la faja, y la barriga se salia por los
+ * dos lados, como si la faja estuviera pintada encima. Por debajo de la faja
+ * el torso baja recto, tapado.
  *
  * `cintura` es la media anchura en la faja: la faja se dibuja a su medida y
  * un poco mas ancha que el torso, para que se lea como prenda ceñida.
@@ -236,7 +316,7 @@ const COMPLEXIONES: { torso: string; cintura: number; hombro: number }[] = [
   },
   {
     torso:
-      'M -15 3 Q -20 -2 -19 -9 Q -18 -14 -20 -19 Q -23 -30 -13 -31 L 13 -31 Q 23 -30 20 -19 Q 18 -14 19 -9 Q 20 -2 15 3 Z',
+      'M -15 3 L -16 -4 Q -20.5 -5 -19.5 -10 Q -18 -14 -20 -19 Q -23 -30 -13 -31 L 13 -31 Q 23 -30 20 -19 Q 18 -14 19.5 -10 Q 20.5 -5 16 -4 L 15 3 Z',
     cintura: 15,
     hombro: 20,
   },
@@ -260,30 +340,119 @@ const TORSOS: Shape[][] = COMPLEXIONES.map(({ torso, cintura: w }) => [
  * marca con cintura y cadera, no con pecho. Los hombros del rig son los de
  * `COMPLEXIONES`: solo cambia lo que se pinta, no donde cuelgan los brazos.
  */
-const TORSOS_MUJER_RUTAS: { torso: string; cintura: number }[] = [
+const TORSOS_MUJER_RUTAS: {
+  hombros: string;
+  costado: [number, number];
+  cadera: Curva;
+}[] = [
   {
-    torso:
-      'M -11.5 3 Q -13 -3 -8.5 -8 Q -15.5 -13 -15 -21 Q -15 -30 -8 -30 L 8 -30 Q 15 -30 15 -21 Q 15.5 -13 8.5 -8 Q 13 -3 11.5 3 Z',
-    cintura: 9,
+    hombros: 'Q -15 -30 -8 -30 L 8 -30 Q 15 -30 15 -21',
+    costado: [15, -21],
+    cadera: cadera(8.5, 13, 11.5),
   },
   {
-    torso:
-      'M -15.5 3 Q -18.5 -3 -12.5 -8 Q -21.5 -13 -21 -20 Q -22 -30 -12 -31 L 12 -31 Q 22 -30 21 -20 Q 21.5 -13 12.5 -8 Q 18.5 -3 15.5 3 Z',
-    cintura: 13,
+    hombros: 'Q -22 -30 -12 -31 L 12 -31 Q 22 -30 21 -20',
+    costado: [21, -20],
+    cadera: cadera(12.5, 18.5, 15.5),
   },
   {
-    torso:
-      'M -13 3 Q -15.5 -3 -10 -8 Q -18.5 -13 -18 -20 Q -19 -30 -10 -31 L 10 -31 Q 19 -30 18 -20 Q 18.5 -13 10 -8 Q 15.5 -3 13 3 Z',
-    cintura: 10.5,
+    hombros: 'Q -19 -30 -10 -31 L 10 -31 Q 19 -30 18 -20',
+    costado: [18, -20],
+    cadera: cadera(10, 15.5, 13),
   },
 ];
 
-const TORSOS_MUJER: Shape[][] = TORSOS_MUJER_RUTAS.map(({ torso, cintura: w }) => [
-  { d: torso, fill: 'ropa' },
-  // Escote redondo, mas abierto que el del hombre.
-  { d: 'M -7.5 -30.5 Q 0 -19 7.5 -30.5', fill: 'piel' },
-  { d: `M ${-w - 1.5} -4 L ${w + 1.5} -4 L ${w + 1} 4 L ${-w - 1} 4 Z`, fill: 'ropa2' },
-]);
+/**
+ * Cuanto se ensancha el muslo para salir de la faja: lo justo para que el
+ * pantalon, a la altura del canto de abajo de la faja (`bordeFaja`, su media
+ * anchura en y=4), quede medio punto por dentro de ella. Sin esto los recios
+ * tenian una repisa de cuatro unidades entre la faja y la pierna, como un
+ * flotador. En las complexiones estrechas sale 0: la pierna ya llega.
+ *
+ * La pierna cuelga a x=6 de la cadera, y su costado de fuera es la cuadratica
+ * de (6 + muslo, -2) a (8, 25) con el control en (8, 12).
+ */
+const musloPara = (bordeFaja: number): number => {
+  const ARRIMO = 0.5;
+  const borde = bordeFaja - 6 - ARRIMO;
+  // y(t) = -2 + 28t - t^2 en el costado del pantalon.
+  const t = (28 - Math.sqrt(28 * 28 - 4 * (FAJA_ABAJO + 2))) / 2;
+  const u = 1 - t;
+  // x(t) = (6 + muslo) u^2 + 8 (2tu + t^2)
+  const muslo = (borde - 8 * (2 * t * u + t * t)) / (u * u) - 6;
+  return Math.max(0, r2(muslo));
+};
+
+/**
+ * Lado derecho del torso de la luchadora: del costado baja en una cubica hasta
+ * la altura del canto de arriba de la faja, y alli empalma con la cadera con su
+ * misma tangente; de ahi al bajo sigue el tramo de la cadera. Antes el pecho
+ * llegaba a y=-8 por un lado y la cadera salia por otro, y quedaba un pico
+ * hacia dentro. En y=-8 la cadera ya sale a 42 grados, y empalmar ahi dejaba
+ * un gancho; a la altura de la faja va casi vertical y la curva entra suave.
+ * La cintura dibujada (lo mas estrecho) sale de la curva, un poco por encima.
+ *
+ * `CAIDA` es cuanto baja recto el costado antes de empezar a entrar, y
+ * `ENTRADA` cuanto llega la curva al empalme en la direccion de la cadera.
+ */
+const costadoDerecho = (costado: [number, number], cadera: Curva): string => {
+  const CAIDA = 8;
+  const ENTRADA = 4;
+  const t0 = tCurva(cadera, FAJA_ARRIBA);
+  const [ex, ey] = puntoCurva(cadera, t0);
+  // Tangente de la cadera en t0: derivada de la cuadratica, normalizada.
+  const [dx, dy] = mezcla([-(1 - t0), 1 - 2 * t0, t0], cadera);
+  const n = Math.hypot(dx, dy);
+  const c1 = [costado[0] + 0.3, costado[1] + CAIDA];
+  const c2 = [ex - (ENTRADA * dx) / n, ey - (ENTRADA * dy) / n];
+  // El resto de la cadera, de t0 a 1: su control es el "blossom" en (t0, 1).
+  const [qx, qy] = mezcla([0, 1 - t0, t0], cadera);
+  return [
+    `C ${r2(c1[0]!)} ${r2(c1[1]!)} ${r2(c2[0]!)} ${r2(c2[1]!)} ${r2(ex)} ${r2(ey)}`,
+    `Q ${r2(qx)} ${r2(qy)} ${cadera.x[2]} ${cadera.y[2]}`,
+  ].join(' ');
+};
+
+/** El lado izquierdo de `costadoDerecho`: espejo en x y recorrido al reves. */
+const costadoIzquierdo = (costado: [number, number], derecho: string): string => {
+  const [a, b, c, d, ex, ey, qx, qy, bx, by] = derecho.match(/-?\d+(\.\d+)?/g)!.map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  return [
+    `M ${-bx} ${by}`,
+    `Q ${-qx} ${qy} ${-ex} ${ey}`,
+    `C ${-c} ${d} ${-a} ${b} ${-costado[0]} ${costado[1]}`,
+  ].join(' ');
+};
+
+const TORSOS_MUJER: Shape[][] = TORSOS_MUJER_RUTAS.map(({ hombros, costado, cadera }) => {
+  const derecho = costadoDerecho(costado, cadera);
+  return [
+    { d: `${costadoIzquierdo(costado, derecho)} ${hombros} ${derecho} Z`, fill: 'ropa' },
+    // Escote redondo, mas abierto que el del hombre.
+    { d: 'M -7.5 -30.5 Q 0 -19 7.5 -30.5', fill: 'piel' },
+    { d: fajaSobre(cadera, 1.2), fill: 'ropa2' },
+  ];
+});
+
+const parDePiernas = (bordeFaja: number) => {
+  const muslo = musloPara(bordeFaja);
+  return { legBack: pierna('izq', muslo), legFront: pierna('der', muslo) };
+};
+
+/** La faja del hombre acaba en y=4 con media anchura `cintura + 1`. */
+const PIERNAS = COMPLEXIONES.map(({ cintura }) => parDePiernas(cintura + 1));
+
+const PIERNAS_MUJER = TORSOS_MUJER_RUTAS.map(({ cadera }) => parDePiernas(bordeFaja(cadera)));
 
 /** Traslada una ruta absoluta. Igual que `scalePath`, no admite arcos. */
 function desplaza(d: string, dx: number, dy: number): string {
@@ -1077,8 +1246,7 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
     parts: {
       torso: pickFrom(appearance.gender === 'female' ? TORSOS_MUJER : TORSOS, appearance.body),
       head: [...cabeza.debajo, ...cabeza.caras.neutral, ...cabeza.encima],
-      legBack: pierna('izq'),
-      legFront: pierna('der'),
+      ...pickFrom(appearance.gender === 'female' ? PIERNAS_MUJER : PIERNAS, appearance.body),
       armBack: BRAZO,
       armFront: BRAZO,
       forearmBack: ANTEBRAZO_ATRAS,
