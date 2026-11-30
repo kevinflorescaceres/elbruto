@@ -5,6 +5,8 @@ paths:
   - 'apps/web/public/og.png'
   - 'apps/web/public/favicon.svg'
   - 'apps/web/public/*icon*.png'
+  - 'apps/web/public/favicon.ico'
+  - 'apps/web/public/manifest.webmanifest'
 ---
 
 ## Arte (Fase 5)
@@ -30,9 +32,12 @@ contexto de producto para el trabajo de diseño.
   de contacto las pintan sueltas. Nada que dependa de "cuando acaba esta animacion" vale: la capa
   del brazo de atras sale de su pose en cada fotograma (`brazoAtrasDelante`). Lo que pase entre
   golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
-- **Iconos de app** (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`): salen
-  de `favicon.svg`, rasterizados a mano como `og.png`. Si cambia el favicon, se regeneran los cuatro: el
-  de iOS y el maskable van a sangre (sin esquinas), y el maskable con el dibujo al 72% para que el
-  recorte circular de Android no lo muerda.
+- **Iconos de app** (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` y
+  `favicon.ico`): salen de `favicon.svg`. Su geometría está en `art/iconos.ts` (`ICONOS`): el de iOS y
+  el maskable van a sangre, y el maskable con el dibujo al 82% para que el recorte circular de Android
+  no lo muerda. Si cambia el favicon, `pnpm --filter @camorra/web art <dir>` escribe un SVG por icono
+  y se rasterizan a mano a su `px`, como `og.png`; `favicon.ico` lleva PNG de 16, 32 y 48 dentro.
+  `iconos.test.ts` falla si un PNG no mide lo que dice o si el manifest o `index.html` apuntan a uno
+  que no existe.
 - La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
   cambiar el arte no debe cambiar la cara de un peleon ya creado.
