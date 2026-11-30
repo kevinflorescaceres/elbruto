@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { getPet, getSkill, getWeapon, type LevelUpOption } from '@camorra/engine';
 import { Confirmar, ESTADISTICAS, Pagina, QUE_HACE, TarjetaBoton, TusCifras } from '../ui.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
+import { Bicho } from '../art/Bicho.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
 import type { ArmaVista } from '../art/parts.js';
@@ -15,11 +16,16 @@ const STAT_NAMES: Record<string, string> = Object.fromEntries(
   ESTADISTICAS.map(([etiqueta, campo]) => [campo, etiqueta]),
 );
 
+/** Lo que mide el peleon en cada opcion; el bicho sale a la misma escala. */
+const ALTO_FIGURA = 76;
+
 interface Opcion {
   title: string;
   detail: string;
   /** Si es un arma, lo que hace falta para dibujarla en la mano. */
   arma?: ArmaVista;
+  /** Si es un bicho, cual: se dibuja junto al peleon. */
+  bicho?: string;
 }
 
 /** Las cifras de ahora, para ensenar cuanto cambia cada camino. */
@@ -54,6 +60,7 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
       return {
         title: pet.name,
         detail: `Bicho · ${pet.hp} de vida · ${pet.damage} de daño · ${coste}`,
+        bicho: pet.id,
       };
     }
     case 'stat': {
@@ -143,7 +150,7 @@ export function LevelUpPage() {
           <p className="subida-voz">Dos caminos. Uno se queda por el camino.</p>
           {b !== undefined && <TusCifras brute={b} />}
           <div className="rejilla">
-            {opciones.map(({ title, detail, arma }, index) => (
+            {opciones.map(({ title, detail, arma, bicho }, index) => (
               <TarjetaBoton
                 key={index}
                 disabled={choose.isPending}
@@ -158,11 +165,14 @@ export function LevelUpPage() {
                       solo la tuviera el arma, tiraria de la vista mas que la otra. */}
                   {b !== undefined && (
                     <span className="opcion-figura" aria-hidden>
+                      {/* El bicho, detras de su dueno y a su escala, como en el combate:
+                          antes se compraba sin haberlo visto nunca. */}
+                      {bicho !== undefined && <Bicho id={bicho} escala={ALTO_FIGURA / 136} />}
                       <Fighter
                         appearance={b.appearance}
                         slug={b.slug}
                         weapon={arma ?? armaVisible(b.weapons)}
-                        height={76}
+                        height={ALTO_FIGURA}
                       />
                     </span>
                   )}

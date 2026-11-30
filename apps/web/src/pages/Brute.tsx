@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { getPet, getSkill, getWeapon, type Gender } from '@camorra/engine';
 import { segun } from '../genero.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
+import { Bicho } from '../art/Bicho.js';
 import { Cuenta } from '../Cuenta.js';
 import type { BruteProfile } from '@camorra/shared';
 import {
@@ -26,6 +27,9 @@ import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { describeSkill } from '../skillText.js';
+
+/** Px por unidad de dibujo del bicho en su chip: el jabali sale a la altura de la letra. */
+const ESCALA_CHIP = 0.3;
 
 function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
   const [open, setOpen] = useState(false);
@@ -207,7 +211,19 @@ export function BrutePage() {
               </dd>
               <dt>Bichos</dt>
               <dd>
-                <Chips nombres={b.pets.map((id) => getPet(id).name)} vacio="Ninguno" />
+                {b.pets.length === 0 ? (
+                  <span className="apagado">Ninguno</span>
+                ) : (
+                  <span className="chips">
+                    {b.pets.map((id, i) => (
+                      // Dibujado, a su tamano: el chucho mas chico que el jabali.
+                      <span key={`${id}-${i}`} className="chip chip-bicho">
+                        <Bicho id={id} escala={ESCALA_CHIP} />
+                        {getPet(id).name}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </dd>
             </dl>
           </div>

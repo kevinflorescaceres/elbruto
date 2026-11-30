@@ -1215,6 +1215,24 @@ th {
   font-size: var(--t-apoyo);
 }
 
+/* Un bicho en la ficha: su dibujo, a su tamano, y el nombre al lado. */
+.chip-bicho {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--e-1);
+}
+
+.bicho {
+  display: block;
+  flex: none;
+}
+
+/* Junto al peleon de la subida de nivel, el bicho se mete bajo el margen vacio
+   de su dibujo: si no, el recuadro crece mucho y descuadra el texto. */
+.opcion-figura .bicho {
+  margin-right: calc(-1 * var(--e-4));
+}
+
 .estadistica {
   display: flex;
   flex-direction: column;
@@ -1632,6 +1650,9 @@ th {
 
 .opcion-figura {
   flex: none;
+  /* El bicho, si lo hay, de pie junto a su dueno sobre la misma linea. */
+  display: flex;
+  align-items: flex-end;
   padding: var(--e-1) var(--e-1) 0;
   background: linear-gradient(to top, var(--linea) 0 var(--e-2), var(--papel-hondo) var(--e-2));
   border: 1px solid var(--linea);
