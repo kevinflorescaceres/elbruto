@@ -74,7 +74,16 @@ vi.mock('./pixiScene.js', async (original) => {
       body.scale.set(actor.facing * real.ESCALA_ACTOR, real.ESCALA_ACTOR);
       root.addChild(body);
       if (actor.appearance === null) {
-        return { root, body, rig: null, hpFill: null, hpDom: null, actor };
+        return {
+          root,
+          body,
+          rig: null,
+          hpFill: null,
+          hpDom: null,
+          nombre: null,
+          barra: null,
+          actor,
+        };
       }
       const look = lookFrom(actor.appearance, actor.slug);
       const parts = new Map<PartName, Container>();
@@ -94,7 +103,7 @@ vi.mock('./pixiScene.js', async (original) => {
         caras: new Map(),
         colors: look.colors,
       };
-      return { root, body, rig, hpFill: null, hpDom: null, actor };
+      return { root, body, rig, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
     },
   };
 });

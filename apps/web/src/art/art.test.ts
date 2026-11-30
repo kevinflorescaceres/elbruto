@@ -4,6 +4,9 @@ import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   cabezaPorCapas,
+  cajaMascota,
+  ESCALA_MASCOTA,
+  formasMascota,
   EXPRESIONES,
   girar,
   LARGO_BRAZO,
@@ -409,6 +412,74 @@ group('bichos', () => {
   it('cada bicho del catalogo tiene su silueta', () => {
     for (const pet of PETS) {
       expect(MASCOTAS[pet.id]?.length ?? 0, pet.id).toBeGreaterThan(0);
+    }
+  });
+
+  // Los puntos de arco son ojos; lo demas tiene que medirse en pares x,y.
+  const esPunto = (s: Shape) => /[aA]/.test(s.d);
+
+  it('las rutas solo usan M/L/Q/Z, que es lo que sabe medir cajaMascota', () => {
+    for (const [id, shapes] of Object.entries(MASCOTAS)) {
+      for (const s of shapes.filter((x) => !esPunto(x))) {
+        expect(s.d, id).toMatch(/^[MLQZ\d\s.-]+$/);
+      }
+    }
+  });
+
+  it('el pelaje es suyo: ninguna usa los tintes del peleon', () => {
+    const delPeleon = new Set(['piel', 'pelo', 'ropa', 'ropa2']);
+    for (const [id, shapes] of Object.entries(MASCOTAS)) {
+      for (const s of shapes) expect(delPeleon.has(s.fill), `${id}: ${s.fill}`).toBe(false);
+    }
+  });
+
+  it('cada una con su color de cuerpo', () => {
+    // El que mas se repite es el del cuerpo.
+    const cuerpo = (shapes: Shape[]) => {
+      const cuenta = new Map<string, number>();
+      for (const s of shapes) cuenta.set(s.fill, (cuenta.get(s.fill) ?? 0) + 1);
+      return [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0];
+    };
+    const colores = Object.values(MASCOTAS).map(cuerpo);
+    expect(new Set(colores).size).toBe(colores.length);
+  });
+
+  it('lo que va sin trazo queda dentro de la silueta, no en el borde', () => {
+    // Una cola o unas cerdas sin trazo se leian como una mancha suelta.
+    for (const id of Object.keys(MASCOTAS)) {
+      const caja = cajaMascota(id);
+      for (const s of formasMascota(id).filter((x) => x.stroke === false && !esPunto(x))) {
+        const n = (s.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+        for (let i = 0; i + 1 < n.length; i += 2) {
+          expect(n[i] ?? 0, id).toBeGreaterThan(-caja.detras);
+          expect(n[i] ?? 0, id).toBeLessThan(caja.delante);
+          expect(n[i + 1] ?? 0, id).toBeGreaterThan(-caja.alto);
+        }
+      }
+    }
+  });
+
+  it('el tamano sube con lo que cuesta el bicho', () => {
+    const porVida = [...PETS].sort((a, b) => a.hp - b.hp);
+    const altos = porVida.map((p) => cajaMascota(p.id).alto);
+    for (let i = 1; i < altos.length; i++) {
+      expect(altos[i] ?? 0, porVida[i]?.id).toBeGreaterThan(altos[i - 1] ?? 0);
+    }
+    for (const pet of PETS) expect(ESCALA_MASCOTA[pet.id], pet.id).toBeDefined();
+  });
+
+  it('escalar una ruta con arco toca solo el centro y el radio', () => {
+    const [punto] = formasMascota('jabali').filter(esPunto);
+    expect(punto?.d).toMatch(/ a [\d.]+ [\d.]+ 0 1 0 0\.1 0 Z$/);
+  });
+
+  it('la caja mide la silueta, con el origen hacia el medio', () => {
+    for (const pet of PETS) {
+      const caja = cajaMascota(pet.id);
+      expect(caja.alto, pet.id).toBeGreaterThan(30);
+      // De ahi cuelgan la barra y el nombre: si el origen cae en el rabo o en
+      // el hocico, quedan a un lado del bicho.
+      expect(Math.abs(caja.delante - caja.detras), pet.id).toBeLessThanOrEqual(4);
     }
   });
 });

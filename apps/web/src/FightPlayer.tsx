@@ -10,7 +10,7 @@ import { Application } from 'pixi.js';
 // por su cuenta al arrancar, otro viaje de red despues de bajar este fichero.
 import 'pixi.js/browser';
 import { aEntero, LIENZO, type FightReplay } from '@camorra/shared';
-import { planFight, type Pie } from './fightScene.js';
+import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { ajustarVelocidad, buildTimeline } from './timeline.js';
 import { EscenaCombate } from './EscenaCombate.js';
@@ -105,9 +105,10 @@ export function FightPlayer({
         });
         vigia.observe(contenedor);
 
+        const escena = planFight(replay);
         const tl = buildTimeline(
           aplicacion.stage,
-          planFight(replay),
+          escena,
           setPie,
           {
             A: barraA.current,
@@ -115,7 +116,8 @@ export function FightPlayer({
           },
           { menosMovimiento: sinMovimiento },
         );
-        if (sinMovimiento) tl.pause();
+        // Pausado donde ya ha entrado todo el reparto: en el segundo 0 no hay nadie.
+        if (sinMovimiento) tl.pause(finDeLaEntrada(escena));
         // Al acabar solo, el boton seguia diciendo "Pausa" sin nada que pausar.
         tl.eventCallback('onComplete', () => {
           setReproduciendo(false);

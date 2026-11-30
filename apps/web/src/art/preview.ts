@@ -10,6 +10,8 @@ import { ICONOS, iconoSvg } from './iconos.js';
 import {
   brazoAtrasDelante,
   colorOf,
+  COLORES_MASCOTA,
+  formasMascota,
   GROSOR,
   MASCOTAS,
   PALETA,
@@ -291,14 +293,10 @@ sheet(
 // 4. Las tres mascotas.
 sheet(
   `${salida}/bichos.svg`,
-  Object.entries(MASCOTAS).map(([id, shapes]) => ({
+  Object.keys(MASCOTAS).map((id) => ({
     label: id,
-    body: `<g transform="translate(0 0)">${shapesToSvg(shapes, {
-      piel: PALETA.piel[2] ?? '#c68a5e',
-      pelo: PALETA.pelo[1] ?? '#5b3a22',
-      ropa2: '#000000',
-      ropa: '#000000',
-    })}</g>`,
+    // A su tamano de escena: la hoja tiene que enseñar que el jabali es el grande.
+    body: shapesToSvg(formasMascota(id), COLORES_MASCOTA),
   })),
   3,
 );

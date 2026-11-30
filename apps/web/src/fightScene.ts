@@ -9,6 +9,7 @@
  * escala y el guion no sabe nada de pixeles.
  */
 import {
+  getPet,
   getSkill,
   getWeapon,
   soloSeLanza,
@@ -16,7 +17,8 @@ import {
   type FightEvent,
 } from '@camorra/engine';
 import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
-import type { Expresion } from './art/parts.js';
+import { cajaMascota, type Expresion } from './art/parts.js';
+import { ESCALA_ACTOR, SIZE } from './escala.js';
 import type { AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
 import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
@@ -354,17 +356,70 @@ const PESO_RETIRADA = 300;
  */
 const RESPIRO = 0.15 * TIME_SCALE;
 
-/** Coloca a cada bando: A mira a la derecha, B a la izquierda. */
-function placeActor(side: 'A' | 'B', isPet: boolean, petIndex: number): Actor['home'] {
+/**
+ * Del centro del peleon a donde empieza el primer bicho, en unidades de dibujo.
+ * El rig mide unos 52 de ancho: el hocico del primero (el mas grande, ver
+ * `filaDeBichos`) se mete un poco entre sus pies, por delante de el.
+ */
+const ESPALDA = 16;
+/**
+ * Cuanto se monta cada bicho sobre el de delante. Apilados en el mismo sitio no
+ * se distinguia ninguno, y montados a medias eran una bestia de tres cabezas.
+ * Con poco solape, la cabeza del de detras asoma entera junto a la grupa del de
+ * delante, que es la parte baja del jabali y la del mastin.
+ */
+const SOLAPE = 0.3;
+/**
+ * Cada bicho, un paso mas al fondo que el anterior: el primero, el grande, va
+ * por delante de todos y los pequenos asoman por detras, un poco mas arriba.
+ */
+const PASO_HONDO = 0.03;
+/** La y de los pies del primer bicho, el de mas al frente. */
+const FRENTE = 0.9;
+
+/**
+ * Coloca a cada bando: A mira a la derecha, B a la izquierda. Los bichos van en
+ * fila detras del suyo: `fila` son los de ese bando ya ordenados (ver
+ * `filaDeBichos`) y `puesto` el sitio de este en ella.
+ */
+function placeActor(side: 'A' | 'B', fila: readonly string[] | null, puesto = 0): Actor['home'] {
   const facing = side === 'A' ? 1 : -1;
   // Centrados y a 360 px uno de otro: en 1440 eso es 540 y 900. La separacion
   // la manda el recorte de movil, que solo deja ver la franja central: un
   // cuerpo tendido mide casi 200 px y tiene que caber entero.
   const bruteX = side === 'A' ? 0.375 : 0.625;
   // La y es la del SUELO: el rig cuelga hacia arriba desde los pies.
-  if (!isPet) return { x: bruteX, y: 0.85 };
-  // Las mascotas, detras del suyo y un pelin por delante en profundidad.
-  return { x: bruteX - facing * (0.069 + petIndex * 0.0375), y: 0.88 };
+  if (fila === null) return { x: bruteX, y: 0.85 };
+
+  // El primero arranca en la espalda del peleon con el hocico; cada uno de los
+  // siguientes, detras del anterior, rabo con hocico y montado en SOLAPE.
+  const caja = (i: number) => cajaMascota(fila[i] ?? 'chucho');
+  let atras = ESPALDA + caja(0).delante;
+  for (let i = 1; i <= puesto; i++) {
+    atras += (caja(i - 1).detras + caja(i).delante) * (1 - SOLAPE);
+  }
+  return {
+    x: bruteX - (facing * atras * ESCALA_ACTOR) / SIZE.width,
+    y: FRENTE - puesto * PASO_HONDO,
+  };
+}
+
+/**
+ * Los bichos de cada bando, del mas grande al mas pequeno: el grande, pegado al
+ * dueno y delante de todos; el pequeno, el ultimo y al fondo. En movil la fila
+ * se sale del recorte por la punta, y lo que se queda fuera es lo mas barato: el
+ * orden contrario dejaba fuera justo al jabali, que es lo que mas cuesta.
+ */
+function filaDeBichos(log: readonly FightEvent[]): Record<'A' | 'B', string[]> {
+  const filas: Record<'A' | 'B', string[]> = { A: [], B: [] };
+  for (const event of log) {
+    if (event.type === 'spawn' && event.isPet) {
+      filas[event.side].push(event.weapon.replace('pet:', ''));
+    }
+  }
+  const tamano = (id: string) => getPet(id).hp;
+  for (const fila of Object.values(filas)) fila.sort((a, b) => tamano(b) - tamano(a));
+  return filas;
 }
 
 /**
@@ -436,7 +491,9 @@ export function planFight(replay: Replayable): Scene {
     nombradas.add(clave);
     return [{ kind: 'float', id, text: getWeapon(weapon).name, color: COLOR.rotulo, rotulo: true }];
   };
-  const petCount = { A: 0, B: 0 };
+  const filas = filaDeBichos(replay.log as FightEvent[]);
+  // El puesto que ya tiene cada bicho en su fila: dos iguales no caen en el mismo.
+  const puestos: Record<'A' | 'B', Set<number>> = { A: new Set(), B: new Set() };
   const crudos: Crudo[] = [];
   let eventoPrevio: FightEvent | null = null;
   // La serie de golpes en curso: de quien es, con que arma, cuantos golpes
@@ -479,7 +536,12 @@ export function planFight(replay: Replayable): Scene {
         break;
 
       case 'spawn': {
-        const petIndex = event.isPet ? petCount[event.side]++ : 0;
+        const petId = event.isPet ? event.weapon.replace('pet:', '') : null;
+        const fila = filas[event.side];
+        const puesto = fila.findIndex((id, i) => id === petId && !puestos[event.side].has(i));
+        puestos[event.side].add(puesto);
+        const home =
+          petId === null ? placeActor(event.side, null) : placeActor(event.side, fila, puesto);
         const actor: Actor = {
           id: event.id,
           name: event.name,
@@ -491,8 +553,8 @@ export function planFight(replay: Replayable): Scene {
             ? null
             : (event.side === 'A' ? replay.snapshotA : replay.snapshotB).appearance,
           slug: (event.side === 'A' ? replay.snapshotA : replay.snapshotB).slug,
-          petId: event.isPet ? event.weapon.replace('pet:', '') : null,
-          home: placeActor(event.side, event.isPet, petIndex),
+          petId,
+          home,
           facing: event.side === 'A' ? 1 : -1,
         };
         actors.push(actor);
@@ -772,6 +834,16 @@ export function planFight(replay: Replayable): Scene {
 
   const { beats, duration } = repartirTiempo(crudos);
   return { actors, beats, duration, escenario: escenarioDe(replay.seed) };
+}
+
+/**
+ * Cuando acaba de entrar todo el reparto: el instante del cartel de apertura,
+ * que va justo despues del ultimo `spawn`. Con menos movimiento el combate
+ * arranca en pausa, y pausado en 0 se veia la taberna vacia.
+ */
+export function finDeLaEntrada(scene: Scene): number {
+  const apertura = scene.beats.find((b) => b.moves.some((m) => m.kind === 'announce' && m.grande));
+  return apertura?.at ?? 0;
 }
 
 /** Un cambio de cara en la pista de un peleon. */

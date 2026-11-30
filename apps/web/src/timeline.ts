@@ -6,7 +6,8 @@
  */
 import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
-import { type PartName } from './art/parts.js';
+import { aEntero, LIENZO } from '@camorra/shared';
+import { cajaMascota, type PartName } from './art/parts.js';
 import { animacion, type AnimName, type Variante } from './art/poses.js';
 import { pistaDeCaras, TIME_SCALE, type Move, type Pie, type Scene } from './fightScene.js';
 import {
@@ -31,6 +32,19 @@ import {
 const BLANCO = 0xffffff;
 
 /**
+ * El tinte de un bicho caido. Antes se apagaba con alfa, y como Pixi lo aplica
+ * a cada forma, al 0.55 se le veian las patas a traves del cuerpo. Tenido y
+ * opaco se lee apagado sin transparentarse.
+ */
+const APAGADO = aEntero(LIENZO.suelo);
+
+/** Lo que mide un bicho ya en el lienzo: alto y lo que tiene delante del origen. */
+function medidaDe(view: ActorView): { alto: number; delante: number } {
+  const caja = cajaMascota(view.actor.petId ?? 'chucho');
+  return { alto: caja.alto * ESCALA_ACTOR, delante: caja.delante * ESCALA_ACTOR };
+}
+
+/**
  * Lo que necesita cada movimiento ademas de su actor. El mundo es lo que
  * tiembla; los carteles van en la capa de arriba, que no se mueve.
  */
@@ -44,6 +58,8 @@ interface Escena {
   letreros: Map<string, { at: number; hueco: number }>;
   /** El arma en la mano de cada uno, como algo que la linea de tiempo puede deshacer. */
   manos: Map<string, Mano>;
+  /** Cuando queda libre el nombre de los bichos de cada bando (ver `NOMBRE_BICHO`). */
+  nombreLibre: Map<'A' | 'B', number>;
 }
 
 /**
@@ -194,6 +210,13 @@ function cambiarArma(
 const ROTULO = FLOTA * 1.6;
 
 /**
+ * Lo que se ve el nombre de un bicho al entrar. Los de un mismo bando entran
+ * casi a la vez y montados unos sobre otros: los nombres salen de uno en uno,
+ * cada uno cuando se ha apagado el anterior, o se taparian entre ellos.
+ */
+const NOMBRE_BICHO = FLOTA * 1.2;
+
+/**
  * A que distancia del rival se planta quien ataca. Con punos se acercan hasta
  * casi tocarse; con un chuzo se quedan a un par de cuerpos, que para eso tiene
  * alcance (COMBATE.md §1.5).
@@ -336,8 +359,11 @@ function playAnimation(
   duration: number,
   facing: 1 | -1,
   variante: Pick<Variante, 'parada' | 'encadena' | 'remata'> = {},
+  menosMovimiento = false,
 ): void {
-  if (view.rig === null) return playFallback(tl, view, anim, at, duration, facing);
+  if (view.rig === null) {
+    return playFallback(tl, view, anim, at, duration, facing, menosMovimiento);
+  }
 
   const delante = view.rig.base.get('armFront');
   const atras = view.rig.base.get('armBack');
@@ -382,25 +408,95 @@ function playFallback(
   at: number,
   duration: number,
   facing: 1 | -1,
+  menosMovimiento: boolean,
 ): void {
   const { body } = view;
   const mitad = duration / 2;
+  // El bicho gira sobre su centro (ver `drawActor`): su `y` en reposo no es 0.
+  const suelo = body.y;
 
   if (anim === 'hit') {
+    // Retrocede y se aplasta un instante: el golpe le entra en el cuerpo.
     tl.to(body, { x: facing * -10, duration: mitad, ease: 'power3.out' }, at);
-    tl.to(body, { x: 0, duration: mitad, ease: 'elastic.out(1, 0.4)' }, at + mitad);
+    tl.to(body, { x: 0, duration: mitad, ease: 'power2.out' }, at + mitad);
+    if (!menosMovimiento) {
+      tl.to(body.scale, { y: ESCALA_ACTOR * 0.86, duration: mitad * 0.5, ease: 'power2.out' }, at);
+      tl.to(body.scale, { y: ESCALA_ACTOR, duration: mitad, ease: 'power2.out' }, at + mitad * 0.5);
+    }
   } else if (anim === 'evade') {
-    tl.to(body, { y: -16, duration: mitad, ease: 'power2.out' }, at);
-    tl.to(body, { y: 0, duration: mitad, ease: 'power2.in' }, at + mitad);
+    tl.to(body, { y: suelo - 16, duration: mitad, ease: 'power2.out' }, at);
+    tl.to(body, { y: suelo, duration: mitad, ease: 'power2.in' }, at + mitad);
   } else if (anim === 'death') {
-    tl.to(body, { rotation: facing * 1.4, duration, ease: 'power2.in' }, at);
+    caeDeEspaldas(tl, body, suelo, at, duration, facing, menosMovimiento);
   } else if (anim.startsWith('attack')) {
-    tl.to(body, { x: facing * 12, duration: mitad, ease: 'power2.in' }, at);
-    tl.to(body, { x: 0, duration: mitad, ease: 'power1.out' }, at + mitad);
+    // Mordisco: se recoge hacia atras y se tira con la cabeza por delante. Gira
+    // sobre su centro (ver `drawActor`), asi que el giro baja el morro.
+    const recoge = duration * 0.35;
+    const tira = duration * 0.25;
+    tl.to(
+      body,
+      { x: facing * -4, rotation: -facing * 0.12, duration: recoge, ease: 'power2.out' },
+      at,
+    );
+    tl.to(
+      body,
+      { x: facing * 16, rotation: facing * 0.18, duration: tira, ease: 'power3.in' },
+      at + recoge,
+    );
+    tl.to(
+      body,
+      { x: 0, rotation: 0, duration: duration - recoge - tira, ease: 'power2.out' },
+      at + recoge + tira,
+    );
+  } else if (anim === 'walk') {
+    // Al trote: botes cortos. Antes cruzaba la escena quieto, como un recorte.
+    const paso = 0.16;
+    const pasos = Math.max(2, Math.round(duration / paso));
+    const d = duration / pasos;
+    for (let i = 0; i < pasos; i++) {
+      tl.to(body, { y: suelo - 5, duration: d / 2, ease: 'sine.out' }, at + i * d);
+      tl.to(body, { y: suelo, duration: d / 2, ease: 'sine.in' }, at + i * d + d / 2);
+    }
   } else {
     tl.to(body.scale, { y: ESCALA_ACTOR * 1.06, duration: mitad }, at);
     tl.to(body.scale, { y: ESCALA_ACTOR, duration: mitad }, at + mitad);
   }
+}
+
+/**
+ * La muerte de un bicho: el golpe lo encabrita hacia atras, da media vuelta en
+ * el aire y cae de espaldas, patas arriba. Antes heredaba el giro del peleon
+ * (1,4 rad sobre los pies), que tumba un cuerpo de pie pero a un cuadrupedo lo
+ * ponia vertical. Gira hacia atras, lejos del rival: con `facing` 1 mira a la
+ * derecha y la cabeza pasa por arriba hacia la izquierda, que en Pixi es giro
+ * negativo. Su caja es casi simetrica, asi que patas arriba ocupa lo mismo y el
+ * lomo apoya en el suelo sin mover el centro.
+ */
+function caeDeEspaldas(
+  tl: gsap.core.Timeline,
+  body: ActorView['body'],
+  suelo: number,
+  at: number,
+  duration: number,
+  facing: 1 | -1,
+  menosMovimiento: boolean,
+): void {
+  const tumbado = -facing * Math.PI;
+  if (menosMovimiento) {
+    // Sin voltereta: se queda patas arriba de golpe, que es lo que cuenta.
+    tl.set(body, { rotation: tumbado }, at + duration * 0.5);
+    return;
+  }
+  const sube = duration * 0.3;
+  tl.to(body, { rotation: -facing * 0.6, y: suelo - 22, duration: sube, ease: 'power2.out' }, at);
+  tl.to(
+    body,
+    { rotation: tumbado, y: suelo, duration: duration * 0.5, ease: 'power2.in' },
+    at + sube,
+  );
+  // Rebota una vez contra el suelo y se queda.
+  tl.to(body, { y: suelo - 5, duration: duration * 0.1, ease: 'power1.out' }, at + duration * 0.8);
+  tl.to(body, { y: suelo, duration: duration * 0.1, ease: 'power1.in' }, at + duration * 0.9);
 }
 
 function addMove(
@@ -442,9 +538,20 @@ function addMove(
   const mitad = duration / 2;
 
   switch (move.kind) {
-    case 'appear':
+    case 'appear': {
       fromTo(tl, root, { alpha: 0, y: homeY - arriba(40) }, { alpha: 1, y: homeY, duration }, at);
+      if (view.nombre === null) break;
+      const lado = view.actor.side;
+      const desde = Math.max(at + duration, escena.nombreLibre.get(lado) ?? 0);
+      escena.nombreLibre.set(lado, desde + NOMBRE_BICHO);
+      fromTo(tl, view.nombre, { alpha: 0 }, { alpha: 1, duration: 0.12 }, desde);
+      tl.to(
+        view.nombre,
+        { alpha: 0, duration: NOMBRE_BICHO * 0.3, ease: 'power1.in' },
+        desde + NOMBRE_BICHO * 0.7,
+      );
       break;
+    }
 
     case 'approach':
     case 'lunge': {
@@ -478,7 +585,7 @@ function addMove(
     case 'pose':
       // Andar sin desplazarse (ver `cortar`) seria andar en el sitio.
       if (menosMovimiento && move.anim === 'walk') break;
-      playAnimation(tl, view, move.anim, at, duration, sitio.facing, move);
+      playAnimation(tl, view, move.anim, at, duration, sitio.facing, move, menosMovimiento);
       break;
 
     case 'flash':
@@ -493,8 +600,12 @@ function addMove(
       const chispa = makeImpacto(move.parada);
       // La parada choca con el antebrazo de la guardia, algo por debajo: el
       // ataque parado apunta ahi (ver `animacion` en poses.ts).
-      const alto = view.rig === null ? arriba(22) : arriba(move.parada ? 64 : 72);
-      chispa.x = sitio.x + sitio.facing * MEDIO_CUERPO * 0.7;
+      // Al bicho, en su pecho: con las medidas del peleon la chispa caia delante
+      // del hocico del chucho y dentro del cuerpo del jabali.
+      const bicho = view.rig === null ? medidaDe(view) : null;
+      const alto = bicho !== null ? bicho.alto * 0.55 : arriba(move.parada ? 64 : 72);
+      chispa.x =
+        sitio.x + sitio.facing * (bicho !== null ? bicho.delante * 0.75 : MEDIO_CUERPO * 0.7);
       chispa.y = homeY - alto;
       chispa.rotation = (move.fuerza % 5) * 0.3;
       chispa.alpha = 0;
@@ -549,7 +660,7 @@ function addMove(
         break;
       }
       const label = makeFloater(move.text, move.color);
-      const y0 = homeY - arriba(view.rig === null ? 60 : 135);
+      const y0 = homeY - (view.rig === null ? medidaDe(view).alto + 40 : arriba(135));
       const previo = escena.letreros.get(id);
       const hueco =
         previo !== undefined && at - previo.at < LETRERO_RECIENTE
@@ -619,7 +730,9 @@ function addMove(
       if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
       // A la altura de quien lo recibe: un bicho es bajo, y apuntando al pecho de
       // un peleon el tiro le pasaba por encima (la chispa ya lo hace asi).
-      const destinoY = target.actor.home.y * SIZE.height - arriba(target.rig === null ? 22 : 70);
+      const destinoY =
+        target.actor.home.y * SIZE.height -
+        (target.rig === null ? medidaDe(target).alto * 0.5 : arriba(70));
       const hacia = suyo.x >= sitio.x ? 1 : -1;
       // El arma de mano da dos vueltas enteras y llega con el filo por delante;
       // la vasija voltea despacio, que pesa y va llena.
@@ -749,9 +862,18 @@ function addMove(
       break;
 
     case 'fall':
-      // 0.4 lo dejaba en una mancha sobre el suelo: se ve que esta fuera de
-      // combate, pero se sigue reconociendo a quien perdio.
-      tl.to(root, { alpha: 0.75, duration }, at);
+      if (view.rig === null) {
+        // El bicho caido se va al fondo de la capa de actores, detras de los
+        // vivos y de su dueno, y se tine en vez de transparentarse (ver APAGADO).
+        tl.set(root, { zIndex: 0 }, at + duration * 0.5);
+        tl.set(view.body, { tint: APAGADO }, at + duration * 0.5);
+      } else {
+        // 0.4 lo dejaba en una mancha sobre el suelo: se ve que esta fuera de
+        // combate, pero se sigue reconociendo a quien perdio.
+        tl.to(root, { alpha: 0.75, duration }, at);
+      }
+      // La barra de un bicho caido ya no dice nada: vacia y encima de un cuerpo patas arriba.
+      if (view.barra !== null) tl.to(view.barra, { alpha: 0, duration: duration * 0.5 }, at);
       // El cuerpo llega al suelo al 78% de la muerte (ver `poses.ts`): ahi tiembla.
       if (!menosMovimiento && view.rig !== null) temblor(tl, mundo, at + duration * 0.78, 10);
       break;
@@ -830,6 +952,7 @@ export function buildTimeline(
     ),
     letreros: new Map(),
     manos: new Map(),
+    nombreLibre: new Map(),
   };
 
   // El fondo se pasa del lienzo por todos los lados, o el temblor destapa una
@@ -843,11 +966,22 @@ export function buildTimeline(
   mundo.addChild(fondo);
 
   const views = new Map<string, ActorView>();
-  for (const actor of scene.actors) {
+  // Los actores, en su propia capa ordenada por zIndex: un bicho caido se manda
+  // al fondo con un `set`, que GSAP deshace al rebobinar. Los efectos van a
+  // `mundo`, despues de esta capa, y quedan siempre encima.
+  const actores = new Container();
+  actores.sortableChildren = true;
+  mundo.addChild(actores);
+  // Se pintan de fondo a frente, no en el orden en que entran: los bichos van
+  // por tamano (ver `filaDeBichos`) y el de mas abajo tiene que tapar al de
+  // mas arriba. `sort` es estable: los peleones, a la misma altura, no cambian.
+  const porHondo = [...scene.actors].sort((a, b) => a.home.y - b.home.y);
+  for (const [i, actor] of porHondo.entries()) {
     const view = drawActor(actor);
     if (actor.id === 'A' || actor.id === 'B') view.hpDom = marcador[actor.id];
     view.root.alpha = 0;
-    mundo.addChild(view.root);
+    view.root.zIndex = i + 1;
+    actores.addChild(view.root);
     views.set(actor.id, view);
     escena.manos.set(actor.id, manoDe(view));
   }

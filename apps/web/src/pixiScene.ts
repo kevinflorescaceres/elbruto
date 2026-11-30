@@ -6,11 +6,13 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { getWeapon } from '@camorra/engine';
 import { aEntero, LIENZO, RADIO, TOKENS } from '@camorra/shared';
 import {
+  cajaMascota,
   CASCOS,
   colorOf,
+  COLORES_MASCOTA,
   GROSOR,
   LIQUIDO_DE,
-  MASCOTAS,
+  formasMascota,
   PALETA,
   TRAZO,
   type ArmaVista,
@@ -18,18 +20,9 @@ import {
 import { ESCENARIOS } from './art/escenarios.js';
 import { buildRig, dibujarArma, dibujarFormas, setWeapon, type Rig } from './art/pixiRig.js';
 import type { Actor } from './fightScene.js';
+import { ESCALA_ACTOR, SIZE, ZONA_SEGURA } from './escala.js';
 
-export const SIZE = { width: 1440, height: 420 };
-
-/**
- * Cuanto se agranda al peleon dentro del lienzo. El rig mide ~128 px: a escala
- * 1 ocupaba el 30% del alto y dejaba medio cuadro de color plano encima.
- *
- * A 1.75 mide 224 px, algo mas de la mitad del alto. El numero va atado al
- * ancho del lienzo: al pasar de 900 a 1440 unidades, la misma pantalla reparte
- * menos pixeles por unidad y con 1.45 los peleones volvian a verse pequenos.
- */
-export const ESCALA_ACTOR = 1.75;
+export { ESCALA_ACTOR, SIZE };
 
 /** El horizonte, en coordenadas del lienzo. Los escenarios lo dan por sabido. */
 export const SUELO = Math.round(SIZE.height * 0.83);
@@ -129,33 +122,51 @@ export interface ActorView {
   /** Solo los luchadores tienen rig; las mascotas van de una pieza. */
   rig: Rig | null;
   /** La barra propia del bicho. Los peleones usan la del marcador, en HTML. */
-  hpFill: Graphics | null;
+  hpFill: Container | null;
   /** La barra del marcador, para los peleones. La pone `buildTimeline`. */
   hpDom: HTMLElement | null;
+  /** El nombre del bicho, apagado hasta que entra. Los peleones lo llevan en el marcador. */
+  nombre: Text | null;
+  /** La barra del bicho con su fondo, para apagarla entera cuando cae. */
+  barra: Container | null;
   actor: Actor;
 }
 
+/** La barra de un bicho: ancho, alto y canto, en px del lienzo. */
+const BARRA = { ancho: 44, alto: 9, canto: 2.5 };
+
+/**
+ * La barra del marcador en pequeno: canto de tinta, cubeta oscura y relleno
+ * verde con brillo en el tercio de arriba. Era una raya de 40x6 sin canto que a
+ * ancho de movil medía 20x3 px y se perdia contra la madera.
+ */
+function barraDeBicho(y: number): { hpFill: Container; barra: Container } {
+  const { ancho, alto, canto } = BARRA;
+  const barra = new Container();
+  barra.position.set(-ancho / 2, y);
+
+  const cubeta = new Graphics()
+    .roundRect(0, 0, ancho, alto, RADIO)
+    .fill({ color: aEntero(TRAZO), alpha: 0.45 });
+  // El relleno va por dentro del canto y se vacia desde su borde izquierdo.
+  const hpFill = new Container();
+  hpFill.position.set(canto / 2, canto / 2);
+  const dentro = { w: ancho - canto, h: alto - canto };
+  hpFill.addChild(
+    new Graphics().rect(0, 0, dentro.w, dentro.h).fill(aEntero(LIENZO.vida)),
+    new Graphics().rect(0, 0, dentro.w, dentro.h / 3).fill({ color: 0xffffff, alpha: 0.22 }),
+  );
+  const marco = new Graphics()
+    .roundRect(0, 0, ancho, alto, RADIO)
+    .stroke({ width: canto, color: aEntero(TRAZO) });
+  barra.addChild(cubeta, hpFill, marco);
+  return { hpFill, barra };
+}
+
+/** La mascota de una pieza, con su pelaje: no hereda nada del peleon. */
 function drawPet(petId: string): Container {
   const container = new Container();
-  const shapes = MASCOTAS[petId] ?? MASCOTAS['chucho'] ?? [];
-  const colors = {
-    piel: PALETA.piel[2] ?? '#c68a5e',
-    pelo: PALETA.pelo[1] ?? '#5b3a22',
-    ropa: '#000000',
-    ropa2: '#000000',
-  };
-  const svg = shapes
-    .map(
-      (shape) =>
-        `<path d="${shape.d}" fill="${shape.trazo === undefined ? colorOf(shape.fill, colors) : 'none'}"` +
-        (shape.stroke === false
-          ? ' stroke="none"'
-          : ` stroke="${shape.trazo === undefined ? TRAZO : colorOf(shape.fill, colors)}"` +
-            ` stroke-width="${shape.trazo ?? GROSOR}" stroke-linejoin="round" stroke-linecap="round"`) +
-        ' />',
-    )
-    .join('');
-  container.addChild(new Graphics().svg(`<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`));
+  container.addChild(dibujarFormas(formasMascota(petId), COLORES_MASCOTA));
   return container;
 }
 
@@ -179,36 +190,37 @@ export function drawActor(actor: Actor): ActorView {
 
   // El luchador usa la barra del marcador, que va en HTML. La mascota lleva la
   // suya encima, que es secundaria y conviene verla junto al bicho.
-  if (actor.appearance !== null) return { root, body, rig, hpFill: null, hpDom: null, actor };
+  if (actor.appearance !== null) {
+    return { root, body, rig, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
+  }
 
-  const alto = 34;
-  const hpWidth = 34;
-  const hpFondo = new Graphics()
-    .roundRect(0, 0, hpWidth, 5, 3)
-    .fill({ color: 0x000000, alpha: 0.22 });
-  hpFondo.x = -hpWidth / 2;
-  hpFondo.y = -alto - 14;
+  const { alto } = cajaMascota(actor.petId ?? 'chucho');
 
-  const hpFill = new Graphics().roundRect(0, 0, hpWidth, 5, 3).fill(aEntero(LIENZO.vida));
-  hpFill.x = -hpWidth / 2;
-  hpFill.y = -alto - 14;
+  // El bicho gira sobre el centro de su cuerpo, no sobre los pies: al caer de
+  // espaldas sobre los pies quedaba cabeza abajo, de pie sobre el morro. En
+  // reposo no cambia nada: el centro sube lo mismo que baja el pivote.
+  body.pivot.y = -alto / 2;
+  body.y = (-alto / 2) * ESCALA_ACTOR;
 
-  const nombre = new Text({
-    text: actor.name,
-    // La letra y la tinta de la interfaz: era system-ui gris, lo unico del
-    // lienzo fuera de la paleta.
-    style: {
-      fontFamily: "'Alegreya Sans', system-ui, sans-serif",
-      fontWeight: '700',
-      fontSize: 12,
-      fill: aEntero(TOKENS.tintaSuave),
-    },
-  });
-  nombre.anchor.set(0.5);
-  nombre.y = -alto - 28;
+  // Encima de su propia cabeza. En una linea comun a la altura del mas alto, la
+  // del chucho flotaba lejos de el y las tres se leian como una barra partida.
+  const barraY = -alto * ESCALA_ACTOR - 14;
+  const { hpFill, barra } = barraDeBicho(barraY);
 
-  root.addChild(hpFondo, hpFill, nombre);
-  return { root, body, rig, hpFill, hpDom: null, actor };
+  // El nombre solo se ve al entrar (lo enciende `buildTimeline`): de continuo
+  // no cabia ni se leia, y la silueta ya dice que bicho es. La placa es la del
+  // rotulo de las armas, la misma letra y el mismo tamano.
+  const nombre = makeFloater(actor.name, aEntero(TOKENS.papelClaro), true);
+  nombre.y = barraY - 26;
+  nombre.alpha = 0;
+  // Dentro de lo que se ve en movil: del ultimo bicho de la fila asoma solo la
+  // cabeza, y su nombre, centrado en el, salia partido por el borde.
+  const mitad = nombre.width / 2 + 8;
+  const centro = Math.min(Math.max(root.x, ZONA_SEGURA.izq + mitad), ZONA_SEGURA.der - mitad);
+  nombre.x = centro - root.x;
+
+  root.addChild(barra, nombre);
+  return { root, body, rig, hpFill, hpDom: null, nombre, barra, actor };
 }
 
 export function changeWeapon(view: ActorView, weaponId: string): void {
