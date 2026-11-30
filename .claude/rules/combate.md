@@ -24,6 +24,13 @@ paths:
   responde tras **encajar** un golpe (solo su porcentaje, sin el bonus del arma larga).
 - **Arrojadizas** (motor 6): solo se lanzan, traen `stock` tiros por combate (las de uno revientan al
   lanzarse) y el daño escala con agilidad.
+- **Lanzar** (motor 7): un lanzamiento es un solo impacto, sin combo y sin acercarse (`lanzado` en
+  `resolveAttack`). No se ata a la categoría: `comboRate` es el extra del arma sobre la agilidad, y
+  un 0 no quiere decir "no encadena" (las pesadas también tienen 0 y encadenan). La Hachuela es la
+  única de mano con `throwable`: lanzada pega ×1,5 (`LANZAR_ARMA_DE_MANO`) y se queda en el suelo
+  el resto del combate, sin romperse. Para compensar el combo perdido, las arrojadizas escalan más
+  con la agilidad (`strengthScale` 110, cuchillos 100), no con más daño base: el combo venía de la
+  agilidad y crecía con el nivel.
 - **Rotura** (motor 6): `breakChance` se tira en cada impacto que conecta (el bloqueo cuenta, la
   esquiva no) y corta el combo. Rota o agotada, evento `weaponLost` y a puños; con armas encima,
   sacar otra pesa 60 en vez de 12.

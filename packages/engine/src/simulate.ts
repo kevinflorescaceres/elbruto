@@ -26,7 +26,9 @@ import type {
 // Callo Viejo frena todos los impactos, no solo el primero.
 // 6: las arrojadizas traen un numero de tiros por combate (las de uno revientan
 // contra el rival) y las armas de mano pueden romperse en cada impacto.
-export const ENGINE_VERSION = 6;
+// 7: un lanzamiento no encadena combos (cada tiro es un solo impacto) y llega
+// la Hachuela, la primera arma de mano que se lanza: pega x1.5 y queda en el suelo.
+export const ENGINE_VERSION = 7;
 
 const MAX_TURNS = 500;
 
@@ -34,6 +36,8 @@ const MAX_TURNS = 500;
 const MAX_COMBO_HITS = 3;
 const MAX_COMBO_CHANCE = 45;
 const COMBO_FALLOFF = 0.7;
+/** Lanzar un arma de mano: un golpe de mas peso a cambio de quedarse sin ella. */
+const LANZAR_ARMA_DE_MANO = 1.5;
 /** La mana de cada pasiva de disparo, para nombrarla en el log. */
 const SKILL_DE = {
   lastStand: skillDe('lastStand'),
@@ -283,6 +287,8 @@ function chooseTarget(state: State, actor: Combatant): Combatant | undefined {
 interface AttackOptions {
   allowCounter: boolean;
   multiplier: number;
+  /** Va por el aire: sin acercarse y sin combo. */
+  lanzado?: boolean;
 }
 
 function resolveAttack(
@@ -290,10 +296,13 @@ function resolveAttack(
   attacker: Combatant,
   defender: Combatant,
   weapon: Weapon,
-  { allowCounter, multiplier }: AttackOptions,
+  { allowCounter, multiplier, lanzado = false }: AttackOptions,
 ): void {
-  // Las armas cortas obligan a acercarse: el cliente lo anima.
-  if (weapon.reach <= 2) state.log.push({ type: 'move', id: attacker.id, target: defender.id });
+  // Las armas cortas obligan a acercarse: el cliente lo anima. Lo que se lanza
+  // llega solo.
+  if (weapon.reach <= 2 && !lanzado) {
+    state.log.push({ type: 'move', id: attacker.id, target: defender.id });
+  }
   state.log.push({ type: 'attack', id: attacker.id, target: defender.id, weapon: weapon.id });
 
   // Pies Ligeros: el ataque que sigue a una esquiva sale del quiebro y entra.
@@ -340,10 +349,13 @@ function resolveAttack(
   const base = weapon.damage + (aporte * weapon.strengthScale) / 100;
 
   // Combos (COMBATE.md §4.2): hasta 3 impactos encadenados, cada uno al 70% del
-  // anterior, y cada uno se tira contra la misma probabilidad.
-  const combo =
-    clamp(weapon.comboRate + attacker.agility * COMBO_PER_AGILITY, 0, MAX_COMBO_CHANCE) +
-    (quiebro !== null && cargado ? quiebro.combo : 0);
+  // anterior, y cada uno se tira contra la misma probabilidad. Un tiro es un
+  // impacto: una botija que revienta no pega tres veces, y los impactos de mas
+  // no gastaban tiro. Con la agilidad de quien lanza, encadenaban al tope.
+  const combo = lanzado
+    ? 0
+    : clamp(weapon.comboRate + attacker.agility * COMBO_PER_AGILITY, 0, MAX_COMBO_CHANCE) +
+      (quiebro !== null && cargado ? quiebro.combo : 0);
   const varied = Math.floor((base * randInt(state.rng, 80, 120)) / 100);
   // Un golpe pesado pasa por encima del acolchado: la dureza no lo amortigua.
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
@@ -471,12 +483,18 @@ function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
 
   state.log.push({ type: 'throwWeapon', id: actor.id, target: target.id, weapon: thrown.id });
 
-  // Cualquier arma de mano lanzada queda inutilizable el resto del combate.
-  if (thrown.category !== 'arrojadiza') {
+  // Un arma de mano lanzada pega con mas peso y se queda en el suelo el resto
+  // del combate: no se rompe (`seRompe` ya no la ve en la mano) ni se recoge.
+  const deMano = thrown.category !== 'arrojadiza';
+  if (deMano) {
     actor.weapons = actor.weapons.filter((w) => w.id !== thrown.id);
     actor.weapon = FISTS;
   }
-  resolveAttack(state, actor, target, thrown, { allowCounter: false, multiplier });
+  resolveAttack(state, actor, target, thrown, {
+    allowCounter: false,
+    multiplier: deMano ? multiplier * LANZAR_ARMA_DE_MANO : multiplier,
+    lanzado: true,
+  });
 
   // Una arrojadiza trae sus tiros contados (COMBATE.md §4.7). La de un solo tiro
   // revienta contra el rival; la de varios, al acabarse, se agota.
@@ -557,8 +575,8 @@ function act(state: State, actor: Combatant): void {
     // A punos y con armas encima, lo primero es echar mano de otra: para eso se
     // llevan varias, ahora que se rompen y se agotan.
     { value: 'draw', weight: canDraw ? (actor.weapon.id === FISTS.id ? 60 : 12) : 0 },
-    // Tirar el arma dobla el dano pero la pierdes: merece considerarse mas a menudo
-    // ahora que compensa.
+    // Lanzar el arma de mano pega x1.5 pero la deja en el suelo. Con una
+    // arrojadiza es lo mismo que atacar: solo la lanza un poco mas a menudo.
     { value: 'throw', weight: canThrow ? 12 : 0 },
     { value: 'skill', weight: canSkill ? 18 : 0 },
   ]);
