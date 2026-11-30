@@ -22,6 +22,15 @@
   --radio: 3px;
 
   /*
+   * Lo que se pulsa es una pieza de la mesa (DESIGN.md, The Se-Hunde Rule): un canto
+   * de tinta de 2 px, como una tecla, y debajo una sombra blanda que la despega del
+   * papel. Al pasar el raton sube un pixel; al pulsar baja sobre su canto.
+   */
+  --sombra-pieza: 0 2px 0 var(--tinta), 0 4px 8px -4px rgb(36 31 28 / 35%);
+  --sombra-pieza-alta: 0 3px 0 var(--tinta), 0 7px 12px -5px rgb(36 31 28 / 35%);
+  --sombra-pieza-pulsada: 0 0 0 var(--tinta), 0 0 0 0 rgb(36 31 28 / 0%);
+
+  /*
    * Escala tipografica de ARTE-Y-TOKENS.md §2.2, con nombre de papel y no de
    * valor. Antes solo estaba escrita: la hoja mezclaba px con 0,85-1,25rem, y
    * como rem va sobre 16 px y el cuerpo es de 17, nada caia en la escala.
@@ -564,10 +573,15 @@ time {
 }
 
 /* Elegida y sin confirmar: borde de acento y fondo hondo, que se vea cual. */
-.tarjeta-boton[aria-pressed='true'] {
+.tarjeta-boton[aria-pressed='true'],
+.tarjeta-boton[aria-pressed='true']:hover:not(:disabled) {
   background: var(--papel-hondo);
   border-color: var(--acento);
-  box-shadow: inset 0 0 0 2px var(--acento);
+  /* Elegida es pulsada: baja sobre su canto y se queda abajo. */
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px var(--acento),
+    var(--sombra-pieza-pulsada);
 }
 
 /* La confirmacion, pegada al pie mientras se elige. */
@@ -1138,6 +1152,58 @@ th {
   color: var(--linea);
   border-color: var(--linea);
   cursor: default;
+}
+
+/*
+ * Botones y tarjetas que se pulsan: piezas con canto. El reportar de la barra lleva
+ * su propia version (con latido), por eso queda fuera.
+ */
+.boton:not(.reportar),
+.tarjeta-boton {
+  box-shadow: var(--sombra-pieza);
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+@media (hover: hover) {
+  .boton:not(.reportar):hover:not(:disabled),
+  .tarjeta-boton:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-pieza-alta);
+  }
+}
+
+/* Va tras el hover para ganarle: se pulsa con el raton encima. */
+.boton:not(.reportar):active:not(:disabled),
+.tarjeta-boton:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--sombra-pieza-pulsada);
+  transition-duration: 60ms;
+}
+
+/* Apagado no promete nada: sin canto y en su sitio. */
+.boton:not(.reportar):disabled,
+.tarjeta-boton:disabled {
+  box-shadow: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin desplazarse: el canto que aparece y desaparece ya dice que se pulso. */
+  .boton:not(.reportar),
+  .tarjeta-boton {
+    transition: none;
+  }
+
+  .boton:not(.reportar):hover:not(:disabled),
+  .boton:not(.reportar):active:not(:disabled),
+  .tarjeta-boton:hover:not(:disabled),
+  .tarjeta-boton:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .chip {

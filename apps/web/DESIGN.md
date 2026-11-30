@@ -249,19 +249,22 @@ pantalla abre con el cartel de madera a todo lo ancho bajo la barra superior, y 
 ## Elevation & Depth
 
 La profundidad viene del papel: lo hundido es `papel-hondo`, lo que se apoya encima es `papel-claro`
-con borde de tinta. Sobre eso, la sombra es la de una pieza de la mesa: dura, de tinta, sin desenfoque,
-justo debajo de lo que se pulsa. Al pulsar, la pieza baja sobre su sombra y la sombra desaparece. Las
-sombras suaves quedan para lo que flota por encima de la página, como la barra fija de confirmar.
+con borde de tinta. Sobre eso, lo que se pulsa es una pieza de la mesa: un canto de tinta de 2 px justo debajo,
+como una tecla, y una sombra blanda corta que la despega del papel. Al pulsar, la pieza baja sobre su
+canto y las dos sombras desaparecen. Las sombras suaves y largas quedan para lo que flota por encima
+de la página, como la barra fija de confirmar.
 
-Hoy la sombra dura solo la lleva el botón de Reportar. La dirección (decidida el 2026-11-30) es
-llevarla a todo lo que se pulsa y a las superficies donde quede bien; las cifras exactas están en
-`.impeccable/design.json` y en `styles.css`.
+La llevan todos los botones (`.boton`) y las tarjetas que se pulsan enteras (`TarjetaBoton`). El de
+Reportar tiene su propia versión, con un latido al cargar. Los valores viven como variables en
+`:root` (`--sombra-pieza`, `--sombra-pieza-alta`, `--sombra-pieza-pulsada`).
 
 ### Shadow Vocabulary
 
-- **Pieza en reposo** (`box-shadow: 0 2px 0 var(--tinta)`): un botón o una tarjeta que se pulsa.
-- **Pieza levantada** (`box-shadow: 0 3px 0 var(--tinta)`, y `translateY(-1px)`): al pasar el ratón.
-- **Pieza pulsada** (`box-shadow: 0 0 0 var(--tinta)`, y `translateY(2px)`): al pulsar, en 60 ms.
+- **Pieza en reposo** (`--sombra-pieza`: canto de tinta de 2 px y una sombra blanda de 8 px debajo): un
+  botón o una tarjeta que se pulsa.
+- **Pieza levantada** (`--sombra-pieza-alta`, y `translateY(-1px)`): al pasar el ratón.
+- **Pieza pulsada** (`--sombra-pieza-pulsada`, y `translateY(2px)`): al pulsar, en 60 ms, y la tarjeta
+  elegida, que se queda abajo. Con `prefers-reduced-motion` no se desplaza: solo cambia la sombra.
 - **Flota sobre la página** (`box-shadow: 0 -6px 16px -8px rgb(36 31 28 / 35%)`): la barra fija de
   confirmar, que se despega del contenido que pasa por debajo.
 - **Cartel colgado** (`box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%)`): el cartel de la subida de
@@ -269,8 +272,9 @@ llevarla a todo lo que se pulsa y a las superficies donde quede bien; las cifras
 
 ### Named Rules
 
-**The Se-Hunde Rule.** Lo que se pulsa tiene sombra dura de tinta y se hunde sobre ella al pulsarlo. Lo
-que no se pulsa no la lleva: una sombra dura promete que algo se puede tocar.
+**The Se-Hunde Rule.** Lo que se pulsa tiene canto de tinta y se hunde sobre él al pulsarlo. Lo que no se
+pulsa no lo lleva, y lo apagado tampoco: el canto promete que algo se puede tocar. Es una tecla, no un
+bloque desplazado: nunca `4px 4px 0`.
 
 **The Sin-Neblina Rule.** Nada de sombras blandas para dar "elevación" a tarjetas en reposo. La sombra
 suave solo separa lo que flota (barras fijas, carteles colgados) de lo que pasa por debajo.
@@ -292,7 +296,10 @@ Piezas de madera y papel que se pulsan.
 - **Secundario:** papel hundido con letra de tinta; con ratón encima vira a rojo de vino.
 - **Hover / Focus:** el principal se oscurece a vino hondo; el foco es un anillo de 3 px en rojo de vino
   separado 2 px (en oro sobre la madera).
-- **Apagado:** papel hundido con letra y borde de lápiz, sin opacidad: se ve en espera, no roto.
+- **Canto:** `--sombra-pieza` en reposo; sube un píxel con el ratón y se hunde al pulsar
+  (The Se-Hunde Rule).
+- **Apagado:** papel hundido con letra y borde de lápiz, sin opacidad y sin canto: se ve en espera, no
+  roto.
 - **Enlaces que parecen botón:** `<Link className="boton">`, nunca un botón dentro de un enlace.
 
 ### Chips
@@ -306,7 +313,8 @@ Piezas de madera y papel que se pulsan.
 - **Shadow Strategy:** ninguna en reposo; la tarjeta que se pulsa entera (`TarjetaBoton`) sigue
   The Se-Hunde Rule.
 - **Border:** tinta, 2 px.
-- **Internal Padding:** 16 px. Al elegirla, borde y anillo interior en rojo de vino sobre papel hundido.
+- **Internal Padding:** 16 px. Al elegirla, borde y anillo interior en rojo de vino sobre papel hundido,
+  y hundida sobre su canto.
 
 ### Inputs / Fields
 
@@ -336,7 +344,7 @@ de vida. Los textos del lienzo usan las dos Alegreya y la tinta de la paleta.
 - **Do** sacar cada color, tamaño y espaciado de una variable de `:root` (The One Pen Rule, The Escala
   Rule).
 - **Do** poner borde de tinta de 2 px y esquinas de 3 px a todo control y tarjeta.
-- **Do** dar sombra dura de tinta a lo que se pulsa y hundirlo al pulsar (The Se-Hunde Rule).
+- **Do** dar canto de tinta (`--sombra-pieza`) a lo que se pulsa y hundirlo al pulsar (The Se-Hunde Rule).
 - **Do** acompañar «Ganó» y «Perdió» siempre con la palabra, nunca solo con el color.
 - **Do** respetar `prefers-reduced-motion`: sin latidos ni desplazamientos, el estado se ve igual.
 
