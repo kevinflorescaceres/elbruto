@@ -4,3 +4,6 @@ plan.md
 combate.md
 ARTE-Y-TOKENS.md
 docs/
+# Los briefs de impeccable: su frontmatter lo lee el CLI tal cual; prettier lo reescribe y rompe
+# la busqueda por archivo relacionado.
+apps/web/.impeccable/
