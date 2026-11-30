@@ -12,7 +12,7 @@ export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionStrin
 /** Dia de juego "YYYY-MM-DD" en GAME_TIMEZONE. en-CA ya da ese formato. */
 export function gameDay(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: process.env.GAME_TIMEZONE ?? 'Europe/Madrid',
+    timeZone: process.env.GAME_TIMEZONE ?? 'America/Santiago',
   }).format(now);
 }
 
@@ -35,7 +35,7 @@ export const fightsPerDay = (pupils: number): number =>
  */
 export function nextReset(now: Date = new Date()): Date {
   const partes = new Intl.DateTimeFormat('en-GB', {
-    timeZone: process.env.GAME_TIMEZONE ?? 'Europe/Madrid',
+    timeZone: process.env.GAME_TIMEZONE ?? 'America/Santiago',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

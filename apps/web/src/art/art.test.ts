@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { createBrute } from '@camorra/engine';
+import { createBrute, PETS } from '@camorra/engine';
 import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
@@ -8,6 +8,7 @@ import {
   girar,
   LARGO_BRAZO,
   lookFrom,
+  MASCOTAS,
   PALETA,
   RIG,
   scaleForTest,
@@ -376,5 +377,14 @@ group('expresiones', () => {
     // La socarrona conserva la izquierda y enarca la derecha.
     expect(JSON.stringify(caras.socarrona[0])).toBe(JSON.stringify(caras.neutral[0]));
     expect(JSON.stringify(caras.socarrona[1])).not.toBe(JSON.stringify(caras.neutral[1]));
+  });
+});
+
+group('bichos', () => {
+  // Sin entrada propia, pixiScene pinta un chucho sin avisar.
+  it('cada bicho del catalogo tiene su silueta', () => {
+    for (const pet of PETS) {
+      expect(MASCOTAS[pet.id]?.length ?? 0, pet.id).toBeGreaterThan(0);
+    }
   });
 });

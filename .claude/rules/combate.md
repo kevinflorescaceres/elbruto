@@ -1,0 +1,57 @@
+---
+paths:
+  - "packages/engine/**"
+  - "combate.md"
+---
+
+## El combate
+
+`combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto. Lo implementado:
+
+- **Vida** `floor(30 + resistencia*6 + nivel*3)`. El término por nivel sube la vida en
+  paralelo al daño, para que el combate no se acorte al subir. Era 1,5; pasó a 3 al quitar
+  el redondeo de la fuerza, que subió el daño a nivel 10.
+- **Intervalo** `round(intervalo*100 / (10 + velocidad))`, con un ±18% de azar. Sin ese
+  azar, dos peleones iguales alternan en lockstep y nunca encadenan dos acciones.
+- **Combos**: hasta 3 impactos, cada uno al 70% del **anterior** (no de la base), con
+  probabilidad `comboRate + agilidad*3`, tope 45%.
+- **Daño**: el aporte de la fuerza no se redondea; se trunca una sola vez, tras el ±20%.
+  La armadura frena **cada** impacto (motor 5; antes solo el primero), con mínimo 1.
+- **Nivel 1**: sin arma, con una maña al azar que nunca es Desjarrete (no hay nada que
+  desarmar). Por eso los puños pegan 6 y no 3.
+- **Defensa** en orden: esquiva → bloqueo → contraataque. El contraataque responde a la
+  **esquiva**, y un arma larga en la mano añade 25 puntos. Revire es la excepción: también
+  responde tras **encajar** un golpe (solo su porcentaje, sin el bonus del arma larga).
+- **Arrojadizas** (motor 6): solo se lanzan, traen `stock` tiros por combate (las de uno revientan al
+  lanzarse) y el daño escala con agilidad.
+- **Rotura** (motor 6): `breakChance` se tira en cada impacto que conecta (el bloqueo cuenta, la
+  esquiva no) y corta el combo. Rota o agotada, evento `weaponLost` y a puños; con armas encima,
+  sacar otra pesa 60 en vez de 12.
+- **Mascotas**: cuestan resistencia (2/3/6), así que tener bicho te hace más frágil.
+- **Mañas de disparo** (motor 5): ninguna maña da "+N a una estadística", que ya lo da subir de
+  nivel. Cuero Curtido, Resuello, Pies Ligeros y Brazo de Fragua se disparan en un momento del
+  combate y lo dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando.
+  Trago Largo solo se bebe por debajo de la mitad de vida, y Desjarrete es un golpe que además
+  hace perder el turno al rival (y lo desarma si lleva arma).
+
+**Desviaciones del documento, medidas:** la esquiva es `17 + agilidad*3` y no `10 + agilidad*2`
+(con base 10 los fallos se quedaban en 12,6% y el objetivo es 20-35%; el ×3 es para que un
+punto de agilidad valga casi lo que uno de resistencia), y el techo del clamp es 36 y no 40
+(con 40, a nivel 10 los fallos se iban a 35,6%).
+
+**Cómo se mide si un arma, maña o bicho vale la pena:** `pnpm balance` clona el mismo peleón y
+le da a uno el elemento y al otro los 3 puntos de estadística que siempre se ofrecen al subir de
+nivel (`frenteAPuntos`, a niveles 3, 10 y 20). El 50% es una elección justa; la banda es [35, 65].
+La tabla de "quien lo tiene contra quien no" sale sesgada: quien tiene más elementos tiene menos
+estadísticas, y casi todo cae por debajo del 50%. Las armas bajan al ~42% a nivel 10-20 por diseño:
+a esas alturas ya llevas varias y solo se empuña una.
+
+**Cómo se mide el equilibrio entre categorías:** cara a cara, con ambos armados y armas de
+distinta clase. Medir "tener arma contra no tenerla" da 86% para cualquier categoría,
+porque mide que un arma vale más que una maña, no que una categoría domine a otra.
+
+## Ajustes de reglas
+
+`plan.md` §6 y §7 llevan marcadas con _(Ajustado en Fase 1)_ las reglas que cambiaron
+al medir el balance. Si vuelves a tocar los números del catálogo, corre `pnpm balance`:
+es la única forma de saber si un cambio rompe algo.

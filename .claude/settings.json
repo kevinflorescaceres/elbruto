@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm test)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm format)",
+      "Bash(pnpm balance)",
+      "Bash(pnpm balance *)",
+      "Bash(pnpm e2e)",
+      "Bash(pnpm --filter @camorra/web art *)",
+      "Bash(pnpm --filter * typecheck)",
+      "Bash(pnpm --filter * exec vitest *)",
+      "Bash(pnpm admin list-feedback)",
+      "Bash(pnpm exec prettier --check *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh",
+            "timeout": 90,
+            "statusMessage": "prettier + eslint"
+          }
+        ]
+      }
+    ]
+  }
+}
