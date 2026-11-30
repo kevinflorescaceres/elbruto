@@ -197,7 +197,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 
 ### Catálogo inicial (nombres y efectos originales)
 
-- **14 armas** en las 5 categorías: rápida, media, larga, pesada, arrojadiza _(motor 6: se suman Vara de Fresno, Garrafa de Greda y Cuchillos de Tiro; motor 7: la Hachuela)_. Campos: `id, name, category, damage, accuracyBonus, interval, comboRate, strengthScale, reach, throwable, stock, breakChance`.
+- **14 armas** en las 5 categorías: rápida, media, larga, pesada, arrojadiza _(motor 6: se suman Vara de Fresno, Garrafa de Greda y Cuchillos de Tiro; motor 7: la Hachuela)_. Campos: `id, name, category, damage, accuracyBonus, interval, comboRate, strengthScale, reach, throwWeight, stock, breakChance`. `throwWeight` es el peso de lanzar en el sorteo de cada turno (0 = nunca); con el tiempo, todas las armas tendrán el suyo.
 - **10 habilidades**, mezcla de pasivas de disparo (Cuero Curtido, Callo Viejo, Pies Ligeros, Brazo de Fragua, Resuello, Mano Zurda, Revire) y activas (Trago Largo, Zurriagazo, Desjarrete). Campos: `id, name, type, effect`.
 - **3 mascotas** con stats propias y un `enduranceCost` que paga el dueño.
 

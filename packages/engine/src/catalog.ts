@@ -34,7 +34,7 @@ export const FISTS: Weapon = {
   comboRate: 12,
   strengthScale: 60,
   reach: 1,
-  throwable: false,
+  throwWeight: 0,
   stock: null,
   breakChance: 0,
 };
@@ -51,7 +51,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 19,
     strengthScale: 60,
     reach: 1,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 1,
   },
@@ -65,7 +65,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 16,
     strengthScale: 62,
     reach: 1,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 1,
   },
@@ -80,7 +80,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 12,
     strengthScale: 75,
     reach: 1,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 2,
   },
@@ -94,7 +94,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 8,
     strengthScale: 85,
     reach: 2,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 4,
   },
@@ -109,7 +109,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 7,
     strengthScale: 80,
     reach: 3,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 2,
   },
@@ -123,7 +123,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 4,
     strengthScale: 95,
     reach: 4,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 5,
   },
@@ -137,7 +137,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 6,
     strengthScale: 75,
     reach: 4,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     // Madera verde y flexible: dobla antes de partirse.
     breakChance: 1,
@@ -153,7 +153,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 110,
     reach: 2,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 30,
   },
@@ -167,7 +167,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 130,
     reach: 2,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 8,
   },
@@ -183,7 +183,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 9,
     strengthScale: 80,
     reach: 2,
-    throwable: true,
+    throwWeight: 12,
     stock: null,
     breakChance: 2,
   },
@@ -199,7 +199,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 110,
     reach: 3,
-    throwable: true,
+    throwWeight: 12,
     stock: 3,
     breakChance: 0,
   },
@@ -213,7 +213,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 110,
     reach: 3,
-    throwable: true,
+    throwWeight: 12,
     stock: 1,
     breakChance: 0,
   },
@@ -227,7 +227,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 110,
     reach: 3,
-    throwable: true,
+    throwWeight: 12,
     stock: 1,
     breakChance: 0,
   },
@@ -241,7 +241,7 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 100,
     reach: 3,
-    throwable: true,
+    throwWeight: 12,
     stock: 5,
     breakChance: 0,
   },
@@ -365,3 +365,11 @@ function required<T>(map: ReadonlyMap<string, T>, id: string, what: string): T {
 export const getWeapon = (id: string): Weapon => required(WEAPONS_BY_ID, id, 'Arma');
 export const getSkill = (id: string): Skill => required(SKILLS_BY_ID, id, 'Habilidad');
 export const getPet = (id: string): Pet => required(PETS_BY_ID, id, 'Mascota');
+
+/**
+ * La arrojadiza es municion: atacar es lanzarla, gasta `stock` y no se rompe por
+ * impacto. Cualquier otra arma es de pelea, y que se lance o no lo dice su
+ * `throwWeight` (hoy solo la Hachuela; con el tiempo, todas con su peso).
+ * `catalog.test.ts` fija que `stock` cuadra con la categoria.
+ */
+export const soloSeLanza = (weapon: Weapon): boolean => weapon.category === 'arrojadiza';

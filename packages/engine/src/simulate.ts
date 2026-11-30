@@ -3,7 +3,7 @@
  * El cliente solo reproduce el log; aqui se decide todo.
  */
 import { maxHpFor } from './brute.js';
-import { FISTS, getPet, getSkill, getWeapon, SKILLS } from './catalog.js';
+import { FISTS, getPet, getSkill, getWeapon, SKILLS, soloSeLanza } from './catalog.js';
 import { chance, clamp, mulberry32, randInt, weightedPick, type Rng } from './prng.js';
 import type {
   Brute,
@@ -67,7 +67,7 @@ function petWeapon(pet: Pet): Weapon {
     comboRate: 0,
     strengthScale: 0,
     reach: 1,
-    throwable: false,
+    throwWeight: 0,
     stock: null,
     breakChance: 0,
   };
@@ -230,9 +230,7 @@ export function delayWith(weapon: Weapon, speed: number): number {
  * con otra, que es lo que pasaba con las arrojadizas hasta el motor 7.
  */
 function aporteDe(weapon: Weapon, attacker: Combatant): number {
-  return weapon.category === 'arrojadiza'
-    ? attacker.agility * 0.7 + attacker.strength * 0.3
-    : attacker.strength;
+  return soloSeLanza(weapon) ? attacker.agility * 0.7 + attacker.strength * 0.3 : attacker.strength;
 }
 
 /** Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. */
@@ -248,7 +246,7 @@ function comboDe(weapon: Weapon, attacker: Combatant): number {
  */
 export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Combatant): number {
   const dano = weapon.damage + (aporteDe(weapon, attacker) * weapon.strengthScale) / 100;
-  const c = weapon.category === 'arrojadiza' ? 0 : comboDe(weapon, attacker) / 100;
+  const c = soloSeLanza(weapon) ? 0 : comboDe(weapon, attacker) / 100;
   // Hasta 3 impactos: el segundo con probabilidad c y el tercero con c*c, cada
   // uno al 70% del anterior.
   const impactos = 1 + c + c * c;
@@ -453,7 +451,7 @@ function resolveAttack(
 function seRompe(state: State, attacker: Combatant, weapon: Weapon): boolean {
   // Una arrojadiza se gasta por sus tiros, nunca por impacto: si no, un mismo
   // lanzamiento podia perderla dos veces.
-  if (weapon.category === 'arrojadiza') return false;
+  if (soloSeLanza(weapon)) return false;
   if (weapon !== attacker.weapon || weapon.breakChance <= 0) return false;
   return chance(state.rng, weapon.breakChance);
 }
@@ -473,7 +471,7 @@ function perderArma(
 function attack(state: State, actor: Combatant, multiplier = 1): void {
   // Una arrojadiza no se usa de cerca: atacar con ella es lanzarla, tambien con
   // Zurriagazo, que la lanza con todo el brazo y gasta el tiro como cualquier otro.
-  if (actor.weapon.category === 'arrojadiza') return throwWeapon(state, actor, multiplier);
+  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor, multiplier);
   const target = chooseTarget(state, actor);
   if (target === undefined) return;
   resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier });
@@ -490,7 +488,7 @@ function drawWeapon(state: State, actor: Combatant): void {
   // Cambiar de arma descarta la anterior (COMBATE.md §4.7): por eso el catalogo
   // se va agotando dentro del combate y no se repite siempre la misma pelea.
   const soltada = actor.weapon;
-  if (soltada.id !== FISTS.id && soltada.category !== 'arrojadiza') {
+  if (soltada.id !== FISTS.id && !soloSeLanza(soltada)) {
     actor.weapons = actor.weapons.filter((w) => w.id !== soltada.id);
   }
   actor.weapon = next;
@@ -506,7 +504,7 @@ function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
 
   // Un arma de mano lanzada pega con mas peso y se queda en el suelo el resto
   // del combate: no se rompe (`seRompe` ya no la ve en la mano) ni se recoge.
-  const deMano = thrown.category !== 'arrojadiza';
+  const deMano = !soloSeLanza(thrown);
   if (deMano) {
     actor.weapons = actor.weapons.filter((w) => w.id !== thrown.id);
     actor.weapon = FISTS;
@@ -588,7 +586,7 @@ function act(state: State, actor: Combatant): void {
   if (actor.isPet) return attack(state, actor);
 
   const canDraw = actor.weapons.some((w) => w.id !== actor.weapon.id);
-  const canThrow = actor.weapon.throwable && actor.weapon.id !== FISTS.id;
+  const lanzar = actor.weapon.id === FISTS.id ? 0 : actor.weapon.throwWeight;
   const canSkill = actor.actives.some((s) => canUseSkill(state, actor, s));
 
   const action = weightedPick<'attack' | 'draw' | 'throw' | 'skill'>(state.rng, [
@@ -598,7 +596,7 @@ function act(state: State, actor: Combatant): void {
     { value: 'draw', weight: canDraw ? (actor.weapon.id === FISTS.id ? 60 : 12) : 0 },
     // Lanzar el arma de mano pega x1.5 pero la deja en el suelo. Con una
     // arrojadiza es lo mismo que atacar: solo la lanza un poco mas a menudo.
-    { value: 'throw', weight: canThrow ? 12 : 0 },
+    { value: 'throw', weight: lanzar },
     { value: 'skill', weight: canSkill ? 18 : 0 },
   ]);
 

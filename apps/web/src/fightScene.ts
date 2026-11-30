@@ -8,7 +8,13 @@
  * Las coordenadas van en 0..1 sobre el ancho y alto del lienzo: el renderer las
  * escala y el guion no sabe nada de pixeles.
  */
-import { getSkill, getWeapon, type Appearance, type FightEvent } from '@camorra/engine';
+import {
+  getSkill,
+  getWeapon,
+  soloSeLanza,
+  type Appearance,
+  type FightEvent,
+} from '@camorra/engine';
 import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import type { Expresion } from './art/parts.js';
 import type { AnimName } from './art/poses.js';
@@ -663,7 +669,7 @@ export function planFight(replay: Replayable): Scene {
       // quita el `weaponLost` que le sigue.
       case 'throwWeapon': {
         const arma = getWeapon(event.weapon);
-        const queda = arma.category !== 'arrojadiza';
+        const queda = !soloSeLanza(arma);
         const vacia = queda || arma.stock === 1;
         lanzada.set(event.id, { weapon: event.weapon, target: event.target });
         if (vacia) empuña.set(event.id, 'punos');
