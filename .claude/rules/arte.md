@@ -3,6 +3,8 @@ paths:
   - 'apps/web/src/art/**'
   - 'apps/web/src/timeline*.ts'
   - 'apps/web/public/og.png'
+  - 'apps/web/public/favicon.svg'
+  - 'apps/web/public/*icon*.png'
 ---
 
 ## Arte (Fase 5)
@@ -28,5 +30,9 @@ contexto de producto para el trabajo de diseño.
   de contacto las pintan sueltas. Nada que dependa de "cuando acaba esta animacion" vale: la capa
   del brazo de atras sale de su pose en cada fotograma (`brazoAtrasDelante`). Lo que pase entre
   golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
+- **Iconos de app** (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`): salen
+  de `favicon.svg`, rasterizados a mano como `og.png`. Si cambia el favicon, se regeneran los cuatro: el
+  de iOS y el maskable van a sangre (sin esquinas), y el maskable con el dibujo al 72% para que el
+  recorte circular de Android no lo muerda.
 - La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
   cambiar el arte no debe cambiar la cara de un peleon ya creado.
