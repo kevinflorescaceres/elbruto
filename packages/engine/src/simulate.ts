@@ -27,7 +27,7 @@ import type {
 // 6: las arrojadizas traen un numero de tiros por combate (las de uno revientan
 // contra el rival) y las armas de mano pueden romperse en cada impacto.
 // 7: un lanzamiento no encadena combos (cada tiro es un solo impacto) y llega
-// la Hachuela, la primera arma de mano que se lanza: pega x1.5 y queda en el suelo.
+// la Hachuela, la primera arma de mano que se lanza: pega x1.25 y queda en el suelo.
 export const ENGINE_VERSION = 7;
 
 const MAX_TURNS = 500;
@@ -37,7 +37,7 @@ const MAX_COMBO_HITS = 3;
 const MAX_COMBO_CHANCE = 45;
 const COMBO_FALLOFF = 0.7;
 /** Lanzar un arma de mano: un golpe de mas peso a cambio de quedarse sin ella. */
-const LANZAR_ARMA_DE_MANO = 1.5;
+const LANZAR_ARMA_DE_MANO = 1.25;
 /** La mana de cada pasiva de disparo, para nombrarla en el log. */
 const SKILL_DE = {
   lastStand: skillDe('lastStand'),
@@ -594,7 +594,7 @@ function act(state: State, actor: Combatant): void {
     // A punos y con armas encima, lo primero es echar mano de otra: para eso se
     // llevan varias, ahora que se rompen y se agotan.
     { value: 'draw', weight: canDraw ? (actor.weapon.id === FISTS.id ? 60 : 12) : 0 },
-    // Lanzar el arma de mano pega x1.5 pero la deja en el suelo. Con una
+    // Lanzar el arma de mano pega x1.25 pero la deja en el suelo. Con una
     // arrojadiza es lo mismo que atacar: solo la lanza un poco mas a menudo.
     { value: 'throw', weight: lanzar },
     { value: 'skill', weight: canSkill ? 18 : 0 },

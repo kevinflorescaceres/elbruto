@@ -171,7 +171,7 @@ export const WEAPONS: readonly Weapon[] = [
     stock: null,
     breakChance: 8,
   },
-  // La unica de mano que tambien se lanza: pega x1.5 al lanzarla, pero se queda
+  // La unica de mano que tambien se lanza: pega x1.25 al lanzarla, pero se queda
   // en el suelo el resto del combate (motor 7).
   {
     id: 'hachuela',

@@ -184,7 +184,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 **Gestión de armas:**
 
 - Cambiar de arma **descarta** la que se llevaba: por eso el arsenal se agota dentro del combate.
-- Las **arrojadizas solo se lanzan**, nunca se usan de cerca, y traen un número de tiros por combate (`stock`): las de uno revientan al lanzarse y las demás se agotan _(Ajustado en motor 6: antes no se agotaban)_. Un lanzamiento es un solo impacto, sin combo _(motor 7)_. La Hachuela es la única arma de mano que se lanza: pega ×1,5 y se queda en el suelo el resto del combate _(motor 7)_.
+- Las **arrojadizas solo se lanzan**, nunca se usan de cerca, y traen un número de tiros por combate (`stock`): las de uno revientan al lanzarse y las demás se agotan _(Ajustado en motor 6: antes no se agotaban)_. Un lanzamiento es un solo impacto, sin combo _(motor 7)_. La Hachuela es la única arma de mano que se lanza: pega ×1,25 y se queda en el suelo el resto del combate _(motor 7)_.
 - Las armas de mano pueden **romperse** en cada impacto que conecta (`breakChance`, de 1 en las de acero a 30 en la Banqueta) _(motor 6)_. Rota o agotada, se pelea a puños hasta sacar otra.
 - Ser desarmado deja el arma inservible. Sin arma se pelea a puños, siempre disponibles.
 - `disarm` solo mediante la habilidad activa correspondiente (Desjarrete).

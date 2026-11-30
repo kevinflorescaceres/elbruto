@@ -278,7 +278,7 @@ group('lanzar (motor 7)', () => {
     }
     const media = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
     expect(danos.tiro.length).toBeGreaterThan(50);
-    expect(media(danos.tiro) / media(danos.golpe)).toBeGreaterThan(1.3);
+    expect(media(danos.tiro) / media(danos.golpe)).toBeGreaterThan(1.15);
   });
 });
 
