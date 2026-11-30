@@ -6,3 +6,9 @@ node_modules/
 playwright-report/
 test-results/
 CLAUDE.local.md
+
+# Contexto de impeccable. La regla global de git lo ignora; aqui PRODUCT.md y DESIGN.md
+# se versionan y solo .impeccable/ (criticas, capturas, cache) queda fuera.
+!/PRODUCT.md
+!/apps/web/DESIGN.md
+.impeccable/
