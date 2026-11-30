@@ -1,0 +1,36 @@
+# Actualizaciones de dependencias. Agrupadas para que llegue un PR por ecosistema y semana,
+# no uno por paquete. Los saltos de version mayor llegan sueltos: cada uno se revisa aparte.
+version: 2
+updates:
+  # pnpm: Dependabot lo trata como npm y respeta pnpm-lock.yaml.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      # Fijado en 7.10.0 a proposito: el tag latest de npm apunta a una RC de la 8 (CLAUDE.md).
+      - dependency-name: 'prisma'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      acciones:
+        patterns: ['*']
+
+  # node:22-alpine del Dockerfile. El salto de Node se decide a mano (engines: >=22).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
