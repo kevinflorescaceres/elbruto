@@ -5,9 +5,18 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { getWeapon } from '@camorra/engine';
 import { aEntero, LIENZO, RADIO, TOKENS } from '@camorra/shared';
-import { colorOf, GROSOR, MASCOTAS, PALETA, TRAZO, type WeaponCategory } from './art/parts.js';
+import {
+  CASCOS,
+  colorOf,
+  GROSOR,
+  LIQUIDO_DE,
+  MASCOTAS,
+  PALETA,
+  TRAZO,
+  type ArmaVista,
+} from './art/parts.js';
 import { ESCENARIOS } from './art/escenarios.js';
-import { buildRig, setWeapon, type Rig } from './art/pixiRig.js';
+import { buildRig, dibujarArma, dibujarFormas, setWeapon, type Rig } from './art/pixiRig.js';
 import type { Actor } from './fightScene.js';
 
 export const SIZE = { width: 1440, height: 420 };
@@ -26,10 +35,10 @@ export const ESCALA_ACTOR = 1.75;
 export const SUELO = Math.round(SIZE.height * 0.83);
 
 /** Categoria y alcance del arma. Los punos y los bichos no llevan nada. */
-export function weaponOf(id: string): { category: WeaponCategory; reach: number } | undefined {
+export function weaponOf(id: string): ArmaVista | undefined {
   if (id === 'punos' || id.startsWith('pet:')) return undefined;
   const weapon = getWeapon(id);
-  return { category: weapon.category, reach: weapon.reach };
+  return { id: weapon.id, category: weapon.category, reach: weapon.reach };
 }
 
 export function makeAnnounce(text: string, grande: boolean): Container {
@@ -279,3 +288,48 @@ export const makeRing = (color: number): Graphics =>
 
 export const makeProjectile = (): Graphics =>
   new Graphics().circle(0, 0, 7).fill(PALETA.metal).stroke({ width: 2, color: TRAZO });
+
+/**
+ * Un arma de mano lanzada: su dibujo, al tamano del de la mano y girando sobre
+ * su centro. Los colores son los del peleon, aunque el arma solo usa madera y
+ * metal, que salen de la paleta comun.
+ */
+/**
+ * Lo que queda de una vasija al reventar: sus cascos de barro y, si llevaba
+ * algo, unas gotas de su color. Cada pieza gira sobre su centro; el timeline
+ * las lanza en abanico desde donde estallo.
+ */
+export function makeAnicos(
+  weaponId: string,
+  colors: Rig['colors'],
+): { cascos: Container[]; gotas: Container[] } {
+  const cascos = CASCOS.map((forma) => {
+    const casco = new Container();
+    casco.addChild(dibujarFormas([forma], colors));
+    // Algo menos que el peleon: juntos no deben abultar mas que la vasija.
+    casco.scale.set(1.1);
+    return casco;
+  });
+  const liquido = LIQUIDO_DE[weaponId];
+  const gotas =
+    liquido === undefined
+      ? []
+      : [4.5, 3.5, 4, 3, 3.5, 2.5].map((radio) =>
+          new Graphics()
+            .circle(0, 0, radio * ESCALA_ACTOR)
+            .fill(colorOf(liquido, colors))
+            .stroke({ width: 2, color: TRAZO }),
+        );
+  return { cascos, gotas };
+}
+
+export function makeArmaSuelta(weaponId: string, colors: Rig['colors']): Container {
+  const arma = new Container();
+  const vista = weaponOf(weaponId);
+  if (vista === undefined) return arma;
+  const dibujo = arma.addChild(dibujarArma(vista, colors));
+  const caja = dibujo.getLocalBounds();
+  dibujo.pivot.set(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  arma.scale.set(ESCALA_ACTOR);
+  return arma;
+}

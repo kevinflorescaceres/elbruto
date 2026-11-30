@@ -71,7 +71,7 @@ Combate entre dos luchadores nivel 1 sin mascotas:
 | Métrica                                             | Objetivo         |
 | --------------------------------------------------- | ---------------- |
 | Impactos totales en el combate                      | 12 a 25          |
-| Acciones totales (incluye fallos y cambios de arma) | 20 a 40          |
+| Acciones totales (incluye fallos y cambios de arma) | 15 a 20 (era 20 a 40) |
 | Daño medio por impacto                              | 5 a 12           |
 | Duración de la animación                            | 25 a 45 segundos |
 | Combates que llegan al tope de turnos               | < 0.5%           |
@@ -108,9 +108,11 @@ comboChance = clamp(comboChance, 0, 45)
 - Cada impacto adicional hace **70% del daño** del anterior.
 - Cada impacto adicional se tira de nuevo contra la misma probabilidad.
 - Cada impacto genera su propio evento `hit` + `damage`, para que el cliente pueda animar la secuencia.
+- **Un lanzamiento no encadena** _(motor 7)_: sea arrojadiza o un arma de mano lanzada, es un solo impacto. Antes una botija que reventaba podía pegar tres veces, y los impactos de más no gastaban tiro: con la agilidad de quien lanza (15 de media), encadenaba al tope del 45%.
+- `comboRate` es el **extra del arma** sobre lo que da la agilidad, no un interruptor: con 0 se encadena igual por agilidad. Por eso lo de no encadenar al lanzar va aparte.
 - `comboRate` por categoría (valores actuales en `catalog.ts`):
   - rápida: 16–19 (chaira 19, puntilla 16)
-  - media: 8–12 (jifero 12, porra 8)
+  - media: 8–12 (jifero 12, hachuela 9, porra 8)
   - larga: 4–7 (verduguillo 7, vara 6, chuzo 4)
   - pesada: 0
   - arrojadiza: 0
@@ -136,6 +138,7 @@ Valores de `interval` **actuales en `catalog.ts`** (ajustados por balance, disti
 | Vara de Fresno        | larga       | 86       |
 | Banqueta de Taberna   | pesada      | 132      |
 | Tranca de Portón      | pesada      | 150      |
+| Hachuela              | media       | 80       |
 | Cascote               | arrojadiza  | 64       |
 | Botija de Vino        | arrojadiza  | 76       |
 | Garrafa de Greda      | arrojadiza  | 90       |
@@ -171,12 +174,15 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 | Vara de Fresno        | 9    | larga       | 75            |
 | Banqueta de Taberna   | 22   | pesada      | 110           |
 | Tranca de Portón      | 22   | pesada      | 130           |
-| Cascote               | 10   | arrojadiza  | 70            |
-| Botija de Vino        | 24   | arrojadiza  | 70            |
-| Garrafa de Greda      | 28   | arrojadiza  | 70            |
-| Cuchillos de Tiro     | 8    | arrojadiza  | 60            |
+| Hachuela              | 9    | media       | 80            |
+| Cascote               | 10   | arrojadiza  | 110           |
+| Botija de Vino        | 24   | arrojadiza  | 110           |
+| Garrafa de Greda      | 28   | arrojadiza  | 110           |
+| Cuchillos de Tiro     | 8    | arrojadiza  | 100           |
 
 > **Motor 6:** la Banqueta pasó de 18 a 22 porque ahora se rompe a menudo; la Botija, de 10 a 24 porque se lanza una sola vez; el Cascote, de 9 a 10 porque ya no es infinito.
+>
+> **Motor 7:** sin combo al lanzar, las arrojadizas perdían entre el 21% y el 24% de su daño. Se compensa en el escalado (de 70 a 110; los Cuchillos, de 60 a 100) y no en el daño base: el combo venía de la agilidad y crecía con el nivel, y subir la base las disparaba a nivel 1 (62% entre categorías) sin llegar a nivel 20.
 
 > **Nota:** Puños vale 6 (no 3) desde que el nivel 1 empieza sin arma; con 3 el combate se iba a ~37 impactos. Con 6 vuelve a ~21, como cuando había arma por defecto.
 
@@ -196,7 +202,8 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 
 - Sacar un arma del inventario (acción que consume turno). Evento `drawWeapon`.
 - Descartar el arma en mano para sacar otra.
-- Lanzar el arma en mano: hace daño y el arma queda inutilizable el resto del combate. Evento `throwWeapon`.
+- Lanzar el arma en mano: cada arma lleva `throwWeight`, el peso de la acción lanzar en el sorteo de cada turno (0 = nunca). Hoy solo la Hachuela lo tiene entre las de mano _(motor 7)_; la idea es que con el tiempo todas se puedan lanzar, cada una con su peso. Lanzada pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (su `throwWeight`, 12, frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
+- **Qué arma se empuña** _(motor 7)_: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
 - **Arrojadizas con stock (motor 6):** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Cascote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
@@ -281,6 +288,7 @@ Duraciones de referencia en el cliente:
 Reglas de reproducción:
 
 - Nunca se anima un acercamiento antes de un combo: los impactos encadenados ocurren en la misma posición, sin retroceder entre ellos.
+- Un lanzamiento es solo el tiro: quien lanza no se mueve de su sitio. El objeto sale de la mano al soltarlo y llega al rival justo cuando lo encaja, lo para o lo esquiva; esquivado, pasa de largo. El arma de mano lanzada cae y se queda en el suelo hasta el final.
 - Entre acciones de luchadores distintos siempre hay al menos 150 ms de respiro.
 - Los números de daño flotan sobre el defensor 600 ms.
 - Con velocidad x2 se escala `TIME_SCALE`, no cada duración por separado.

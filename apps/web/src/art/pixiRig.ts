@@ -22,7 +22,7 @@ import {
   type Look,
   type PartName,
   type Shape,
-  type WeaponCategory,
+  type ArmaVista,
 } from './parts.js';
 import { REST } from './poses.js';
 
@@ -57,11 +57,7 @@ export interface Rig {
   caras: Map<Expresion, Graphics>;
 }
 
-export function buildRig(
-  appearance: Appearance,
-  slug: string,
-  weapon?: { category: WeaponCategory; reach: number },
-): Rig {
+export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVista): Rig {
   const look = lookFrom(appearance, slug);
   const parts = new Map<PartName, Container>();
   const caras = new Map<Expresion, Graphics>();
@@ -139,14 +135,21 @@ export function ordenarBrazoAtras(rig: Rig): void {
   if (brazo.zIndex !== z) brazo.zIndex = z;
 }
 
+/** Formas sueltas del arte (los cascos de una vasija), con su trazo de tinta. */
+export function dibujarFormas(shapes: Shape[], colors: Look['colors']): Graphics {
+  return drawShapes(shapes, colors);
+}
+
+/** El arma sola, como la lleva la mano: para la que sale volando y queda en el suelo. */
+export function dibujarArma(weapon: ArmaVista, colors: Look['colors']): Graphics {
+  return drawShapes(weaponShapes(weapon), colors);
+}
+
 /** Cambia el arma sin rehacer el rig. El puno se queda siempre debajo. */
-export function setWeapon(
-  rig: Rig,
-  weapon: { category: WeaponCategory; reach: number } | undefined,
-): void {
+export function setWeapon(rig: Rig, weapon: ArmaVista | undefined): void {
   rig.hand.removeChildren().forEach((child) => child.destroy());
   if (weapon !== undefined) {
-    rig.hand.addChild(drawShapes(weaponShapes(weapon.category, weapon.reach), rig.colors));
+    rig.hand.addChild(drawShapes(weaponShapes(weapon), rig.colors));
   }
   rig.hand.addChild(drawShapes(PUNO, rig.colors));
 }

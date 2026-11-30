@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { getWeapon, WEAPONS } from './catalog.js';
+import { FISTS, getWeapon, soloSeLanza, WEAPONS } from './catalog.js';
 
 group('armas que se gastan', () => {
   it('toda arrojadiza tiene stock >= 1 y breakChance 0', () => {
@@ -14,6 +14,18 @@ group('armas que se gastan', () => {
     for (const w of WEAPONS.filter((w) => w.category !== 'arrojadiza')) {
       expect(w.stock, w.id).toBeNull();
     }
+  });
+
+  it('stock cuadra con la categoria y throwWeight es un peso, no un interruptor', () => {
+    for (const w of [FISTS, ...WEAPONS]) {
+      // Toda arrojadiza trae tiros; ninguna de mano trae tiros.
+      expect(w.stock !== null, w.id).toBe(soloSeLanza(w));
+      expect(w.throwWeight, w.id).toBeGreaterThanOrEqual(0);
+    }
+    expect(FISTS.throwWeight).toBe(0);
+    // Hoy solo la Hachuela se lanza entre las de mano.
+    const deMano = WEAPONS.filter((w) => !soloSeLanza(w) && w.throwWeight > 0);
+    expect(deMano.map((w) => w.id)).toEqual(['hachuela']);
   });
 
   it('breakChance va de 0 a 100', () => {

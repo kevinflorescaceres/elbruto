@@ -125,7 +125,9 @@ export function medir(combates: number, level: number): Medida[] {
   const media = (v: number): number => v / combates;
   return [
     { nombre: 'impactos por combate', valor: media(suma.impactos), min: 12, max: 25, unidad: '' },
-    { nombre: 'acciones por combate', valor: media(suma.acciones), min: 20, max: 40, unidad: '' },
+    // 15 a 20, no 20 a 40 (COMBATE.md §3): el largo de ahora funciona bien en la
+    // beta, y con 20 a 40 el aviso saltaba en cada medicion sin que hubiera nada que arreglar.
+    { nombre: 'acciones por combate', valor: media(suma.acciones), min: 15, max: 20, unidad: '' },
     {
       nombre: 'dano medio por impacto',
       valor: suma.impactos > 0 ? suma.dano / suma.impactos : 0,

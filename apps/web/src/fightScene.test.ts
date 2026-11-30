@@ -121,19 +121,30 @@ group('planFight', () => {
       combos += seguidos.length;
       for (const m of seguidos) if (m.anim === 'attackCruzado') cruzados++;
 
-      // Tantos golpes como impactos encadenados en el log.
+      // Tantos golpes como impactos encadenados en el log. El combo de un tiro
+      // es otro lanzamiento, no un golpe: se cuenta aparte.
       let esperados = 0;
+      let tiros = 0;
       let impactos = 0;
       let quien = '';
+      let lanza = false;
+      let previo: FightEvent | null = null;
       for (const e of replay.log) {
+        if (e.type === 'throwWeapon') tiros++;
         if (e.type === 'attack') {
           impactos = 0;
           quien = e.id;
+          lanza = previo?.type === 'throwWeapon' && previo.id === e.id;
         } else if (e.type === 'turn') quien = '';
-        else if (e.type === 'hit' && e.id === quien && ++impactos > 1) esperados++;
+        else if (e.type === 'hit' && e.id === quien && ++impactos > 1) {
+          if (lanza) tiros++;
+          else esperados++;
+        }
+        if (e.type !== 'move') previo = e;
       }
       const ataquesSeguidos = seguidos.length - esperados;
       expect(ataquesSeguidos, `semilla ${seed}`).toBeGreaterThanOrEqual(0);
+      expect(poses.filter((m) => m.anim === 'throw').length, `semilla ${seed}`).toBe(tiros);
       // El cruzado no abre nunca: es el "dos" del uno-dos.
       for (const m of golpes) if (m.anim === 'attackCruzado') expect(m.encadena).toBe(true);
     }
@@ -149,6 +160,8 @@ group('planFight', () => {
         for (const move of beat.moves) {
           if (move.kind !== 'pose') continue;
           if (move.anim.startsWith('attack')) ataque = move;
+          // Un tiro parado no tiene version parada: no cuenta el golpe anterior.
+          if (move.anim === 'throw') ataque = undefined;
           if (move.anim === 'block' && ataque !== undefined) {
             expect(ataque.parada).toBe(true);
             paradas++;
@@ -318,6 +331,94 @@ group('planFight', () => {
     expect(moves.filter((m) => m.kind === 'toss')).toEqual([]);
     const crac = moves.find((m) => m.kind === 'float' && m.text === '¡Crac!');
     expect(crac).toMatchObject({ id: 'B' });
+  });
+
+  it('lanzar es solo el tiro: no se acerca ni pega despues, y si lo esquivan pasa de largo', () => {
+    const spawn = (id: 'A' | 'B', weapon: string): FightEvent => ({
+      type: 'spawn',
+      id,
+      name: id,
+      side: id,
+      isPet: false,
+      hp: 10,
+      maxHp: 10,
+      weapon,
+    });
+    const plan = (resultado: FightEvent[]): Move[] =>
+      planFight({
+        winner: 'A',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          spawn('A', 'cascote'),
+          spawn('B', 'punos'),
+          { type: 'turn', id: 'A' },
+          { type: 'throwWeapon', id: 'A', target: 'B', weapon: 'cascote' },
+          { type: 'move', id: 'A', target: 'B' },
+          { type: 'attack', id: 'A', target: 'B', weapon: 'cascote' },
+          ...resultado,
+        ],
+      }).beats.flatMap((b) => b.moves);
+
+    const acierta = plan([
+      { type: 'hit', id: 'A', target: 'B' },
+      { type: 'damage', id: 'B', amount: 3, hp: 7 },
+      { type: 'hit', id: 'A', target: 'B' },
+      { type: 'damage', id: 'B', amount: 2, hp: 5 },
+    ]);
+    const deA = acierta.filter((m) => 'id' in m && m.id === 'A');
+    expect(
+      deA.filter((m) => m.kind === 'lunge' || m.kind === 'approach' || m.kind === 'retreat'),
+    ).toEqual([]);
+    expect(deA.filter((m) => m.kind === 'pose' && m.anim.startsWith('attack'))).toEqual([]);
+    // El segundo impacto del combo es otro tiro.
+    expect(deA.filter((m) => m.kind === 'pose' && m.anim === 'throw')).toHaveLength(2);
+    expect(acierta.filter((m) => m.kind === 'projectile' && m.falla === true)).toEqual([]);
+
+    const falla = plan([{ type: 'evade', id: 'B' }]);
+    expect(falla.find((m) => m.kind === 'projectile')).toMatchObject({ falla: true });
+  });
+
+  it('la hachuela vacia la mano y se queda en el suelo; un cascote con tiros sigue en la mano', () => {
+    const spawn = (id: 'A' | 'B', weapon: string): FightEvent => ({
+      type: 'spawn',
+      id,
+      name: id,
+      side: id,
+      isPet: false,
+      hp: 10,
+      maxHp: 10,
+      weapon,
+    });
+    const tiro = (weapon: string) =>
+      planFight({
+        winner: 'A',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          spawn('A', weapon),
+          spawn('B', 'punos'),
+          { type: 'turn', id: 'A' },
+          { type: 'throwWeapon', id: 'A', target: 'B', weapon },
+          { type: 'attack', id: 'A', target: 'B', weapon },
+          { type: 'hit', id: 'A', target: 'B' },
+          { type: 'damage', id: 'B', amount: 9, hp: 1 },
+        ],
+      })
+        .beats.flatMap((b) => b.moves)
+        .filter((m) => m.kind === 'projectile' || m.kind === 'weapon');
+
+    expect(tiro('hachuela')).toEqual([
+      expect.objectContaining({ kind: 'projectile', vacia: true, queda: true }),
+    ]);
+    expect(tiro('cascote')).toEqual([
+      expect.objectContaining({ kind: 'projectile', vacia: false, queda: false, revienta: false }),
+    ]);
+    expect(tiro('botija')).toEqual([
+      expect.objectContaining({ kind: 'projectile', vacia: true, queda: false, revienta: true }),
+    ]);
   });
 
   it('quien muere de una contra se queda tendido: no vuelve andando a su sitio', () => {

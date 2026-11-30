@@ -64,6 +64,9 @@ export function describeWeapon(weapon: Weapon): string {
     `${weapon.damage} de daño`,
     ritmo(weapon.interval),
   ];
+  // De mano y lanzable: el jugador tiene que saber que puede quedarse sin ella.
+  // Cuando todas se lancen, esto avisara solo de las que se lanzan mucho.
+  if (weapon.category !== 'arrojadiza' && weapon.throwWeight > 0) partes.push('se puede lanzar');
   if (weapon.stock === 1) partes.push('un solo uso');
   else if (weapon.stock !== null) partes.push(`${weapon.stock} lanzamientos`);
   if (weapon.breakChance >= FRAGIL) partes.push('frágil');

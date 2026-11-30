@@ -19,8 +19,12 @@ export interface Weapon {
   strengthScale: number;
   /** 1 cuerpo a cuerpo, 4 muy larga. Solo afecta a la animacion. */
   reach: number;
-  /** Las arrojadizas solo se lanzan (COMBATE.md §2). */
-  throwable: boolean;
+  /**
+   * Peso de la accion "lanzar" en el sorteo de cada turno, frente a 60 de
+   * atacar (COMBATE.md §4.7). 0 es que no se lanza nunca. En una arrojadiza
+   * atacar ya es lanzarla: su peso solo hace que la lance algo mas a menudo.
+   */
+  throwWeight: number;
   /** Tiros por combate de una arrojadiza; null en las de mano. */
   stock: number | null;
   /** Probabilidad (0-100) de romperse en cada impacto que conecta. */

@@ -214,6 +214,93 @@ group('armas que se rompen', () => {
   });
 });
 
-it('ENGINE_VERSION es 6', () => {
-  expect(ENGINE_VERSION).toBe(6);
+/** Lo que pasa entre un `throwWeapon` de A y el siguiente turno, en cada uno. */
+function tramosDeTiro(log: FightEvent[]): FightEvent[][] {
+  return log.flatMap((e, i) => {
+    if (e.type !== 'throwWeapon' || e.id !== 'A') return [];
+    const resto = log.slice(i + 1);
+    const fin = resto.findIndex((x) => x.type === 'turn' || x.type === 'counter');
+    return [fin === -1 ? resto : resto.slice(0, fin)];
+  });
+}
+
+group('lanzar (motor 7)', () => {
+  it('un lanzamiento es un solo impacto: nunca encadena, aunque sobre agilidad', () => {
+    let tiros = 0;
+    for (let seed = 0; seed < SEMILLAS; seed++) {
+      const a = { ...peleon(['cuchillos', 'cascote', 'hachuela'], `arm-a-${seed}`), agility: 30 };
+      for (const tramo of tramosDeTiro(simulate(a, peleon([], `arm-b-${seed}`), seed).log)) {
+        tiros++;
+        const golpes = tramo.filter((e) => e.type === 'hit' && e.id === 'A');
+        expect(golpes.length, `semilla ${seed}`).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(tiros).toBeGreaterThan(SEMILLAS);
+  });
+
+  it('la hachuela lanzada no se acerca, no se rompe y se queda en el suelo', () => {
+    let lanzadas = 0;
+    for (let seed = 0; seed < SEMILLAS; seed++) {
+      const { log } = combate(['hachuela'], seed);
+      const i = log.findIndex((e) => e.type === 'throwWeapon' && e.weapon === 'hachuela');
+      if (i === -1) continue;
+      lanzadas++;
+      const [tramo = []] = tramosDeTiro(log.slice(i));
+      expect(
+        tramo.some((e) => e.type === 'move'),
+        `semilla ${seed}`,
+      ).toBe(false);
+      // Ni se rompe ni se vuelve a usar: ya no esta en la mano.
+      const despues = log.slice(i + 1);
+      expect(despues.some((e) => e.type === 'weaponLost' && e.weapon === 'hachuela')).toBe(false);
+      expect(
+        despues.some((e) => 'weapon' in e && e.weapon === 'hachuela' && e.type !== 'attack'),
+        `semilla ${seed}`,
+      ).toBe(false);
+    }
+    expect(lanzadas).toBeGreaterThan(SEMILLAS / 3);
+  });
+
+  it('la hachuela lanzada pega mas que de un golpe en la mano', () => {
+    // Primer impacto de cada ataque de A con la hachuela, segun si fue lanzada.
+    // Solo el primero: los del combo valen el 70% del anterior.
+    const danos = { tiro: [] as number[], golpe: [] as number[] };
+    for (let seed = 0; seed < SEMILLAS * 2; seed++) {
+      const { log } = combate(['hachuela'], seed);
+      log.forEach((e, i) => {
+        if (e.type !== 'attack' || e.id !== 'A' || e.weapon !== 'hachuela') return;
+        const lanzada = log[i - 1]?.type === 'throwWeapon';
+        const siguiente = log.slice(i + 1).find((x) => x.type !== 'skill');
+        const dano = log[i + 2];
+        if (siguiente?.type !== 'hit' || dano?.type !== 'damage') return;
+        danos[lanzada ? 'tiro' : 'golpe'].push(dano.amount);
+      });
+    }
+    const media = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(danos.tiro.length).toBeGreaterThan(50);
+    expect(media(danos.tiro) / media(danos.golpe)).toBeGreaterThan(1.15);
+  });
+});
+
+group('eleccion de arma', () => {
+  /** El arma con que sale A a pelear: la que la eleccion ve mejor. */
+  const deSalida = (stats: Partial<Brute>, weapons: string[]): string => {
+    const a = { ...peleon(weapons, 'eleccion-a'), ...stats };
+    const spawn = simulate(a, peleon([], 'eleccion-b'), 1).log.find(
+      (e) => e.type === 'spawn' && e.id === 'A',
+    );
+    return spawn?.type === 'spawn' ? spawn.weapon : '';
+  };
+
+  it('un peleon agil y flojo saca la arrojadiza: pega con la mana, no con la fuerza', () => {
+    expect(deSalida({ strength: 1, agility: 25 }, ['jifero', 'cascote'])).toBe('cascote');
+  });
+
+  it('uno fuerte y torpe saca el arma de mano', () => {
+    expect(deSalida({ strength: 25, agility: 1 }, ['jifero', 'cascote'])).toBe('jifero');
+  });
+});
+
+it('ENGINE_VERSION es 7', () => {
+  expect(ENGINE_VERSION).toBe(7);
 });

@@ -8,7 +8,13 @@
  * Las coordenadas van en 0..1 sobre el ancho y alto del lienzo: el renderer las
  * escala y el guion no sabe nada de pixeles.
  */
-import { getSkill, getWeapon, type Appearance, type FightEvent } from '@camorra/engine';
+import {
+  getSkill,
+  getWeapon,
+  soloSeLanza,
+  type Appearance,
+  type FightEvent,
+} from '@camorra/engine';
 import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import type { Expresion } from './art/parts.js';
 import type { AnimName } from './art/poses.js';
@@ -67,8 +73,22 @@ export type Move =
   | { kind: 'float'; id: string; text: string; color: number; rotulo?: boolean }
   /** Cambia el arma que lleva en la mano. */
   | { kind: 'weapon'; id: string; weapon: string }
-  /** Proyectil que cruza de uno a otro. */
-  | { kind: 'projectile'; from: string; to: string; weapon: string }
+  /**
+   * Proyectil que sale de la mano al soltarlo y llega al rival justo al acabar
+   * el beat, que es cuando el rival lo acusa. `falla`: lo esquivo y pasa de largo.
+   */
+  /** `vacia`: la mano se queda sin nada al soltarlo (de mano, o de un solo tiro). */
+  /** `queda`: un arma de mano, que cae y se queda en el suelo hasta el final. */
+  | {
+      kind: 'projectile';
+      from: string;
+      to: string;
+      weapon: string;
+      falla?: boolean;
+      vacia?: boolean;
+      queda?: boolean;
+      revienta?: boolean;
+    }
   /** El arma sale volando y cae al suelo. */
   | { kind: 'toss'; id: string; weapon: string }
   /**
@@ -383,6 +403,30 @@ export function planFight(replay: Replayable): Scene {
   const empuña = new Map<string, string>();
   /** Lo ultimo que lanzo cada uno, y a quien: una de un tiro revienta alli. */
   const lanzada = new Map<string, { weapon: string; target: string }>();
+  // El tiro en curso: el motor manda `throwWeapon` y despues el `move` y el
+  // `attack` de siempre con esa misma arma. El lanzamiento ya es el ataque: si
+  // se animaran, tras tirar el objeto el peleon iria andando a pegar con la mano.
+  let tiro: { id: string; weapon: string } | null = null;
+  const esDelTiro = (id: string, weapon?: string): boolean =>
+    tiro !== null && tiro.id === id && (weapon === undefined || tiro.weapon === weapon);
+  // El ultimo proyectil del guion: si el rival lo esquiva, pasa de largo.
+  let ultimoProyectil: (Move & { kind: 'projectile' }) | null = null;
+  const lanzamiento = (
+    id: string,
+    target: string,
+    weapon: string,
+    mano: { vacia?: boolean; queda?: boolean; revienta?: boolean } = {},
+  ): Move[] => {
+    const bala: Move & { kind: 'projectile' } = {
+      kind: 'projectile',
+      from: id,
+      to: target,
+      weapon,
+      ...mano,
+    };
+    ultimoProyectil = bala;
+    return [{ kind: 'pose', id, anim: 'throw' }, { kind: 'face', id, cara: 'esfuerzo' }, bala];
+  };
   // El nombre del arma flota solo la primera vez que cada uno la usa: luego ya
   // se reconoce por el dibujo, y repetirlo en cada tiro llenaba el lienzo.
   const nombradas = new Set<string>();
@@ -460,11 +504,13 @@ export function planFight(replay: Replayable): Scene {
 
       case 'turn':
         rematar();
+        tiro = null;
         serie = { id: '', arma: 'punos', golpes: 0, impactos: 0 };
         push(event, [{ kind: 'pulse', id: event.id }]);
         break;
 
       case 'move':
+        if (esDelTiro(event.id)) break;
         push(event, [
           {
             kind: 'approach',
@@ -479,6 +525,8 @@ export function planFight(replay: Replayable): Scene {
       case 'attack': {
         rematar();
         const n = golpe(event.id, event.weapon);
+        if (esDelTiro(event.id, event.weapon)) break;
+        tiro = null;
         push(event, [
           { kind: 'lunge', id: event.id, toward: event.target, weapon: event.weapon },
           {
@@ -498,6 +546,7 @@ export function planFight(replay: Replayable): Scene {
       // acercaba andando y pegaba otra vez.
       case 'counter':
         rematar();
+        tiro = null;
         push(event, [
           { kind: 'float', id: event.id, text: '¡Contra!', color: COLOR.maña },
           { kind: 'face', id: event.id, cara: 'esfuerzo' },
@@ -511,14 +560,19 @@ export function planFight(replay: Replayable): Scene {
         // donde se estira para que su contacto caiga justo al empezar este.
         if (serie.id === event.id && ++serie.impactos > 1) {
           serie.golpes++;
-          const siguiente: Move & { kind: 'pose' } = {
-            kind: 'pose',
-            id: event.id,
-            anim: attackAnim(serie.arma, serie.golpes),
-            encadena: true,
-          };
-          crudos.at(-1)?.moves.push(siguiente);
-          ultimoGolpe = siguiente;
+          // El combo de un tiro es otro tiro: se lanza otra, no se pega con ella.
+          if (esDelTiro(event.id, serie.arma)) {
+            crudos.at(-1)?.moves.push(...lanzamiento(event.id, event.target, serie.arma));
+          } else {
+            const siguiente: Move & { kind: 'pose' } = {
+              kind: 'pose',
+              id: event.id,
+              anim: attackAnim(serie.arma, serie.golpes),
+              encadena: true,
+            };
+            crudos.at(-1)?.moves.push(siguiente);
+            ultimoGolpe = siguiente;
+          }
         }
         push(event, [
           { kind: 'pose', id: event.target, anim: 'hit' },
@@ -531,6 +585,11 @@ export function planFight(replay: Replayable): Scene {
       // Un golpe sin numero no se distinguia de uno que te perdiste: el fallo se
       // dice donde se diria el dano. Un tercio de las acciones acaba asi.
       case 'evade':
+        {
+          // TS no ve la asignacion dentro de `lanzamiento` y lo da por null.
+          const bala = ultimoProyectil as (Move & { kind: 'projectile' }) | null;
+          if (bala !== null && tiro !== null && bala.to === event.id) bala.falla = true;
+        }
         push(event, [
           { kind: 'pose', id: event.id, anim: 'evade' },
           // El que esquiva se ha salido con la suya: media sonrisa.
@@ -542,12 +601,17 @@ export function planFight(replay: Replayable): Scene {
       case 'block': {
         // El ataque ya esta en el guion: se cambia por su version parada, que
         // apunta a la guardia en vez de a la cara.
+        // Un tiro parado no tiene golpe que cambiar: la busqueda se para en el
+        // lanzamiento, o marcaria como parado un golpe de otro turno.
         for (let i = crudos.length - 1; i >= 0; i--) {
           const golpe = crudos[i]?.moves.find(
-            (m) => m.kind === 'pose' && m.id !== event.id && m.anim.startsWith('attack'),
+            (m) =>
+              m.kind === 'pose' &&
+              m.id !== event.id &&
+              (m.anim.startsWith('attack') || m.anim === 'throw'),
           );
           if (golpe === undefined) continue;
-          if (golpe.kind === 'pose') golpe.parada = true;
+          if (golpe.kind === 'pose' && golpe.anim !== 'throw') golpe.parada = true;
           break;
         }
         push(event, [
@@ -601,17 +665,25 @@ export function planFight(replay: Replayable): Scene {
         break;
       }
 
-      case 'throwWeapon':
+      // La mano se vacia al soltar, no al empezar a echar el brazo atras. Un
+      // cascote al que le quedan tiros sigue en la mano: hay otro. El ultimo lo
+      // quita el `weaponLost` que le sigue.
+      case 'throwWeapon': {
+        const arma = getWeapon(event.weapon);
+        const queda = !soloSeLanza(arma);
+        // La de un solo tiro es una vasija: revienta contra el rival, o contra
+        // el suelo si la esquiva.
+        const revienta = arma.stock === 1;
+        const vacia = queda || revienta;
         lanzada.set(event.id, { weapon: event.weapon, target: event.target });
-        empuña.set(event.id, 'punos');
+        if (vacia) empuña.set(event.id, 'punos');
+        tiro = { id: event.id, weapon: event.weapon };
         push(event, [
-          { kind: 'pose', id: event.id, anim: 'throw' },
-          { kind: 'face', id: event.id, cara: 'esfuerzo' },
-          { kind: 'projectile', from: event.id, to: event.target, weapon: event.weapon },
-          { kind: 'weapon', id: event.id, weapon: 'punos' },
+          ...lanzamiento(event.id, event.target, event.weapon, { vacia, queda, revienta }),
           ...rotuloDeArma(event.id, event.weapon),
         ]);
         break;
+      }
 
       case 'disarm':
         empuña.set(event.target, 'punos');
