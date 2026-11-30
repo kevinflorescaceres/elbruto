@@ -26,7 +26,7 @@ import {
   type Look,
   type PartName,
   type Shape,
-  type WeaponCategory,
+  type ArmaVista,
 } from './parts.js';
 import { animacion, ANIMATIONS, REST, type AnimName, type Frame, type Variante } from './poses.js';
 
@@ -51,22 +51,14 @@ function atrasDelante(frame: Frame): boolean {
 }
 
 /** Dibuja el rig en una pose concreta. */
-function figure(
-  name: string,
-  frame: Frame,
-  weapon?: { category: WeaponCategory; reach: number },
-): string {
+function figure(name: string, frame: Frame, weapon?: ArmaVista): string {
   const peleon = createBrute(name);
   return figuraDe(lookFrom(peleon.appearance, peleon.slug), frame, weapon);
 }
 
 /** Lo mismo que `figure`, con un `Look` ya montado (una apariencia a mano). */
-function figuraDe(
-  look: Look,
-  frame: Frame,
-  weapon?: { category: WeaponCategory; reach: number },
-): string {
-  const arma = weapon === undefined ? [] : weaponShapes(weapon.category, weapon.reach);
+function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
+  const arma = weapon === undefined ? [] : weaponShapes(weapon);
 
   const render = (part: PartName): string => {
     const spec = look.rig.find((p) => p.name === part);
@@ -276,7 +268,7 @@ sheet(
           body: figure(
             'Chirlo de la Cava',
             { t: 0, parts: c.estado },
-            w === undefined ? undefined : { category: w.category, reach: w.reach },
+            w === undefined ? undefined : { id: w.id, category: w.category, reach: w.reach },
           ),
         })),
         ...relleno,
@@ -291,7 +283,7 @@ sheet(
   `${salida}/armas.svg`,
   WEAPONS.map((w) => ({
     label: w.id,
-    body: figure('Zurdo de la Sierpe', REST, { category: w.category, reach: w.reach }),
+    body: figure('Zurdo de la Sierpe', REST, { id: w.id, category: w.category, reach: w.reach }),
   })),
   5,
 );

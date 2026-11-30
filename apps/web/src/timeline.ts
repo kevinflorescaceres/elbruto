@@ -18,6 +18,7 @@ import {
   makeAnnounce,
   makeFloater,
   makeImpacto,
+  makeArmaSuelta,
   makeProjectile,
   makeRing,
   SIZE,
@@ -129,6 +130,12 @@ function cortar(
 
 /** Lo que dura el destello: un parpadeo, no un estado. */
 const DESTELLO = 0.11;
+
+/**
+ * Parte del beat del lanzamiento en la que el objeto sale de la mano: la pose
+ * `throw` (art/poses.ts) llega al latigazo hacia delante en su 0.52.
+ */
+const SUELTA_DEL_TIRO = 0.5;
 
 /**
  * Temblor del mundo, amortiguado. La amplitud crece con el dano y tiene techo:
@@ -492,23 +499,65 @@ function addMove(
       const suyo = sitios.get(move.to);
       if (target === undefined || suyo === undefined) return;
       if (suyo.x !== sitio.x) encarar(tl, view, sitio, suyo.x > sitio.x ? 1 : -1, at);
-      const bala = makeProjectile();
+      const queda = move.queda === true && view.rig !== null;
+      const bala =
+        queda && view.rig !== null
+          ? makeArmaSuelta(move.weapon, view.rig.colors)
+          : makeProjectile();
       bala.alpha = 0;
       mundo.addChild(bala);
+      // Sale de la mano al soltarla (la pose `throw` suelta a mitad) y llega al
+      // acabar el beat: el siguiente es el impacto, la parada o la esquiva.
+      const suelta = at + duration * SUELTA_DEL_TIRO;
+      const vuelo = duration - duration * SUELTA_DEL_TIRO;
+      if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
+      const destinoY = target.actor.home.y * SIZE.height - arriba(70);
+      const hacia = suyo.x >= sitio.x ? 1 : -1;
+      // El arma de mano da dos vueltas enteras y llega con el filo por delante.
+      const giro = queda ? hacia * Math.PI * 4 : 8;
       fromTo(
         tl,
         bala,
-        { alpha: 1, x: sitio.x, y: homeY - arriba(70) },
-        {
-          x: suyo.x,
-          y: target.actor.home.y * SIZE.height - arriba(70),
-          rotation: 8,
-          duration,
-          ease: 'none',
-        },
-        at,
+        { alpha: 1, x: sitio.x, y: homeY - arriba(70), rotation: 0 },
+        { x: suyo.x, y: destinoY, rotation: giro, duration: vuelo, ease: 'none' },
+        suelta,
       );
-      tl.set(bala, { alpha: 0 }, at + duration);
+      const llega = suelta + vuelo;
+      // Donde acaba en el suelo: a los pies del rival si le dio o la paro, mas
+      // alla si la esquivo. Tumbada y algo ladeada, como cae un arma.
+      const pies = target.actor.home.y * SIZE.height - arriba(3);
+      const sueloX = move.falla === true ? suyo.x + hacia * 110 : suyo.x - hacia * MEDIO_CUERPO;
+      if (queda) {
+        tl.to(
+          bala,
+          {
+            x: sueloX,
+            y: pies,
+            rotation: giro + hacia * (move.falla === true ? 2.4 : 0.35),
+            duration: vuelo * 0.6,
+            ease: 'power2.in',
+          },
+          llega,
+        );
+        break;
+      }
+      if (move.falla !== true) {
+        tl.set(bala, { alpha: 0 }, llega);
+        break;
+      }
+      // Esquivada: sigue de largo, cae al suelo y se apaga.
+      tl.to(
+        bala,
+        {
+          x: sueloX,
+          y: destinoY + arriba(55),
+          rotation: 13,
+          duration: vuelo * 0.6,
+          ease: 'power1.in',
+        },
+        llega,
+      );
+      tl.to(bala, { alpha: 0, duration: 0.12 }, suelta + vuelo * 1.6 - 0.12);
       break;
     }
 

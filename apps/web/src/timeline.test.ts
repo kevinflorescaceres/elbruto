@@ -45,6 +45,7 @@ vi.mock('./pixiScene.js', async (original) => {
     makeImpacto: vacio,
     makeRing: vacio,
     makeProjectile: vacio,
+    makeArmaSuelta: vacio,
     makeAnnounce: vacio,
     changeWeapon: (view: { actor: { id: string } }, weapon: string) => {
       enMano.set(view.actor.id, weapon);
@@ -223,7 +224,12 @@ group('buildTimeline', () => {
       const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
       tl.pause();
       const cambia = scene.beats.some((b) =>
-        b.moves.some((m) => m.kind === 'weapon' || m.kind === 'toss'),
+        b.moves.some(
+          (m) =>
+            m.kind === 'weapon' ||
+            m.kind === 'toss' ||
+            (m.kind === 'projectile' && m.vacia === true),
+        ),
       );
       if (!cambia) continue;
       conCambios++;
@@ -235,6 +241,8 @@ group('buildTimeline', () => {
         for (const m of beat.moves) {
           if (m.kind === 'weapon') ultima.set(m.id, m.weapon);
           if (m.kind === 'toss') ultima.set(m.id, 'punos');
+          // Lo lanzado sale de la mano al soltarlo.
+          if (m.kind === 'projectile' && m.vacia === true) ultima.set(m.from, 'punos');
         }
       }
       for (const [id, arma] of ultima) {

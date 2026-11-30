@@ -335,8 +335,8 @@ group('cobertura de apariencia', () => {
 group('armas', () => {
   it('cada categoria da formas y el alcance las alarga', () => {
     for (const categoria of ['rapida', 'pesada', 'larga', 'arrojadiza'] as const) {
-      const corta = weaponShapes(categoria, 1);
-      const larga = weaponShapes(categoria, 4);
+      const corta = weaponShapes({ category: categoria, reach: 1 });
+      const larga = weaponShapes({ category: categoria, reach: 4 });
       expect(corta.length).toBeGreaterThan(0);
       expect(corta.length).toBe(larga.length);
       // Misma silueta, mas larga: las rutas no pueden salir iguales.
@@ -344,13 +344,19 @@ group('armas', () => {
       for (const shape of larga) expect(shape.d).not.toMatch(/NaN/);
     }
   });
+
+  it('la hachuela lleva su propia silueta, no la de su categoria', () => {
+    const propia = weaponShapes({ id: 'hachuela', category: 'media', reach: 2 });
+    const deCategoria = weaponShapes({ category: 'media', reach: 2 });
+    expect(propia.map((s) => s.d)).not.toEqual(deCategoria.map((s) => s.d));
+  });
 });
 
 group('scalePath', () => {
   it('revienta en vez de corromper si la ruta lleva un arco', () => {
     // Los arcos tienen siete parametros y solo dos son un punto: escalarlos por
     // pares deforma la figura sin avisar. Mejor fallar al escribir la pieza.
-    expect(() => weaponShapes('rapida', 3)).not.toThrow();
+    expect(() => weaponShapes({ category: 'rapida', reach: 3 })).not.toThrow();
     const conArco: Shape[] = [{ d: 'M 0 0 a 5 5 0 1 0 0.1 0 Z', fill: 'metal' }];
     expect(() => scaleForTest(conArco[0]?.d ?? '')).toThrow(/arcos/);
   });

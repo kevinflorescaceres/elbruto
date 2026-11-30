@@ -5,9 +5,9 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { getWeapon } from '@camorra/engine';
 import { aEntero, LIENZO, RADIO, TOKENS } from '@camorra/shared';
-import { colorOf, GROSOR, MASCOTAS, PALETA, TRAZO, type WeaponCategory } from './art/parts.js';
+import { colorOf, GROSOR, MASCOTAS, PALETA, TRAZO, type ArmaVista } from './art/parts.js';
 import { ESCENARIOS } from './art/escenarios.js';
-import { buildRig, setWeapon, type Rig } from './art/pixiRig.js';
+import { buildRig, dibujarArma, setWeapon, type Rig } from './art/pixiRig.js';
 import type { Actor } from './fightScene.js';
 
 export const SIZE = { width: 1440, height: 420 };
@@ -26,10 +26,10 @@ export const ESCALA_ACTOR = 1.75;
 export const SUELO = Math.round(SIZE.height * 0.83);
 
 /** Categoria y alcance del arma. Los punos y los bichos no llevan nada. */
-export function weaponOf(id: string): { category: WeaponCategory; reach: number } | undefined {
+export function weaponOf(id: string): ArmaVista | undefined {
   if (id === 'punos' || id.startsWith('pet:')) return undefined;
   const weapon = getWeapon(id);
-  return { category: weapon.category, reach: weapon.reach };
+  return { id: weapon.id, category: weapon.category, reach: weapon.reach };
 }
 
 export function makeAnnounce(text: string, grande: boolean): Container {
@@ -279,3 +279,19 @@ export const makeRing = (color: number): Graphics =>
 
 export const makeProjectile = (): Graphics =>
   new Graphics().circle(0, 0, 7).fill(PALETA.metal).stroke({ width: 2, color: TRAZO });
+
+/**
+ * Un arma de mano lanzada: su dibujo, al tamano del de la mano y girando sobre
+ * su centro. Los colores son los del peleon, aunque el arma solo usa madera y
+ * metal, que salen de la paleta comun.
+ */
+export function makeArmaSuelta(weaponId: string, colors: Rig['colors']): Container {
+  const arma = new Container();
+  const vista = weaponOf(weaponId);
+  if (vista === undefined) return arma;
+  const dibujo = arma.addChild(dibujarArma(vista, colors));
+  const caja = dibujo.getLocalBounds();
+  dibujo.pivot.set(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  arma.scale.set(ESCALA_ACTOR);
+  return arma;
+}

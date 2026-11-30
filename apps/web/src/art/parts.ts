@@ -1119,6 +1119,25 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[]): CabezaPorCapas {
 
 export type { WeaponCategory };
 
+/** Lo que hace falta para dibujar un arma. Con `id`, la que tenga silueta propia. */
+export interface ArmaVista {
+  id?: string;
+  category: WeaponCategory;
+  reach: number;
+}
+
+/**
+ * Las que no se parecen a su categoria. La Hachuela es media, pero dibujada
+ * como un cuchillo grande no se entendia que es lo que se lanza y queda en el
+ * suelo. Mango hasta la punta y la hoja a un lado, en el extremo.
+ */
+const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
+  hachuela: [
+    { d: 'M 0 -2 L 27 -2 L 27 2 L 0 2 Z', fill: 'madera' },
+    { d: 'M 19 -4 L 28 -4 L 28 1 Q 33 4 34 11 Q 26 12 19 9 Q 21 4 19 1 Z', fill: 'metal' },
+  ],
+};
+
 const ARMAS: Record<WeaponCategory, Shape[]> = {
   rapida: [
     { d: 'M 0 -2 L 3 -2 L 3 3 L 0 3 Z', fill: 'madera' },
@@ -1267,8 +1286,13 @@ export const colorOf = (fill: Tinte, colors: Look['colors']): string =>
     ? colors[fill]
     : PALETA[fill];
 
-/** El arma en la mano. Todas comparten silueta por categoria y varian de largo. */
-export function weaponShapes(category: WeaponCategory, reach: number): Shape[] {
+/**
+ * El arma en la mano. Comparten silueta por categoria y varian de largo; las de
+ * `ARMAS_PROPIAS` llevan la suya, sin estirar: su largo ya es el que es.
+ */
+export function weaponShapes({ id, category, reach }: ArmaVista): Shape[] {
+  const propia = id === undefined ? undefined : ARMAS_PROPIAS[id];
+  if (propia !== undefined) return propia;
   const largo = 0.75 + reach * 0.12;
   return ARMAS[category].map((shape) => ({ ...shape, d: scalePath(shape.d, largo) }));
 }

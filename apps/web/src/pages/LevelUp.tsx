@@ -6,7 +6,7 @@ import { Confirmar, ESTADISTICAS, Pagina, QUE_HACE, TarjetaBoton, TusCifras } fr
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
-import type { WeaponCategory } from '../art/parts.js';
+import type { ArmaVista } from '../art/parts.js';
 import { api } from '../api.js';
 import { describeSkill, describeWeapon } from '../skillText.js';
 
@@ -19,7 +19,7 @@ interface Opcion {
   title: string;
   detail: string;
   /** Si es un arma, lo que hace falta para dibujarla en la mano. */
-  arma?: { category: WeaponCategory; reach: number };
+  arma?: ArmaVista;
 }
 
 /** Las cifras de ahora, para ensenar cuanto cambia cada camino. */
@@ -32,7 +32,7 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
       return {
         title: weapon.name,
         detail: describeWeapon(weapon),
-        arma: { category: weapon.category, reach: weapon.reach },
+        arma: { id: weapon.id, category: weapon.category, reach: weapon.reach },
       };
     }
     case 'skill': {

@@ -19,7 +19,7 @@ import {
   type Look,
   type PartName,
   type Shape,
-  type WeaponCategory,
+  type ArmaVista,
 } from './parts.js';
 import { REST } from './poses.js';
 
@@ -86,7 +86,7 @@ interface Props {
   /** Necesario para derivar los campos que no esten guardados (§1.3). */
   slug: string;
   /** Categoria y alcance del arma en la mano. Sin arma, los punos. */
-  weapon?: { category: WeaponCategory; reach: number };
+  weapon?: ArmaVista;
   height?: number;
   /**
    * El gesto. Con `neutral` (por defecto) parpadea de vez en cuando, salvo con
@@ -114,11 +114,11 @@ function ritmoDeParpadeo(slug: string): React.CSSProperties {
  * Vive aqui porque es una decision de dibujo, y la tenian copiada la arena y
  * la ficha.
  */
-export function armaVisible(
-  ids: string[],
-): { category: WeaponCategory; reach: number } | undefined {
+export function armaVisible(ids: string[]): ArmaVista | undefined {
   const arma = ids.map(getWeapon).sort((a, b) => b.reach - a.reach)[0];
-  return arma === undefined ? undefined : { category: arma.category, reach: arma.reach };
+  return arma === undefined
+    ? undefined
+    : { id: arma.id, category: arma.category, reach: arma.reach };
 }
 
 export function Fighter({ appearance, slug, weapon, height = 150, expresion = 'neutral' }: Props) {
@@ -133,7 +133,7 @@ export function Fighter({ appearance, slug, weapon, height = 150, expresion = 'n
   const orden = (a: Joint, b: Joint): number => Z_ORDER.indexOf(a.name) - Z_ORDER.indexOf(b.name);
 
   // El puno siempre: sin mano, el arma parece flotar al lado del cuerpo.
-  const arma = weapon === undefined ? [] : weaponShapes(weapon.category, weapon.reach);
+  const arma = weapon === undefined ? [] : weaponShapes(weapon);
 
   const render = (name: PartName): React.ReactNode => {
     const part = look.rig.find((p) => p.name === name);

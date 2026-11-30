@@ -36,6 +36,21 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'La faja de las luchadoras se ajusta a la cadera, y las piernas de los peleones más anchos salen de la faja sin dejar escalón.',
       },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Arma nueva: la Hachuela. Se usa en la mano, pero tu peleón también puede lanzarla: pega más fuerte, aunque se queda en el suelo el resto del combate.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Cada lanzamiento es un solo impacto. Las arrojadizas ya no encadenan golpes, y a cambio la maña pesa más en su daño.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Lanzar es solo lanzar: tu peleón ya no se acerca a golpear después de tirar el arma, y si el rival esquiva el tiro, lo ves pasar de largo.',
+      },
     ],
   },
   {

@@ -7,12 +7,12 @@
 import type { ReactNode } from 'react';
 import { createBrute, type Appearance } from '@camorra/engine';
 import { Fighter } from './art/Fighter.js';
-import type { Expresion, WeaponCategory } from './art/parts.js';
+import type { ArmaVista, Expresion } from './art/parts.js';
 
 export interface Figura {
   appearance: Appearance;
   slug: string;
-  weapon?: { category: WeaponCategory; reach: number };
+  weapon?: ArmaVista;
   /** Sin nombre no hay cartel. */
   nombre?: string;
   expresion?: Expresion;
