@@ -124,6 +124,9 @@ importers:
 
   packages/engine:
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.3
+        version: 22.20.3
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

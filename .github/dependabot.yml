@@ -1,4 +1,4 @@
-# Actualizaciones de dependencias. Agrupadas para que llegue un PR por ecosistema y semana,
+# Actualizaciones de dependencias. Agrupadas para que llegue un PR por ecosistema y mes,
 # no uno por paquete. Los saltos de version mayor llegan sueltos: cada uno se revisa aparte.
 version: 2
 updates:
@@ -6,8 +6,8 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 3
     groups:
       menores:
         update-types: [minor, patch]
@@ -16,6 +16,9 @@ updates:
       - dependency-name: 'prisma'
         update-types: ['version-update:semver-major']
       - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
+      # Los tipos siguen al runtime (node:22-alpine, CI en 22): suben cuando suba Node.
+      - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
