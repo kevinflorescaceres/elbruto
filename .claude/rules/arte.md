@@ -11,7 +11,7 @@ paths:
 
 ## Arte (Fase 5)
 
-`ARTE-Y-TOKENS.md` fija la variedad de peleones y los tokens de interfaz, y manda sobre
+`ARTE-Y-TOKENS.md` fija la variedad de peleones (los tokens de interfaz están en `apps/web/DESIGN.md`), y manda sobre
 `plan.md` §11 en lo que detalla (el contenido original sigue sin negociarse). `PRODUCT.md` es el
 contexto de producto para el trabajo de diseño.
 

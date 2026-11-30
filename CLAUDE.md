@@ -44,8 +44,8 @@ tests, asi que nunca pisan la base de desarrollo.
 - Estilos: un `styles.css` y ya. Sin framework de CSS.
 - **Diseño con `/impeccable`.** Su proyecto es `apps/web`: desde la raíz, pásale `--target` con un archivo de
   ahí (`impeccable context --target apps/web/src/pages/Fight.tsx`), o preguntará qué app usar. Lee el
-  `PRODUCT.md` de la raíz; `apps/web/DESIGN.md` aún no existe, así que deduce el sistema visual del código
-  (`packages/shared/src/tokens.ts`, `styles.css`, `ARTE-Y-TOKENS.md`). `PRODUCT.md` y `DESIGN.md` se versionan;
+  `PRODUCT.md` de la raíz y **`apps/web/DESIGN.md`, el sistema visual**: si cambias un color de
+  `tokens.ts`/`styles.css`, cámbialo también ahí (`tokens.test.ts` falla si no). Los dos se versionan;
   `.impeccable/` es estado local. Impeccable decide la dirección; `ux-reviewer` comprueba en el navegador.
 - **`/dev/combate/:semilla`** (solo con `pnpm dev`, fuera del build): un combate de nivel 10-30 simulado
   en el navegador y pintado con la pantalla de combate de verdad. La base local solo tiene peleones
