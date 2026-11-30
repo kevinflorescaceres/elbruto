@@ -31,6 +31,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'Ya puedes crear luchadoras: al poner el nombre, elige si tu peleón es hombre o mujer.',
       },
+      {
+        tipo: 'arreglo',
+        texto:
+          'La faja de las luchadoras se ajusta a la cadera, y las piernas de los peleones más anchos salen de la faja sin dejar escalón.',
+      },
     ],
   },
   {
