@@ -13,6 +13,7 @@ import { ClaimPage } from './pages/Claim.js';
 import { LegalPage } from './pages/Legal.js';
 import { RankingPage } from './pages/Ranking.js';
 import { NovedadesPage } from './pages/Novedades.js';
+import { GlosarioPage } from './pages/Glosario.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import './styles.css';
 
@@ -55,6 +56,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/reclutar/:slug" element={<Home />} />
             <Route path="/ranking" element={<RankingPage />} />
             <Route path="/novedades" element={<NovedadesPage />} />
+            <Route path="/glosario" element={<GlosarioPage />} />
             <Route path="/legal" element={<LegalPage />} />
             {DevCombatePage !== null && (
               <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />

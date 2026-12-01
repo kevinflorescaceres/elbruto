@@ -1409,6 +1409,86 @@ th {
 /*
  * La narracion: es lo que cuenta el combate a quien no conoce el juego, asi que
  * va en tinta y a tamano de entrada, no en gris pequeno. La linea crece durante
+/*
+ * Glosario: una hoja de consulta, renglon a renglon y no en tarjetas. Cada entrada
+ * es destino de un ancla de la ficha: la marcada se ve en papel hundido con borde
+ * de vino entero. Todas llevan el borde (transparente) para que marcarla no mueva nada.
+ */
+.glosario-saltos {
+  gap: var(--e-5);
+  margin-bottom: var(--e-6);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-entrada);
+}
+
+.glosario-saltos .apagado {
+  font-family: var(--letra-cuerpo);
+  font-weight: 400;
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.glosario-seccion {
+  scroll-margin-top: var(--e-4);
+}
+
+.glosario-seccion + .glosario-seccion {
+  margin-top: var(--e-10);
+}
+
+.glosario-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glosario-entrada {
+  padding: var(--e-4) var(--e-3);
+  border: var(--borde) solid transparent;
+  border-top-color: var(--linea);
+  border-radius: var(--radio);
+  scroll-margin-top: var(--e-4);
+  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glosario-entrada.marcada {
+  border-color: var(--acento);
+  background: var(--papel-hondo);
+}
+
+.glosario-entrada h3 {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--e-2);
+  margin-bottom: var(--e-1);
+}
+
+.glosario-entrada > p {
+  margin: 0 0 var(--e-3);
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+/* Las cifras en casillas de etiqueta y valor: en columna, para comparar de un vistazo. */
+.glosario-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--e-2) var(--e-4);
+  margin: 0;
+}
+
+.glosario-cifras dt {
+  color: var(--apagado);
+  font-size: var(--t-meta);
+}
+
+.glosario-cifras dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
  * la accion: empieza pegada a la barra del reproductor y crece hacia abajo.
  * Alto fijo de dos lineas, para no empujar lo de debajo: cada frase cabe en una
  * (la mas larga mide 39 letras) y solo el 0,6% de las acciones trae tres o mas
@@ -2232,6 +2312,10 @@ a.boton {
   .rk-propia {
     position: static;
     margin-bottom: var(--e-8);
+.portada-pie-enlaces {
+  gap: var(--e-1) var(--e-5);
+}
+
     border: var(--borde) solid var(--tinta);
     border-radius: var(--radio);
   }
