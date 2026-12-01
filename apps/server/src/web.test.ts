@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { registerWeb } from './web.js';
+import { esRutaDelFrontend, registerWeb } from './web.js';
 
 // Un build de mentira: lo justo para ver como sirve los ficheros estaticos.
 const dist = mkdtempSync(join(tmpdir(), 'camorra-dist-'));
@@ -64,4 +64,18 @@ it('las paginas que pinta el frontend responden 200, y lo inventado 404', async 
     expect(res.headers['content-type']).toContain('text/html');
   }
   expect((await app.inject({ url: '/no/existe' })).statusCode).toBe(404);
+});
+
+it('conoce cada pagina que declara el router de la web', () => {
+  // Una pagina nueva en main.tsx sin su entrada en RUTAS se pinta igual (el
+  // servidor entrega el index.html), pero con un 404: le paso a /glosario.
+  const main = readFileSync(resolve(import.meta.dirname, '../../web/src/main.tsx'), 'utf8');
+  const rutas = [...main.matchAll(/<Route path="([^"]+)"/g)]
+    .map(([, ruta]) => ruta ?? '')
+    // El comodin es el 404 de la web; /dev solo existe con `pnpm dev`.
+    .filter((ruta) => ruta !== '*' && !ruta.startsWith('/dev/'));
+  expect(rutas.length).toBeGreaterThan(5);
+  for (const ruta of rutas) {
+    expect(esRutaDelFrontend(ruta.replace(/:\w+/g, 'x-1')), ruta).toBe(true);
+  }
 });

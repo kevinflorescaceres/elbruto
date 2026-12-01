@@ -13,7 +13,10 @@ import { prisma } from './db.js';
 
 const SITE = 'Camorra';
 
-/** Rutas que el frontend sabe pintar. Lo que no encaje es un 404 de verdad. */
+/**
+ * Rutas que el frontend sabe pintar. Lo que no encaje es un 404 de verdad. Cada
+ * pagina nueva de `apps/web/src/main.tsx` necesita aqui su entrada.
+ */
 const RUTAS = [
   /^\/$/,
   /^\/legal$/,
@@ -25,6 +28,10 @@ const RUTAS = [
   /^\/claim\/[\w-]+$/,
   /^\/reclutar\/[\w-]+$/,
 ];
+
+/** Si la web sabe pintar esa ruta. `web.test.ts` lo cruza con las de `main.tsx`. */
+export const esRutaDelFrontend = (pathname: string): boolean => RUTAS.some((r) => r.test(pathname));
+
 const DESCRIPTION_POR_DEFECTO =
   'Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte.';
 
@@ -137,7 +144,7 @@ export async function registerWeb(
     const base = process.env.PUBLIC_URL ?? `${request.protocol}://${request.hostname}`;
     // El HTML es el mismo (el router pinta su propia pagina), pero el estado no
     // debe mentir: una ruta inventada es un 404 para buscadores y monitores.
-    const conocida = RUTAS.some((r) => r.test(pathname));
+    const conocida = esRutaDelFrontend(pathname);
     const meta = await metaFor(pathname);
     return (
       reply
