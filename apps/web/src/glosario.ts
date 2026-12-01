@@ -1,5 +1,5 @@
-import { FISTS, PETS, SKILLS, WEAPONS, type Pet, type Skill, type Weapon } from '@camorra/engine';
-import { CATEGORIA, describePet, describeSkill, describeWeapon, ritmo } from './skillText.js';
+import { FISTS, PETS, SKILLS, WEAPONS, type Weapon, type WeaponCategory } from '@camorra/engine';
+import { CATEGORIA, describeSkill, ritmo } from './skillText.js';
 import { ESTADISTICAS } from './ui.js';
 
 /**
@@ -10,12 +10,34 @@ import { ESTADISTICAS } from './ui.js';
 
 export type TipoGlosario = 'arma' | 'mana' | 'bicho';
 
-export interface EntradaGlosario {
+/** Una columna de una tabla del glosario, con lo que significa (la leyenda). */
+export interface Columna {
+  titulo: string;
+  ayuda: string;
+}
+
+/** Una fila: un arma o un bicho. Su ancla es `anclaGlosario(tipo, id)`. */
+export interface Fila {
   tipo: TipoGlosario;
   id: string;
   nombre: string;
+  /** Un valor por columna, en el mismo orden. */
+  valores: string[];
+  /** Lo que las columnas no dicen ("Se puede lanzar"). Vacio si no hay nada. */
+  notas: string;
+}
+
+export interface Tabla {
+  columnas: Columna[];
+  /** Grupos de filas; `titulo` null cuando la tabla no se agrupa. */
+  grupos: { titulo: string | null; filas: Fila[] }[];
+}
+
+export interface EntradaMana {
+  id: string;
+  nombre: string;
+  tipo: 'Pasiva' | 'Activa';
   resumen: string;
-  cifras: [etiqueta: string, valor: string][];
 }
 
 /** Lo que deja la ficha al enlazar al glosario (estado del router): a donde lleva «Volver». */
@@ -40,65 +62,120 @@ const ETIQUETA: Record<string, string> = Object.fromEntries(
 );
 
 const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
-const conSigno = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-function entradaArma(weapon: Weapon): EntradaGlosario {
-  const cifras: EntradaGlosario['cifras'] = [
-    ['Categoría', mayuscula(CATEGORIA[weapon.category])],
-    ['Daño', String(weapon.damage)],
-    ['Fuerza que suma', `${weapon.strengthScale}%`],
-    ['Ritmo', `${mayuscula(ritmo(weapon.interval))} (${weapon.interval})`],
-    ['Encadenar', `${weapon.comboRate}%`],
-    ['Precisión extra', conSigno(weapon.accuracyBonus)],
-  ];
-  // Una arrojadiza siempre se lanza: lo que importa es cuantas veces.
-  if (weapon.stock === null) cifras.push(['Se lanza', weapon.throwWeight > 0 ? 'Sí' : 'No']);
-  else cifras.push(['Lanzamientos', String(weapon.stock)]);
-  cifras.push(['Rotura por golpe', `${weapon.breakChance}%`]);
+/** El ritmo en su celda: la columna ya se llama Ritmo, asi que "Normal" a secas. */
+const celdaRitmo = (intervalo: number, genero: 'f' | 'm') =>
+  `${mayuscula(ritmo(intervalo, genero).replace('ritmo normal', 'normal'))} (${intervalo})`;
+/** Con signo de verdad: el menos tipografico, no el guion. */
+const conSigno = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0');
+
+/** Las columnas de ritmo y precision valen igual para armas y bichos. */
+const RITMO: Columna = {
+  titulo: 'Ritmo',
+  ayuda: 'Lo que tarda entre un ataque y el siguiente: cuanto más bajo el número, más veces pega.',
+};
+const PRECISION: Columna = {
+  titulo: 'Precisión',
+  ayuda: 'Lo que cuesta esquivarlo: se resta de la probabilidad de que el rival lo esquive.',
+};
+
+const COLUMNAS_ARMAS: Columna[] = [
+  { titulo: 'Daño', ayuda: 'Lo que quita cada golpe, antes de sumar la fuerza.' },
+  { titulo: 'Fuerza', ayuda: 'Qué parte de tu Fuerza se suma al daño de cada golpe.' },
+  RITMO,
+  {
+    titulo: 'Encadenar',
+    ayuda: 'Probabilidad de meter otro golpe seguido sin dar tiempo al rival.',
+  },
+  PRECISION,
+  { titulo: 'Rotura', ayuda: 'Probabilidad de que se rompa en cada golpe que mete.' },
+];
+
+function notasArma(weapon: Weapon): string {
+  if (weapon.stock === 1) return 'Un solo uso';
+  if (weapon.stock !== null) return `${weapon.stock} lanzamientos`;
+  if (weapon.throwWeight > 0) return 'Se puede lanzar';
+  return '';
+}
+
+function filaArma(weapon: Weapon): Fila {
   return {
     tipo: 'arma',
     id: weapon.id,
     nombre: weapon.name,
-    resumen: describeWeapon(weapon),
-    cifras,
+    valores: [
+      String(weapon.damage),
+      `${weapon.strengthScale}%`,
+      celdaRitmo(weapon.interval, 'f'),
+      `${weapon.comboRate}%`,
+      conSigno(weapon.accuracyBonus),
+      `${weapon.breakChance}%`,
+    ],
+    notas: notasArma(weapon),
   };
 }
 
-function entradaMana(skill: Skill): EntradaGlosario {
+/** Las armas en una tabla, agrupadas por categoria en el orden del catalogo. */
+export function tablaArmas(): Tabla {
+  const grupos = new Map<WeaponCategory, Fila[]>();
+  for (const weapon of [FISTS, ...WEAPONS]) {
+    const filas = grupos.get(weapon.category) ?? [];
+    filas.push(filaArma(weapon));
+    grupos.set(weapon.category, filas);
+  }
   return {
-    tipo: 'mana',
-    id: skill.id,
-    nombre: skill.name,
-    resumen: describeSkill(skill),
-    cifras: [['Tipo', skill.type === 'pasiva' ? 'Pasiva' : 'Activa']],
+    columnas: COLUMNAS_ARMAS,
+    grupos: [...grupos].map(([categoria, filas]) => ({
+      titulo: `${mayuscula(CATEGORIA[categoria])}s`,
+      filas,
+    })),
   };
 }
 
-function entradaBicho(pet: Pet): EntradaGlosario {
+/** Los bichos en una tabla, sin grupos: son pocos. */
+export function tablaBichos(): Tabla {
+  const reflejos = ETIQUETA.agility ?? 'Reflejos';
+  const aguante = ETIQUETA.endurance ?? 'Aguante';
   return {
-    tipo: 'bicho',
-    id: pet.id,
-    nombre: pet.name,
-    resumen: describePet(pet),
-    cifras: [
-      ['Vida', String(pet.hp)],
-      ['Daño', String(pet.damage)],
-      ['Precisión extra', conSigno(pet.accuracyBonus)],
-      ['Ritmo', `${mayuscula(ritmo(pet.interval, 'm'))} (${pet.interval})`],
-      [ETIQUETA.agility ?? 'Reflejos', String(pet.agility)],
-      [`Coste de ${ETIQUETA.endurance ?? 'Aguante'}`, String(pet.enduranceCost)],
+    columnas: [
+      { titulo: 'Vida', ayuda: 'Lo que aguanta antes de caer.' },
+      { titulo: 'Daño', ayuda: 'Lo que quita cada mordisco.' },
+      PRECISION,
+      RITMO,
+      { titulo: reflejos, ayuda: 'Cuánto esquiva.' },
+      {
+        titulo: aguante,
+        ayuda: `Lo que le quita a tu peleón llevarlo: se resta de su ${aguante}.`,
+      },
+    ],
+    grupos: [
+      {
+        titulo: null,
+        filas: PETS.map((pet) => ({
+          tipo: 'bicho' as const,
+          id: pet.id,
+          nombre: pet.name,
+          valores: [
+            String(pet.hp),
+            String(pet.damage),
+            conSigno(pet.accuracyBonus),
+            celdaRitmo(pet.interval, 'm'),
+            String(pet.agility),
+            String(pet.enduranceCost),
+          ],
+          notas: '',
+        })),
+      },
     ],
   };
 }
 
-export function entradasGlosario(): {
-  armas: EntradaGlosario[];
-  manas: EntradaGlosario[];
-  bichos: EntradaGlosario[];
-} {
-  return {
-    armas: [FISTS, ...WEAPONS].map(entradaArma),
-    manas: SKILLS.map(entradaMana),
-    bichos: PETS.map(entradaBicho),
-  };
+/** Las manas no tienen cifras que comparar: nombre, si es pasiva o activa y que hace. */
+export function listaManas(): EntradaMana[] {
+  return SKILLS.map((skill) => ({
+    id: skill.id,
+    nombre: skill.name,
+    tipo: skill.type === 'pasiva' ? 'Pasiva' : 'Activa',
+    resumen: describeSkill(skill),
+  }));
 }

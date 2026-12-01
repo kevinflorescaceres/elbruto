@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FISTS, getSkill, getWeapon, PETS, SKILLS, WEAPONS } from '@camorra/engine';
-import { anclaGlosario, desdeFicha, entradasGlosario, type EntradaGlosario } from './glosario.js';
+import { anclaGlosario, desdeFicha, listaManas, tablaArmas, tablaBichos } from './glosario.js';
 import { describeSkill } from './skillText.js';
-
-const cifra = (entrada: EntradaGlosario | undefined, etiqueta: string) =>
-  entrada?.cifras.find(([e]) => e === etiqueta)?.[1];
 
 describe('anclaGlosario', () => {
   it('junta tipo e id, sin almohadilla', () => {
@@ -12,73 +9,118 @@ describe('anclaGlosario', () => {
   });
 });
 
-describe('entradasGlosario', () => {
-  const { armas, manas, bichos } = entradasGlosario();
+describe('tablaArmas', () => {
+  const tabla = tablaArmas();
+  const filas = tabla.grupos.flatMap((g) => g.filas);
+  const valor = (id: string, columna: string) => {
+    const i = tabla.columnas.findIndex((c) => c.titulo === columna);
+    return filas.find((f) => f.id === id)?.valores[i];
+  };
 
   it('trae todo el catalogo, con los punos primero', () => {
-    expect(armas[0]?.id).toBe(FISTS.id);
-    expect(armas).toHaveLength(WEAPONS.length + 1);
-    expect(manas).toHaveLength(SKILLS.length);
-    expect(bichos).toHaveLength(PETS.length);
+    expect(filas[0]?.id).toBe(FISTS.id);
+    expect(filas).toHaveLength(WEAPONS.length + 1);
+    expect(new Set(filas.map((f) => f.id)).size).toBe(filas.length);
   });
 
-  it('un arma de mano lleva sus cifras en este orden', () => {
-    const hachuela = armas.find((a) => a.id === 'hachuela');
-    expect(hachuela?.cifras.map(([e]) => e)).toEqual([
-      'Categoría',
+  it('agrupa por categoria, en el orden del catalogo y con el nombre que lee el jugador', () => {
+    expect(tabla.grupos.map((g) => g.titulo)).toEqual([
+      'Ligeras',
+      'Medias',
+      'Largas',
+      'Pesadas',
+      'Arrojadizas',
+    ]);
+    for (const grupo of tabla.grupos) {
+      const categorias = new Set(grupo.filas.map((f) => getWeapon(f.id).category));
+      expect(categorias.size).toBe(1);
+    }
+  });
+
+  it('las columnas comparan lo que cambia de un arma a otra, y cada una se explica', () => {
+    expect(tabla.columnas.map((c) => c.titulo)).toEqual([
       'Daño',
-      'Fuerza que suma',
+      'Fuerza',
       'Ritmo',
       'Encadenar',
-      'Precisión extra',
-      'Se lanza',
-      'Rotura por golpe',
+      'Precisión',
+      'Rotura',
     ]);
+    for (const columna of tabla.columnas) expect(columna.ayuda).toMatch(/\.$/);
   });
 
   it('las cifras salen del catalogo', () => {
     const w = getWeapon('hachuela');
-    const hachuela = armas.find((a) => a.id === 'hachuela');
-    expect(cifra(hachuela, 'Ritmo')).toBe(`Rápida (${w.interval})`);
-    expect(cifra(hachuela, 'Encadenar')).toBe(`${w.comboRate}%`);
-    expect(cifra(hachuela, 'Fuerza que suma')).toBe(`${w.strengthScale}%`);
-    expect(cifra(hachuela, 'Rotura por golpe')).toBe(`${w.breakChance}%`);
-    expect(cifra(hachuela, 'Precisión extra')).toBe(`+${w.accuracyBonus}`);
-    expect(cifra(hachuela, 'Se lanza')).toBe('Sí');
+    expect(valor('hachuela', 'Daño')).toBe(String(w.damage));
+    expect(valor('hachuela', 'Fuerza')).toBe(`${w.strengthScale}%`);
+    expect(valor('hachuela', 'Ritmo')).toBe(`Rápida (${w.interval})`);
+    // La columna ya dice Ritmo: «Ritmo normal (88)» repetia la palabra.
+    expect(valor('verduguillo', 'Ritmo')).toBe(`Normal (${getWeapon('verduguillo').interval})`);
+    expect(valor('hachuela', 'Encadenar')).toBe(`${w.comboRate}%`);
+    expect(valor('hachuela', 'Precisión')).toBe(`+${w.accuracyBonus}`);
+    expect(valor('hachuela', 'Rotura')).toBe(`${w.breakChance}%`);
   });
 
-  it('una arrojadiza dice cuantos lanzamientos trae en vez de si se lanza', () => {
-    const cuchillos = armas.find((a) => a.id === 'cuchillos');
-    expect(cifra(cuchillos, 'Se lanza')).toBeUndefined();
-    expect(cifra(cuchillos, 'Lanzamientos')).toBe('5');
+  it('las notas dicen solo lo que las columnas no dicen', () => {
+    const notas = (id: string) => filas.find((f) => f.id === id)?.notas;
+    expect(notas('punos')).toBe('');
+    expect(notas('hachuela')).toBe('Se puede lanzar');
+    expect(notas('cuchillos')).toBe('5 lanzamientos');
+    expect(notas('botija')).toBe('Un solo uso');
+  });
+});
+
+describe('tablaBichos', () => {
+  const tabla = tablaBichos();
+  const filas = tabla.grupos.flatMap((g) => g.filas);
+
+  it('trae cada bicho, sin grupos', () => {
+    expect(tabla.grupos).toHaveLength(1);
+    expect(tabla.grupos[0]?.titulo).toBeNull();
+    expect(filas.map((f) => f.id)).toEqual(PETS.map((p) => p.id));
   });
 
-  it('una maña dice si es pasiva o activa y que hace', () => {
+  it('usa los nombres visibles de las aptitudes y explica cada columna', () => {
+    expect(tabla.columnas.map((c) => c.titulo)).toEqual([
+      'Vida',
+      'Daño',
+      'Precisión',
+      'Ritmo',
+      'Reflejos',
+      'Aguante',
+    ]);
+    for (const columna of tabla.columnas) expect(columna.ayuda).toMatch(/\.$/);
+  });
+
+  it('una precision negativa lleva signo menos, no guion', () => {
+    const i = tabla.columnas.findIndex((c) => c.titulo === 'Precisión');
+    const jabali = filas.find((f) => f.id === 'jabali');
+    expect(jabali?.valores[i]).toBe('\u22122');
+  });
+});
+
+describe('listaManas', () => {
+  it('cada maña dice si es pasiva o activa y que hace', () => {
+    const manas = listaManas();
+    expect(manas).toHaveLength(SKILLS.length);
     for (const mana of manas) {
       const skill = getSkill(mana.id);
-      expect(mana.cifras).toEqual([['Tipo', skill.type === 'pasiva' ? 'Pasiva' : 'Activa']]);
+      expect(mana.tipo).toBe(skill.type === 'pasiva' ? 'Pasiva' : 'Activa');
       expect(mana.resumen).toBe(describeSkill(skill));
     }
   });
+});
 
-  it('un bicho lleva sus cifras con los nombres visibles de las aptitudes', () => {
-    expect(bichos[0]?.cifras.map(([e]) => e)).toEqual([
-      'Vida',
-      'Daño',
-      'Precisión extra',
-      'Ritmo',
-      'Reflejos',
-      'Coste de Aguante',
-    ]);
-  });
-
-  it('ninguna entrada tiene huecos', () => {
-    for (const entrada of [...armas, ...manas, ...bichos]) {
-      expect(entrada.nombre).not.toBe('');
-      expect(entrada.resumen).not.toBe('');
-      for (const [, valor] of entrada.cifras) {
-        expect(valor).not.toBe('');
-        expect(valor).not.toMatch(/undefined|NaN|null/);
+describe('ninguna tabla tiene huecos', () => {
+  it('cada fila tiene un valor por columna, sin undefined ni NaN', () => {
+    for (const tabla of [tablaArmas(), tablaBichos()]) {
+      for (const fila of tabla.grupos.flatMap((g) => g.filas)) {
+        expect(fila.nombre).not.toBe('');
+        expect(fila.valores).toHaveLength(tabla.columnas.length);
+        for (const v of fila.valores) {
+          expect(v).not.toBe('');
+          expect(v).not.toMatch(/undefined|NaN|null/);
+        }
       }
     }
   });

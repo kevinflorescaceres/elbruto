@@ -1416,16 +1416,36 @@ th {
 }
 
 /*
- * Glosario: una hoja de consulta, renglon a renglon y no en tarjetas. Cada entrada
- * es destino de un ancla de la ficha: la marcada se ve en papel hundido con borde
- * de vino entero. Todas llevan el borde (transparente) para que marcarla no mueva nada.
+ * Glosario: una hoja de consulta. Armas y bichos van en tablas, una fila por cosa,
+ * para compararlos; las manas, renglon a renglon. Cada fila o renglon es destino de
+ * un ancla de la ficha: el marcado se ve en papel hundido con borde de vino entero,
+ * y el foco usa ese mismo borde (sin anillo doble).
  */
+
+/* Los saltos se quedan arriba al bajar: la pagina es larga y en el movil no hay otra
+   forma de cambiar de seccion. Las anclas dejan su alto de aire (--glosario-aire). */
 .glosario-saltos {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   gap: var(--e-5);
-  margin-bottom: var(--e-6);
+  margin: 0 calc(-1 * var(--e-4)) var(--e-6);
+  padding: 0 var(--e-4);
+  background: var(--papel);
+  border-bottom: var(--borde) solid var(--linea);
   font-family: var(--letra-titulo);
   font-weight: 700;
   font-size: var(--t-entrada);
+}
+
+.glosario-saltos a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--e-1);
+  /* 44 px de toque, como los botones, aunque la letra no los ocupe. */
+  min-height: 44px;
+  padding-top: var(--e-2);
+  box-sizing: border-box;
 }
 
 .glosario-saltos .apagado {
@@ -1435,14 +1455,174 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
-.glosario-seccion {
-  scroll-margin-top: var(--e-4);
+.glosario-seccion,
+.glosario-entrada {
+  scroll-margin-top: var(--e-16);
+}
+
+/* Una fila de tabla, ademas, deja sitio a la cabecera pegada encima. */
+.glosario-tabla tr {
+  scroll-margin-top: calc(var(--e-16) + var(--e-10));
 }
 
 .glosario-seccion + .glosario-seccion {
-  margin-top: var(--e-10);
+  margin-top: var(--e-12);
 }
 
+/* La leyenda: que mide cada columna, en una frase. Titulo y frase en dos columnas. */
+.glosario-leyenda {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--e-1) var(--e-3);
+  margin: var(--e-4) 0 0;
+  font-size: var(--t-apoyo);
+}
+
+.glosario-leyenda > div {
+  display: contents;
+}
+
+.glosario-leyenda dt {
+  font-weight: 700;
+}
+
+.glosario-leyenda dd {
+  margin: 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+/*
+ * La cabecera de la tabla sigue al bajar. Un sticky solo se pega dentro del primer
+ * contenedor con scroll, asi que: en el movil la tabla no cabe y la caja se desplaza
+ * en los dos ejes (cabecera pegada arriba de la caja, nombre a la izquierda); desde
+ * 48rem cabe entera, la caja no desplaza nada y la cabecera se pega a la pagina,
+ * bajo los saltos (44 px de toque mas su linea).
+ */
+.glosario-seccion {
+  --glosario-saltos: calc(44px + var(--borde));
+}
+
+.glosario-tabla-caja {
+  overflow: auto;
+  max-height: calc(100dvh - var(--glosario-saltos) - var(--e-4));
+  scroll-margin-top: calc(var(--glosario-saltos) + var(--e-2));
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+}
+
+.glosario-tabla thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--papel);
+}
+
+@media (min-width: 48rem) {
+  .glosario-tabla-caja {
+    overflow: visible;
+    max-height: none;
+  }
+
+  .glosario-tabla thead th {
+    top: var(--glosario-saltos);
+  }
+}
+
+.glosario-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.glosario-tabla th,
+.glosario-tabla td {
+  padding: var(--e-2) var(--e-3);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.glosario-tabla thead th {
+  color: var(--apagado);
+  font-size: var(--t-meta);
+  /* Linea como sombra y no como borde: con border-collapse, el borde de una celda
+     pegada se queda atras al desplazar y la cabecera quedaba sin su raya. */
+  box-shadow: inset 0 calc(-1 * var(--borde)) var(--linea);
+}
+
+/* El nombre de cada fila se queda a la vista al desplazar la tabla en el movil. */
+.glosario-tabla th[scope='row'],
+.glosario-tabla thead th:first-child,
+.glosario-grupo th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--papel);
+}
+
+/* La esquina ("Arma") queda fija en los dos ejes, por encima de todo. */
+.glosario-tabla thead th:first-child {
+  z-index: 3;
+}
+
+.glosario-tabla th[scope='row'] {
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+}
+
+.glosario-tabla tbody tr + tr {
+  border-top: 1px solid color-mix(in srgb, var(--linea) 45%, transparent);
+}
+
+.glosario-grupo th {
+  padding-top: var(--e-4);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-apoyo);
+  font-weight: 700;
+  color: var(--apagado);
+}
+
+.glosario-tabla .bicho {
+  display: inline-block;
+  vertical-align: bottom;
+  margin-right: var(--e-1);
+}
+
+.glosario-notas {
+  color: var(--apagado);
+}
+
+.glosario-tabla tr.marcada > * {
+  background: var(--papel-hondo);
+}
+
+/* El borde de vino va en cada celda y no en la fila: la celda fija del nombre
+   tapaba el contorno de la fila. Arriba y abajo en todas; los lados, en las puntas. */
+.glosario-tabla tr:focus-visible {
+  outline: none;
+}
+
+.glosario-tabla tr:is(.marcada, :focus-visible) > * {
+  box-shadow:
+    inset 0 var(--borde) var(--acento),
+    inset 0 calc(-1 * var(--borde)) var(--acento);
+}
+
+.glosario-tabla tr:is(.marcada, :focus-visible) > :first-child {
+  box-shadow:
+    inset 0 var(--borde) var(--acento),
+    inset 0 calc(-1 * var(--borde)) var(--acento),
+    inset var(--borde) 0 var(--acento);
+}
+
+.glosario-tabla tr:is(.marcada, :focus-visible) > :last-child {
+  box-shadow:
+    inset 0 var(--borde) var(--acento),
+    inset 0 calc(-1 * var(--borde)) var(--acento),
+    inset calc(-1 * var(--borde)) 0 var(--acento);
+}
+
+/* Las manas, renglon a renglon: no tienen cifras que comparar. */
 .glosario-lista {
   margin: 0;
   padding: 0;
@@ -1454,7 +1634,6 @@ th {
   border: var(--borde) solid transparent;
   border-top-color: var(--linea);
   border-radius: var(--radio);
-  scroll-margin-top: var(--e-4);
   transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1463,36 +1642,30 @@ th {
   background: var(--papel-hondo);
 }
 
+.glosario-entrada:focus-visible {
+  outline: none;
+  border-color: var(--acento);
+}
+
 .glosario-entrada h3 {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--e-2);
   margin-bottom: var(--e-1);
 }
 
 .glosario-entrada > p {
-  margin: 0 0 var(--e-3);
+  margin: 0;
   max-width: 65ch;
   text-wrap: pretty;
 }
 
-/* Las cifras en casillas de etiqueta y valor: en columna, para comparar de un vistazo. */
-.glosario-cifras {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-  gap: var(--e-2) var(--e-4);
-  margin: 0;
-}
-
-.glosario-cifras dt {
+/* Pasiva o activa, junto al nombre: la etiqueta de las novedades. */
+.glosario-tipo {
+  margin-left: var(--e-2);
   color: var(--apagado);
+  font-family: var(--letra-cuerpo);
   font-size: var(--t-meta);
-}
-
-.glosario-cifras dd {
-  margin: 0;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .denuncia {
