@@ -9,17 +9,24 @@ import { Piezas } from './Fighter.js';
 /** Lo que `Fighter` deja por debajo de los pies en su viewBox: asi apoyan en la misma linea. */
 const BAJO_LOS_PIES = 8;
 
+/** El viewBox del bicho, en unidades de dibujo. Tambien sirve para reservarle sitio. */
+export function medidaBicho(id: string) {
+  const caja = cajaMascota(id);
+  const aire = GROSOR;
+  return {
+    x: -caja.detras - aire,
+    y: -caja.alto - aire,
+    ancho: caja.detras + caja.delante + aire * 2,
+    alto: caja.alto + aire + BAJO_LOS_PIES,
+  };
+}
+
 /**
  * `escala` va en px de pantalla por unidad de dibujo. Para ponerlo junto a un
  * `Fighter`, la misma que el: su `height` entre 136, el alto de su viewBox.
  */
 export function Bicho({ id, escala }: { id: string; escala: number }) {
-  const caja = cajaMascota(id);
-  const aire = GROSOR;
-  const x = -caja.detras - aire;
-  const y = -caja.alto - aire;
-  const ancho = caja.detras + caja.delante + aire * 2;
-  const alto = caja.alto + aire + BAJO_LOS_PIES;
+  const { x, y, ancho, alto } = medidaBicho(id);
   return (
     <svg
       className="bicho"
