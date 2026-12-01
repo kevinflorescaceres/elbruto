@@ -32,7 +32,7 @@ describe('describeWeapon', () => {
     expect(describeWeapon(getWeapon('cuchillos'))).toMatch(/ · 5 lanzamientos$/);
     expect(describeWeapon(getWeapon('banqueta'))).toMatch(/ · frágil$/);
     expect(describeWeapon(getWeapon('hachuela'))).toMatch(/ · se puede lanzar$/);
-    expect(describeWeapon(getWeapon('chaira'))).toBe('Arma rápida · 6 de daño · muy rápida');
+    expect(describeWeapon(getWeapon('chaira'))).toBe('Arma ligera · 6 de daño · muy rápida');
   });
 });
 

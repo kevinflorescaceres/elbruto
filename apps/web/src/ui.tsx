@@ -201,7 +201,7 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
     strength: {
       corto: 'más daño',
       largo:
-        'Más daño en cada golpe. Las armas pesadas sacan más de cada punto; las rápidas, menos.',
+        'Más daño en cada golpe. Las armas pesadas sacan más de cada punto; las ligeras, menos.',
     },
     agility: {
       corto: 'esquivas y encadenas más',
