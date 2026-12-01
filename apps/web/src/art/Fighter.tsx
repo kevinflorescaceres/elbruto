@@ -23,7 +23,7 @@ import {
 } from './parts.js';
 import { REST } from './poses.js';
 
-function Piezas({ shapes, colors }: { shapes: Shape[]; colors: Look['colors'] }) {
+export function Piezas({ shapes, colors }: { shapes: Shape[]; colors: Look['colors'] }) {
   return (
     <>
       {shapes.map((shape, i) => (

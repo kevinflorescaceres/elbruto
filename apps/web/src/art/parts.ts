@@ -44,7 +44,14 @@ export type Tinte =
   | 'lengua'
   | 'barro'
   | 'vino'
-  | 'agua';
+  | 'agua'
+  | 'pelajeClaro'
+  | 'pelajeClaroHondo'
+  | 'pelajeGris'
+  | 'pelajeGrisHondo'
+  | 'pelajeHosco'
+  | 'pelajeHoscoHondo'
+  | 'jeta';
 
 export interface Shape {
   d: string;
@@ -73,6 +80,16 @@ export const PALETA = {
   barro: '#b0643c',
   vino: '#6b1f2e',
   agua: '#9cc0cc',
+  // Pelajes de las mascotas. Cada una el suyo, y los tres lejos de la madera
+  // de los escenarios: el chucho mas claro que cualquier pared, el mastin gris
+  // (el unico gris de la escena) y el jabali hosco, oscuro contra los tablones.
+  pelajeClaro: '#ece2cb',
+  pelajeClaroHondo: '#c9b893',
+  pelajeGris: '#86807a',
+  pelajeGrisHondo: '#5f5a55',
+  pelajeHosco: '#4e3d30',
+  pelajeHoscoHondo: '#3a2d24',
+  jeta: '#b8826a',
 } as const;
 
 // Viven en los tokens compartidos; se reexportan para no romper imports.
@@ -1215,54 +1232,171 @@ export const LIQUIDO_DE: Partial<Record<string, Tinte>> = { botija: 'vino', garr
 
 /**
  * Mascotas de perfil, mirando a la derecha. Pies en y=0, el cuerpo crece hacia
- * -y, igual que el peleon. Cada una con su silueta.
+ * -y, igual que el peleon, y el origen cae mas o menos en medio del cuerpo: de
+ * ahi cuelgan su barra y su nombre. Cada una con su silueta y su pelaje, que no
+ * sale de la paleta del peleon: el bicho es el mismo lo lleve quien lo lleve.
+ *
+ * Todo lo que hace borde lleva trazo; sin el, una cola o unas cerdas se leen
+ * como una mancha suelta. Solo van sin trazo los detalles de dentro (ojos,
+ * hocico, la mancha del chucho). Las patas y el cuello van antes que el cuerpo,
+ * que les tapa el arranque. Rutas solo con M/L/Q/Z, salvo los puntos de arco:
+ * `cajaMascota` las mide.
  */
 export const MASCOTAS: Record<string, Shape[]> = {
-  // Chucho: flaco, patas largas, oreja de punta y rabo tieso.
   chucho: [
-    { d: 'M -13 -13 L -8 -13 L -8 0 L -13 0 Z', fill: 'pelo' },
-    { d: 'M 6 -13 L 11 -13 L 11 0 L 6 0 Z', fill: 'pelo' },
+    // Rabo enroscado hacia arriba.
+    { d: 'M -21 -23 Q -29 -26 -28 -34 Q -27 -38 -24 -36 Q -25 -30 -19 -26 Z', fill: 'pelajeClaro' },
+    // Las patas del otro lado, mas oscuras: si no, cada par se lee como una pata gorda.
+    { d: 'M -14 -16 L -10 -16 L -10 0 L -14 0 Z', fill: 'pelajeClaroHondo' },
+    { d: 'M -2 -15 L 2 -15 L 1 0 L -3 0 Z', fill: 'pelajeClaroHondo' },
+    { d: 'M -21 -17 L -16 -16 L -17 0 L -21 0 Z', fill: 'pelajeClaro' },
+    { d: 'M 4 -16 L 8 -16 L 8 0 L 4 0 Z', fill: 'pelajeClaro' },
+    // Oreja de punta, nacida de la cabeza.
+    { d: 'M 10 -39 L 11 -49 L 17 -41 Z', fill: 'pelajeClaro' },
+    // Cuello y cabeza, con el hocico largo.
     {
-      d: 'M -16 -24 Q -18 -32 -10 -32 L 8 -32 Q 16 -32 16 -24 L 16 -16 Q 16 -11 9 -11 L -9 -11 Q -16 -11 -16 -16 Z',
-      fill: 'pelo',
+      d: 'M 3 -24 L 7 -35 Q 8 -42 15 -42 Q 20 -42 21 -37 L 27 -35 Q 29 -34 28 -31 L 21 -30 Q 16 -28 12 -29 L 9 -21 Z',
+      fill: 'pelajeClaro',
     },
-    { d: 'M -16 -28 Q -26 -34 -24 -22', fill: 'pelo', stroke: false },
-    { d: 'M 14 -30 Q 27 -32 28 -22 Q 29 -15 21 -15 L 14 -16 Z', fill: 'pelo' },
-    { d: 'M 17 -32 L 15 -43 L 24 -34 Z', fill: 'pelo' },
-    { d: 'M 27 -20 a 2.4 2.4 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
-    { d: 'M 23 -25 a 1.6 1.6 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    // Lomo flaco y barriga recogida.
+    {
+      d: 'M -23 -21 Q -23 -27 -16 -27 L 1 -28 Q 8 -28 9 -21 Q 9 -14 3 -12 Q -6 -15 -16 -14 Q -23 -14 -23 -21 Z',
+      fill: 'pelajeClaro',
+    },
+    // La mancha del ojo.
+    {
+      d: 'M 10 -39 Q 13 -43 17 -40 Q 17 -36 13 -35 Q 10 -36 10 -39 Z',
+      fill: 'cuero',
+      stroke: false,
+    },
+    { d: 'M 19 -38 a 1.4 1.4 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    { d: 'M 26.5 -34.5 a 1.7 1.7 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
   ],
 
-  // Mastin: mas alto y macizo, oreja caida y pecho ancho.
   mastin: [
-    { d: 'M -16 -15 L -9 -15 L -9 0 L -16 0 Z', fill: 'madera' },
-    { d: 'M 7 -15 L 14 -15 L 14 0 L 7 0 Z', fill: 'madera' },
+    // Rabo grueso, colgando.
+    { d: 'M -29 -32 Q -37 -28 -36 -16 Q -34 -14 -32 -16 Q -32 -25 -27 -28 Z', fill: 'pelajeGris' },
+    { d: 'M -18 -20 L -12 -20 L -12 0 L -18 0 Z', fill: 'pelajeGrisHondo' },
+    { d: 'M -2 -18 L 4 -18 L 4 0 L -2 0 Z', fill: 'pelajeGrisHondo' },
+    { d: 'M -28 -21 L -21 -21 L -21 0 L -28 0 Z', fill: 'pelajeGris' },
+    { d: 'M 6 -18 L 13 -18 L 13 0 L 6 0 Z', fill: 'pelajeGris' },
+    // Cabeza plana y adelantada, morro cuadrado y belfo colgando: la redonda y alta se leia como una oveja.
     {
-      d: 'M -20 -30 Q -22 -41 -11 -41 L 10 -41 Q 21 -41 21 -30 L 21 -19 Q 21 -13 12 -13 L -11 -13 Q -20 -13 -20 -19 Z',
-      fill: 'madera',
+      d: 'M 4 -33 L 7 -43 Q 9 -49 17 -49 Q 23 -49 25 -45 L 33 -44 Q 36 -43 36 -39 L 36 -35 Q 36 -32 33 -32 L 32 -28 Q 29 -25 26 -28 L 24 -31 Q 17 -30 13 -32 L 10 -24 Z',
+      fill: 'pelajeGris',
     },
-    { d: 'M -20 -36 Q -29 -40 -27 -28', fill: 'madera', stroke: false },
-    { d: 'M 18 -38 Q 34 -40 35 -27 Q 36 -18 26 -18 L 18 -20 Z', fill: 'madera' },
-    { d: 'M 20 -39 Q 30 -42 29 -30 Q 25 -33 20 -32 Z', fill: 'madera' },
-    { d: 'M 33 -24 a 2.8 2.8 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
-    { d: 'M 28 -31 a 1.8 1.8 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    // Pecho hondo delante y grupa recogida.
+    {
+      d: 'M -31 -30 Q -31 -40 -20 -40 L 2 -42 Q 14 -44 17 -32 Q 19 -15 9 -13 Q -4 -18 -22 -19 Q -31 -20 -31 -26 Z',
+      fill: 'pelajeGris',
+    },
+    // Collar de cuero con su argolla: perro de guarda, no de salon. Va antes que la oreja, que lo tapa por arriba.
+    { d: 'M 2 -43 L 9 -45 L 14 -28 L 7 -26 Z', fill: 'cuero' },
+    { d: 'M 10.5 -26.5 a 2.2 2.2 0 1 0 0.1 0 Z', fill: 'metal' },
+    // Oreja en triangulo colgante: la espiral parecia un cuerno.
+    { d: 'M 12 -47 Q 18 -49 20 -45 L 17 -36 Q 15 -35 14 -37 Z', fill: 'pelajeGrisHondo' },
+    { d: 'M 22.5 -45 a 1.5 1.5 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    { d: 'M 34 -40 a 1.9 1.9 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
   ],
 
-  // Jabali: lomo alto, cabeza baja, jeta y colmillo.
   jabali: [
-    { d: 'M -17 -14 L -11 -14 L -11 0 L -17 0 Z', fill: 'oscuro' },
-    { d: 'M 8 -14 L 14 -14 L 14 0 L 8 0 Z', fill: 'oscuro' },
+    // Rabo corto.
+    { d: 'M -29 -28 Q -34 -27 -34 -21 L -32 -20 Q -32 -25 -28 -25 Z', fill: 'pelajeHosco' },
+    { d: 'M -18 -15 L -14 -15 L -14 0 L -18 0 Z', fill: 'pelajeHoscoHondo' },
+    { d: 'M -2 -15 L 2 -15 L 2 0 L -2 0 Z', fill: 'pelajeHoscoHondo' },
+    { d: 'M -26 -16 L -21 -16 L -21 0 L -26 0 Z', fill: 'pelajeHosco' },
+    { d: 'M 6 -16 L 11 -16 L 11 0 L 6 0 Z', fill: 'pelajeHosco' },
+    // Cerdas del lomo: el lomo tapa su base y quedan los dientes.
     {
-      d: 'M -22 -26 Q -24 -44 -6 -46 L 8 -46 Q 22 -44 22 -28 L 22 -18 Q 22 -12 12 -12 L -12 -12 Q -22 -12 -22 -18 Z',
-      fill: 'pelo',
+      d: 'M -16 -36 L -14 -43 L -10 -39 L -7 -46 L -4 -42 L 0 -49 L 3 -44 L 7 -49 L 9 -43 L 13 -46 L 13 -36 Z',
+      fill: 'pelajeHosco',
     },
-    { d: 'M -6 -46 L -2 -54 L 2 -46 M 4 -46 L 8 -53 L 11 -45', fill: 'pelo', stroke: false },
-    { d: 'M 19 -40 Q 36 -38 37 -26 Q 38 -16 26 -16 L 19 -19 Z', fill: 'pelo' },
-    { d: 'M 34 -24 Q 42 -24 42 -18 Q 42 -13 34 -13 Z', fill: 'piel' },
-    { d: 'M 33 -24 L 41 -33 L 36 -21 Z', fill: 'piel' },
-    { d: 'M 30 -32 a 2 2 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    { d: 'M 13 -41 L 11 -50 L 18 -44 Z', fill: 'pelajeHosco' },
+    // Cuna: cruz alta y grupa baja.
+    {
+      d: 'M -30 -24 Q -31 -32 -22 -35 Q -8 -44 4 -45 Q 14 -45 16 -34 L 16 -22 Q 14 -14 6 -13 L -22 -13 Q -30 -14 -30 -24 Z',
+      fill: 'pelajeHosco',
+    },
+    // Cabeza baja, en punta hacia el suelo.
+    {
+      d: 'M 9 -40 Q 18 -44 24 -36 L 32 -27 Q 34 -24 32 -21 L 27 -20 Q 20 -19 14 -22 Q 8 -27 9 -40 Z',
+      fill: 'pelajeHosco',
+    },
+    { d: 'M 29 -29 Q 36 -28 36 -23 Q 36 -18 31 -18 Q 28 -21 29 -29 Z', fill: 'jeta' },
+    // Colmillo curvo, hacia arriba.
+    { d: 'M 22 -21 Q 30 -20 31 -33 Q 34 -28 33 -22 Q 31 -17 22 -18 Z', fill: 'trapo' },
+    // Ojo claro: negro sobre pelo hosco no se ve.
+    { d: 'M 20 -36 a 1.9 1.9 0 1 0 0.1 0 Z', fill: 'trapo', stroke: false },
+    { d: 'M 20 -35.6 a 1 1 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
   ],
 };
+
+/** Ninguna mascota usa los tintes del peleon, pero `colorOf` los pide. */
+export const COLORES_MASCOTA: Look['colors'] = {
+  piel: PALETA.trapo,
+  pelo: PALETA.trapo,
+  ropa: PALETA.trapo,
+  ropa2: PALETA.trapo,
+};
+
+/**
+ * Lo grande que sale cada bicho en escena, sobre el dibujo de `MASCOTAS`. El
+ * tamano dice lo que cuesta: con los tres a la misma altura, el jabali de 72 de
+ * vida no lucia mas que el mastin de 46. Se escalan las rutas y no el
+ * contenedor, para que el trazo de tinta mida lo mismo en todos.
+ */
+export const ESCALA_MASCOTA: Record<string, number> = { chucho: 0.85, mastin: 1, jabali: 1.2 };
+
+/** Escala una ruta de mascota: M/L/Q/Z por pares, y en los puntos de arco solo el centro y el radio. */
+function escalarRuta(d: string, k: number): string {
+  const redondo = (n: number) => String(Math.round(n * k * 100) / 100);
+  if (/[aA]/.test(d)) {
+    // `M x y a r r 0 1 0 0.1 0 Z`: los cuatro primeros numeros son lo que mide.
+    let i = 0;
+    return d.replace(/-?\d+(\.\d+)?/g, (raw) => (i++ < 4 ? redondo(Number(raw)) : raw));
+  }
+  return d.replace(/-?\d+(\.\d+)?/g, (raw) => redondo(Number(raw)));
+}
+
+/** Las formas de una mascota al tamano con que sale en escena. Las piden los dos renderers. */
+export function formasMascota(id: string): Shape[] {
+  const shapes = MASCOTAS[id] ?? MASCOTAS['chucho'] ?? [];
+  const k = ESCALA_MASCOTA[id] ?? 1;
+  return k === 1 ? shapes : shapes.map((s) => ({ ...s, d: escalarRuta(s.d, k) }));
+}
+
+export interface CajaMascota {
+  /** Lo que queda detras del origen (rabo), en positivo. */
+  detras: number;
+  /** Lo que queda delante del origen (hocico). */
+  delante: number;
+  /** De los pies a lo mas alto (orejas, cerdas). */
+  alto: number;
+}
+
+/**
+ * La caja de una mascota ya escalada, en unidades de dibujo. Con ella se le pone la barra
+ * encima de la cabeza y se reparte el sitio cuando hay varias. Los puntos de
+ * arco son ojos, siempre dentro de la silueta, y no cuentan.
+ */
+export function cajaMascota(id: string): CajaMascota {
+  const shapes = formasMascota(id);
+  let izq = 0;
+  let der = 0;
+  let arriba = 0;
+  for (const shape of shapes) {
+    if (/[aA]/.test(shape.d)) continue;
+    const numeros = (shape.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    for (let i = 0; i + 1 < numeros.length; i += 2) {
+      const x = numeros[i] ?? 0;
+      const y = numeros[i + 1] ?? 0;
+      izq = Math.min(izq, x);
+      der = Math.max(der, x);
+      arriba = Math.min(arriba, y);
+    }
+  }
+  return { detras: -izq, delante: der, alto: -arriba };
+}
 
 // --- Resolucion desde la apariencia ---
 

@@ -24,6 +24,36 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-01',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto:
+          'Los bichos estrenan dibujo: el chucho, flaco y con una mancha en el ojo; el mastín, con su collar de cuero; y el jabalí, con cerdas y colmillo. Además, cada uno es tan grande como lo que cuesta.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Al subir de nivel ves el bicho junto a tu peleón antes de elegirlo, y en la ficha cada bicho sale dibujado.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'En el combate, los bichos forman detrás de su dueño, del más grande al más pequeño, con su barra de vida encima de cada uno. Su nombre aparece al entrar.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Los bichos trotan, muerden con la cabeza por delante y acusan los golpes. Al caer quedan patas arriba y se apartan al fondo.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Con «reducir movimiento» activado, el combate empieza en pausa con todos ya en escena, en vez de en una taberna vacía.',
+      },
+    ],
+  },
+  {
     fecha: '2026-11-30',
     puntos: [
       {

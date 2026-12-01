@@ -1,6 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
 import { createBrute, growTo, mulberry32, simulate, type FightEvent } from '@camorra/engine';
 import {
+  finDeLaEntrada,
   PARPADEO,
   pistaDeCaras,
   planFight,
@@ -171,6 +172,49 @@ group('planFight', () => {
       }
     }
     expect(paradas).toBeGreaterThan(0);
+  });
+
+  it('los bichos de un bando van en fila detras del suyo, del grande al pequeno', () => {
+    const replay = fight(0);
+    const conTres = simulate(
+      { ...growTo(createBrute('fila-a'), 20, mulberry32(1)), pets: ['chucho', 'jabali', 'mastin'] },
+      growTo(createBrute('fila-b'), 20, mulberry32(2)),
+      5,
+    );
+    const scene = planFight({ ...replay, ...conTres });
+    const peleon = scene.actors.find((a) => a.id === 'A');
+    const bichos = scene.actors.filter((a) => a.side === 'A' && a.isPet);
+    expect(bichos).toHaveLength(3);
+    // Comprados en otro orden a proposito: el orden de compra no manda.
+    // Desde el dueno van del grande al pequeno, para que en movil lo que se
+    // salga del recorte sea lo mas barato.
+    const desdeElDueno = [...bichos].sort((a, b) => b.home.x - a.home.x).map((b) => b.petId);
+    expect(desdeElDueno).toEqual(['jabali', 'mastin', 'chucho']);
+    bichos.sort((a, b) => b.home.x - a.home.x);
+    let anterior = peleon?.home.x ?? 0;
+    let hondo = 1;
+    for (const bicho of bichos) {
+      // A mira a la derecha: cada bicho, mas a la izquierda que el anterior y
+      // con al menos 50 px entre centros: montados a medias, no apilados.
+      expect((anterior - bicho.home.x) * 1440).toBeGreaterThan(50);
+      // Y un paso mas al fondo: el grande tapa por delante a los pequenos.
+      expect(bicho.home.y).toBeLessThan(hondo);
+      anterior = bicho.home.x;
+      hondo = bicho.home.y;
+    }
+  });
+
+  it('la entrada acaba antes del cartel de apertura, y ahi se puede pausar', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const scene = planFight(fight(seed));
+      const fin = finDeLaEntrada(scene);
+      expect(fin).toBeGreaterThan(0);
+      for (const beat of scene.beats) {
+        if (beat.moves.some((m) => m.kind === 'appear')) {
+          expect(beat.at + beat.duration).toBeLessThanOrEqual(fin + 1e-9);
+        }
+      }
+    }
   });
 
   it('todas las posiciones caen dentro del lienzo', () => {
