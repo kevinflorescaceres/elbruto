@@ -19,6 +19,7 @@ const RUTAS = [
   /^\/legal$/,
   /^\/ranking$/,
   /^\/novedades$/,
+  /^\/glosario$/,
   /^\/b\/[\w-]+(\/(arena|level-up))?$/,
   /^\/fight\/[\w-]+$/,
   /^\/claim\/[\w-]+$/,
