@@ -49,9 +49,12 @@ export function ritmo(intervalo: number, genero: 'f' | 'm' = 'f'): string {
   return `muy lent${o}`;
 }
 
-/** El id de la categoria va sin tilde; el jugador la lee con ella. */
+/**
+ * Como lee el jugador cada categoria. El id del motor se queda; "rapida" se lee
+ * "ligera" porque el ritmo ya dice rapida y salian las dos en la misma linea.
+ */
 export const CATEGORIA: Record<WeaponCategory, string> = {
-  rapida: 'rápida',
+  rapida: 'ligera',
   media: 'media',
   larga: 'larga',
   pesada: 'pesada',
