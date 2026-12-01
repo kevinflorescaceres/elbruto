@@ -179,20 +179,6 @@ export function Resultado({ gano }: { gano: boolean }) {
   );
 }
 
-/** Un arma, una maña o un bicho. Si no hay nada, lo dice en vez de dejar hueco. */
-export function Chips({ nombres, vacio }: { nombres: string[]; vacio: string }) {
-  if (nombres.length === 0) return <span className="apagado">{vacio}</span>;
-  return (
-    <span className="chips">
-      {nombres.map((n) => (
-        <span key={n} className="chip">
-          {n}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** Las cuatro estadisticas con su nombre visible, en el orden de la ficha. */
 export const ESTADISTICAS = [
   ['Aguante', 'endurance'],
