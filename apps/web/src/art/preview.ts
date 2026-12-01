@@ -539,8 +539,10 @@ writeFileSync(
 
 // 7. Imagen para compartir (Open Graph). Se rasteriza una vez y se versiona.
 const og = (): string => {
-  const izq = figure('Chirlo de la Cava', REST, { category: 'pesada', reach: 2 });
-  const der = figure('Tuerto del Arrabal', REST, { category: 'larga', reach: 3 });
+  // Armas con su silueta y con metal, que se lee sobre el fondo oscuro: la madera de la
+  // banqueta se perdia en el. Las de categoria eran una pala y una lanza sin mas.
+  const izq = figure('Chirlo de la Cava', REST, { id: 'hachuela', category: 'media', reach: 2 });
+  const der = figure('Tuerto del Arrabal', REST, { id: 'chuzo', category: 'larga', reach: 4 });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <rect width="1200" height="630" fill="#241f1c"/>
     <rect y="574" width="1200" height="5" fill="#4a423c"/>
