@@ -4,6 +4,7 @@ import {
   anclaGlosario,
   avisoAncla,
   desdeFicha,
+  gruposManas,
   listaManas,
   tablaArmas,
   tablaBichos,
@@ -179,5 +180,39 @@ describe('avisoAncla', () => {
     expect(avisoAncla('cualquier-cosa')).toBe(
       'Eso no está en el glosario. Aquí tienes todas las armas, mañas y bichos.',
     );
+  });
+});
+
+describe('cifras sin ambiguedad', () => {
+  it('el aguante de un bicho es lo que quita: va en negativo', () => {
+    const tabla = tablaBichos();
+    const i = tabla.columnas.findIndex((c) => c.titulo === 'Aguante');
+    const chucho = tabla.grupos[0]?.filas.find((f) => f.id === 'chucho');
+    expect(chucho?.valores[i]).toBe('\u22122');
+  });
+
+  it('la leyenda escribe las aptitudes con mayuscula, como el resto del juego', () => {
+    const ayudas = tablaArmas()
+      .columnas.map((c) => c.ayuda)
+      .join(' ');
+    expect(ayudas).not.toMatch(/la fuerza/);
+    expect(ayudas).toMatch(/la Fuerza/);
+  });
+
+  it('la precision dice que son puntos de esquiva', () => {
+    const precision = tablaArmas().columnas.find((c) => c.titulo === 'Precisión');
+    expect(precision?.ayuda).toMatch(/puntos/);
+  });
+});
+
+describe('gruposManas', () => {
+  it('separa pasivas y activas, cada grupo con lo que significa', () => {
+    const grupos = gruposManas();
+    expect(grupos.map((g) => g.titulo)).toEqual(['Pasivas', 'Activas']);
+    for (const g of grupos) expect(g.ayuda).toMatch(/\.$/);
+    const total = grupos.reduce((n, g) => n + g.manas.length, 0);
+    expect(total).toBe(SKILLS.length);
+    for (const m of grupos[0]?.manas ?? []) expect(getSkill(m.id).type).toBe('pasiva');
+    for (const m of grupos[1]?.manas ?? []) expect(getSkill(m.id).type).toBe('activa');
   });
 });

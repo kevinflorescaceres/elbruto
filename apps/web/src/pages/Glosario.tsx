@@ -6,6 +6,7 @@ import {
   anclaGlosario,
   avisoAncla,
   desdeFicha,
+  gruposManas,
   listaManas,
   tablaArmas,
   tablaBichos,
@@ -56,8 +57,10 @@ function bajarA(el: HTMLElement) {
     return;
   }
   caja.scrollIntoView();
+  // Medido desde dentro del borde de la caja (`clientTop`), o la fila queda bajo la cabecera.
   const cabecera = caja.querySelector('thead')?.offsetHeight ?? 0;
-  caja.scrollTop += el.getBoundingClientRect().top - caja.getBoundingClientRect().top - cabecera;
+  caja.scrollTop +=
+    el.getBoundingClientRect().top - caja.getBoundingClientRect().top - caja.clientTop - cabecera;
 }
 
 /** Baja hasta el elemento y le pasa el foco, para que el teclado siga desde ahi. */
@@ -130,11 +133,19 @@ export function GlosarioPage() {
       </Seccion>
 
       <Seccion id="manas" titulo="Mañas">
-        <ul className="glosario-lista">
-          {MANAS.map((m) => (
-            <Mana key={m.id} mana={m} marcada={anclaGlosario('mana', m.id) === marcada} />
-          ))}
-        </ul>
+        {/* Pasivas y activas por separado: la etiqueta dentro del titulo se leia como
+            parte del nombre («Revire Pasiva»). */}
+        {gruposManas().map((g) => (
+          <div key={g.titulo} className="glosario-manas">
+            <h3>{g.titulo}</h3>
+            <p className="apagado glosario-manas-ayuda">{g.ayuda}</p>
+            <ul className="glosario-lista">
+              {g.manas.map((m) => (
+                <Mana key={m.id} mana={m} marcada={anclaGlosario('mana', m.id) === marcada} />
+              ))}
+            </ul>
+          </div>
+        ))}
       </Seccion>
 
       <Seccion id="bichos" titulo="Bichos">
@@ -155,8 +166,8 @@ function Seccion({ id, titulo, children }: { id: string; titulo: string; childre
 
 /**
  * Una fila por arma o bicho, para compararlos de un vistazo. Cada fila es el destino
- * de su ancla: al llegar desde la ficha se ve marcada entre sus vecinas. Debajo, la
- * leyenda de las columnas, que sale de los mismos datos: primero las cifras, luego como leerlas.
+ * de su ancla: al llegar desde la ficha se ve marcada entre sus vecinas. Encima, plegada,
+ * la leyenda de las columnas, que sale de los mismos datos.
  */
 function TablaGlosario({
   tabla,
@@ -170,6 +181,19 @@ function TablaGlosario({
   const anchoTotal = tabla.columnas.length + 1;
   return (
     <>
+      {/* La leyenda, plegada justo encima de la tabla: a mano sin empujar las cifras
+          hacia abajo (debajo quedaba lejos de las cabeceras que explica). */}
+      <details className="glosario-leyenda-caja">
+        <summary>Qué mide cada columna</summary>
+        <dl className="glosario-leyenda">
+          {tabla.columnas.map((c) => (
+            <div key={c.titulo}>
+              <dt>{c.titulo}</dt>
+              <dd>{c.ayuda}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
       {/* En el movil la tabla no cabe: se desplaza dentro de su caja, con el nombre fijo.
           La caja se enfoca con el teclado para poder moverla con las flechas. */}
       <div
@@ -194,7 +218,8 @@ function TablaGlosario({
               {grupo.titulo !== null && (
                 <tr className="glosario-grupo">
                   <th scope="rowgroup" colSpan={anchoTotal}>
-                    {grupo.titulo}
+                    {/* La celda ocupa toda la fila y no se puede pegar; el texto si. */}
+                    <span>{grupo.titulo}</span>
                   </th>
                 </tr>
               )}
@@ -209,14 +234,6 @@ function TablaGlosario({
           ))}
         </table>
       </div>
-      <dl className="glosario-leyenda" aria-label="Cómo se lee la tabla">
-        {tabla.columnas.map((c) => (
-          <div key={c.titulo}>
-            <dt>{c.titulo}</dt>
-            <dd>{c.ayuda}</dd>
-          </div>
-        ))}
-      </dl>
     </>
   );
 }
@@ -260,9 +277,7 @@ function Mana({ mana, marcada }: { mana: EntradaMana; marcada: boolean }) {
       tabIndex={-1}
       className={marcada ? 'glosario-entrada marcada' : 'glosario-entrada'}
     >
-      <h3>
-        {mana.nombre} <span className="glosario-tipo">{mana.tipo}</span>
-      </h3>
+      <h4>{mana.nombre}</h4>
       <p className="apagado">{mana.resumen}</p>
     </li>
   );
