@@ -79,7 +79,7 @@ una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `ar
   `addXp`, `rollLevelUpOptions`, `applyLevelUpOption`, `createBrute`, `slugify`) vive
   en el motor. Si te ves escribiendo una fórmula en `apps/server`, está en el sitio malo.
 - Prisma 7 no admite `url` en el schema: la conexión va en `apps/server/prisma.config.ts`
-  y el cliente usa el driver adapter de `pg`. `prisma` está fijado en 7.10.0 porque su
+  y el cliente usa el driver adapter de `pg`. `prisma` está fijado en 7.10.1 porque su
   tag `latest` en npm apunta a una release candidate de la 8.
 - `ENGINE_VERSION` (`packages/engine/src/simulate.ts`) sube cada vez que cambian las reglas del combate.
   Los combates antiguos se siguen viendo: se reproducen desde su log guardado, no se
