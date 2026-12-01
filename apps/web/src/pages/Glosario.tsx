@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Bicho } from '../art/Bicho.js';
+import { Arma, medidaArma } from '../art/Arma.js';
+import { Bicho, medidaBicho } from '../art/Bicho.js';
 import {
   anclaGlosario,
   desdeFicha,
@@ -15,10 +16,24 @@ import { Pagina } from '../ui.js';
 
 /** El dibujo del bicho, a la misma escala que en las chapitas de la ficha. */
 const ESCALA_BICHO = 0.3;
+/** Las armas, a una escala que deja el chuzo largo y la chaira corta sin ensanchar la columna. */
+const ESCALA_ARMA = 1.2;
 
 const ARMAS = tablaArmas();
 const BICHOS = tablaBichos();
 const MANAS = listaManas();
+
+/**
+ * El hueco del dibujo, igual en toda la tabla: el del dibujo mas ancho. Asi los
+ * nombres empiezan todos a la misma altura aunque el chuzo mida mas que la chaira.
+ */
+const huecoDibujo = (tabla: Tabla, medida: (id: string) => { ancho: number }, escala: number) =>
+  Math.ceil(
+    Math.max(...tabla.grupos.flatMap((g) => g.filas).map((f) => medida(f.id).ancho)) * escala,
+  );
+
+const HUECO_ARMA = huecoDibujo(ARMAS, medidaArma, ESCALA_ARMA);
+const HUECO_BICHO = huecoDibujo(BICHOS, medidaBicho, ESCALA_BICHO);
 
 const cuantas = (tabla: Tabla) => tabla.grupos.reduce((n, g) => n + g.filas.length, 0);
 
@@ -143,9 +158,7 @@ function TablaGlosario({
   cabecera: string;
   marcada: string;
 }) {
-  const filas = tabla.grupos.flatMap((g) => g.filas);
-  const conNotas = filas.some((f) => f.notas !== '');
-  const anchoTotal = tabla.columnas.length + (conNotas ? 2 : 1);
+  const anchoTotal = tabla.columnas.length + 1;
   return (
     <>
       {/* En el movil la tabla no cabe: se desplaza dentro de su caja, con el nombre fijo.
@@ -165,7 +178,6 @@ function TablaGlosario({
                   {c.titulo}
                 </th>
               ))}
-              {conNotas && <th scope="col">Notas</th>}
             </tr>
           </thead>
           {tabla.grupos.map((grupo) => (
@@ -181,7 +193,6 @@ function TablaGlosario({
                 <FilaGlosario
                   key={fila.id}
                   fila={fila}
-                  conNotas={conNotas}
                   marcada={anclaGlosario(fila.tipo, fila.id) === marcada}
                 />
               ))}
@@ -201,15 +212,7 @@ function TablaGlosario({
   );
 }
 
-function FilaGlosario({
-  fila,
-  conNotas,
-  marcada,
-}: {
-  fila: Fila;
-  conNotas: boolean;
-  marcada: boolean;
-}) {
+function FilaGlosario({ fila, marcada }: { fila: Fila; marcada: boolean }) {
   return (
     <tr
       id={anclaGlosario(fila.tipo, fila.id)}
@@ -217,13 +220,26 @@ function FilaGlosario({
       className={marcada ? 'marcada' : undefined}
     >
       <th scope="row">
-        {fila.tipo === 'bicho' && <Bicho id={fila.id} escala={ESCALA_BICHO} />}
-        {fila.nombre}
+        <span
+          className="glosario-dibujo"
+          style={{ width: `${fila.tipo === 'arma' ? HUECO_ARMA : HUECO_BICHO}px` }}
+        >
+          {fila.tipo === 'arma' ? (
+            <Arma id={fila.id} escala={ESCALA_ARMA} />
+          ) : (
+            <Bicho id={fila.id} escala={ESCALA_BICHO} />
+          )}
+        </span>
+        {/* La nota va bajo el nombre y no en su columna: es del arma, y la columna
+            ensanchaba la tabla hasta salirse de su caja en escritorio. */}
+        <span className="glosario-nombre">
+          {fila.nombre}
+          {fila.notas !== '' && <span className="glosario-notas">{fila.notas}</span>}
+        </span>
       </th>
       {fila.valores.map((v, i) => (
         <td key={i}>{v}</td>
       ))}
-      {conNotas && <td className="glosario-notas">{fila.notas}</td>}
     </tr>
   );
 }

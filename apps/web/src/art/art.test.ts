@@ -1,11 +1,13 @@
 import { describe as group, expect, it } from 'vitest';
-import { createBrute, PETS } from '@camorra/engine';
+import { createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
 import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   cabezaPorCapas,
+  cajaFormas,
   cajaMascota,
   ESCALA_MASCOTA,
+  formasArmaSuelta,
   formasMascota,
   EXPRESIONES,
   girar,
@@ -14,6 +16,7 @@ import {
   MASCOTAS,
   montarCabeza,
   PALETA,
+  PUNO,
   RIG,
   scaleForTest,
   weaponShapes,
@@ -348,6 +351,20 @@ group('armas', () => {
     }
   });
 
+  it('cada arma del catalogo tiene su silueta, distinta de las demas', () => {
+    // Antes eran una por categoria: la chaira y la puntilla salian iguales, las tres
+    // largas tambien, y los cuchillos de tiro eran una piedra.
+    const siluetas = WEAPONS.map((w) =>
+      JSON.stringify(weaponShapes({ id: w.id, category: w.category, reach: w.reach })),
+    );
+    expect(new Set(siluetas).size).toBe(WEAPONS.length);
+    for (const w of WEAPONS) {
+      const propia = weaponShapes({ id: w.id, category: w.category, reach: w.reach });
+      const deCategoria = weaponShapes({ category: w.category, reach: w.reach });
+      expect(propia, w.id).not.toEqual(deCategoria);
+    }
+  });
+
   it('la hachuela lleva su propia silueta, no la de su categoria', () => {
     const propia = weaponShapes({ id: 'hachuela', category: 'media', reach: 2 });
     const deCategoria = weaponShapes({ category: 'media', reach: 2 });
@@ -587,5 +604,40 @@ group('luchadoras', () => {
     const h = lookFrom({ ...b.appearance, gender: 'male' }, b.slug);
     const m = lookFrom({ ...b.appearance, gender: 'female' }, b.slug);
     expect(m.parts.head).not.toEqual(h.parts.head);
+  });
+});
+
+group('el arma suelta, para el glosario', () => {
+  it('los punos son el puno del peleon, no la silueta de las armas ligeras', () => {
+    expect(formasArmaSuelta(FISTS.id)).toEqual(PUNO);
+  });
+
+  it('cada arma es la misma que lleva en la mano', () => {
+    for (const w of WEAPONS) {
+      expect(formasArmaSuelta(w.id)).toEqual(
+        weaponShapes({ id: w.id, category: w.category, reach: w.reach }),
+      );
+    }
+  });
+
+  it('la caja envuelve el dibujo y una larga mide mas que una ligera', () => {
+    for (const w of [FISTS, ...WEAPONS]) {
+      const caja = cajaFormas(formasArmaSuelta(w.id));
+      expect(caja.ancho, w.id).toBeGreaterThan(0);
+      expect(caja.alto, w.id).toBeGreaterThan(0);
+    }
+    const chaira = cajaFormas(formasArmaSuelta('chaira'));
+    const chuzo = cajaFormas(formasArmaSuelta('chuzo'));
+    expect(getWeapon('chuzo').reach).toBeGreaterThan(getWeapon('chaira').reach);
+    expect(chuzo.ancho).toBeGreaterThan(chaira.ancho);
+  });
+
+  it('la caja de una forma conocida es la de sus puntos', () => {
+    expect(cajaFormas([{ d: 'M -2 -3 L 4 -3 L 4 5 Z', fill: 'metal' }])).toEqual({
+      x: -2,
+      y: -3,
+      ancho: 6,
+      alto: 8,
+    });
   });
 });

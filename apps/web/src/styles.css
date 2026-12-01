@@ -1542,6 +1542,13 @@ th {
   white-space: nowrap;
 }
 
+/* Las cifras, con menos aire a los lados que el nombre: la tabla tiene que caber en
+   su caja desde 48rem (ahi no se desplaza, para que la cabecera se pegue). */
+.glosario-tabla td,
+.glosario-tabla thead th:not(:first-child) {
+  padding-inline: var(--e-2);
+}
+
 .glosario-tabla thead th {
   color: var(--apagado);
   font-size: var(--t-meta);
@@ -1582,14 +1589,32 @@ th {
   color: var(--apagado);
 }
 
-.glosario-tabla .bicho {
-  display: inline-block;
-  vertical-align: bottom;
-  margin-right: var(--e-1);
+/* El dibujo en un hueco del mismo ancho en toda la tabla, centrado en la linea del
+   nombre: asi los nombres empiezan alineados y cada dibujo conserva su largo. */
+.glosario-dibujo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--e-2);
+  vertical-align: middle;
+}
+
+.glosario-dibujo svg {
+  display: block;
+}
+
+/* Nombre y, debajo, la nota del arma ("Se puede lanzar"), pequena y apagada. */
+.glosario-nombre {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
 }
 
 .glosario-notas {
   color: var(--apagado);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-meta);
+  font-weight: 400;
 }
 
 .glosario-tabla tr.marcada > * {

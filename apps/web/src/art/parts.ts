@@ -14,6 +14,8 @@
 import {
   campoDeApariencia,
   clothColor2For,
+  FISTS,
+  getWeapon,
   type Appearance,
   type Gender,
   type WeaponCategory,
@@ -1152,9 +1154,10 @@ export interface ArmaVista {
 }
 
 /**
- * Las que no se parecen a su categoria. La Hachuela es media, pero dibujada
- * como un cuchillo grande no se entendia que es lo que se lanza y queda en el
- * suelo. Mango hasta la punta y la hoja a un lado, en el extremo.
+ * La silueta de cada arma del catalogo; la de categoria (`ARMAS`) queda para un arma
+ * nueva que aun no tenga la suya. La Hachuela es media, pero dibujada como un
+ * cuchillo grande no se entendia que es lo que se lanza y queda en el suelo: mango
+ * hasta la punta y la hoja a un lado, en el extremo.
  */
 const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
   // Las de un solo tiro son vasijas: con la silueta de piedra de su categoria
@@ -1187,6 +1190,84 @@ const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
   hachuela: [
     { d: 'M 0 -2 L 27 -2 L 27 2 L 0 2 Z', fill: 'madera' },
     { d: 'M 19 -4 L 28 -4 L 28 1 Q 33 4 34 11 Q 26 12 19 9 Q 21 4 19 1 Z', fill: 'metal' },
+  ],
+  // Cada arma con su silueta (antes, una por categoria: la chaira y la puntilla
+  // salian iguales, las tres largas tambien y los cuchillos de tiro eran una piedra).
+  // Origen en el puno, la punta hacia +x. Sin arcos: `cajaFormas` no los cuenta.
+  // Chaira: navaja de cachas de madera, virola de metal y punta recortada.
+  chaira: [
+    { d: 'M -1 -2.2 Q 4 -3 10 -2.4 L 10 2.6 Q 4 3.4 -1 2.6 Q -2.5 0.2 -1 -2.2 Z', fill: 'madera' },
+    { d: 'M 10 -2.6 L 12 -2.6 L 12 2.8 L 10 2.8 Z', fill: 'metal' },
+    { d: 'M 12 -2 L 23 -2.4 L 29 -1.2 Q 27 2 22 2.6 L 12 2.4 Z', fill: 'metal' },
+  ],
+  // Puntilla: daga corta y estrecha, con su cruz.
+  puntilla: [
+    { d: 'M 0 -1.8 L 6 -1.8 L 6 1.8 L 0 1.8 Z', fill: 'cuero' },
+    { d: 'M 6 -4.2 L 8 -4.2 L 8 4.2 L 6 4.2 Z', fill: 'metal' },
+    { d: 'M 8 -1.8 L 24 0 L 8 1.8 Z', fill: 'metal' },
+  ],
+  // Jifero: cuchillo de matarife, hoja ancha con el filo abajo y la punta subida.
+  jifero: [
+    { d: 'M 0 -2.2 L 8 -2.2 L 8 2.4 L 0 2.4 Z', fill: 'madera' },
+    { d: 'M 8 -3 L 26 -3 Q 31 -3 31 0 Q 29 5 23 6.5 L 8 6.5 Z', fill: 'metal' },
+  ],
+  // Porra de corchete: palo que engorda hacia la punta, zuncho de hierro y correa.
+  porra: [
+    {
+      d: 'M 0 -2 L 10 -2 Q 24 -3.8 29 -3.6 Q 32.5 -3 32.5 0 Q 32.5 3 29 3.6 Q 24 3.8 10 2 L 0 2 Z',
+      fill: 'madera',
+    },
+    { d: 'M 25 -3.9 L 27.4 -3.9 L 27.4 3.9 L 25 3.9 Z', fill: 'metal' },
+    { d: 'M -1 1.5 Q -6 6 -3 10', fill: 'cuero', trazo: 1.4 },
+  ],
+  // Verduguillo: espada fina con cazoleta y la crucecita cerca de la punta.
+  verduguillo: [
+    { d: 'M 0 -1.6 L 7 -1.6 L 7 1.6 L 0 1.6 Z', fill: 'cuero' },
+    { d: 'M 7 -4.6 Q 10.5 -4.6 10.5 0 Q 10.5 4.6 7 4.6 Z', fill: 'metal' },
+    { d: 'M 10.5 -1.2 L 44 -0.6 L 49 0 L 44 0.6 L 10.5 1.2 Z', fill: 'metal' },
+    { d: 'M 40 -2.6 L 41.6 -2.6 L 41.6 2.6 L 40 2.6 Z', fill: 'metal' },
+  ],
+  // Chuzo de sereno: asta larga con moharra de hoja y un gancho a un lado.
+  chuzo: [
+    { d: 'M 0 -1.8 L 38 -1.8 L 38 1.8 L 0 1.8 Z', fill: 'madera' },
+    { d: 'M 38 -2.8 Q 39 -7.5 43.5 -8.4 L 44 -6.8 Q 41.2 -6 40.6 -2.8 Z', fill: 'metal' },
+    { d: 'M 36 -2.6 L 40.5 -2.6 L 40.5 2.6 L 36 2.6 Z', fill: 'metal' },
+    { d: 'M 40.5 -2.2 Q 46 -4.4 53 0 Q 46 4.4 40.5 2.2 Z', fill: 'metal' },
+  ],
+  // Vara de fresno: un palo y ya, que se afina hacia la punta, con sus nudos.
+  vara: [
+    { d: 'M -3 -2.3 L 50 -1.4 Q 52 0 50 1.4 L -3 2.3 Z', fill: 'madera' },
+    { d: 'M 15 -2 L 17.5 -0.6', fill: 'oscuro', trazo: 1 },
+    { d: 'M 31 1.8 L 33.5 0.5', fill: 'oscuro', trazo: 1 },
+    { d: 'M 43 -1.6 L 45 -0.5', fill: 'oscuro', trazo: 1 },
+  ],
+  // Banqueta: un taburete de perfil (dos patas, el asiento y un travesano bajo),
+  // tumbado y cogido por una pata: el asiento queda en la punta y la otra pata,
+  // abierta, cuelga por debajo. De frente, con tres patas, se leia como un rastrillo.
+  banqueta: [
+    { d: 'M 2 14.5 L 20 12.6 L 20 16.4 L 2.4 18.6 Z', fill: 'madera' },
+    { d: 'M 9 1.6 L 11.2 1.6 L 11.2 15.4 L 9 15.6 Z', fill: 'madera' },
+    { d: 'M 0 -2 L 20 -2 L 20 2 L 0 2 Z', fill: 'madera' },
+    { d: 'M 19 -4.5 Q 25 -5 25.5 -3 L 25.5 17.5 Q 25 19.5 19 19 Z', fill: 'madera' },
+  ],
+  // Tranca de porton: viga gruesa con dos fajas de hierro y un clavo.
+  tranca: [
+    { d: 'M 0 -3 L 33 -4.6 L 37 -3 L 37 3 L 33 4.6 L 0 3 Z', fill: 'madera' },
+    { d: 'M 14 -4 L 16.6 -4 L 16.6 4 L 14 4 Z', fill: 'metal' },
+    { d: 'M 28.5 -4.6 L 31.1 -4.6 L 31.1 4.6 L 28.5 4.6 Z', fill: 'metal' },
+    { d: 'M 21.5 -1 L 23.3 -1 L 23.3 0.8 L 21.5 0.8 Z', fill: 'oscuro' },
+  ],
+  // Cascote: medio ladrillo roto, con un pegote de argamasa y una grieta.
+  cascote: [
+    { d: 'M 3 -7 L 17 -8 L 18.5 -2 L 15.5 1 L 17.5 7 L 3 7.5 L 1 0 Z', fill: 'barro' },
+    { d: 'M 3 -7 L 10 -7.5 L 8 -4.4 L 3.8 -4.6 Z', fill: 'trapo' },
+    { d: 'M 11 -6 L 13 -1.5 L 11.2 3', fill: 'oscuro', trazo: 1 },
+  ],
+  // Cuchillos de tiro: hoja de doble filo, sin cruz, y el mango encordado.
+  cuchillos: [
+    { d: 'M 0 -1.8 L 8 -1.8 L 8 1.8 L 0 1.8 Z', fill: 'cuero' },
+    { d: 'M 2.4 -1.8 L 2.4 1.8 M 5 -1.8 L 5 1.8', fill: 'trapo', trazo: 0.9 },
+    { d: 'M 8 -2.6 L 21 -0.9 L 26 0 L 21 0.9 L 8 2.6 Z', fill: 'metal' },
   ],
 };
 
@@ -1483,6 +1564,50 @@ export function weaponShapes({ id, category, reach }: ArmaVista): Shape[] {
   if (propia !== undefined) return propia;
   const largo = 0.75 + reach * 0.12;
   return ARMAS[category].map((shape) => ({ ...shape, d: scalePath(shape.d, largo) }));
+}
+
+/** Los colores de un arma suelta: el puno lleva una piel media, el resto son de paleta fija. */
+export const COLORES_ARMA: Look['colors'] = {
+  piel: PALETA.piel[2] ?? '#c68a5e',
+  pelo: PALETA.trapo,
+  ropa: PALETA.trapo,
+  ropa2: PALETA.trapo,
+};
+
+/**
+ * Un arma sola, fuera de la mano (el glosario): la misma que lleva el peleon. Los
+ * punos no son un arma dibujada; sin esto saldrian con la silueta de las ligeras,
+ * que es un cuchillo.
+ */
+export function formasArmaSuelta(id: string): Shape[] {
+  if (id === FISTS.id) return PUNO;
+  const { category, reach } = getWeapon(id);
+  return weaponShapes({ id, category, reach });
+}
+
+/**
+ * La caja de unas formas, en unidades de dibujo: lo justo para un viewBox. Cuenta
+ * los puntos de las rutas (los de control tambien, que quedan cerca); los arcos son
+ * ojos y remaches, siempre dentro de la silueta, y no cuentan.
+ */
+export function cajaFormas(shapes: Shape[]): { x: number; y: number; ancho: number; alto: number } {
+  let izq = Infinity;
+  let der = -Infinity;
+  let arriba = Infinity;
+  let abajo = -Infinity;
+  for (const shape of shapes) {
+    if (/[aA]/.test(shape.d)) continue;
+    const numeros = (shape.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    for (let i = 0; i + 1 < numeros.length; i += 2) {
+      const x = numeros[i] ?? 0;
+      const y = numeros[i + 1] ?? 0;
+      izq = Math.min(izq, x);
+      der = Math.max(der, x);
+      arriba = Math.min(arriba, y);
+      abajo = Math.max(abajo, y);
+    }
+  }
+  return { x: izq, y: arriba, ancho: der - izq, alto: abajo - arriba };
 }
 
 /**
