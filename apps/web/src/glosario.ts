@@ -179,3 +179,33 @@ export function listaManas(): EntradaMana[] {
     resumen: describeSkill(skill),
   }));
 }
+
+/** Las secciones de la pagina: tambien son anclas validas. */
+export const SECCIONES_GLOSARIO = ['armas', 'manas', 'bichos'] as const;
+
+const QUE_ERA: Record<TipoGlosario, { esa: string; todas: string }> = {
+  arma: { esa: 'Esa arma', todas: 'todas' },
+  mana: { esa: 'Esa maña', todas: 'todas' },
+  bicho: { esa: 'Ese bicho', todas: 'todos' },
+};
+
+/**
+ * Que decir si se llega con un ancla que no esta: un enlace viejo, de antes de que
+ * un arma cambiara de id. Sin esto la pagina se abria arriba sin explicar nada.
+ * `null` si no hay ancla o si existe.
+ */
+export function avisoAncla(ancla: string): string | null {
+  if (ancla === '' || (SECCIONES_GLOSARIO as readonly string[]).includes(ancla)) return null;
+  const conocidas = new Set([
+    ...[tablaArmas(), tablaBichos()].flatMap((t) =>
+      t.grupos.flatMap((g) => g.filas.map((f) => anclaGlosario(f.tipo, f.id))),
+    ),
+    ...listaManas().map((m) => anclaGlosario('mana', m.id)),
+  ]);
+  if (conocidas.has(ancla)) return null;
+  const tipo = (Object.keys(QUE_ERA) as TipoGlosario[]).find((t) => ancla.startsWith(`${t}-`));
+  if (tipo === undefined)
+    return 'Eso no está en el glosario. Aquí tienes todas las armas, mañas y bichos.';
+  const { esa, todas } = QUE_ERA[tipo];
+  return `${esa} ya no está en el glosario: puede que haya cambiado de nombre. Aquí tienes ${todas}.`;
+}

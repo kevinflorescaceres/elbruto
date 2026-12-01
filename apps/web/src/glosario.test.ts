@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FISTS, getSkill, getWeapon, PETS, SKILLS, WEAPONS } from '@camorra/engine';
-import { anclaGlosario, desdeFicha, listaManas, tablaArmas, tablaBichos } from './glosario.js';
+import {
+  anclaGlosario,
+  avisoAncla,
+  desdeFicha,
+  listaManas,
+  tablaArmas,
+  tablaBichos,
+} from './glosario.js';
 import { describeSkill } from './skillText.js';
 
 describe('anclaGlosario', () => {
@@ -140,5 +147,37 @@ describe('desdeFicha', () => {
     expect(desdeFicha('duote')).toBeNull();
     expect(desdeFicha({ ficha: 'duote' })).toBeNull();
     expect(desdeFicha({ ficha: 3, nombre: 'Duote' })).toBeNull();
+  });
+});
+
+describe('avisoAncla', () => {
+  it('no avisa sin ancla, ni con una entrada o seccion que existe', () => {
+    expect(avisoAncla('')).toBeNull();
+    for (const ancla of [
+      'armas',
+      'manas',
+      'bichos',
+      'arma-punos',
+      'arma-hachuela',
+      'mana-revire',
+      'bicho-jabali',
+    ]) {
+      expect(avisoAncla(ancla), ancla).toBeNull();
+    }
+  });
+
+  it('avisa, segun lo que se buscaba, si la entrada ya no esta', () => {
+    expect(avisoAncla('arma-borrada')).toBe(
+      'Esa arma ya no está en el glosario: puede que haya cambiado de nombre. Aquí tienes todas.',
+    );
+    expect(avisoAncla('mana-vieja')).toBe(
+      'Esa maña ya no está en el glosario: puede que haya cambiado de nombre. Aquí tienes todas.',
+    );
+    expect(avisoAncla('bicho-gato')).toBe(
+      'Ese bicho ya no está en el glosario: puede que haya cambiado de nombre. Aquí tienes todos.',
+    );
+    expect(avisoAncla('cualquier-cosa')).toBe(
+      'Eso no está en el glosario. Aquí tienes todas las armas, mañas y bichos.',
+    );
   });
 });

@@ -4,6 +4,7 @@ import { Arma, medidaArma } from '../art/Arma.js';
 import { Bicho, medidaBicho } from '../art/Bicho.js';
 import {
   anclaGlosario,
+  avisoAncla,
   desdeFicha,
   listaManas,
   tablaArmas,
@@ -77,6 +78,7 @@ export function GlosarioPage() {
   // `:target` no sirve: la entrada se pinta despues de que el navegador mire el hash,
   // y el router cambia el hash con pushState, que no lo actualiza.
   const marcada = hash.slice(1);
+  const aviso = avisoAncla(marcada);
 
   // El router cambia de pagina sin recargar, y el navegador no baja solo al ancla.
   // Si las fuentes llegan despues, el texto de arriba crece y deja la entrada corta:
@@ -115,6 +117,13 @@ export function GlosarioPage() {
           </Link>
         ))}
       </nav>
+
+      {/* Un enlace viejo a algo que ya no esta: se dice, en vez de abrir arriba sin mas. */}
+      {aviso !== null && (
+        <p className="glosario-aviso" role="status">
+          {aviso}
+        </p>
+      )}
 
       <Seccion id="armas" titulo="Armas">
         <TablaGlosario tabla={ARMAS} cabecera="Arma" marcada={marcada} />

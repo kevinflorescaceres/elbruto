@@ -1469,6 +1469,16 @@ th {
   margin-top: var(--e-12);
 }
 
+/* Se llego con un ancla que ya no esta: informa, no alarma (sin el rojo de .aviso). */
+.glosario-aviso {
+  margin: 0 0 var(--e-6);
+  padding: var(--e-3) var(--e-4);
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel-hondo);
+  text-wrap: pretty;
+}
+
 /* La leyenda: que mide cada columna, en una frase. Titulo y frase en dos columnas. */
 .glosario-leyenda {
   display: grid;
