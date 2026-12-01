@@ -694,12 +694,6 @@ th {
   margin-bottom: var(--e-1);
 }
 
-.chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--e-1);
-}
-
 /*
  * Ganó / Perdió: el unico sitio de la interfaz con verde y rojo, y siempre con
  * la palabra. Fondo tintado del mismo tono para que se lea de un vistazo en una
@@ -1215,11 +1209,58 @@ th {
   font-size: var(--t-apoyo);
 }
 
-/* Un bicho en la ficha: su dibujo, a su tamano, y el nombre al lado. */
-.chip-bicho {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: var(--e-1);
+/*
+ * La chapita que lleva al glosario: se pulsa, asi que lleva canto de tinta y se
+ * hunde (The Se-Hunde Rule). Sin subrayado: el canto ya dice que se toca.
+ */
+.chip-enlace {
+  border-color: var(--tinta);
+  color: var(--tinta);
+  text-decoration: none;
+  box-shadow: var(--sombra-pieza);
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+@media (hover: hover) {
+  .chip-enlace:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-pieza-alta);
+  }
+}
+
+.chip-enlace:active {
+  transform: translateY(2px);
+  box-shadow: var(--sombra-pieza-pulsada);
+  transition-duration: 60ms;
+}
+
+/* Como los botones: sin desplazarse, el canto que cambia ya dice que se pulso. */
+@media (prefers-reduced-motion: reduce) {
+  .chip-enlace,
+  .chip-enlace:hover,
+  .chip-enlace:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+.equipo-glosario {
+  margin: var(--e-3) 0 0;
+  font-size: var(--t-apoyo);
+}
+
+/*
+ * Un bicho en la ficha: su dibujo, a su tamano, y el nombre al lado. Sin flex: la
+ * linea base de la chapita es la del nombre, y la frase de al lado cae a su altura
+ * (con flex, la base era el pie del dibujo). El dibujo se apoya en el fondo de la
+ * linea, que da para el mas grande: todas las chapitas miden lo mismo.
+ */
+.chip-bicho .bicho {
+  display: inline-block;
+  vertical-align: bottom;
+  margin-right: var(--e-1);
 }
 
 .bicho {
@@ -1359,16 +1400,99 @@ th {
 
 @media (min-width: 48rem) {
   .manas {
-    grid-template-columns: max-content 1fr;
+    /* Ancho comun a armas, manas y bichos: cada lista es su propia rejilla, y sin el
+       minimo cada una alineaba sus frases a otra altura. Cabe "Banqueta de Taberna". */
+    grid-template-columns: minmax(10.5rem, max-content) 1fr;
     column-gap: var(--e-3);
     row-gap: var(--e-2);
   }
 
+  /* Chapita y frase alineadas por su borde de arriba: la fila se lee como un renglon. */
   .manas li {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    align-items: baseline;
+    align-items: start;
   }
+}
+
+/*
+ * Glosario: una hoja de consulta, renglon a renglon y no en tarjetas. Cada entrada
+ * es destino de un ancla de la ficha: la marcada se ve en papel hundido con borde
+ * de vino entero. Todas llevan el borde (transparente) para que marcarla no mueva nada.
+ */
+.glosario-saltos {
+  gap: var(--e-5);
+  margin-bottom: var(--e-6);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-entrada);
+}
+
+.glosario-saltos .apagado {
+  font-family: var(--letra-cuerpo);
+  font-weight: 400;
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.glosario-seccion {
+  scroll-margin-top: var(--e-4);
+}
+
+.glosario-seccion + .glosario-seccion {
+  margin-top: var(--e-10);
+}
+
+.glosario-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glosario-entrada {
+  padding: var(--e-4) var(--e-3);
+  border: var(--borde) solid transparent;
+  border-top-color: var(--linea);
+  border-radius: var(--radio);
+  scroll-margin-top: var(--e-4);
+  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glosario-entrada.marcada {
+  border-color: var(--acento);
+  background: var(--papel-hondo);
+}
+
+.glosario-entrada h3 {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--e-2);
+  margin-bottom: var(--e-1);
+}
+
+.glosario-entrada > p {
+  margin: 0 0 var(--e-3);
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+/* Las cifras en casillas de etiqueta y valor: en columna, para comparar de un vistazo. */
+.glosario-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--e-2) var(--e-4);
+  margin: 0;
+}
+
+.glosario-cifras dt {
+  color: var(--apagado);
+  font-size: var(--t-meta);
+}
+
+.glosario-cifras dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .denuncia {
@@ -2192,6 +2316,10 @@ a.boton {
 
 .portada-pie p {
   margin: 0 0 var(--e-1);
+}
+
+.portada-pie-enlaces {
+  gap: var(--e-1) var(--e-5);
 }
 
 .recluta-texto {

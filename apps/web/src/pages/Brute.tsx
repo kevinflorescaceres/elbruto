@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { getPet, getSkill, getWeapon, type Gender } from '@camorra/engine';
@@ -13,7 +13,6 @@ import {
   Boton,
   cuando,
   BuscarPelea,
-  Chips,
   ESTADISTICAS,
   Estadistica,
   Pagina,
@@ -26,7 +25,8 @@ import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
-import { describeSkill } from '../skillText.js';
+import { describePet, describeSkill, describeWeapon } from '../skillText.js';
+import { anclaGlosario, type DesdeFicha, type TipoGlosario } from '../glosario.js';
 
 /** Px por unidad de dibujo del bicho en su chip: el jabali sale a la altura de la letra. */
 const ESCALA_CHIP = 0.3;
@@ -163,6 +163,8 @@ export function BrutePage() {
 
   const b = brute.data;
   const enlaceRecluta = `${window.location.origin}/reclutar/${slug}`;
+  // Para que «Volver» del glosario traiga de vuelta a esta ficha.
+  const desde: DesdeFicha = { ficha: b.slug, nombre: b.name };
 
   return (
     <Pagina
@@ -203,29 +205,67 @@ export function BrutePage() {
             <dl className="equipo">
               <dt>Armas</dt>
               <dd>
-                <Chips nombres={b.weapons.map((id) => getWeapon(id).name)} vacio="Solo los puños" />
+                <Equipo
+                  desde={desde}
+                  vacio="Solo los puños"
+                  items={b.weapons.map((id) => {
+                    const weapon = getWeapon(id);
+                    return {
+                      tipo: 'arma',
+                      id,
+                      key: id,
+                      nombre: weapon.name,
+                      resumen: describeWeapon(weapon),
+                    };
+                  })}
+                />
               </dd>
               <dt>Mañas</dt>
               <dd>
-                <Manas ids={b.skills} />
+                <Equipo
+                  desde={desde}
+                  vacio="Ninguna"
+                  items={b.skills.map((id) => {
+                    const skill = getSkill(id);
+                    return {
+                      tipo: 'mana',
+                      id,
+                      key: id,
+                      nombre: skill.name,
+                      resumen: describeSkill(skill),
+                    };
+                  })}
+                />
               </dd>
               <dt>Bichos</dt>
               <dd>
-                {b.pets.length === 0 ? (
-                  <span className="apagado">Ninguno</span>
-                ) : (
-                  <span className="chips">
-                    {b.pets.map((id, i) => (
+                <Equipo
+                  desde={desde}
+                  vacio="Ninguno"
+                  items={b.pets.map((id, i) => {
+                    const pet = getPet(id);
+                    return {
+                      tipo: 'bicho',
+                      id,
+                      key: `${id}-${i}`,
                       // Dibujado, a su tamano: el chucho mas chico que el jabali.
-                      <span key={`${id}-${i}`} className="chip chip-bicho">
-                        <Bicho id={id} escala={ESCALA_CHIP} />
-                        {getPet(id).name}
-                      </span>
-                    ))}
-                  </span>
-                )}
+                      nombre: (
+                        <>
+                          <Bicho id={id} escala={ESCALA_CHIP} />
+                          {pet.name}
+                        </>
+                      ),
+                      resumen: describePet(pet),
+                    };
+                  })}
+                />
               </dd>
             </dl>
+            <p className="equipo-glosario">
+              <Link to="/glosario" state={desde}>
+                Todas las armas, mañas y bichos
+              </Link>
+            </p>
           </div>
         </div>
       </Tarjeta>
@@ -324,20 +364,31 @@ export function BrutePage() {
   );
 }
 
-/** Cada mania con lo que hace: el nombre solo no dice nada a quien empieza. */
-function Manas({ ids }: { ids: string[] }) {
-  if (ids.length === 0) return <span className="apagado">Ninguna</span>;
+/** Lo que lleva, con lo que hace al lado. Tocarlo lleva a su entrada del glosario. */
+function Equipo({
+  items,
+  vacio,
+  desde,
+}: {
+  items: { tipo: TipoGlosario; id: string; key: string; nombre: ReactNode; resumen: string }[];
+  vacio: string;
+  desde: DesdeFicha;
+}) {
+  if (items.length === 0) return <span className="apagado">{vacio}</span>;
   return (
     <ul className="manas">
-      {ids.map((id) => {
-        const skill = getSkill(id);
-        return (
-          <li key={id}>
-            <span className="chip">{skill.name}</span>
-            <span className="apagado">{describeSkill(skill)}</span>
-          </li>
-        );
-      })}
+      {items.map((item) => (
+        <li key={item.key}>
+          <Link
+            to={`/glosario#${anclaGlosario(item.tipo, item.id)}`}
+            state={desde}
+            className={item.tipo === 'bicho' ? 'chip chip-enlace chip-bicho' : 'chip chip-enlace'}
+          >
+            {item.nombre}
+          </Link>
+          <span className="apagado">{item.resumen}</span>
+        </li>
+      ))}
     </ul>
   );
 }

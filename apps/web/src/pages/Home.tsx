@@ -336,7 +336,10 @@ export function Home() {
         <p>
           Juego inspirado en los combates automáticos por turnos. Todo el contenido es original.
         </p>
-        <Link to="/legal">Condiciones y privacidad</Link>
+        <p className="fila portada-pie-enlaces">
+          <Link to="/glosario">Glosario de armas, mañas y bichos</Link>
+          <Link to="/legal">Condiciones y privacidad</Link>
+        </p>
       </footer>
     </Pagina>
   );

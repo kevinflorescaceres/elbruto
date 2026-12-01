@@ -37,6 +37,16 @@ export const NOVEDADES: readonly Novedad[] = [
           'Al subir de nivel ves el bicho junto a tu peleón antes de elegirlo, y en la ficha cada bicho sale dibujado.',
       },
       {
+        tipo: 'nuevo',
+        texto:
+          'Glosario de armas, mañas y bichos: qué hace cada uno y con qué cifras pelea. Se llega desde el pie de la portada o tocando cualquier arma, maña o bicho de una ficha.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'En la ficha, cada arma y cada bicho dice qué hace, como ya hacían las mañas.',
+      },
+      {
         tipo: 'cambio',
         texto:
           'En el combate, los bichos forman detrás de su dueño, del más grande al más pequeño, con su barra de vida encima de cada uno. Su nombre aparece al entrar.',
