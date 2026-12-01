@@ -1484,8 +1484,21 @@ th {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: var(--e-1) var(--e-3);
-  margin: var(--e-4) 0 0;
+  margin: var(--e-2) 0 var(--e-1);
   font-size: var(--t-apoyo);
+}
+
+/* La leyenda plegada encima de la tabla: un renglon hasta que se abre. */
+.glosario-leyenda-caja {
+  margin: 0 0 var(--e-3);
+}
+
+.glosario-leyenda-caja summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--t-apoyo);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .glosario-leyenda > div {
@@ -1569,8 +1582,7 @@ th {
 
 /* El nombre de cada fila se queda a la vista al desplazar la tabla en el movil. */
 .glosario-tabla th[scope='row'],
-.glosario-tabla thead th:first-child,
-.glosario-grupo th {
+.glosario-tabla thead th:first-child {
   position: sticky;
   left: 0;
   z-index: 1;
@@ -1589,6 +1601,12 @@ th {
 
 .glosario-tabla tbody tr + tr {
   border-top: 1px solid color-mix(in srgb, var(--linea) 45%, transparent);
+}
+
+/* La celda del grupo ocupa toda la fila y no se pega al desplazar; su texto si. */
+.glosario-grupo th > span {
+  position: sticky;
+  left: var(--e-3);
 }
 
 .glosario-grupo th {
@@ -1682,25 +1700,71 @@ th {
   border-color: var(--acento);
 }
 
-.glosario-entrada h3 {
-  margin-bottom: var(--e-1);
-}
-
 .glosario-entrada > p {
   margin: 0;
   max-width: 65ch;
   text-wrap: pretty;
 }
 
-/* Pasiva o activa, junto al nombre: la etiqueta de las novedades. */
-.glosario-tipo {
-  margin-left: var(--e-2);
+/* Las manas en dos grupos (Pasivas, Activas), rotulados como los grupos de las tablas. */
+.glosario-manas + .glosario-manas {
+  margin-top: var(--e-8);
+}
+
+.glosario-manas h3 {
+  margin: 0;
+  font-size: var(--t-apoyo);
   color: var(--apagado);
-  font-family: var(--letra-cuerpo);
-  font-size: var(--t-meta);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+}
+
+.glosario-manas-ayuda {
+  margin: 0 0 var(--e-3);
+  font-size: var(--t-apoyo);
+}
+
+.glosario-entrada h4 {
+  margin: 0 0 var(--e-1);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/*
+ * En el movil, el dibujo encima del nombre y el nombre en varias lineas: en una sola
+ * fila, la columna fija ocupaba el 73 % del ancho y solo se veia una cifra.
+ */
+@media (max-width: 47.99rem) {
+  .glosario-tabla th[scope='row'] {
+    white-space: normal;
+  }
+
+  .glosario-tabla th[scope='row'] .glosario-dibujo {
+    display: flex;
+    justify-content: flex-start;
+    margin: 0 0 var(--e-1);
+    /* Mas pequeno que en escritorio: el chuzo era lo que mas ensanchaba la columna. */
+    zoom: 0.8;
+  }
+
+  /* La columna fija, mas estrecha: menos aire y letra de apoyo, para que se vean
+     mas cifras al lado. El titulo del grupo se alinea con los nombres. */
+  .glosario-tabla th[scope='row'],
+  .glosario-tabla thead th:first-child {
+    padding-inline: var(--e-2);
+  }
+
+  .glosario-tabla th[scope='row'] {
+    font-size: var(--t-apoyo);
+  }
+
+  .glosario-grupo th {
+    padding-inline: var(--e-2);
+  }
+
+  .glosario-grupo th > span {
+    left: var(--e-2);
+  }
 }
 
 .denuncia {

@@ -76,11 +76,11 @@ const RITMO: Columna = {
 };
 const PRECISION: Columna = {
   titulo: 'Precisión',
-  ayuda: 'Lo que cuesta esquivarlo: se resta de la probabilidad de que el rival lo esquive.',
+  ayuda: 'Lo que cuesta esquivarlo: puntos que resta a la probabilidad de que el rival lo esquive.',
 };
 
 const COLUMNAS_ARMAS: Columna[] = [
-  { titulo: 'Daño', ayuda: 'Lo que quita cada golpe, antes de sumar la fuerza.' },
+  { titulo: 'Daño', ayuda: 'Lo que quita cada golpe, antes de sumar la Fuerza.' },
   { titulo: 'Fuerza', ayuda: 'Qué parte de tu Fuerza se suma al daño de cada golpe.' },
   RITMO,
   {
@@ -145,7 +145,7 @@ export function tablaBichos(): Tabla {
       { titulo: reflejos, ayuda: 'Cuánto esquiva.' },
       {
         titulo: aguante,
-        ayuda: `Lo que le quita a tu peleón llevarlo: se resta de su ${aguante}.`,
+        ayuda: `Lo que le quita a tu peleón de su ${aguante} por llevarlo.`,
       },
     ],
     grupos: [
@@ -161,13 +161,36 @@ export function tablaBichos(): Tabla {
             conSigno(pet.accuracyBonus),
             celdaRitmo(pet.interval, 'm'),
             String(pet.agility),
-            String(pet.enduranceCost),
+            // Es un coste: en negativo, para que no se lea como algo que da.
+            conSigno(-pet.enduranceCost),
           ],
           notas: '',
         })),
       },
     ],
   };
+}
+
+/** Las manas en dos grupos, con lo que significa cada uno (el motor: `Skill.type`). */
+export function gruposManas(): {
+  titulo: 'Pasivas' | 'Activas';
+  ayuda: string;
+  manas: EntradaMana[];
+}[] {
+  const manas = listaManas();
+  return [
+    {
+      titulo: 'Pasivas',
+      ayuda:
+        'Van con el peleón desde que empieza la pelea: no hay que hacer nada para que funcionen.',
+      manas: manas.filter((m) => m.tipo === 'Pasiva'),
+    },
+    {
+      titulo: 'Activas',
+      ayuda: 'Se gastan: el peleón las usa una vez por pelea.',
+      manas: manas.filter((m) => m.tipo === 'Activa'),
+    },
+  ];
 }
 
 /** Las manas no tienen cifras que comparar: nombre, si es pasiva o activa y que hace. */
