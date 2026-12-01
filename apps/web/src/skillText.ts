@@ -1,4 +1,4 @@
-import type { Skill, Weapon, WeaponCategory } from '@camorra/engine';
+import type { Pet, Skill, Weapon, WeaponCategory } from '@camorra/engine';
 import { ESTADISTICAS } from './ui.js';
 
 const STAT_NAMES: Record<string, string> = Object.fromEntries(
@@ -35,18 +35,22 @@ export function describeSkill(skill: Skill): string {
   }
 }
 
-/** Cada cuanto golpea, en palabras: "intervalo 132" no le decia nada a nadie. */
-function ritmo(intervalo: number): string {
+/**
+ * Cada cuanto golpea, en palabras: "intervalo 132" no le decia nada a nadie.
+ * En femenino para un arma ("rapida"), en masculino para un ataque ("rapido").
+ */
+export function ritmo(intervalo: number, genero: 'f' | 'm' = 'f'): string {
+  const o = genero === 'f' ? 'a' : 'o';
   // Mas bajo es mas rapido. Los punos van a 66; la mas pesada, a 150.
-  if (intervalo <= 60) return 'muy rápida';
-  if (intervalo <= 80) return 'rápida';
+  if (intervalo <= 60) return `muy rápid${o}`;
+  if (intervalo <= 80) return `rápid${o}`;
   if (intervalo <= 105) return 'ritmo normal';
-  if (intervalo <= 135) return 'lenta';
-  return 'muy lenta';
+  if (intervalo <= 135) return `lent${o}`;
+  return `muy lent${o}`;
 }
 
 /** El id de la categoria va sin tilde; el jugador la lee con ella. */
-const CATEGORIA: Record<WeaponCategory, string> = {
+export const CATEGORIA: Record<WeaponCategory, string> = {
   rapida: 'rápida',
   media: 'media',
   larga: 'larga',
@@ -71,4 +75,16 @@ export function describeWeapon(weapon: Weapon): string {
   else if (weapon.stock !== null) partes.push(`${weapon.stock} lanzamientos`);
   if (weapon.breakChance >= FRAGIL) partes.push('frágil');
   return partes.join(' · ');
+}
+
+/** Que es un bicho, en una linea: vida, dano, ritmo y lo que cuesta llevarlo. */
+export function describePet(pet: Pet): string {
+  const paso = ritmo(pet.interval, 'm');
+  const aguante = STAT_NAMES.endurance ?? 'Aguante';
+  return [
+    `${pet.hp} de vida`,
+    `${pet.damage} de daño`,
+    paso === 'ritmo normal' ? paso : `ataque ${paso}`,
+    `quita ${pet.enduranceCost} de ${aguante}`,
+  ].join(' · ');
 }
