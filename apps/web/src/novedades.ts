@@ -42,9 +42,18 @@ export const NOVEDADES: readonly Novedad[] = [
           'Glosario de armas, mañas y bichos: qué hace cada uno y con qué cifras pelea. Se llega desde el pie de la portada o tocando cualquier arma, maña o bicho de una ficha.',
       },
       {
+        tipo: 'nuevo',
+        texto:
+          'Cada arma tiene su dibujo: la chaira es una navaja, el chuzo lleva su gancho y la banqueta ya no parece una pala. Se ven así en el combate, en la ficha y en el glosario.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'En la ficha, cada arma y cada bicho dice qué hace, como ya hacían las mañas.',
+      },
+      {
         tipo: 'cambio',
         texto:
-          'En la ficha, cada arma y cada bicho dice qué hace, como ya hacían las mañas.',
+          'En el glosario, las armas y los bichos se comparan en tablas, cada cifra con lo que significa.',
       },
       {
         tipo: 'cambio',
