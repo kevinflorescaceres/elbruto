@@ -11,6 +11,7 @@ import {
   brazoDelanteLejano,
   colorOf,
   EXPRESIONES,
+  GIROS,
   GROSOR,
   MANO,
   pasoDeGiro,
@@ -63,20 +64,27 @@ export interface Rig {
    * vista (`alpha` 1). Cambiar de cara es apagar una y encender otra: crearlas
    * sobre la marcha dejaria la escena a medias al saltar o repetir.
    */
-  caras: Map<Expresion, Graphics>;
+  caras: Map<Expresion, Container>;
   /**
    * Una Graphics por paso de `GIROS`, como las caras: solo una a la vista.
    * La linea de tiempo anima `giro.valor` y el pintado elige el torso.
    */
   torsos: Graphics[];
+  /**
+   * La cabeza en cada paso de `GIROS`: las capas de ese paso (debajo, la de
+   * cada cara y encima). Cada cara es un `Container` con una por paso, asi el
+   * gesto se enciende y se apaga igual gire o no.
+   */
+  cabezas: Graphics[][];
   giro: { valor: number };
 }
 
 export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVista): Rig {
   const look = lookFrom(appearance, slug);
   const parts = new Map<PartName, Container>();
-  const caras = new Map<Expresion, Graphics>();
+  const caras = new Map<Expresion, Container>();
   const torsos: Graphics[] = [];
+  const cabezas: Graphics[][] = GIROS.map(() => []);
   const root = new Container();
 
   for (const spec of look.rig) {
@@ -91,15 +99,26 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     // La cabeza va en capas para poder cambiarle la cara (ver `cabezaPorCapas`).
     const shapes = spec.name === 'head' ? undefined : look.parts[spec.name];
     if (spec.name === 'head') {
+      // Una por paso de giro; solo se ve la del paso en que esta el torso.
+      const porPaso = (capa: (i: number) => Shape[]): Container => {
+        const grupo = new Container();
+        for (const i of look.cabezas.keys()) {
+          const g = grupo.addChild(drawShapes(capa(i), look.colors));
+          g.visible = i === pasoDeGiro(0);
+          cabezas[i]?.push(g);
+        }
+        return grupo;
+      };
+      const pieza = (i: number) => look.cabezas[i] ?? look.cabeza;
       const capas = [
-        drawShapes(look.cabeza.debajo, look.colors),
+        porPaso((i) => pieza(i).debajo),
         ...EXPRESIONES.map((e) => {
-          const cara = drawShapes(look.cabeza.caras[e], look.colors);
+          const cara = porPaso((i) => pieza(i).caras[e]);
           cara.alpha = e === 'neutral' ? 1 : 0;
           caras.set(e, cara);
           return cara;
         }),
-        drawShapes(look.cabeza.encima, look.colors),
+        porPaso((i) => pieza(i).encima),
       ];
       // Todas a la misma profundidad: con `sortableChildren` el orden de alta
       // decide, y es el de pintado.
@@ -149,6 +168,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     base,
     caras,
     torsos,
+    cabezas,
     giro: { valor: 0 },
   };
   setWeapon(rig, weapon);
@@ -159,12 +179,18 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
   return rig;
 }
 
-/** Enciende el torso del paso de giro que toca. Corre antes de cada pintado. */
+/** Enciende el torso y la cabeza del paso de giro que toca. Corre antes de cada pintado. */
 export function girarTorso(rig: Rig): void {
   const paso = pasoDeGiro(rig.giro.valor);
   for (const [i, torso] of rig.torsos.entries()) {
     const visible = i === paso;
     if (torso.visible !== visible) torso.visible = visible;
+  }
+  for (const [i, capas] of rig.cabezas.entries()) {
+    for (const capa of capas) {
+      const visible = i === paso;
+      if (capa.visible !== visible) capa.visible = visible;
+    }
   }
 }
 

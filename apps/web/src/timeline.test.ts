@@ -110,6 +110,7 @@ vi.mock('./pixiScene.js', async (original) => {
         base,
         caras: new Map(),
         torsos: [],
+        cabezas: [],
         giro,
         colors: look.colors,
       };

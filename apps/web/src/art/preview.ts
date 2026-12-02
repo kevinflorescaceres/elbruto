@@ -76,7 +76,15 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
     // La misma profundidad que `pixiRig.ts`: la forma propia de una parte va a
     // su altura de Z_ORDER entre sus hijos. Pintarla siempre antes de ellos
     // ponia el brazo de atras DELANTE del torso, y la hoja no era el combate.
-    const propias = part === 'torso' ? look.torsos[pasoDeGiro(pose.giro ?? 0)] : look.parts[part];
+    // La cabeza gira con el torso: el paso lo da la pose del torso.
+    const pasoTorso = pasoDeGiro(frame.parts.torso?.giro ?? REST.parts.torso?.giro ?? 0);
+    const cabeza = look.cabezas[pasoTorso];
+    const propias =
+      part === 'torso'
+        ? look.torsos[pasoDeGiro(pose.giro ?? 0)]
+        : part === 'head' && cabeza !== undefined
+          ? [...cabeza.debajo, ...cabeza.caras.neutral, ...cabeza.encima]
+          : look.parts[part];
     const capas = [
       ...(propias === undefined
         ? []

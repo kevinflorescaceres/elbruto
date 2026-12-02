@@ -1265,8 +1265,9 @@ export interface CabezaPorCapas {
   encima: Shape[];
 }
 
-export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[]): CabezaPorCapas {
+export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaPorCapas {
   const mujer = r.gender === 'female';
+  const g = giroDeCabeza(giro);
   const pelo = pickFrom(mujer ? PELOS_MUJER : PELOS, r.hair);
   const marca = pickFrom(MARCAS, r.mark);
   const boca = pickFrom(mujer ? BOCAS_MUJER : BOCAS, r.mouth);
@@ -1277,18 +1278,20 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[]): CabezaPorCapas {
   );
   const claro = marca.enLaPiel.length === 0 ? [] : mujer ? CLARO_DEL_OJO_MUJER : CLARO_DEL_OJO;
   const pestanas = (e: Expresion): Shape[] => (mujer ? PESTANAS[e] : []);
-  return {
+  const capas: CabezaPorCapas = {
     debajo: [
-      ...CUELLO,
+      ...g.cuello(CUELLO),
       ...pelo.detras,
-      ...OREJAS,
+      ...g.orejas(OREJAS),
       ...pickFrom(CABEZAS, r.head),
       // La barba antes que el pelo para que las patillas queden bajo la melena.
       // Una luchadora no lleva barba aunque la apariencia guarde una.
-      ...(mujer ? [] : pickFrom(BARBAS, r.beard)),
-      ...NARIZ,
-      ...marca.enLaPiel,
-      ...(sombrero === undefined ? pelo.encima : pelo.bajoSombrero),
+      ...g.cara(mujer ? [] : pickFrom(BARBAS, r.beard)),
+      ...g.cara(NARIZ),
+      ...g.cara(marca.enLaPiel),
+      // El pelo de encima cubre la calota: gira con la cara (las sienes, el
+      // flequillo) y su contorno, que es el de la calota, no se mueve.
+      ...g.cara(sombrero === undefined ? pelo.encima : pelo.bajoSombrero),
     ],
     // Con el gesto tranquilo la boca es la suya; los demas la cambian.
     //
@@ -1315,8 +1318,94 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[]): CabezaPorCapas {
       ],
     },
     // Tras los ojos, para que el parche tape el ojo y no al reves.
-    encima: [...marca.puesta, ...(sombrero ?? [])],
+    encima: [...g.cara(marca.puesta), ...(sombrero ?? [])],
   };
+  if (giro === 0) return capas;
+  const caras = Object.fromEntries(
+    Object.entries(capas.caras).map(([e, formas]) => [e, g.cara(formas)]),
+  ) as Record<Expresion, Shape[]>;
+  return { ...capas, caras };
+}
+
+/**
+ * La calota, para girar la cara sobre ella: una bola de este radio con el
+ * centro a esta altura. Por debajo del centro, la cara es un cilindro del
+ * mismo radio.
+ */
+const RADIO_CARA = 17;
+const Y_CENTRO_CARA = -26;
+/** La base del cuello en el torso (el `head` del rig). */
+const Y_CUELLO = -28;
+/** Lo que mide el cuello hasta perderse bajo la mandibula. */
+const ALTO_CUELLO = 12;
+
+/**
+ * La cabeza sigue al torso cuando gira (ver `torsoGirado`). La cara se corre
+ * sobre la calota lo mismo que el escote sobre el pecho, asi la nariz y la
+ * barbilla caen encima de la abertura de la camisa. La calota, el pelo y el
+ * sombrero no se mueven: de frente o de sesgo, una bola tiene el mismo
+ * contorno.
+ *
+ * - La cara va sobre la bola: lo del centro se corre del todo, lo de los lados
+ *   menos y el contorno nada, asi que nada se sale de el ni lo destapa. Arriba
+ *   la bola se estrecha y se corre menos. Los circulos (los ojos) se mueven
+ *   enteros, por su centro.
+ * - El cuello abajo encaja en el escote (se corre y se estrecha como el, a su
+ *   altura) y arriba sale centrado de la mandibula, que no se mueve: corrido
+ *   arriba, asomaba por un lado de las barbillas redondas.
+ * - La oreja del lado al que gira se esconde un poco tras el craneo.
+ */
+function giroDeCabeza(giro: number): {
+  cara: (formas: Shape[]) => Shape[];
+  cuello: (formas: Shape[]) => Shape[];
+  orejas: (formas: Shape[]) => Shape[];
+} {
+  if (giro === 0) {
+    const igual = (formas: Shape[]) => formas;
+    return { cara: igual, cuello: igual, orejas: igual };
+  }
+  const a = anguloDeGiro(giro);
+  const corre = CORRE_PECHO * Math.sin(a);
+  // Sin pliegues mientras `corre` no pase de medio radio: cada punto sigue a
+  // la derecha del de su izquierda.
+  const enEsfera = (x: number, y: number): number => {
+    const alto = Math.min(0, y - Y_CENTRO_CARA);
+    const r = Math.sqrt(Math.max(0, RADIO_CARA ** 2 - alto ** 2));
+    if (Math.abs(x) >= r) return x;
+    return x + corre * (r / RADIO_CARA) * (1 - (x / r) ** 2);
+  };
+  const bajo = CORRE_PECHO * Math.sin(a) * torsion(Y_CUELLO);
+  const cuello = (x: number, y: number): number => {
+    const t = Math.min(1, Math.max(0, -y / ALTO_CUELLO));
+    return x * (Math.cos(a) + (1 - Math.cos(a)) * t) + bajo * (1 - t);
+  };
+  const lado = Math.sign(a);
+  return {
+    cara: (formas) => formas.map((f) => ({ ...f, d: moverCara(f.d, enEsfera) })),
+    cuello: (formas) => formas.map((f) => ({ ...f, d: moverX(f.d, cuello) })),
+    orejas: (formas) =>
+      formas.map((f) => {
+        const xs = (f.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 0);
+        const suya = Math.sign(xs.reduce((s, x) => s + x, 0)) === lado;
+        return suya ? { ...f, d: moverX(f.d, (x) => x - lado * Math.abs(corre) * 0.5) } : f;
+      }),
+  };
+}
+
+/**
+ * Como `moverX`, pero sabe de circulos (`circulo`): con arcos relativos, la
+ * forma se mueve entera lo que se mueve su centro.
+ */
+function moverCara(d: string, f: (x: number, y: number) => number): string {
+  const arco = /^M (-?[\d.]+) (-?[\d.]+) a (-?[\d.]+) /.exec(d);
+  if (arco !== null) {
+    if (/[ACLQHVSTMlqhvst]/.test(d.slice(1))) throw new Error(`circulo raro: ${d}`);
+    const x = Number(arco[1]);
+    const centro = x + Number(arco[3]);
+    return d.replace(arco[1]!, String(r2(x + f(centro, Number(arco[2])) - centro)));
+  }
+  if (/[a-y]/.test(d)) throw new Error(`la cara solo sabe de rutas absolutas: ${d}`);
+  return moverX(d, f);
 }
 
 // --- Armas: una silueta por categoria, con variacion segun las stats ---
@@ -1662,6 +1751,8 @@ export interface Look {
   /** La cabeza de `parts` lleva la cara neutral; `cabeza` trae todas. */
   parts: Partial<Record<PartName, Shape[]>>;
   cabeza: CabezaPorCapas;
+  /** La cabeza en cada paso de `GIROS`, girada con el torso. */
+  cabezas: CabezaPorCapas[];
   /** El torso en cada paso de `GIROS`: el del giro 0 es el de `parts.torso`. */
   torsos: Shape[][];
   /** El rig con los hombros de esta complexion. */
@@ -1697,7 +1788,7 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
     return joint;
   });
 
-  const cabeza = cabezaPorCapas({
+  const rasgos: Rasgos = {
     head: appearance.head,
     hair: appearance.hair,
     beard: appearance.beard ?? campoDeApariencia(slug, 'beard'),
@@ -1705,13 +1796,15 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
     mouth: appearance.mouth ?? campoDeApariencia(slug, 'mouth'),
     mark: appearance.mark ?? campoDeApariencia(slug, 'mark'),
     gender: appearance.gender,
-  });
+  };
+  const cabeza = cabezaPorCapas(rasgos);
 
   const torso = pickFrom(appearance.gender === 'female' ? TORSOS_MUJER : TORSOS, appearance.body);
 
   return {
     rig,
     cabeza,
+    cabezas: GIROS.map((giro) => (giro === 0 ? cabeza : cabezaPorCapas(rasgos, undefined, giro))),
     torsos: GIROS.map((giro) => torsoGirado(torso, giro)),
     parts: {
       torso,

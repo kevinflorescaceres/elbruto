@@ -11,6 +11,7 @@ import {
   formasMascota,
   EXPRESIONES,
   girar,
+  GIROS,
   hombrosGirados,
   LARGO_BRAZO,
   lookFrom,
@@ -285,6 +286,47 @@ group('animaciones', () => {
           expect(frame.parts.armBack.x).toBeCloseTo(corrido.atras, 5);
         }
       }
+    }
+  });
+
+  it('la cabeza gira con el torso: la cara se corre y el cuello cae en el escote', () => {
+    const puntos = (d: string) => {
+      const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+      return n.flatMap((x, j) => (j % 2 === 0 ? [{ x, y: n[j + 1]! }] : []));
+    };
+    const medio = (ps: { x: number }[]) => ps.reduce((s, p) => s + p.x, 0) / ps.length;
+    // Todas las combinaciones de rasgos se pueden girar (la cara no lleva
+    // rutas que el giro no sepa mover) y el giro 0 es la cabeza de siempre.
+    for (const gender of [undefined, 'female'] as const) {
+      for (let i = 0; i < 6; i++) {
+        const rasgos: Rasgos = {
+          head: i % 4,
+          hair: i,
+          beard: i,
+          brow: i % 4,
+          mouth: i,
+          mark: i,
+          gender,
+        };
+        for (const giro of GIROS)
+          expect(() => cabezaPorCapas(rasgos, undefined, giro)).not.toThrow();
+        expect(cabezaPorCapas(rasgos, undefined, 0)).toEqual(cabezaPorCapas(rasgos));
+      }
+    }
+    const look = lookFrom(createBrute('Rufo').appearance, 'rufo');
+    const yCuello = RIG.find((p) => p.name === 'head')!.at[1];
+    for (const [i, giro] of GIROS.entries()) {
+      const cabeza = look.cabezas[i]!;
+      // La base del cuello, en el torso, cae en el centro de la abertura de la camisa.
+      const cuello = puntos(cabeza.debajo[0]!.d).filter((p) => p.y === 0);
+      const escote = look.torsos[i]!.find((f) => f.fill === 'piel')!;
+      const arriba = puntos(escote.d).filter((p) => p.y <= yCuello);
+      expect(medio(cuello), `giro ${giro}`).toBeCloseTo(medio(arriba), 0);
+      // La nariz va hacia donde gira el torso.
+      const nariz = medio(
+        puntos(cabeza.debajo.find((f) => f.fill === 'oscuro' && f.trazo === 2.2)!.d),
+      );
+      expect(Math.sign(Math.round(nariz)), `giro ${giro}`).toBe(Math.sign(giro));
     }
   });
 
