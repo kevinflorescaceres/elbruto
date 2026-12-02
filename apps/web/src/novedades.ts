@@ -59,6 +59,11 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'arreglo',
         texto:
+          'Cuando desarman a tu peleón, su arma sale volando y se queda tirada en el suelo; cuando se le rompe, salta en dos trozos. Antes solo caía una bola gris.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
           'Callo Viejo dice con claridad lo que hace: los golpes que recibes hacen menos daño.',
       },
       {
