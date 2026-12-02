@@ -361,9 +361,10 @@ const RESPIRO = 0.15 * TIME_SCALE;
 /**
  * Del centro del peleon a donde empieza el primer bicho, en unidades de dibujo.
  * El rig mide unos 52 de ancho: el hocico del primero (el mas grande, ver
- * `filaDeBichos`) se mete un poco entre sus pies, por delante de el.
+ * `filaDeBichos`) llega a su talon. Con 16 se metia entre sus pies, y como el
+ * bicho va por delante, la cabeza del mastin le tapaba las piernas.
  */
-const ESPALDA = 16;
+const ESPALDA = 26;
 /**
  * Cuanto se monta cada bicho sobre el de delante. Apilados en el mismo sitio no
  * se distinguia ninguno, y montados a medias eran una bestia de tres cabezas.
