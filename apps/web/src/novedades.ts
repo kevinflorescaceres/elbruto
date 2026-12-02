@@ -27,6 +27,41 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-02',
     puntos: [
       {
+        tipo: 'nuevo',
+        texto:
+          'En combate los peleones se plantan en guardia, girados hacia el rival, y vuelven a ella después de cada golpe. Cuando encajan uno, la guardia se rompe.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Cuatro maneras de celebrar la victoria: puño al cielo, sacar bíceps, un salto o brazos cruzados. Quien gana con un arma la levanta.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'La imagen que sale al compartir Camorra muestra una estocada en plena pelea, con el nombre del juego.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Las armas cargan mejor el golpe: la pesada se descarga desde arriba, la banqueta ya no se empuña como una lanza, el cuchillo carga con la hoja hacia arriba y la rápida recoge el puño al costado. Ningún arma tapa ya la cara.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Quien se acerca a pegar se ve delante del rival, sin que el arma de este le atraviese, y el primer bicho de la fila ya no tapa las piernas de su dueño.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Las hojas de la chaira, la puntilla y los cuchillos de tiro se ven bien en el móvil.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Callo Viejo dice con claridad lo que hace: los golpes que recibes hacen menos daño.',
+      },
+      {
         tipo: 'cambio',
         texto:
           'Los peleones giran el cuerpo al pegar con la tranca, el chuzo o la vara: el torso se vuelve hacia el rival y las dos manos agarran el mango, cada brazo desde su hombro. La cabeza gira con el torso.',
