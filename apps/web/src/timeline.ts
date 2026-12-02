@@ -1045,6 +1045,18 @@ export function ajustarVelocidad(tl: gsap.core.Timeline, velocidad: number): voi
   rehacerCaras.get(tl)?.(velocidad);
 }
 
+/** Como repintar la cache del decorado de cada linea de tiempo a otra resolucion. */
+const recachearDecorado = new WeakMap<gsap.core.Timeline, (resolucion: number) => void>();
+
+/**
+ * El renderer cambio de resolucion (girar el movil, redimensionar la ventana).
+ * La cache del decorado se pinto a la de antes: al subir se veria blanda, y al
+ * bajar sobraria memoria. Esto la rehace a la nueva.
+ */
+export function ajustarResolucion(tl: gsap.core.Timeline, resolucion: number): void {
+  recachearDecorado.get(tl)?.(resolucion);
+}
+
 /** Las barras del marcador, que vive en el DOM y no en el lienzo. */
 export interface Marcador {
   A: HTMLElement | null;
@@ -1102,10 +1114,13 @@ export function buildTimeline(
   // perdia un 20 % de ritmo con la GPU por software. La textura va a la medida
   // del acercamiento mas grande (camara y margen del temblor) para no verse blanda.
   const decorado = drawEscenario(scene.escenario);
-  decorado.cacheAsTexture({
-    resolution: (opciones.resolucion ?? 1) * CAMARA.cerca * ESCALA_FONDO,
-    antialias: true,
-  });
+  const cachearDecorado = (resolucion: number): void =>
+    // Volver a llamarlo con otras opciones tira la textura y la pinta de nuevo.
+    decorado.cacheAsTexture({
+      resolution: resolucion * CAMARA.cerca * ESCALA_FONDO,
+      antialias: true,
+    });
+  cachearDecorado(opciones.resolucion ?? 1);
   fondo.addChild(decorado);
   fondo.pivot.set(SIZE.width / 2, SUELO);
   fondo.position.set(SIZE.width / 2, SUELO);
@@ -1192,6 +1207,13 @@ export function buildTimeline(
     // Pausada o acabada, la principal no vuelve a pintar sola: se lleva la
     // nueva al punto donde va, o el ganador perderia la risa al cambiar.
     caras.totalTime(Math.min(timeline.time(), caras.duration()));
+  });
+
+  let resolucionDelDecorado = opciones.resolucion ?? 1;
+  recachearDecorado.set(timeline, (resolucion) => {
+    if (resolucion === resolucionDelDecorado) return;
+    resolucionDelDecorado = resolucion;
+    cachearDecorado(resolucion);
   });
 
   return timeline;

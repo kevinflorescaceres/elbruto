@@ -30,6 +30,9 @@ const raices = vi.hoisted(() => new Map<string, { zIndex: number }>());
 /** Lo que se lanza o salta (proyectiles, armas sueltas, cascos y gotas), en orden de creacion. */
 const piezas = vi.hoisted(() => [] as { alpha: number }[]);
 
+/** El decorado de cada combate montado, para mirar su cache. */
+const decorados = vi.hoisted(() => [] as import('pixi.js').Container[]);
+
 /** Las partes de cada rig, por id de actor, para leerlas desde el test. */
 const rigs = new Map<
   string,
@@ -47,7 +50,11 @@ vi.mock('./pixiScene.js', async (original) => {
   const vacio = () => new Container();
   return {
     ...real,
-    drawEscenario: vacio,
+    drawEscenario: () => {
+      const c = new Container();
+      decorados.push(c);
+      return c;
+    },
     makeMedalla: vacio,
     makeFloater: () => {
       const c = new Container();
@@ -130,7 +137,7 @@ vi.mock('./pixiScene.js', async (original) => {
   };
 });
 
-const { buildTimeline, LETRERO_RECIENTE } = await import('./timeline.js');
+const { ajustarResolucion, buildTimeline, LETRERO_RECIENTE } = await import('./timeline.js');
 
 function fight(seed: number) {
   const rng = mulberry32(seed);
@@ -305,6 +312,27 @@ group('buildTimeline', () => {
     for (const [clase, veces] of Object.entries(vistos)) {
       expect(veces, clase).toBeGreaterThanOrEqual(VECES);
     }
+  });
+
+  it('al cambiar la resolucion el decorado se vuelve a cachear a la nueva', () => {
+    const scene = planFight(fight(1));
+    const tl = buildTimeline(
+      new Container(),
+      scene,
+      () => undefined,
+      { A: null, B: null },
+      { resolucion: 1 },
+    );
+    const decorado = decorados.at(-1);
+    const cache = () => decorado?.renderGroup?.textureOptions.resolution ?? 0;
+    const antes = cache();
+    expect(decorado?.isCachedAsTexture).toBe(true);
+    // Lo que Pixi mira para pintar la textura de nuevo en el proximo fotograma.
+    if (decorado?.renderGroup) decorado.renderGroup.textureNeedsUpdate = false;
+
+    ajustarResolucion(tl, 2);
+    expect(cache()).toBeCloseTo(antes * 2);
+    expect(decorado?.renderGroup?.textureNeedsUpdate).toBe(true);
   });
 
   it('quien se acerca a pegar se pinta delante del rival, y al rebobinar vuelve a su sitio', () => {

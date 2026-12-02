@@ -37,6 +37,18 @@ group('escenarios', () => {
     }
   });
 
+  it('ningun decorado pasa del tope de piezas', () => {
+    // Cada pieza se parsea y se triangula al montar el combate, en el movil, antes
+    // del primer fotograma. Luego no cuesta nada (va en la cache del fondo), pero
+    // el montaje si: si un escenario nuevo necesita mas, que sea a sabiendas, con
+    // `pnpm perf` delante. Hoy la plaza tiene 141 piezas y la bodega, 12.9 kB de rutas.
+    for (const esc of ESCENARIOS) {
+      expect(esc.piezas.length, esc.id).toBeLessThanOrEqual(160);
+      const largo = esc.piezas.reduce((n, pieza) => n + pieza.d.length, 0);
+      expect(largo, esc.id).toBeLessThanOrEqual(16_000);
+    }
+  });
+
   it('ningun objeto del decorado cruza por delante de un peleon', () => {
     // El fallo que hubo: un poste de la valla caia justo sobre una cara. Los
     // fondos de banda ancha (paredes, suelos) si pueden pasar por ahi.
