@@ -386,8 +386,8 @@ export function victoriaDe(seed: number): (typeof VICTORIAS)[number] {
   return VICTORIAS[Math.floor(tirada * VICTORIAS.length)] ?? 'victory';
 }
 
-/** Lo que gira la mano del arma en la carga de la rapida (ver `attackRapida`). */
-const MUNECA_CARGA_RAPIDA = 2.45;
+/** Lo que gira la mano del arma en la carga de la rapida: la hoja, hacia el rival. */
+const MUNECA_CARGA_RAPIDA = 1.29;
 
 const CRUDAS: Record<AnimName, Animation> = {
   idle: {
@@ -470,11 +470,15 @@ const CRUDAS: Record<AnimName, Animation> = {
         t: 0.32,
         ease: 'power2.out',
         parts: {
-          armFront: { rot: 0.7 },
-          // La hoja, vuelta hacia arriba y atras, por encima del hombro: hacia
-          // abajo cruzaba el pantalon, del mismo tono oscuro, y no se veia.
-          forearmFront: { rot: 0.9, muneca: MUNECA_CARGA_RAPIDA },
-          torso: { rot: 0.16, giro: 0 },
+          // El puno recogido al costado, con el codo atras: un golpe a punto de
+          // salir. Antes cruzaba el brazo delante del pecho, que es el gesto de
+          // taparse, y la hoja quedaba escondida contra el hombro. Ahora asoma
+          // hacia el rival, fuera de la silueta.
+          armFront: { rot: 0.9 },
+          forearmFront: { rot: -2.0, muneca: MUNECA_CARGA_RAPIDA },
+          // Sigue a tres cuartos, como en la guardia: sin girar de frente y
+          // volver en cada golpe, que es el que mas se repite.
+          torso: { rot: 0.16, giro: 0.5 },
           hips: { x: -3 },
         },
       },
