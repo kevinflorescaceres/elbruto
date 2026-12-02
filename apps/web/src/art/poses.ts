@@ -348,6 +348,9 @@ const PESADA_DOS_MANOS = pesada(
   { x: 30, y: -28, apunta: 0.85, inclina: -0.18 },
 );
 
+/** Lo que gira la mano del arma con el puno en alto de la victoria. */
+const MUNECA_VICTORIA = 1.9;
+
 /** Lo que gira la mano del arma en la carga de la rapida (ver `attackRapida`). */
 const MUNECA_CARGA_RAPIDA = 2.45;
 
@@ -918,9 +921,11 @@ const CRUDAS: Record<AnimName, Animation> = {
   },
 
   /**
-   * Los dos brazos arriba en V. El de atras sube hacia ATRAS (rot positiva): si
-   * subia hacia delante como el otro, quedaba entero detras del torso y la
-   * cabeza, y solo se veia un brazo.
+   * El puno del arma al cielo y el otro recogido delante del cuerpo: un "toma"
+   * de quien ha ganado una pelea, no de un portero que celebra un gol. Antes
+   * eran los dos brazos arriba en V: con el torso de frente, los dos salian de
+   * lo alto de los hombros como alas, y el de delante se metia en el pelo.
+   * El arma sube con el puno, por encima de la cabeza.
    */
   victory: {
     frames: [
@@ -929,10 +934,12 @@ const CRUDAS: Record<AnimName, Animation> = {
         t: 0.3,
         parts: {
           armFront: { rot: -2.6 },
-          armBack: { rot: 2.4 },
+          armBack: { rot: 0.4 },
           // Celebra de frente, al publico: deja la guardia.
-          forearmFront: { rot: 0, muneca: 0, empuna: 0 },
-          forearmBack: { rot: 0 },
+          // La muneca vuelve el arma hacia arriba: sin girarla, con el brazo en
+          // alto apuntaba hacia atras y quedaba escondida detras de la cabeza.
+          forearmFront: { rot: -0.3, muneca: MUNECA_VICTORIA, empuna: 0 },
+          forearmBack: { rot: -1.9 },
           legBack: { rot: 0 },
           legFront: { rot: 0 },
           hips: { y: -22 },
@@ -940,13 +947,18 @@ const CRUDAS: Record<AnimName, Animation> = {
         },
       },
       { t: 0.55, parts: { hips: { y: 0 } } },
-      { t: 0.8, parts: { hips: { y: -14 }, armFront: { rot: -2.8 }, armBack: { rot: 2.6 } } },
+      {
+        t: 0.8,
+        parts: { hips: { y: -14 }, armFront: { rot: -2.85 }, forearmFront: { rot: -0.1 } },
+      },
       {
         t: 1,
         parts: {
           hips: { y: 0 },
-          armFront: { rot: -2.5 },
-          armBack: { rot: 2.3 },
+          armFront: { rot: -2.75 },
+          forearmFront: { rot: -0.2 },
+          armBack: { rot: 0.35 },
+          forearmBack: { rot: -1.7 },
           torso: { rot: 0 },
         },
       },
