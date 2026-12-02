@@ -12,7 +12,7 @@ import 'pixi.js/browser';
 import { aEntero, LIENZO, type FightReplay } from '@camorra/shared';
 import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
-import { ajustarVelocidad, buildTimeline } from './timeline.js';
+import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { EscenaCombate } from './EscenaCombate.js';
 import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
@@ -108,6 +108,8 @@ export function FightPlayer({
           const nueva = resolucion(contenedor);
           if (Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
             aplicacion.renderer.resize(SIZE.width, SIZE.height, nueva);
+            // El fondo va en una textura a la resolucion de antes: se veria blando.
+            if (timeline.current !== null) ajustarResolucion(timeline.current, nueva);
             // Parado, nadie volveria a pintarlo a la medida nueva.
             if (!aplicacion.ticker.started) aplicacion.render();
           }
