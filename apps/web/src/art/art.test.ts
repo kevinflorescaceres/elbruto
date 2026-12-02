@@ -4,6 +4,7 @@ import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   cabezaPorCapas,
+  capaDe,
   cajaFormas,
   cajaMascota,
   ESCALA_MASCOTA,
@@ -164,28 +165,36 @@ group('animaciones', () => {
       const i = base.frames.findIndex((f) => f.t === base.contacto);
       // En el contacto, levantado hacia delante (rot negativa), no colgando...
       expect(base.frames[i]?.parts[libre]?.rot ?? 0).toBeLessThan(0);
-      // ...y al acabar, otra vez colgando y detras del torso.
+      // ...y al acabar, otra vez colgando.
       expect(base.frames.at(-1)?.parts[libre]?.rot).toBe(0);
       if (libre !== 'armBack') continue;
-      const enGuardia = base.frames[i]?.parts;
-      expect(
-        brazoAtrasDelante(0, enGuardia?.armBack?.rot ?? 0, enGuardia?.forearmBack?.rot ?? 0),
-      ).toBe(true);
+      // En guardia, por delante del pecho.
+      expect(brazoAtrasDelante(base.frames[i]?.parts.torso?.giro ?? 0)).toBe(true);
     }
   });
 
-  it('la capa del brazo de atras sale de su pose: delante en guardia, detras colgando', () => {
-    // Guardia y recogida: el puno sube por delante del pecho.
-    expect(brazoAtrasDelante(0, -0.45, -1.75)).toBe(true);
-    expect(brazoAtrasDelante(0, -0.15, -2.05)).toBe(true);
-    // El cruzado adelanta el hombro: delante aunque el brazo vaya estirado.
-    expect(brazoAtrasDelante(30, -1.3, -0.05)).toBe(true);
-    // Colgando, al andar (brazo estirado hacia delante), cargando el cruzado
-    // (echado atras) o en la V de la victoria: detras.
-    expect(brazoAtrasDelante(0, 0, 0)).toBe(false);
-    expect(brazoAtrasDelante(0, -0.35, 0)).toBe(false);
-    expect(brazoAtrasDelante(-3, 0.35, -1.7)).toBe(false);
-    expect(brazoAtrasDelante(0, 2.4, 0)).toBe(false);
+  it('la capa de los brazos sale del giro del torso, como en un cuerpo que gira de verdad', () => {
+    const torso = profundidad('torso');
+    const cabeza = profundidad('head');
+    // De frente (la ficha, el reposo, la caminata): los dos brazos por delante
+    // del torso, y el de atras por debajo de la cabeza. Con el de atras detras
+    // del torso, el peleon parecia girado lejos del rival.
+    expect(capaDe('armBack', 0)).toBeGreaterThan(torso);
+    expect(capaDe('armBack', 0)).toBeLessThan(cabeza);
+    expect(capaDe('armFront', 0)).toBeGreaterThan(capaDe('armBack', 0));
+    // Girado al rival: el de atras se acerca y el del arma se aleja, pero sigue
+    // sobre el torso para que el arma se lea, debajo del cercano.
+    for (const giro of [0.5, 1]) {
+      expect(capaDe('armBack', giro)).toBeGreaterThan(capaDe('armFront', giro));
+      expect(capaDe('armFront', giro)).toBeGreaterThan(torso);
+    }
+    // Enroscado hacia atras (cargando la tranca o el cruzado): el de atras se
+    // aleja, detras del torso, y el del arma queda encima de todo.
+    expect(capaDe('armBack', -0.5)).toBeLessThan(torso);
+    expect(capaDe('armFront', -0.5)).toBeGreaterThan(cabeza);
+    // La carga del cruzado se enrosca: por eso su brazo va detras.
+    const carga = ANIMATIONS.attackCruzado.frames.find((f) => f.parts.armBack?.x === -3);
+    expect(brazoAtrasDelante(carga?.parts.torso?.giro ?? 0)).toBe(false);
   });
 
   it('el remate pega mas alto y se queda clavado mas que un golpe encadenado', () => {
@@ -249,14 +258,7 @@ group('animaciones', () => {
           expect(hombros.atras.x + (atras.armBack?.x ?? 0)).toBeLessThan(
             hombros.delante.x + (delante.armFront?.x ?? 0),
           );
-          expect(
-            brazoAtrasDelante(
-              atras.armBack?.x ?? 0,
-              atras.armBack?.rot ?? 0,
-              atras.forearmBack?.rot ?? 0,
-              giro,
-            ),
-          ).toBe(giro > 0);
+          expect(brazoAtrasDelante(giro)).toBe(giro > 0);
         }
         // Al volver, cada brazo a su sitio y el torso de frente.
         expect(anim.frames.at(-1)?.parts.armBack).toEqual({ rot: 0, x: 0, y: 0 });

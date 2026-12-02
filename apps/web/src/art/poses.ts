@@ -546,7 +546,9 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armBack: { rot: 0.35, x: -3 },
           forearmBack: { rot: -1.7 },
-          torso: { rot: 0.14, giro: 0 },
+          // Enroscado hacia atras para cargar: el hombro de atras se aleja y su
+          // brazo pasa por detras del torso (la capa sale del giro, `capaDe`).
+          torso: { rot: 0.14, giro: -0.5 },
           hips: { x: -2 },
           ...GUARDIA_DELANTE,
         },

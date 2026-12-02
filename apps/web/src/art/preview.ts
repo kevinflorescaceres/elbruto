@@ -8,8 +8,7 @@ import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engin
 import { ESCENARIOS } from './escenarios.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
-  brazoAtrasDelante,
-  brazoDelanteLejano,
+  capaDe,
   colorOf,
   COLORES_MASCOTA,
   formasMascota,
@@ -27,8 +26,6 @@ import {
   TRAZO,
   weaponShapes,
   profundidad,
-  Z_DELANTE,
-  Z_LEJANO,
   type Look,
   type PartName,
   type Shape,
@@ -49,14 +46,6 @@ const shapesToSvg = (shapes: Shape[], colors: Look['colors']): string =>
     )
     .join('');
 
-/** La misma regla de capa que el rig de Pixi, sobre la pose del frame. */
-function atrasDelante(frame: Frame): boolean {
-  const brazo = { ...REST.parts.armBack, ...frame.parts.armBack };
-  const antebrazo = { ...REST.parts.forearmBack, ...frame.parts.forearmBack };
-  const giro = frame.parts.torso?.giro ?? 0;
-  return brazoAtrasDelante(brazo.x ?? 0, brazo.rot ?? 0, antebrazo.rot ?? 0, giro);
-}
-
 /** Dibuja el rig en una pose concreta. */
 function figure(name: string, frame: Frame, weapon?: ArmaVista): string {
   const peleon = createBrute(name);
@@ -74,8 +63,9 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
     const x = spec.at[0] + (pose.x ?? 0);
     const y = spec.at[1] + (pose.y ?? 0);
     // La misma profundidad que `pixiRig.ts`: la forma propia de una parte va a
-    // su altura de Z_ORDER entre sus hijos. Pintarla siempre antes de ellos
-    // ponia el brazo de atras DELANTE del torso, y la hoja no era el combate.
+    // su altura de Z_ORDER entre sus hijos, y cada hijo a la de `capaDe`, que
+    // mueve los brazos de capa con el giro del torso (enroscado, el de atras
+    // pasa por detras del torso).
     // La cabeza gira con el torso: el paso lo da la pose del torso.
     const pasoTorso = pasoDeGiro(frame.parts.torso?.giro ?? REST.parts.torso?.giro ?? 0);
     const cabeza = look.cabezas[pasoTorso];
@@ -92,12 +82,7 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
       ...look.rig
         .filter((p) => p.parent === part)
         .map((h) => ({
-          z:
-            h.name === 'armBack' && atrasDelante(frame)
-              ? Z_DELANTE
-              : h.name === 'armFront' && brazoDelanteLejano(frame.parts.torso?.giro ?? 0)
-                ? Z_LEJANO
-                : profundidad(h.name),
+          z: capaDe(h.name, frame.parts.torso?.giro ?? 0),
           svg: render(h.name),
         })),
     ].sort((a, b) => a.z - b.z);

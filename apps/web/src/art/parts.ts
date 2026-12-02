@@ -133,17 +133,16 @@ export const Z_ORDER: PartName[] = [
 ];
 
 /**
- * Z_ORDER da la profundidad, y la forma propia de una parte usa la suya: asi
- * el brazo de atras queda detras del torso y el de delante por encima, y cada
- * antebrazo encima de su manga (como en la ficha SVG, que pinta los hijos
- * despues de la pieza).
+ * Z_ORDER da la profundidad base, y la forma propia de una parte usa la suya:
+ * asi cada antebrazo va encima de su manga. Los brazos se mueven de capa con
+ * el giro del torso: la que vale es la de `capaDe`.
  */
 export function profundidad(name: PartName): number {
   const index = Z_ORDER.indexOf(name);
   return index === -1 ? Z_ORDER.indexOf('torso') : index;
 }
 
-/** Por encima del torso y por debajo de la cabeza: el brazo de atras en guardia. */
+/** Por encima del torso y por debajo de la cabeza: el brazo de atras, salvo enroscado. */
 export const Z_DELANTE = Z_ORDER.indexOf('torso') + 0.5;
 
 /**
@@ -168,38 +167,21 @@ export function girar(x: number, y: number, rot: number): [number, number] {
 }
 
 /**
- * Si el brazo de atras va por delante del torso, segun su pose y no segun que
- * animacion la puso. El torso esta dibujado de frente: el brazo lejano colgando
- * o echado atras va detras, de lado, pero con el puno subido por delante del
- * hombro (guardia, cruzado, agarre del arma) tapa el pecho.
+ * Si el brazo de atras va por delante del torso. Sale solo del giro: el dibujo
+ * del torso es frontal, y con el cuerpo de frente los dos brazos van por
+ * delante (como en la ficha). Girado hacia el rival, el hombro de atras se
+ * acerca a quien mira y su brazo cruza el pecho: delante. Enroscado hacia
+ * atras (la carga de un golpe pesado, la del cruzado) se aleja: detras.
  *
- * Era un `set` suelto al principio y al final de cada animacion, y como la
- * vuelta de un golpe suena encima del siguiente, el final del primero mandaba
- * el brazo detras justo en el contacto del segundo. Derivarlo de la pose hace
- * imposible que la capa y el gesto se contradigan.
- *
- * `dx` es lo que se ha movido el hombro respecto a su sitio (el cruzado lo
- * adelanta), y las medidas van desde el hombro, asi valen para cualquier
- * complexion.
+ * Antes salia de la pose (puno subido, hombro adelantado), sobre un `Z_ORDER`
+ * de perfil que dejaba detras el brazo colgando: con el torso de frente, esas
+ * capas decian que el peleon estaba girado lejos del rival. Y antes aun era un
+ * `set` al principio y al final de cada animacion, que se pisaban al solaparse.
+ * El giro se interpola en cada fotograma, asi que la capa nunca contradice al
+ * torso, lo mueva la animacion que lo mueva.
  */
-export function brazoAtrasDelante(
-  dx: number,
-  rotBrazo: number,
-  rotAntebrazo: number,
-  giro = 0,
-): boolean {
-  // Con el torso girado hacia el rival, el hombro de atras se acerca a quien
-  // mira: su brazo cruza por delante del pecho. Girado hacia atras (la carga
-  // de un golpe pesado) se aleja: queda detras del torso.
-  const paso = GIROS[pasoDeGiro(giro)] ?? 0;
-  if (paso > 0) return true;
-  if (paso < 0) return false;
-  if (dx > 5) return true;
-  const [cx, cy] = girar(0, LARGO_BRAZO, rotBrazo);
-  const [px, py] = girar(0, ANTEBRAZO_HASTA_PUNO, rotBrazo + rotAntebrazo);
-  // Puno por encima de la cintura y por delante del hombro. Al andar el brazo
-  // se adelanta, pero estirado: el puno no sube de la cadera.
-  return cy + py < LARGO_BRAZO && cx + px > 5;
+export function brazoAtrasDelante(giro = 0): boolean {
+  return (GIROS[pasoDeGiro(giro)] ?? 0) >= 0;
 }
 
 // --- Giro ---
@@ -275,6 +257,18 @@ export const Z_LEJANO = Z_DELANTE - 0.25;
 /** Si el brazo del arma, con este giro, es el lejano (ver `Z_LEJANO`). */
 export function brazoDelanteLejano(giro: number): boolean {
   return (GIROS[pasoDeGiro(giro)] ?? 0) > 0;
+}
+
+/**
+ * La profundidad de una parte con este giro del torso, dentro de su padre. La
+ * misma regla para los tres renderers (el rig de Pixi, las hojas de contacto y
+ * la ficha SVG): si cada uno ordenaba a su manera, la ficha y el combate
+ * dibujaban al mismo peleon mirando a lados distintos.
+ */
+export function capaDe(name: PartName, giro = 0): number {
+  if (name === 'armBack') return brazoAtrasDelante(giro) ? Z_DELANTE : profundidad(name);
+  if (name === 'armFront') return brazoDelanteLejano(giro) ? Z_LEJANO : profundidad(name);
+  return profundidad(name);
 }
 
 /** Alturas del torso entre las que se reparte la torsion: hombros y faja. */

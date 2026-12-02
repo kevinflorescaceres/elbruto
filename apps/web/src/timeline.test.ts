@@ -185,12 +185,7 @@ group('buildTimeline', () => {
         // Un pelo despues del contacto: el gesto ya ha llegado.
         tl.seek(contacto + 0.01, false);
         const dx = brazoAtras.x - (rig.base.get('armBack')?.x ?? 0);
-        const capa = brazoAtrasDelante(
-          dx,
-          brazoAtras.rotation,
-          antebrazoAtras.rotation,
-          rig.giro.valor,
-        );
+        const capa = brazoAtrasDelante(rig.giro.valor);
         const donde = `semilla ${seed}, ${golpe.anim} en ${contacto.toFixed(2)}`;
 
         if (golpe.anim === 'attackCruzado') {

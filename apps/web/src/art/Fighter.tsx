@@ -7,13 +7,13 @@ import { Fragment } from 'react';
 import { getWeapon, type Appearance } from '@camorra/engine';
 import { segun } from '../genero.js';
 import {
+  capaDe,
   colorOf,
   GROSOR,
   lookFrom,
   PUNO,
   TRAZO,
   weaponShapes,
-  Z_ORDER,
   type Expresion,
   type Joint,
   type Look,
@@ -130,7 +130,9 @@ export function Fighter({ appearance, slug, weapon, height = 150, expresion = 'n
     hijos.set(part.parent, lista);
   }
 
-  const orden = (a: Joint, b: Joint): number => Z_ORDER.indexOf(a.name) - Z_ORDER.indexOf(b.name);
+  // La misma capa que en el combate, con el torso de frente: los dos brazos por
+  // delante del torso, que se pinta antes que sus hijos.
+  const orden = (a: Joint, b: Joint): number => capaDe(a.name) - capaDe(b.name);
 
   // El puno siempre: sin mano, el arma parece flotar al lado del cuerpo.
   const arma = weapon === undefined ? [] : weaponShapes(weapon);

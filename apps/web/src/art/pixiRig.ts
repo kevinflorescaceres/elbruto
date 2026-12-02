@@ -7,8 +7,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Appearance } from '@camorra/engine';
 import {
-  brazoAtrasDelante,
-  brazoDelanteLejano,
+  capaDe,
   colorOf,
   EXPRESIONES,
   GIROS,
@@ -20,8 +19,6 @@ import {
   TRAZO,
   weaponShapes,
   profundidad,
-  Z_DELANTE,
-  Z_LEJANO,
   Z_ORDER,
   type Expresion,
   type Look,
@@ -93,7 +90,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     node.x = spec.at[0] + (pose.x ?? 0);
     node.y = spec.at[1] + (pose.y ?? 0);
     node.rotation = pose.rot ?? 0;
-    node.zIndex = profundidad(spec.name);
+    node.zIndex = capaDe(spec.name);
     node.sortableChildren = true;
 
     // La cabeza va en capas para poder cambiarle la cara (ver `cabezaPorCapas`).
@@ -174,7 +171,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
   setWeapon(rig, weapon);
   root.onRender = () => {
     girarTorso(rig);
-    ordenarBrazoAtras(rig);
+    ordenarBrazos(rig);
   };
   return rig;
 }
@@ -195,29 +192,16 @@ export function girarTorso(rig: Rig): void {
 }
 
 /**
- * Pone el brazo de atras delante o detras del torso segun la pose que tenga
- * en este fotograma (ver `brazoAtrasDelante`). Corre antes de cada pintado,
- * asi que da igual que animacion, o cuantas a la vez, movieron el brazo.
+ * Pone cada brazo a su capa segun el giro del torso en este fotograma (ver
+ * `capaDe`). Corre antes de cada pintado, asi que da igual que animacion, o
+ * cuantas a la vez, giraron el torso.
  */
-export function ordenarBrazoAtras(rig: Rig): void {
-  const brazo = rig.parts.get('armBack');
-  const antebrazo = rig.parts.get('forearmBack');
-  const base = rig.base.get('armBack');
-  if (brazo === undefined || antebrazo === undefined || base === undefined) return;
-  const delante = brazoAtrasDelante(
-    brazo.x - base.x,
-    brazo.rotation,
-    antebrazo.rotation,
-    rig.giro.valor,
-  );
-  const z = delante ? Z_DELANTE : profundidad('armBack');
-  // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
-  if (brazo.zIndex !== z) brazo.zIndex = z;
-  // Con el torso girado, el brazo del arma es el lejano (ver `Z_LEJANO`).
-  const delanteBrazo = rig.parts.get('armFront');
-  const zDelante = brazoDelanteLejano(rig.giro.valor) ? Z_LEJANO : profundidad('armFront');
-  if (delanteBrazo !== undefined && delanteBrazo.zIndex !== zDelante) {
-    delanteBrazo.zIndex = zDelante;
+export function ordenarBrazos(rig: Rig): void {
+  for (const name of ['armBack', 'armFront'] as const) {
+    const brazo = rig.parts.get(name);
+    const z = capaDe(name, rig.giro.valor);
+    // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
+    if (brazo !== undefined && brazo.zIndex !== z) brazo.zIndex = z;
   }
 }
 
