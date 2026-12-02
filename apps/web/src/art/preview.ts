@@ -64,13 +64,18 @@ function hombroCorrido(look: Look, part: PartName, giro: number): number {
 }
 
 /** Dibuja el rig en una pose concreta. */
-function figure(name: string, frame: Frame, weapon?: ArmaVista): string {
+function figure(name: string, frame: Frame, weapon?: ArmaVista, cara?: Expresion): string {
   const peleon = createBrute(name);
-  return figuraDe(lookFrom(peleon.appearance, peleon.slug), frame, weapon);
+  return figuraDe(lookFrom(peleon.appearance, peleon.slug), frame, weapon, cara);
 }
 
 /** Lo mismo que `figure`, con un `Look` ya montado (una apariencia a mano). */
-function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
+function figuraDe(
+  look: Look,
+  frame: Frame,
+  weapon?: ArmaVista,
+  cara: Expresion = 'neutral',
+): string {
   const arma = weapon === undefined ? [] : weaponShapes(weapon);
 
   const render = (part: PartName): string => {
@@ -91,7 +96,7 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
       part === 'torso'
         ? look.torsos[pasoDeGiro(pose.giro ?? 0)]
         : part === 'head' && cabeza !== undefined
-          ? [...cabeza.debajo, ...cabeza.caras.neutral, ...cabeza.encima]
+          ? [...cabeza.debajo, ...cabeza.caras[cara], ...cabeza.encima]
           : look.parts[part];
     const capas = [
       ...(propias === undefined
@@ -573,11 +578,52 @@ writeFileSync(
 );
 
 // 7. Imagen para compartir (Open Graph). Se rasteriza una vez y se versiona.
+/**
+ * La pose de un peleon en un frame de una animacion, como en el combate: los
+ * frames apilados sobre la guardia, con los hombros de su rig.
+ */
+const momento = (anim: AnimName, hasta: number, nombre: string, arma?: string): Frame => {
+  const rig = lookFrom(createBrute(nombre).appearance, createBrute(nombre).slug).rig;
+  const hombro = (name: PartName) => {
+    const at = rig.find((j) => j.name === name)?.at ?? [0, 0];
+    return { x: at[0], y: at[1] };
+  };
+  const { frames } = animacion(anim, {
+    arma,
+    hombros: { delante: hombro('armFront'), atras: hombro('armBack') },
+  });
+  const parts: Frame['parts'] = { ...COMBATE.parts };
+  for (const frame of frames.slice(0, hasta + 1)) {
+    for (const [part, pose] of Object.entries(frame.parts)) {
+      parts[part as PartName] = { ...parts[part as PartName], ...pose };
+    }
+  }
+  return { t: 0, parts };
+};
+const ogArma = (id: string): ArmaVista => {
+  const w = getWeapon(id);
+  return { id, category: w.category, reach: w.reach };
+};
+// Un golpe, no dos figuras posando: el chuzo en el contacto de la estocada y el
+// rival encajandolo (con su cara de dolor), tan cerca que la punta le llega al pecho. La estocada es la
+// que mejor se lee en miniatura; con la tranca en alto, el arma quedaba tras la cabeza.
+const OG_IZQ = { anim: 'attackLarga', frame: 2, arma: ogArma('chuzo'), x: 445 } as const;
+const OG_DER = { anim: 'hit', frame: 1, arma: ogArma('hachuela'), x: 765 } as const;
 const og = (): string => {
   // Armas con su silueta y con metal, que se lee sobre el fondo oscuro: la madera de la
-  // banqueta se perdia en el. Las de categoria eran una pala y una lanza sin mas.
-  const izq = figure('Chirlo de la Cava', REST, { id: 'hachuela', category: 'media', reach: 2 });
-  const der = figure('Tuerto del Arrabal', REST, { id: 'chuzo', category: 'larga', reach: 4 });
+  // banqueta se perdia en el.
+  const izq = figure(
+    'Chirlo de la Cava',
+    momento(OG_IZQ.anim, OG_IZQ.frame, 'Chirlo de la Cava', OG_IZQ.arma.id),
+    OG_IZQ.arma,
+    'esfuerzo',
+  );
+  const der = figure(
+    'Tuerto del Arrabal',
+    momento(OG_DER.anim, OG_DER.frame, 'Tuerto del Arrabal', OG_DER.arma.id),
+    OG_DER.arma,
+    'dolor',
+  );
   // Sobre un fondo casi del color de la tinta, el contorno de los peleones desaparecia y
   // manos y piernas flotaban sueltas. Un recorte de papel (`--papel`) alrededor de cada
   // uno los separa del fondo, tambien en la miniatura de un chat.
@@ -593,8 +639,8 @@ const og = (): string => {
     <rect width="1200" height="630" fill="#241f1c"/>
     <rect y="574" width="1200" height="5" fill="#4a423c"/>
     <g filter="url(#recorte)">
-      <g transform="translate(370 570) scale(3)">${izq}</g>
-      <g transform="translate(830 570) scale(3) scale(-1 1)">${der}</g>
+      <g transform="translate(${OG_IZQ.x} 570) scale(3)">${izq}</g>
+      <g transform="translate(${OG_DER.x} 570) scale(3) scale(-1 1)">${der}</g>
     </g>
     <text x="600" y="132" text-anchor="middle" font-family="Alegreya, Georgia, serif" font-size="104"
           font-weight="800" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
