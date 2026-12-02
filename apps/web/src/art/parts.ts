@@ -1477,16 +1477,18 @@ const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
   // salian iguales, las tres largas tambien y los cuchillos de tiro eran una piedra).
   // Origen en el puno, la punta hacia +x. Sin arcos: `cajaFormas` no los cuenta.
   // Chaira: navaja de cachas de madera, virola de metal y punta recortada.
+  // Las hojas de los cuchillos miden al menos 6 de alto: con 4 o 5, el trazo
+  // (GROSOR 3) se comia el acero y en el movil la hoja era una raya negra.
   chaira: [
     { d: 'M -1 -2.2 Q 4 -3 10 -2.4 L 10 2.6 Q 4 3.4 -1 2.6 Q -2.5 0.2 -1 -2.2 Z', fill: 'madera' },
-    { d: 'M 10 -2.6 L 12 -2.6 L 12 2.8 L 10 2.8 Z', fill: 'metal' },
-    { d: 'M 12 -2 L 23 -2.4 L 29 -1.2 Q 27 2 22 2.6 L 12 2.4 Z', fill: 'metal' },
+    { d: 'M 10 -3.6 L 12 -3.6 L 12 3.8 L 10 3.8 Z', fill: 'metal' },
+    { d: 'M 12 -3.2 L 23 -3.6 L 30 -1.6 Q 27.5 3 22 3.6 L 12 3.4 Z', fill: 'metal' },
   ],
   // Puntilla: daga corta y estrecha, con su cruz.
   puntilla: [
-    { d: 'M 0 -1.8 L 6 -1.8 L 6 1.8 L 0 1.8 Z', fill: 'cuero' },
-    { d: 'M 6 -4.2 L 8 -4.2 L 8 4.2 L 6 4.2 Z', fill: 'metal' },
-    { d: 'M 8 -1.8 L 24 0 L 8 1.8 Z', fill: 'metal' },
+    { d: 'M 0 -2.2 L 6 -2.2 L 6 2.2 L 0 2.2 Z', fill: 'cuero' },
+    { d: 'M 6 -5 L 8 -5 L 8 5 L 6 5 Z', fill: 'metal' },
+    { d: 'M 8 -3.2 L 19 -2.6 L 26 0 L 19 2.6 L 8 3.2 Z', fill: 'metal' },
   ],
   // Jifero: cuchillo de matarife, hoja ancha con el filo abajo y la punta subida.
   jifero: [
@@ -1549,7 +1551,7 @@ const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
   cuchillos: [
     { d: 'M 0 -1.8 L 8 -1.8 L 8 1.8 L 0 1.8 Z', fill: 'cuero' },
     { d: 'M 2.4 -1.8 L 2.4 1.8 M 5 -1.8 L 5 1.8', fill: 'trapo', trazo: 0.9 },
-    { d: 'M 8 -2.6 L 21 -0.9 L 26 0 L 21 0.9 L 8 2.6 Z', fill: 'metal' },
+    { d: 'M 8 -3.4 L 20 -1.8 L 26 0 L 20 1.8 L 8 3.4 Z', fill: 'metal' },
   ],
 };
 
