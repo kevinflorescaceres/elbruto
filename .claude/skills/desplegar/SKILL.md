@@ -10,6 +10,26 @@ despliega cuando Kevin lo pide, cada vez; el `settings.json` global pide confirm
 cambio toca `deploy.yml`, `.kamal/`, el `Dockerfile` o `TRUST_PROXY`, lee antes
 `.claude/rules/cloudflare-proxy.md`.
 
+## Cómo está montado
+
+- `config/deploy.yml`: la app, kamal-proxy (TLS con certificado de origen de Cloudflare, healthcheck en
+  `/api/health`) y dos accessories: `db` (PostgreSQL 16, alcanzable solo dentro de la red
+  `kamal` como `camorra-db:5432`) y `backup` (`pg_dump` diario a Cloudflare R2, 30 dias).
+- `.kamal/secrets` no tiene valores: lee la clave de Postgres de
+  `~/.config/camorra/postgres-password`, el certificado de origen de
+  `~/.config/camorra/origin-{cert,key}.pem` y las credenciales de R2 de `~/.config/pantheon/`.
+  Sin esos archivos en la maquina que despliega, no hay deploy.
+- Registry local de Kamal (`localhost:5555`): la imagen se construye en tu maquina y
+  viaja al VPS por un tunel SSH. Hace falta Docker local y estar en el grupo `docker`.
+- Sin pooler de por medio, `DATABASE_URL` y `DIRECT_URL` apuntan a lo mismo.
+
+```bash
+kamal setup                       # la primera vez: proxy, accessories y app
+kamal deploy                      # cada despliegue
+kamal app logs -f                 # logs de la app
+kamal accessory exec backup --reuse "sh backup.sh"   # backup a mano
+```
+
 ## Antes
 
 Kamal construye desde **el commit HEAD**, no desde el árbol de trabajo.
