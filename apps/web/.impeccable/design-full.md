@@ -334,8 +334,19 @@ madera) y, en pequeño, los nombres en el escenario, el podio del ranking y el n
 
 ### El marcador y el escenario
 
-El combate vive sobre papel hundido, con la línea de suelo en el mismo tono y la barra de vida en verde
-de vida. Los textos del lienzo usan las dos Alegreya y la tinta de la paleta.
+El combate vive sobre papel hundido, con la barra de vida en verde de vida. Los textos del lienzo usan
+las dos Alegreya y la tinta de la paleta.
+
+Cada combate pasa en un sitio con nombre (`art/escenarios.ts`, ocho, elegido por la semilla). La cámara
+está un poco alzada: el fondo acaba en y = 262, por encima de los pies (357), y el suelo es un plano que
+fuga hacia el centro, con las paredes de lado en escorzo en las salas. No es isométrico: el combate pasa
+en un eje. Cada peleón y cada bicho lleva una sombra de tinta al 22 % en el suelo. Los objetos del suelo
+también. Los detalles del decorado (telarañas, halos de lumbre, charcos, estrellas, pájaros) van sin
+contorno de tinta, en tonos de su escena o con `alfa`, y nunca detrás de una cabeza: se ven si se buscan.
+
+Mientras entra el reparto, arriba en el centro, la medalla del sitio: disco de papel con el emblema y
+placa con el nombre, en papel, tinta y filete interior, de la familia del cartel de apertura, al que pasa
+el relevo en el mismo punto. Ni madera ni oro: el sitio no se gana (The Cartel Rule).
 
 ## Do's and Don'ts
 

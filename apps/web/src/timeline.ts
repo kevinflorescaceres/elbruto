@@ -9,16 +9,24 @@ import { Container } from 'pixi.js';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { cajaMascota, MANO, type PartName } from './art/parts.js';
 import { animacion, type AnimName, type Variante } from './art/poses.js';
-import { pistaDeCaras, TIME_SCALE, type Move, type Pie, type Scene } from './fightScene.js';
+import { ESCENARIOS } from './art/escenarios.js';
+import {
+  finDeLaEntrada,
+  pistaDeCaras,
+  TIME_SCALE,
+  type Move,
+  type Pie,
+  type Scene,
+} from './fightScene.js';
 import {
   changeWeapon,
   drawActor,
   drawEscenario,
-  drawGround,
   ESCALA_ACTOR,
   makeAnnounce,
   makeFloater,
   makeImpacto,
+  makeMedalla,
   makeAnicos,
   makeArmaSuelta,
   makeArmaRota,
@@ -1043,17 +1051,34 @@ export interface Marcador {
   B: HTMLElement | null;
 }
 
+/**
+ * La camara del arranque: cuanto se acerca y a que punto. El punto esta entre
+ * los dos peleones, a media altura del cuerpo: de cerca se les ve de la cintura
+ * para arriba con el suelo aun a la vista.
+ */
+const CAMARA = { x: 720, y: 280, cerca: 1.35 };
+/** Cuanto se agranda el fondo para que el temblor no destape los bordes. */
+const ESCALA_FONDO = 1.03;
+
 export function buildTimeline(
   stage: Container,
   scene: Scene,
   onPie: (pie: Pie) => void,
   marcador: Marcador,
-  opciones: { menosMovimiento?: boolean } = {},
+  opciones: {
+    menosMovimiento?: boolean;
+    /** Pixeles de verdad por pixel de escena: la caché del fondo se pinta a esa medida. */
+    resolucion?: number;
+  } = {},
 ): gsap.core.Timeline {
   // El mundo tiembla con los golpes; los carteles, encima y quietos.
   const mundo = new Container();
   const carteles = new Container();
-  stage.addChild(mundo, carteles);
+  // La camara solo se acerca y se aleja; el temblor mueve `mundo` por dentro,
+  // asi uno no pisa al otro. Los carteles van fuera: no se agrandan con ella.
+  const camara = new Container();
+  camara.addChild(mundo);
+  stage.addChild(camara, carteles);
   const escena: Escena = {
     mundo,
     carteles,
@@ -1071,10 +1096,20 @@ export function buildTimeline(
   // franja del color de la pagina. Se agranda desde la linea del suelo, que
   // es el unico punto que no puede moverse: ahi apoyan los pies.
   const fondo = new Container();
-  fondo.addChild(drawEscenario(scene.escenario), drawGround());
+  // El decorado no cambia nunca: se pinta una vez en una textura y cada
+  // fotograma es un solo rectangulo. Sin esto, la geometria entera (losas,
+  // tejas, botellas) se volvia a rasterizar en cada fotograma y la plaza
+  // perdia un 20 % de ritmo con la GPU por software. La textura va a la medida
+  // del acercamiento mas grande (camara y margen del temblor) para no verse blanda.
+  const decorado = drawEscenario(scene.escenario);
+  decorado.cacheAsTexture({
+    resolution: (opciones.resolucion ?? 1) * CAMARA.cerca * ESCALA_FONDO,
+    antialias: true,
+  });
+  fondo.addChild(decorado);
   fondo.pivot.set(SIZE.width / 2, SUELO);
   fondo.position.set(SIZE.width / 2, SUELO);
-  fondo.scale.set(1.03);
+  fondo.scale.set(ESCALA_FONDO);
   mundo.addChild(fondo);
 
   const views = new Map<string, ActorView>();
@@ -1106,6 +1141,43 @@ export function buildTimeline(
     // dispara: de eso se encarga el reproductor.
     if (pie !== null) timeline.call(() => onPie(pie), undefined, beat.at);
     for (const move of beat.moves) addMove(timeline, views, escena, move, beat.at, beat.duration);
+  }
+
+  // La medalla del sitio: sale mientras entra el reparto y le pasa el relevo
+  // al cartel de apertura, que cae en el mismo sitio. Con menos movimiento el
+  // combate se para justo en ese relevo, y ahi la medalla aun se ve entera.
+  const escenario = ESCENARIOS[scene.escenario % ESCENARIOS.length];
+  // Plano de situacion: el combate abre cerca y la camara se aleja mientras
+  // entra el reparto, hasta el plano de siempre justo en el cartel. Nunca baja
+  // de 1: alejarse mas destaparia los bordes del decorado.
+  if (!escena.menosMovimiento) {
+    camara.pivot.set(CAMARA.x, CAMARA.y);
+    camara.position.set(CAMARA.x, CAMARA.y);
+    fromTo(
+      timeline,
+      camara.scale,
+      { x: CAMARA.cerca, y: CAMARA.cerca },
+      { x: 1, y: 1, duration: Math.max(finDeLaEntrada(scene), 0.6), ease: 'power2.inOut' },
+      0,
+    );
+  }
+
+  if (escenario !== undefined) {
+    const medalla = makeMedalla(escenario);
+    medalla.alpha = 0;
+    carteles.addChild(medalla);
+    const relevo = finDeLaEntrada(scene);
+    fromTo(timeline, medalla, { alpha: 0 }, { alpha: 1, duration: 0.25 }, 0);
+    if (!escena.menosMovimiento) {
+      fromTo(
+        timeline,
+        medalla.scale,
+        { x: 0.7, y: 0.7 },
+        { x: 1, y: 1, duration: 0.4, ease: 'back.out(2)' },
+        0,
+      );
+    }
+    timeline.to(medalla, { alpha: 0, duration: 0.15, ease: 'power1.in' }, relevo);
   }
   let caras = lineaDeCaras(views, scene, escena.menosMovimiento, 1);
   timeline.add(caras, 0);

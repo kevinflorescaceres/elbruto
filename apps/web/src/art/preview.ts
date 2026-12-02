@@ -556,28 +556,39 @@ for (const gender of [undefined, 'female'] as const) {
   sheet(`${salida}/luchadoras.svg`, celdas, EXPRESIONES.length);
 }
 
-// 6. Escenarios, a tamano real del lienzo y con un peleon dentro para escala.
+// 6. Escenarios, a tamano real del lienzo, con los peleones donde se plantan
+// (540 y 900, pies en 357, a la escala del combate) y el emblema de su medalla.
 const peleonMuestra = figure('Chirlo de la Cava', REST, { category: 'pesada', reach: 2 });
+const rutas = (
+  piezas: readonly {
+    d: string;
+    color: string;
+    trazo?: { color: string; grosor: number };
+    alfa?: number;
+  }[],
+) =>
+  piezas
+    .map(
+      (pz) =>
+        `<path d="${pz.d}" fill="${pz.color}"${pz.alfa === undefined ? '' : ` opacity="${pz.alfa}"`}${
+          pz.trazo === undefined
+            ? ''
+            : ` stroke="${pz.trazo.color}" stroke-width="${pz.trazo.grosor}" stroke-linecap="round" stroke-linejoin="round"`
+        }/>`,
+    )
+    .join('');
 writeFileSync(
   `${salida}/escenarios.svg`,
-  `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${ESCENARIOS.length * 452}" viewBox="0 0 900 ${ESCENARIOS.length * 452}">` +
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="${ESCENARIOS.length * 452}" viewBox="0 0 1440 ${ESCENARIOS.length * 452}">` +
     ESCENARIOS.map((esc, i) => {
       const y = i * 452;
-      const fondo = esc.piezas
-        .map(
-          (pz) =>
-            `<path d="${pz.d}" fill="${pz.color}"${
-              pz.trazo === undefined
-                ? ''
-                : ` stroke="${pz.trazo.color}" stroke-width="${pz.trazo.grosor}" stroke-linecap="round"`
-            }/>`,
-        )
-        .join('');
       return (
-        `<g transform="translate(0 ${y})">${fondo}` +
-        `<g transform="translate(252 349)">${peleonMuestra}</g>` +
-        `<g transform="translate(648 349) scale(-1 1)">${peleonMuestra}</g>` +
-        `<text x="12" y="24" font-family="monospace" font-size="14" fill="#241f1c">${esc.nombre}</text></g>`
+        `<g transform="translate(0 ${y})">${rutas(esc.piezas)}` +
+        `<g transform="translate(540 357) scale(1.75)">${peleonMuestra}</g>` +
+        `<g transform="translate(900 357) scale(-1.75 1.75)">${peleonMuestra}</g>` +
+        `<circle cx="720" cy="48" r="34" fill="#e2d3b6" stroke="#241f1c" stroke-width="4"/>` +
+        `<g transform="translate(700 28) scale(0.625)">${rutas(esc.emblema)}</g>` +
+        `<text x="720" y="104" text-anchor="middle" font-family="serif" font-weight="bold" font-size="26" fill="#241f1c">${esc.nombre}</text></g>`
       );
     }).join('') +
     '</svg>',
