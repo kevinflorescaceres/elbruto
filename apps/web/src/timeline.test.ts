@@ -13,6 +13,7 @@ import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   girar,
+  hombrosGirados,
   LARGO_BRAZO,
   type PartName,
 } from './art/parts.js';
@@ -200,6 +201,13 @@ group('buildTimeline', () => {
           expect(capa, donde).toBe(true);
           // El de delante, recogido en guardia: antebrazo doblado hacia arriba.
           expect(antebrazoDelante.rotation, donde).toBeLessThan(-1.5);
+          // El hombro de atras llega con el giro del torso, no despegado de el:
+          // lo que le acerca `hombrosGirados` y su juego, nada mas.
+          expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
+          const atras = rig.base.get('armBack')?.x ?? 0;
+          const delante = rig.base.get('armFront')?.x ?? 0;
+          const corrido = hombrosGirados(delante, atras, rig.giro.valor).atras;
+          expect(dx, donde).toBeLessThanOrEqual(corrido + 4.01);
         } else {
           const cuerpoEntero = golpe.anim === 'attackPesada' || golpe.anim === 'attackLarga';
           if (cuerpoEntero) {
@@ -226,9 +234,10 @@ group('buildTimeline', () => {
           } else {
             vistos.punos++;
             expect(brazoDelante.rotation, donde).toBeLessThan(-1.2);
-            // Sin arma de dos manos, la de atras va en guardia delante del pecho.
+            // Sin arma de dos manos, la de atras va en guardia delante del pecho,
+            // y el torso gira poco: medio paso hacia el rival.
             expect(capa, donde).toBe(true);
-            expect(rig.giro.valor, donde).toBe(0);
+            expect(rig.giro.valor, donde).toBeCloseTo(0.5, 1);
           }
         }
 

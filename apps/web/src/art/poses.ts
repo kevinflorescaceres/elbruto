@@ -127,8 +127,6 @@ const RECOGIDA_DELANTE: Partial<Record<PartName, Pose>> = {
   armFront: { rot: -0.15 },
   forearmFront: { rot: -2.4 },
 };
-/** Cuanto avanza el hombro de atras al cruzar, en unidades del rig. */
-const HOMBRO_ADELANTE = 30;
 const BRAZO_ATRAS_SUELTO: Partial<Record<PartName, Pose>> = {
   armBack: { rot: 0, x: 0, y: 0 },
   forearmBack: { rot: 0 },
@@ -148,6 +146,12 @@ function conGuardia(anim: Animation): Animation {
   });
   return { ...anim, frames };
 }
+
+/**
+ * Lo que da de si un hombro: se adelanta hacia el mango o hacia el golpe, pero sin despegarse
+ * del torso. Mas que esto y el brazo se lee suelto, como un palo clavado.
+ */
+const JUEGO_HOMBRO = 4;
 
 /** Del hombro al puno con el brazo casi estirado: estirado del todo se lee rigido. */
 const ALCANCE = (LARGO_BRAZO + ANTEBRAZO_HASTA_PUNO) * 0.97;
@@ -295,7 +299,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: 0 },
           forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },
       },
@@ -305,7 +309,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: 0.7 },
           forearmFront: { rot: 0.9 },
-          torso: { rot: 0.16 },
+          torso: { rot: 0.16, giro: 0 },
           hips: { x: -3 },
         },
       },
@@ -315,7 +319,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: -1.75 },
           forearmFront: { rot: -0.15 },
-          torso: { rot: -0.24 },
+          torso: { rot: -0.24, giro: 0.5 },
           hips: { x: 9 },
         },
       },
@@ -325,7 +329,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: -1.7 },
           forearmFront: { rot: -0.15 },
-          torso: { rot: -0.22 },
+          torso: { rot: -0.22, giro: 0.5 },
           hips: { x: 9 },
         },
       },
@@ -335,7 +339,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: 0 },
           forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },
       },
@@ -467,6 +471,8 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
     ],
   }),
 
+  // Al lanzar, el torso se enrosca un poco hacia atras con el brazo y suelta
+  // girado hacia el rival.
   attackArrojadiza: conGuardia({
     contacto: 0.48,
     frames: [
@@ -475,7 +481,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: 0 },
           forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },
       },
@@ -485,7 +491,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: 1.45 },
           forearmFront: { rot: 0.85 },
-          torso: { rot: 0.22 },
+          torso: { rot: 0.22, giro: -0.5 },
           hips: { x: -4 },
         },
       },
@@ -495,14 +501,14 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: -1.35 },
           forearmFront: { rot: -0.4 },
-          torso: { rot: -0.24 },
+          torso: { rot: -0.24, giro: 0.5 },
           hips: { x: 7 },
         },
       },
       {
         t: 0.63,
         ease: 'none',
-        parts: { armFront: { rot: -1.3 }, torso: { rot: -0.22 }, hips: { x: 7 } },
+        parts: { armFront: { rot: -1.3 }, torso: { rot: -0.22, giro: 0.5 }, hips: { x: 7 } },
       },
       {
         t: 1,
@@ -510,7 +516,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: 0 },
           forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },
       },
@@ -524,8 +530,11 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
    * suena encadenado, asi que no tiene frame de partida: arranca desde donde
    * haya dejado los brazos el golpe anterior.
    */
-  // El hombro de atras se adelanta en el giro: en plano, el brazo sale de
-  // detras del torso y el puno no llegaba ni a asomar por el otro lado.
+  // El hombro de atras se adelanta con el giro del torso (todo el paso, no
+  // medio: es el golpe que mas gira) y da su juego (`JUEGO_HOMBRO`). El torso
+  // se echa hacia el rival, con el peso: echado atras, el puno subia a la cara
+  // y se quedaba pegado al pecho. Antes el hombro se corria 30 sin girar nada y
+  // los dos brazos salian del mismo sitio.
   attackCruzado: {
     contacto: 0.45,
     brazo: 'armBack',
@@ -537,7 +546,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armBack: { rot: 0.35, x: -3 },
           forearmBack: { rot: -1.7 },
-          torso: { rot: 0.14 },
+          torso: { rot: 0.14, giro: 0 },
           hips: { x: -2 },
           ...GUARDIA_DELANTE,
         },
@@ -546,10 +555,10 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0.45,
         ease: 'power4.in',
         parts: {
-          armBack: { rot: -1.3, x: HOMBRO_ADELANTE },
+          armBack: { rot: -1.72, x: JUEGO_HOMBRO },
           forearmBack: { rot: -0.05 },
-          torso: { rot: -0.45 },
-          hips: { x: 26 },
+          torso: { rot: 0.12, giro: 1 },
+          hips: { x: 20 },
           ...RECOGIDA_DELANTE,
           armFront: { ...RECOGIDA_DELANTE.armFront, x: -6 },
         },
@@ -558,10 +567,10 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0.6,
         ease: 'none',
         parts: {
-          armBack: { rot: -1.26, x: HOMBRO_ADELANTE },
+          armBack: { rot: -1.68, x: JUEGO_HOMBRO },
           forearmBack: { rot: -0.05 },
-          torso: { rot: -0.43 },
-          hips: { x: 26 },
+          torso: { rot: 0.11, giro: 1 },
+          hips: { x: 20 },
           ...RECOGIDA_DELANTE,
           armFront: { ...RECOGIDA_DELANTE.armFront, x: -6 },
         },
@@ -574,7 +583,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
           forearmBack: { rot: 0 },
           armFront: { rot: 0, x: 0 },
           forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },
       },
@@ -1001,8 +1010,9 @@ export function seCogeADosManos(arma: string): boolean {
   return A_DOS_MANOS[arma] !== undefined;
 }
 
-/** Los golpes de cuerpo entero: giran el torso y pueden ir a dos manos. */
-const DE_CUERPO_ENTERO: ReadonlySet<AnimName> = new Set(['attackPesada', 'attackLarga']);
+/** Si la animacion gira el torso: entonces los hombros tienen que seguirlo. */
+const conGiro = (anim: Animation): boolean =>
+  anim.frames.some((frame) => (frame.parts.torso?.giro ?? 0) !== 0);
 
 /** Lo que queda de culata por detras de la mano de atras. */
 const CULATA = 3;
@@ -1047,12 +1057,6 @@ function conHombrosGirados(
   });
   return { ...anim, frames };
 }
-
-/**
- * Lo que da de si un hombro: se adelanta hacia el mango, pero sin despegarse
- * del torso. Mas que esto y el brazo se lee suelto, como un palo clavado.
- */
-const JUEGO_HOMBRO = 4;
 
 /**
  * Las armas pesadas y largas se cogen a dos manos, con el torso girado hacia
@@ -1198,8 +1202,11 @@ export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   if (base.contacto === undefined) return base;
   const { parada = false, encadena = false, hombros } = variante;
   const remata = encadena && variante.remata === true;
-  const gira = hombros !== undefined && DE_CUERPO_ENTERO.has(anim);
-  const empuna = gira && variante.arma !== undefined ? A_DOS_MANOS[variante.arma] : undefined;
+  const gira = hombros !== undefined && conGiro(base);
+  // Solo los golpes de cuerpo entero cogen el arma a dos manos.
+  const dosManos = anim === 'attackPesada' || anim === 'attackLarga';
+  const empuna =
+    gira && dosManos && variante.arma !== undefined ? A_DOS_MANOS[variante.arma] : undefined;
   if (!parada && !encadena && !gira) return base;
   const cuerpo = gira ? `${JSON.stringify(hombros)}:${empuna ?? 'una'}` : '';
   const clave = `${anim}:${parada}:${encadena}:${remata}:${cuerpo}`;
