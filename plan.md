@@ -172,7 +172,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 **Habilidades pasivas de disparo (motor 5):**
 
 - **Cuero Curtido:** una vez por combate, el golpe que la tumbaría la deja con 1 de vida.
-- **Callo Viejo:** cada impacto que encaja resta 2 de daño (armadura persistente).
+- **Callo Viejo:** cada impacto que recibe hace 2 menos de daño (armadura persistente).
 - **Pies Ligeros:** tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo.
 - **Brazo de Fragua:** el primer golpe que conecta pega x2.
 - **Resuello:** al bajar del 30% de vida, suma +12 de velocidad el resto del combate.
