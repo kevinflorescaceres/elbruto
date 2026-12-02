@@ -860,10 +860,15 @@ function addMove(
     case 'toss': {
       cambiarArma(tl, escena, id, 'punos', at);
       const colores = view.rig?.colors;
-      // Sale de la mano hacia atras, lejos del rival, y cae a los pies.
+      // Sale de la mano hacia atras, lejos del rival.
       const atras = -sitio.facing;
       const manoY = homeY - arriba(70);
-      const pies = homeY - arriba(3);
+      // Cae algo por delante de los pies, mas cerca de quien mira: a la altura
+      // de los pies se confundia con las patas de los bichos de detras.
+      const suelo = homeY + arriba(7);
+      // El beat dura lo que el golpe, y a esa velocidad el vuelo no se leia:
+      // solo la salida y el aterrizaje. Sigue volando por encima del siguiente.
+      const vuelo = duration * 2.2;
       if (colores === undefined) {
         const perdida = makeProjectile();
         perdida.alpha = 0;
@@ -872,26 +877,32 @@ function addMove(
           tl,
           perdida,
           { alpha: 1, x: sitio.x, y: manoY },
-          { x: sitio.x + atras * 80, y: pies, duration, ease: 'power1.in' },
+          { x: sitio.x + atras * 80, y: suelo, duration: vuelo, ease: 'power1.in' },
           at,
         );
-        tl.to(perdida, { alpha: 0, duration: 0.12 }, at + duration);
+        tl.to(perdida, { alpha: 0, duration: 0.12 }, at + vuelo);
         break;
       }
-      // Sube un poco y cae: el pico a un tercio del vuelo.
-      const vuela = (pieza: Container, x: number, y: number, giro: number): void => {
-        const pico = duration * 0.35;
+      // Sube y cae: el pico a un tercio del vuelo.
+      const vuela = (
+        pieza: Container,
+        desdeX: number,
+        x: number,
+        alto: number,
+        giro: number,
+      ): void => {
         if (menosMovimiento) {
-          tl.set(pieza, { alpha: 1, x, y, rotation: giro }, at);
+          tl.set(pieza, { alpha: 1, x, y: suelo, rotation: giro }, at);
           return;
         }
+        const pico = vuelo * 0.35;
         fromTo(
           tl,
           pieza,
-          { alpha: 1, x: sitio.x, y: manoY, rotation: 0 },
+          { alpha: 1, x: desdeX, y: manoY, rotation: 0 },
           {
-            x: (sitio.x + x) / 2,
-            y: manoY - arriba(22),
+            x: (desdeX + x) / 2,
+            y: manoY - arriba(alto),
             rotation: giro * 0.4,
             duration: pico,
             ease: 'power2.out',
@@ -900,7 +911,7 @@ function addMove(
         );
         tl.to(
           pieza,
-          { x, y, rotation: giro, duration: duration - pico, ease: 'power2.in' },
+          { x, y: suelo, rotation: giro, duration: vuelo - pico, ease: 'power2.in' },
           at + pico,
         );
       };
@@ -911,19 +922,21 @@ function addMove(
         arma.alpha = 0;
         arma.scale.x *= sitio.facing;
         mundo.addChild(arma);
-        vuela(arma, sitio.x + atras * 80, pies, atras * (Math.PI * 2 + 0.3));
+        vuela(arma, sitio.x, sitio.x + atras * 80, 24, atras * (Math.PI * 2 + 0.3));
         break;
       }
-      // Rota: los dos trozos saltan cada uno por su lado, caen y se apagan.
+      // Rota: los dos trozos salen juntos, como estaban, y se separan: el del
+      // puno hacia atras y el de la punta hacia el rival. Caen y se apagan.
       makeArmaRota(move.weapon, colores).forEach(({ trozo, desde }, i) => {
         trozo.alpha = 0;
         trozo.scale.x *= sitio.facing;
         mundo.addChild(trozo);
-        const lado = desde * ESCALA_ACTOR * sitio.facing;
-        const x = sitio.x + lado + Math.sign(lado) * (i === 0 ? 55 : 25);
-        const giro = (i === 0 ? -1 : 1) * sitio.facing * (Math.PI * 1.5 + 0.4);
-        vuela(trozo, x, pies - i * 2, giro);
-        tl.to(trozo, { alpha: 0, duration: 0.3 }, at + duration + 0.7);
+        const delPuno = desde < 0;
+        const x = sitio.x + (delPuno ? atras * 75 : sitio.facing * 45);
+        const giro = (delPuno ? atras : sitio.facing) * (Math.PI * 1.5 + 0.4);
+        const desdeX = sitio.x + desde * ESCALA_ACTOR * sitio.facing;
+        vuela(trozo, desdeX, x, delPuno ? 34 : 26, giro);
+        tl.to(trozo, { alpha: 0, duration: 0.3 }, at + vuelo + 0.8 + i * 0.1);
       });
       break;
     }
