@@ -238,9 +238,11 @@ sheet(`${salida}/poses.svg`, [
             ? 'pega'
             : frame.t === 1
               ? 'vuelve'
-              : frame.t > (contacto ?? 1)
-                ? 'aguanta'
-                : 'carga';
+              : contacto === undefined
+                ? `t ${frame.t}`
+                : frame.t > contacto
+                  ? 'aguanta'
+                  : 'carga';
       celdas.push({ label: `${etiqueta} ${que}`, estado });
     }
     return celdas;
@@ -289,6 +291,7 @@ sheet(`${salida}/poses.svg`, [
       };
     }),
     { celdas: recorrer(COMBATE.parts, 'block', {}, 'para') },
+    { celdas: recorrer(COMBATE.parts, 'hit', {}, 'encaja') },
   ];
   const porFila = Math.max(...filas.map((f) => f.celdas.length));
   sheet(
