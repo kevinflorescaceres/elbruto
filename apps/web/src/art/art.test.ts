@@ -338,6 +338,44 @@ group('animaciones', () => {
     expect(profundidad('forearmBack')).toBeGreaterThan(profundidad('armBack'));
   });
 
+  it('la amarra del parche no pasa por el ojo sano, gire o no la cabeza', () => {
+    const numeros = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    const aSegmento = (px: number, py: number, [ax, ay, bx, by]: number[]) => {
+      const dx = bx! - ax!;
+      const dy = by! - ay!;
+      const t = Math.max(0, Math.min(1, ((px - ax!) * dx + (py - ay!) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(px - (ax! + t * dx), py - (ay! + t * dy));
+    };
+    for (const gender of [undefined, 'female'] as const) {
+      for (const giro of GIROS) {
+        const cabeza = cabezaPorCapas(
+          { head: 0, hair: 0, beard: 0, brow: 0, mouth: 0, mark: 4, gender },
+          undefined,
+          giro,
+        );
+        // El ojo sano es el circulo de los ojos mas a la derecha (el parche tapa el izquierdo).
+        const ojos = cabeza.caras.neutral
+          .filter((f) => f.fill === 'oscuro' && f.d.includes(' a '))
+          .map((f) => {
+            const [x, y, r] = numeros(f.d);
+            return { x: x! + r!, y: y!, r: r! };
+          });
+        const sano = ojos.reduce((a, b) => (b.x > a.x ? b : a));
+        const amarra = cabeza.encima.find((f) => f.trazo !== undefined)!;
+        const tramos = amarra.d
+          .split('M')
+          .filter((t) => t.trim() !== '')
+          .map(numeros);
+        for (const tramo of tramos) {
+          // Con la mitad de su trazo y un pelo de aire.
+          expect(aSegmento(sano.x, sano.y, tramo), `giro ${giro}`).toBeGreaterThan(
+            sano.r + 1.3 + 1,
+          );
+        }
+      }
+    }
+  });
+
   it('el reposo define todas las partes', () => {
     for (const part of PARTES) expect(REST.parts[part]).toBeDefined();
   });

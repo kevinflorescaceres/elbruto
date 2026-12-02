@@ -1000,8 +1000,10 @@ const MARCAS: { enLaPiel: Shape[]; puesta: Shape[] }[] = [
   { enLaPiel: [{ d: 'M 10 -34 L 5.5 -17', fill: 'oscuro', trazo: 2.6 }], puesta: [] },
   {
     enLaPiel: [],
+    // La amarra sale del parche hacia su oreja y, por arriba, cruza la frente en
+    // diagonal hasta la coronilla. Recta de lado a lado pasaba por el ojo sano.
     puesta: [
-      { d: 'M -18 -28 L 17.5 -24', fill: 'oscuro', trazo: 2.6 },
+      { d: 'M -18 -27 L -9 -25.5 M -6 -27.5 L 3.5 -41.5', fill: 'oscuro', trazo: 2.6 },
       { d: circulo(-7, -24, 5), fill: 'oscuro' },
     ],
   },
