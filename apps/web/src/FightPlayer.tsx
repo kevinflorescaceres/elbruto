@@ -9,6 +9,14 @@ import { Application } from 'pixi.js';
 // Las extensiones del navegador van en este mismo trozo. Sin esto, Pixi las pide
 // por su cuenta al arrancar, otro viaje de red despues de bajar este fichero.
 import 'pixi.js/browser';
+/*
+ * El renderer de WebGL, en este mismo trozo. Pixi lo importa dinamicamente al
+ * arrancar (`autoDetectRenderer`), y eso era una segunda bajada que solo empieza
+ * cuando acaba esta: en 4G lento, casi 3 s mas hasta el primer fotograma.
+ * Exportarlo obliga al empaquetador a meterlo aqui; el import dinamico de Pixi
+ * lo encuentra ya cargado. WebGPU y Canvas siguen aparte: casi nunca se usan.
+ */
+export { WebGLRenderer } from 'pixi.js';
 import { aEntero, LIENZO, type FightReplay } from '@camorra/shared';
 import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
