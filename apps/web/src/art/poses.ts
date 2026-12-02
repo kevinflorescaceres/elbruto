@@ -653,7 +653,14 @@ const CRUDAS: Record<AnimName, Animation> = {
     ],
   },
 
-  /** El golpe llega de una vez (el latigazo, en el primer 12%) y se recupera despacio. */
+  /**
+   * El golpe llega de una vez (el latigazo, en el primer 12%) y se recupera
+   * despacio. Lo dicen el torso, la cabeza y la cadera; los brazos acompanan: la
+   * guardia cede y se abre, el puno libre baja del pecho y el arma deja de
+   * apuntar al rival. Antes los brazos iban a una rotacion fija, pensada para
+   * brazos colgando: desde la guardia daban un latigazo del doble hacia atras,
+   * con los antebrazos aun doblados, y se leia una guardia doblada, no rota.
+   */
   hit: {
     frames: [
       {
@@ -663,7 +670,9 @@ const CRUDAS: Record<AnimName, Animation> = {
           head: { rot: 0 },
           hips: { x: 0 },
           armFront: { rot: 0 },
+          forearmFront: { rot: 0 },
           armBack: { rot: 0 },
+          forearmBack: { rot: 0 },
         },
       },
       {
@@ -673,8 +682,10 @@ const CRUDAS: Record<AnimName, Animation> = {
           torso: { rot: 0.3 },
           head: { rot: 0.28 },
           hips: { x: -15 },
-          armFront: { rot: 0.65 },
-          armBack: { rot: 0.5 },
+          armFront: { rot: -0.2 },
+          forearmFront: { rot: -0.6 },
+          armBack: { rot: -0.15 },
+          forearmBack: { rot: -1.1 },
         },
       },
       {
@@ -692,7 +703,9 @@ const CRUDAS: Record<AnimName, Animation> = {
           head: { rot: 0 },
           hips: { x: 0 },
           armFront: { rot: 0 },
+          forearmFront: { rot: 0 },
           armBack: { rot: 0 },
+          forearmBack: { rot: 0 },
         },
       },
     ],
