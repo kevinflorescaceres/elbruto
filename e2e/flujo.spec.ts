@@ -34,10 +34,18 @@ async function crearPeleon(
   return suyo;
 }
 
-/** Espera a que la ficha termine de cargar y dice que se puede hacer ahora. */
+/**
+ * Espera a que la ficha termine de cargar y dice que se puede hacer ahora.
+ * Solo dentro de su tarjeta de accion: al volver del combate la URL ya es la de
+ * la ficha pero React aun pinta un instante el combate, cuyo titulo lleva el
+ * nombre y cuya tarjeta final tiene los mismos dos enlaces. Leer la pagina
+ * entera mezclaba las dos y la prueba fallaba de vez en cuando. La tarjeta solo
+ * existe en la ficha, y mientras refresca dice "Comprobando…", sin enlace.
+ */
 async function estadoFicha(page: Page): Promise<'pelear' | 'mejorar'> {
-  await expect(page.getByRole('link', { name: /Buscar pelea|Elegir mejora/ })).toBeVisible();
-  return (await page.getByRole('link', { name: 'Elegir mejora' }).isVisible())
+  const accion = page.locator('.ficha-accion');
+  await expect(accion.getByRole('link', { name: /Buscar pelea|Elegir mejora/ })).toBeVisible();
+  return (await accion.getByRole('link', { name: 'Elegir mejora' }).isVisible())
     ? 'mejorar'
     : 'pelear';
 }
@@ -64,7 +72,7 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   // Perder da 1 XP y ganar 2: cinco peleas suben de nivel pase lo que pase.
   let peleas = 0;
   while ((await estadoFicha(paginaMia)) === 'pelear' && peleas < 5) {
-    await paginaMia.getByRole('link', { name: 'Buscar pelea' }).click();
+    await paginaMia.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' }).click();
 
     const rivales = paginaMia.locator('.rejilla button');
     await expect(rivales.first()).toBeVisible();
@@ -95,7 +103,7 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   expect(peleas).toBeGreaterThan(0);
   expect(await estadoFicha(paginaMia)).toBe('mejorar');
 
-  await paginaMia.getByRole('link', { name: 'Elegir mejora' }).click();
+  await paginaMia.locator('.ficha-accion').getByRole('link', { name: 'Elegir mejora' }).click();
   await expect(paginaMia.getByRole('heading', { name: /^Nivel 2$/ })).toBeVisible();
 
   const opciones = paginaMia.locator('.rejilla button');
