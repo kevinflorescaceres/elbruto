@@ -385,13 +385,27 @@ group('buildTimeline', () => {
   });
 
   it('al ver el combate otra vez lo lanzado se ve igual que la primera', () => {
-    let vasijas = 0;
-    for (let seed = 0; seed < 80; seed++) {
+    // Cada clase de tiro se pinta distinto (el arma que queda en el suelo, la
+    // vasija que revienta, el que falla y el proyectil sin mas). Basta con verlas
+    // todas unas cuantas veces: recorrer fotograma a fotograma los tiros de
+    // ochenta combates se llevaba casi todo el tiempo del test, y en CI pasaba
+    // del limite de 5 s.
+    const clases = { queda: 0, revienta: 0, falla: 0, suelto: 0 };
+    const vistas = () => Object.values(clases).every((n) => n >= 2);
+    for (let seed = 0; seed < 80 && !vistas(); seed++) {
       piezas.length = 0;
       const scene = planFight(fight(seed));
       const tiros = scene.beats.filter((b) => b.moves.some((m) => m.kind === 'projectile'));
       if (tiros.length === 0) continue;
-      if (tiros.some((b) => b.moves.some((m) => m.kind === 'projectile' && m.revienta))) vasijas++;
+      for (const beat of tiros) {
+        for (const m of beat.moves) {
+          if (m.kind !== 'projectile') continue;
+          if (m.falla === true) clases.falla++;
+          if (m.queda === true) clases.queda++;
+          else if (m.revienta === true) clases.revienta++;
+          else clases.suelto++;
+        }
+      }
       const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
       tl.pause();
       // Fotograma a fotograma desde cada tiro, como lo pinta el ticker, hasta
@@ -412,6 +426,9 @@ group('buildTimeline', () => {
       expect(pasada(), `semilla ${seed}`).toEqual(primera);
       tl.kill();
     }
-    expect(vasijas).toBeGreaterThan(0);
+    expect(clases.queda).toBeGreaterThanOrEqual(2);
+    expect(clases.revienta).toBeGreaterThanOrEqual(2);
+    expect(clases.falla).toBeGreaterThanOrEqual(2);
+    expect(clases.suelto).toBeGreaterThanOrEqual(2);
   });
 });
