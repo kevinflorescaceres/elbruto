@@ -40,6 +40,10 @@ contexto de producto para el trabajo de diseño.
   y se rasterizan a mano a su `px`, como `og.png`; `favicon.ico` lleva PNG de 16, 32 y 48 dentro.
   `iconos.test.ts` falla si un PNG no mide lo que dice o si el manifest o `index.html` apuntan a uno
   que no existe.
+- **`og.png` va en las letras de la marca** (Alegreya y Alegreya Sans, de Google Fonts, como en
+  `index.html`), que resvg no tiene. Se rasteriza en Chromium: el `og.svg` dentro de una página
+  que carga esas fuentes (el mismo `<link>` de `index.html`), esperar a `document.fonts.ready` y
+  capturar a 1200×630. Con resvg el título sale en una sans de reserva sin avisar.
 - La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
   cambiar el arte no debe cambiar la cara de un peleon ya creado.
 - `Appearance.gender` (`'male' | 'female'`) elige cuerpo y cabeza en `parts.ts`; ausente es hombre, asi los

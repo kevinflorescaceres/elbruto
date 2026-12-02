@@ -564,9 +564,9 @@ const og = (): string => {
       <g transform="translate(370 570) scale(3)">${izq}</g>
       <g transform="translate(830 570) scale(3) scale(-1 1)">${der}</g>
     </g>
-    <text x="600" y="132" text-anchor="middle" font-family="Georgia, serif" font-size="104"
-          font-weight="bold" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
-    <text x="600" y="190" text-anchor="middle" font-family="Georgia, serif" font-size="32"
+    <text x="600" y="132" text-anchor="middle" font-family="Alegreya, Georgia, serif" font-size="104"
+          font-weight="800" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
+    <text x="600" y="180" text-anchor="middle" font-family="'Alegreya Sans', sans-serif" font-size="32"
           fill="#a89684">Pon un nombre y tendrás un peleón</text>
   </svg>`;
 };
