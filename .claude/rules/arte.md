@@ -35,6 +35,11 @@ contexto de producto para el trabajo de diseño.
   tapa la cara). Igual los hombros: adonde los lleva el giro lo pone el pintado (`colocarHombros`
   en el rig, `hombroCorrido` en las hojas), y la `x` de un brazo en una pose es solo lo que da de si
   el hombro. Lo que pase entre golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
+- **Legible en las poses que se sostienen, libre en los pasos.** La carga, el contacto (que se congela)
+  y la guardia son lo que el ojo lee: ahi el arma no tapa la cara ni se pierde contra la ropa de su
+  mismo tono. Entre una y otra, que el arma cruce por delante del cuerpo es lo que pasa de verdad y
+  vende el movimiento: no se corrige. Ojo: `capaDe` pone el brazo del arma de frente siempre bajo la
+  cabeza, tambien en los pasos; un arma que cruce la cara pasaria por detras de ella.
 - **En combate, el peleon esta en guardia (`COMBATE` en `poses.ts`)**: torso a tres cuartos (`giro` 0.5),
   brazo libre en guardia baja, arma apuntando al rival y piernas abiertas. El rig sale asi a la arena
   (`posar`) y cada animacion vuelve ahi (`enGuardia`: los ceros de su primer y ultimo frame pasan a ser
