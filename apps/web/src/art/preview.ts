@@ -37,6 +37,7 @@ import {
   ANIMATIONS,
   COMBATE,
   REST,
+  VICTORIAS,
   type AnimName,
   type Frame,
   type Variante,
@@ -292,6 +293,8 @@ sheet(`${salida}/poses.svg`, [
     }),
     { celdas: recorrer(COMBATE.parts, 'block', {}, 'para') },
     { celdas: recorrer(COMBATE.parts, 'hit', {}, 'encaja') },
+    // Las victorias, con el cuchillo en la mano: el arma tiene que verse.
+    ...VICTORIAS.map((v) => ({ arma: 'chaira', celdas: recorrer(COMBATE.parts, v, {}, v) })),
   ];
   const porFila = Math.max(...filas.map((f) => f.celdas.length));
   sheet(

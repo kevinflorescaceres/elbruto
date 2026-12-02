@@ -1,5 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
+import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
@@ -34,6 +35,8 @@ import {
   ANIMATIONS,
   COMBATE,
   REST,
+  VICTORIAS,
+  victoriaDe,
   seCogeADosManos,
   type AnimName,
   type Frame,
@@ -60,6 +63,8 @@ group('rig', () => {
   });
 });
 
+const esVictoria = (name: AnimName): boolean => (VICTORIAS as readonly string[]).includes(name);
+
 group('animaciones', () => {
   const nombres = Object.keys(ANIMATIONS) as AnimName[];
 
@@ -78,6 +83,9 @@ group('animaciones', () => {
       'throw',
       'death',
       'victory',
+      'victoryBiceps',
+      'victorySalto',
+      'victoryChulo',
     ]);
   });
 
@@ -131,7 +139,7 @@ group('animaciones', () => {
   it('las que vuelven al reposo terminan donde empiezan', () => {
     // Death y victory acaban en pose final a proposito; el resto debe cerrar.
     for (const name of nombres) {
-      if (name === 'death' || name === 'victory') continue;
+      if (name === 'death' || esVictoria(name)) continue;
       const { frames } = ANIMATIONS[name];
       const primero = frames[0]?.parts ?? {};
       const ultimo = frames.at(-1)?.parts ?? {};
@@ -158,12 +166,28 @@ group('animaciones', () => {
     }
   });
 
+  it('cada combate celebra con una victoria, siempre la misma, y salen todas', () => {
+    const vistas = new Map<string, number>();
+    const conEscenario = new Set<string>();
+    for (let seed = 0; seed < 400; seed++) {
+      const v = victoriaDe(seed);
+      expect(victoriaDe(seed)).toBe(v);
+      vistas.set(v, (vistas.get(v) ?? 0) + 1);
+      conEscenario.add(`${escenarioDe(seed)}:${v}`);
+    }
+    // Todas salen, y ninguna se lleva mas de la mitad.
+    expect([...vistas.keys()].sort()).toEqual([...VICTORIAS].sort());
+    for (const veces of vistas.values()) expect(veces).toBeLessThan(200);
+    // No van pegadas al escenario, que tambien sale de la semilla.
+    expect(conEscenario.size).toBeGreaterThan(ESCENARIOS.length);
+  });
+
   it('entre golpe y golpe, en guardia de combate; la muerte y la victoria, de frente', () => {
     const giroFinal = (frames: { parts: Frame['parts'] }[]) =>
       frames.reduce((g, f) => f.parts.torso?.giro ?? g, COMBATE.parts.torso?.giro ?? 0);
     for (const name of nombres) {
       const { frames } = ANIMATIONS[name];
-      if (name === 'death' || name === 'victory') {
+      if (name === 'death' || esVictoria(name)) {
         expect(giroFinal(frames), name).toBe(0);
         continue;
       }

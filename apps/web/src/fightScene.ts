@@ -19,7 +19,7 @@ import {
 import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import { cajaMascota, type Expresion } from './art/parts.js';
 import { ESCALA_ACTOR, SIZE } from './escala.js';
-import type { AnimName } from './art/poses.js';
+import { victoriaDe, type AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
 import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
 
@@ -361,9 +361,10 @@ const RESPIRO = 0.15 * TIME_SCALE;
 /**
  * Del centro del peleon a donde empieza el primer bicho, en unidades de dibujo.
  * El rig mide unos 52 de ancho: el hocico del primero (el mas grande, ver
- * `filaDeBichos`) se mete un poco entre sus pies, por delante de el.
+ * `filaDeBichos`) llega a su talon. Con 16 se metia entre sus pies, y como el
+ * bicho va por delante, la cabeza del mastin le tapaba las piernas.
  */
-const ESPALDA = 16;
+const ESPALDA = 26;
 /**
  * Cuanto se monta cada bicho sobre el de delante. Apilados en el mismo sitio no
  * se distinguia ninguno, y montados a medias eran una bestia de tres cabezas.
@@ -811,7 +812,7 @@ export function planFight(replay: Replayable): Scene {
         const caida = [...crudos].reverse().find((c) => c.type === 'death');
         if (caida !== undefined) caida.moves.push(risa);
         push(event, [
-          { kind: 'pose', id: event.winner, anim: 'victory' },
+          { kind: 'pose', id: event.winner, anim: victoriaDe(replay.seed) },
           ...(caida === undefined ? [risa] : []),
           { kind: 'announce', text: `Gana ${ganador}`, grande: false, queda: true },
         ]);

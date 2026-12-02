@@ -14,6 +14,7 @@
  * "Delante" es siempre hacia el rival: el cuerpo se voltea con `facing`, asi
  * que el +x local apunta al contrario en los dos bandos.
  */
+import { mulberry32 } from '@camorra/engine';
 import {
   ANTEBRAZO_HASTA_PUNO,
   LARGO_BRAZO,
@@ -82,7 +83,10 @@ export type AnimName =
   | 'block'
   | 'throw'
   | 'death'
-  | 'victory';
+  | 'victory'
+  | 'victoryBiceps'
+  | 'victorySalto'
+  | 'victoryChulo';
 
 /** Reposo: todo a cero. Sirve de base a la que volver. */
 export const REST: Frame = {
@@ -347,6 +351,40 @@ const PESADA_DOS_MANOS = pesada(
   { x: 30, y: -32, apunta: 0.7, inclina: -0.2 },
   { x: 30, y: -28, apunta: 0.85, inclina: -0.18 },
 );
+
+/**
+ * Lo que gira la mano del arma en cada victoria, para que el arma apunte al
+ * cielo: sin girarla, con el brazo en alto apuntaba hacia atras y quedaba
+ * escondida detras de la cabeza.
+ */
+const MUNECA_VICTORIA = 1.9;
+const MUNECA_BICEPS = 2.1;
+const MUNECA_SALTO = 1.5;
+const MUNECA_CHULO = -1.3;
+
+/** Lo que deja la guardia para celebrar: torso de frente y piernas juntas. */
+const DE_FRENTE: Frame['parts'] = {
+  torso: { rot: 0, giro: 0 },
+  legBack: { rot: 0 },
+  legFront: { rot: 0 },
+};
+
+/** Para que la tirada de la victoria no sea la misma que la de nada mas. */
+const SAL_VICTORIA = 0x5a1e;
+
+/** Las poses de victoria, una por combate (`victoriaDe`). */
+export const VICTORIAS = ['victory', 'victoryBiceps', 'victorySalto', 'victoryChulo'] as const;
+
+/**
+ * La victoria de un combate. Sale de la semilla, asi que al verlo otra vez es
+ * la misma. Mezclada: el escenario tambien sale de la semilla (`escenarioDe`),
+ * y con el mismo resto cada escenario tendria siempre la misma victoria.
+ */
+export function victoriaDe(seed: number): (typeof VICTORIAS)[number] {
+  // Una tirada propia (la sal), no la primera de la semilla, que es la del combate.
+  const tirada = mulberry32(Math.trunc(seed) ^ SAL_VICTORIA)();
+  return VICTORIAS[Math.floor(tirada * VICTORIAS.length)] ?? 'victory';
+}
 
 /** Lo que gira la mano del arma en la carga de la rapida (ver `attackRapida`). */
 const MUNECA_CARGA_RAPIDA = 2.45;
@@ -917,39 +955,155 @@ const CRUDAS: Record<AnimName, Animation> = {
     ],
   },
 
+  /*
+   * Las victorias. Cada combate elige una (`victoriaDe`). Todas celebran de
+   * frente, al publico: dejan la guardia (torso sin girar, piernas juntas, la
+   * mano en la culata). El primer frame solo toca la cadera: con los brazos a
+   * cero, saltaban de la guardia a colgar antes de subir.
+   */
+
   /**
-   * Los dos brazos arriba en V. El de atras sube hacia ATRAS (rot positiva): si
-   * subia hacia delante como el otro, quedaba entero detras del torso y la
-   * cabeza, y solo se veia un brazo.
+   * El puno del arma al cielo y el otro recogido delante del cuerpo: un "toma"
+   * de quien ha ganado una pelea. Con los dos brazos arriba en V y el torso de
+   * frente, los dos salian de lo alto de los hombros como alas.
    */
   victory: {
     frames: [
-      { t: 0, parts: { armFront: { rot: 0 }, armBack: { rot: 0 }, hips: { y: 0 } } },
+      { t: 0, parts: { hips: { y: 0 } } },
       {
         t: 0.3,
+        ease: 'power3.out',
         parts: {
+          ...DE_FRENTE,
           armFront: { rot: -2.6 },
-          armBack: { rot: 2.4 },
-          // Celebra de frente, al publico: deja la guardia.
-          forearmFront: { rot: 0, muneca: 0, empuna: 0 },
-          forearmBack: { rot: 0 },
-          legBack: { rot: 0 },
-          legFront: { rot: 0 },
-          hips: { y: -22 },
-          torso: { rot: -0.1, giro: 0 },
+          // La muneca vuelve el arma hacia arriba: sin girarla, con el brazo en
+          // alto apuntaba hacia atras y quedaba escondida detras de la cabeza.
+          forearmFront: { rot: -0.3, muneca: MUNECA_VICTORIA, empuna: 0 },
+          armBack: { rot: 0.4 },
+          forearmBack: { rot: -1.9 },
+          hips: { y: -4 },
         },
       },
-      { t: 0.55, parts: { hips: { y: 0 } } },
-      { t: 0.8, parts: { hips: { y: -14 }, armFront: { rot: -2.8 }, armBack: { rot: 2.6 } } },
+      { t: 0.55, parts: { hips: { y: 0 }, armFront: { rot: -2.45 } } },
+      // Y lo vuelve a clavar arriba.
+      {
+        t: 0.8,
+        ease: 'power3.out',
+        parts: { armFront: { rot: -2.85 }, forearmFront: { rot: -0.1 } },
+      },
       {
         t: 1,
         parts: {
-          hips: { y: 0 },
-          armFront: { rot: -2.5 },
-          armBack: { rot: 2.3 },
-          torso: { rot: 0 },
+          armFront: { rot: -2.75 },
+          forearmFront: { rot: -0.2 },
+          armBack: { rot: 0.35 },
+          forearmBack: { rot: -1.7 },
         },
       },
+    ],
+  },
+
+  /** Saca bola: los dos brazos en jarra hacia arriba, y aprieta dos veces. */
+  victoryBiceps: {
+    frames: [
+      { t: 0, parts: { hips: { y: 0 } } },
+      {
+        t: 0.3,
+        ease: 'power3.out',
+        parts: {
+          ...DE_FRENTE,
+          armFront: { rot: -1.75 },
+          forearmFront: { rot: -1.45, muneca: MUNECA_BICEPS, empuna: 0 },
+          armBack: { rot: 1.75 },
+          forearmBack: { rot: 1.45 },
+          torso: { rot: 0.05, giro: 0 },
+        },
+      },
+      {
+        t: 0.45,
+        parts: { forearmFront: { rot: -1.75 }, forearmBack: { rot: 1.75 }, hips: { y: 2 } },
+      },
+      {
+        t: 0.6,
+        parts: { forearmFront: { rot: -1.45 }, forearmBack: { rot: 1.45 }, hips: { y: 0 } },
+      },
+      {
+        t: 0.75,
+        parts: { forearmFront: { rot: -1.75 }, forearmBack: { rot: 1.75 }, hips: { y: 2 } },
+      },
+      { t: 1, parts: { forearmFront: { rot: -1.6 }, forearmBack: { rot: 1.6 }, hips: { y: 0 } } },
+    ],
+  },
+
+  /**
+   * Dos saltos con los brazos arriba. Los codos, doblados hacia el cielo: los
+   * brazos estirados en V salian de lo alto de los hombros como alas.
+   */
+  victorySalto: {
+    frames: [
+      { t: 0, parts: { hips: { y: 0 } } },
+      {
+        t: 0.25,
+        ease: 'power2.out',
+        parts: {
+          ...DE_FRENTE,
+          armFront: { rot: -2.0 },
+          forearmFront: { rot: -0.7, muneca: MUNECA_SALTO, empuna: 0 },
+          armBack: { rot: 2.0 },
+          forearmBack: { rot: 0.7 },
+          hips: { y: -24 },
+          legBack: { rot: 0.25 },
+          legFront: { rot: -0.25 },
+        },
+      },
+      {
+        t: 0.45,
+        ease: 'power2.in',
+        parts: { hips: { y: 0 }, legBack: { rot: 0 }, legFront: { rot: 0 } },
+      },
+      {
+        t: 0.7,
+        ease: 'power2.out',
+        parts: {
+          hips: { y: -16 },
+          legBack: { rot: 0.2 },
+          legFront: { rot: -0.2 },
+          armFront: { rot: -2.2 },
+          armBack: { rot: 2.2 },
+        },
+      },
+      {
+        t: 0.88,
+        ease: 'power2.in',
+        parts: { hips: { y: 0 }, legBack: { rot: 0 }, legFront: { rot: 0 } },
+      },
+      { t: 1, parts: { armFront: { rot: -2.0 }, armBack: { rot: 2.0 } } },
+    ],
+  },
+
+  /**
+   * Se cruza de brazos y levanta la barbilla, echado un poco atras: la
+   * chuleria del que ni se ha despeinado.
+   */
+  victoryChulo: {
+    frames: [
+      { t: 0, parts: { hips: { y: 0 } } },
+      {
+        t: 0.35,
+        ease: 'power2.out',
+        parts: {
+          ...DE_FRENTE,
+          armFront: { rot: 0.15 },
+          forearmFront: { rot: 1.75, muneca: MUNECA_CHULO, empuna: 0 },
+          armBack: { rot: -0.1 },
+          forearmBack: { rot: -1.85 },
+          torso: { rot: 0.07, giro: 0 },
+          head: { rot: 0.14 },
+        },
+      },
+      // Un cabeceo, mirando por encima del hombro.
+      { t: 0.6, parts: { head: { rot: 0.22 } } },
+      { t: 1, parts: { head: { rot: 0.12 } } },
     ],
   },
 };
@@ -979,8 +1133,8 @@ function enGuardia(anim: Animation): Animation {
   return { ...anim, frames };
 }
 
-/** La muerte y la victoria acaban en su pose, de frente: no vuelven a la guardia. */
-const SIN_GUARDIA: ReadonlySet<AnimName> = new Set(['death', 'victory']);
+/** La muerte y las victorias acaban en su pose, de frente: no vuelven a la guardia. */
+const SIN_GUARDIA: ReadonlySet<AnimName> = new Set(['death', ...VICTORIAS]);
 
 export const ANIMATIONS = Object.fromEntries(
   (Object.entries(CRUDAS) as [AnimName, Animation][]).map(([name, anim]) => [
