@@ -7,3 +7,6 @@ docs/
 # Los briefs de impeccable: su frontmatter lo lee el CLI tal cual; prettier lo reescribe y rompe
 # la busqueda por archivo relacionado.
 apps/web/.impeccable/
+# DESIGN.md es el mapa que escribe `impeccable design-compact`: prettier mete sus encabezados
+# sueltos dentro de la lista anterior.
+apps/web/DESIGN.md

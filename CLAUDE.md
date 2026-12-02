@@ -6,16 +6,7 @@ negociable.
 
 ## Comandos
 
-| Comando                  | Qué hace                                         |
-| ------------------------ | ------------------------------------------------ |
-| `pnpm dev`               | Levanta server (:3000) y web (:5173) en paralelo |
-| `pnpm test`              | Vitest sobre `packages/*` y `apps/server`        |
-| `pnpm typecheck`         | `tsc --noEmit` en cada paquete                   |
-| `pnpm lint`              | ESLint en todo el repo                           |
-| `pnpm format`            | Prettier --write                                 |
-| `pnpm db:up` / `db:down` | PostgreSQL 16 en Docker                          |
-
-`pnpm` se activa con `corepack enable pnpm` (Node 22 lo trae; no hay instalación global).
+Los de `package.json`. `pnpm` se activa con `corepack enable pnpm` (Node 22 lo trae; no hay instalación global).
 
 ## Base de datos (local)
 
@@ -35,25 +26,9 @@ tests, asi que nunca pisan la base de desarrollo.
 
 ## Frontend
 
-- `src/api.ts` es el unico sitio que habla con el servidor, y **valida cada respuesta**
-  con los esquemas de `shared`. No hacer `fetch` suelto desde un componente.
-- Los nombres de armas, mañas y bichos salen de `@camorra/engine` (`getWeapon`,
-  `getSkill`, `getPet`). No duplicar tablas de nombres en la web.
-- `src/fightLines.ts` es puro y no depende de React: convierte el log en lineas de
-  texto. La Fase 4 reutiliza ese mismo recorrido para la linea de tiempo de PixiJS.
-- **Página nueva = ruta en dos sitios.** Cada `<Route>` de `src/main.tsx` necesita su patrón en `RUTAS`
-  (`apps/server/src/web.ts`). Sin él la página se pinta igual, pero el servidor responde 404 y la dan por
-  rota las vistas previas, los buscadores y los monitores (le pasó a `/glosario`). `web.test.ts` cruza
-  las dos listas y falla si falta una; las rutas `/dev/` quedan fuera a propósito.
-- Estilos: un `styles.css` y ya. Sin framework de CSS.
-- **Diseño con `/impeccable`.** Su proyecto es `apps/web`: desde la raíz, pásale `--target` con un archivo de
-  ahí (`impeccable context --target apps/web/src/pages/Fight.tsx`), o preguntará qué app usar. Lee el
-  `PRODUCT.md` de la raíz y **`apps/web/DESIGN.md`, el sistema visual**: si cambias un color de
-  `tokens.ts`/`styles.css`, cámbialo también ahí (`tokens.test.ts` falla si no). Los dos se versionan;
-  `.impeccable/` es estado local. Impeccable decide la dirección; `ux-reviewer` comprueba en el navegador.
-- **`/dev/combate/:semilla`** (solo con `pnpm dev`, fuera del build): un combate de nivel 10-30 simulado
-  en el navegador y pintado con la pantalla de combate de verdad. La base local solo tiene peleones
-  de nivel 1 a puños; es la forma de ver mañas, armas rotas, rótulos y resúmenes sin desplegar.
+Las reglas de `apps/web` (api.ts, rutas en dos sitios, estilos, `/impeccable`, `/dev/combate`) están en
+`apps/web/CLAUDE.md`, que se carga al trabajar ahí. **Si añades una página desde la shell, léelo.**
+`/impeccable` desde la raíz: pásale `--target` con un archivo de `apps/web`, o preguntará qué app usar.
 
 ## Arte
 
@@ -63,8 +38,6 @@ una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `ar
 
 ## Convenciones
 
-- Paquetes del workspace: `@camorra/engine`, `@camorra/shared`, `@camorra/server`,
-  `@camorra/web`.
 - Los paquetes exportan **TypeScript fuente** (`exports: "./src/index.ts"`), sin paso de
   build intermedio. Vite y tsx los consumen directamente.
 - Un solo `eslint.config.js` en la raíz, y un `vitest.config.ts` raíz. La única
@@ -104,27 +77,8 @@ Produccion: `https://camorra.florescaceres.cl`, en un VPS compartido con otras a
 **Antes de desplegar o de tocar `deploy.yml`, `.kamal/`, el `Dockerfile` o `TRUST_PROXY`, lee
 `.claude/rules/cloudflare-proxy.md`**: un `kamal deploy` por Bash no la carga.
 
-- `config/deploy.yml`: la app, kamal-proxy (TLS con certificado de origen de Cloudflare, healthcheck en
-  `/api/health`) y dos accessories: `db` (PostgreSQL 16, alcanzable solo dentro de la red
-  `kamal` como `camorra-db:5432`) y `backup` (`pg_dump` diario a Cloudflare R2, 30 dias).
-- `.kamal/secrets` no tiene valores: lee la clave de Postgres de
-  `~/.config/camorra/postgres-password`, el certificado de origen de
-  `~/.config/camorra/origin-{cert,key}.pem` y las credenciales de R2 de `~/.config/pantheon/`.
-  Sin esos archivos en la maquina que despliega, no hay deploy.
-- Registry local de Kamal (`localhost:5555`): la imagen se construye en tu maquina y
-  viaja al VPS por un tunel SSH. Hace falta Docker local y estar en el grupo `docker`.
-- Kamal construye desde el **commit** actual (git clone del HEAD), no desde el arbol de
-  trabajo: lo que no este commiteado no se despliega.
-
-```bash
-kamal setup                       # la primera vez: proxy, accessories y app
-kamal deploy                      # cada despliegue
-kamal app logs -f                 # logs de la app
-kamal accessory exec backup --reuse "sh backup.sh"   # backup a mano
-```
-
-Las migraciones corren al arrancar el contenedor (`prisma migrate deploy`), asi que no hay
-paso aparte. Sin pooler de por medio, `DATABASE_URL` y `DIRECT_URL` apuntan a lo mismo.
+Kamal construye desde el **commit** HEAD: lo no commiteado no se despliega. Cómo desplegar, dónde
+están los secretos, los accessories (`db`, `backup`) y los comandos: skill `desplegar`.
 
 **Detras del proxy de Cloudflare (nube naranja, SSL Full strict):** apagar la nube naranja deja la app
 sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Detalle en

@@ -8,10 +8,12 @@ test-results/
 CLAUDE.local.md
 
 # Contexto de impeccable. La regla global de git lo ignora; aqui PRODUCT.md, DESIGN.md y los
-# briefs de cada pantalla se versionan. El resto de .impeccable/ (criticas, capturas, cache,
-# design.json) es estado local. `**/.impeccable/*` y no `.impeccable/`: si se ignora la carpeta
-# entera, git no deja rescatar nada de dentro.
+# briefs de cada pantalla se versionan. DESIGN.md es un mapa (impeccable design-compact): el
+# sistema completo vive en design-full.md, que tambien se versiona. El resto de .impeccable/
+# (criticas, capturas, cache, design.json) es estado local. `**/.impeccable/*` y no
+# `.impeccable/`: si se ignora la carpeta entera, git no deja rescatar nada de dentro.
 !/PRODUCT.md
 !/apps/web/DESIGN.md
 **/.impeccable/*
 !/apps/web/.impeccable/surfaces/
+!/apps/web/.impeccable/design-full.md
