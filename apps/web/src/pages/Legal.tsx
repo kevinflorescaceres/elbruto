@@ -1,9 +1,10 @@
-import { Pagina } from '../ui.js';
+import { Pagina, useVolverAPortada } from '../ui.js';
 
 /** Textos exigidos por plan.md §11 antes de publicar. */
 export function LegalPage() {
+  const volver = useVolverAPortada();
   return (
-    <Pagina volver={{ a: '/', texto: 'Volver' }} cabecera={{ titulo: 'Condiciones y privacidad' }}>
+    <Pagina volver={volver} cabecera={{ titulo: 'Condiciones y privacidad' }}>
       <h2>Qué es esto</h2>
       <p>
         Un juego de peleas automáticas. Escribes un nombre, se genera un peleón y se enfrenta solo a

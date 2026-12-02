@@ -3,31 +3,128 @@
  * dejen de resolver cada hueco con un `style={{}}` suelto: todo lo visual sale
  * de los tokens y de aqui.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { usePendientes } from './hooks.js';
+import { useMe, usePendientes } from './hooks.js';
 import { sinGuardar } from './enlacesPendientes.js';
-import { ReportarProblema } from './ReportarProblema.js';
+import { Opinar } from './Opinar.js';
+import { IconoMenu } from './iconos.js';
 import { hayNovedad, leerVista } from './novedades.js';
 
-/**
- * El enlace a Novedades, con un punto mientras no se haya visto la ultima. Se
- * calcula al pintar: cada pagina monta su barra, asi que al volver de
- * /novedades ya sale apagado, y en /novedades no parpadea ni un fotograma.
- */
-function EnlaceNovedades() {
+/** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. */
+function useNovedadSinLeer(): boolean {
   const { pathname } = useLocation();
-  const nueva = pathname !== '/novedades' && hayNovedad(leerVista());
+  return pathname !== '/novedades' && hayNovedad(leerVista());
+}
+
+/** El punto de novedades: en oro, pegado a lo que lo lleva, con su texto para el lector. */
+function PuntoNovedad() {
   return (
-    <NavLink to="/novedades">
-      Novedades
-      {nueva && (
-        <>
-          <span className="punto-novedad" aria-hidden="true" />
-          <span className="solo-lector"> (sin leer)</span>
-        </>
-      )}
+    <>
+      <span className="punto-novedad" aria-hidden="true" />
+      <span className="solo-lector"> (sin leer)</span>
+    </>
+  );
+}
+
+/**
+ * El atajo a lo tuyo, primero de la navegacion: el bucle diario empieza en la
+ * ficha, y antes solo se llegaba por la marca, que no lo decia. Al que no tiene
+ * peleon le invita a hacerse uno; mientras /me carga no se pinta nada.
+ */
+function EnlaceTuyo() {
+  const me = useMe();
+  const brutes = me.data?.brutes;
+  if (brutes === undefined) return null;
+  const [unico] = brutes;
+  if (brutes.length === 1 && unico !== undefined)
+    return <NavLink to={`/b/${unico.slug}`}>{unico.name}</NavLink>;
+  return (
+    <NavLink to="/" end>
+      {brutes.length === 0 ? 'Haz el tuyo' : 'Mis peleones'}
     </NavLink>
+  );
+}
+
+/**
+ * La vuelta a la portada, con un solo nombre: «Mis peleones» si los tienes (es lo
+ * que ensena la portada) y «Portada» si no. Antes el visitante leia «Mis peleones»
+ * sin tener ninguno, y la misma vuelta se llamaba de tres formas.
+ */
+export function useVolverAPortada(): { a: string; texto: string } {
+  const me = useMe();
+  const tiene = (me.data?.brutes.length ?? 0) > 0;
+  return { a: '/', texto: tiene ? 'Mis peleones' : 'Portada' };
+}
+
+/**
+ * La navegacion. En escritorio va en linea; en el movil se pliega tras «Menú»
+ * en un cartel que cuelga de la barra, porque con Torneos y Ranked no cabe junto a
+ * la marca. Se cierra con Esc, al tocar fuera y al cambiar de pagina.
+ *
+ * Torneos y Ranked entran aqui, entre lo tuyo y Ranking, cuando existan.
+ */
+function Navegacion({ novedad }: { novedad: boolean }) {
+  const [abierto, setAbierto] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  const caja = useRef<HTMLElement>(null);
+  const idLista = useId();
+  const { pathname } = useLocation();
+
+  useEffect(() => setAbierto(false), [pathname]);
+  useEffect(() => {
+    if (!abierto) return;
+    const alTeclado = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setAbierto(false);
+      boton.current?.focus();
+    };
+    const alTocar = (e: PointerEvent) => {
+      if (!(e.target instanceof Node) || caja.current?.contains(e.target) !== true)
+        setAbierto(false);
+    };
+    document.addEventListener('keydown', alTeclado);
+    document.addEventListener('pointerdown', alTocar);
+    return () => {
+      document.removeEventListener('keydown', alTeclado);
+      document.removeEventListener('pointerdown', alTocar);
+    };
+  }, [abierto]);
+
+  return (
+    <nav ref={caja} className="barra-nav" aria-label="Principal">
+      <button
+        ref={boton}
+        type="button"
+        className="boton-menu"
+        aria-expanded={abierto}
+        aria-controls={idLista}
+        onClick={() => setAbierto((a) => !a)}
+      >
+        <IconoMenu />
+        <span className="solo-lector">Menú</span>
+        {novedad && !abierto && <PuntoNovedad />}
+      </button>
+      <ul id={idLista} className={abierto ? 'barra-enlaces abierto' : 'barra-enlaces'}>
+        <li>
+          <EnlaceTuyo />
+        </li>
+        <li>
+          {/* NavLink marca la pagina actual con aria-current="page". */}
+          <NavLink to="/ranking">Ranking</NavLink>
+        </li>
+        <li>
+          <NavLink to="/novedades">
+            Novedades
+            {novedad && <PuntoNovedad />}
+          </NavLink>
+        </li>
+        {/* En escritorio el glosario va en el pie: la barra se guarda para lo que se juega. */}
+        <li className="solo-menu">
+          <NavLink to="/glosario">Glosario</NavLink>
+        </li>
+      </ul>
+    </nav>
   );
 }
 
@@ -71,8 +168,12 @@ export function Pagina({
       <Link to={volver.a}>← {volver.texto}</Link>
     </p>
   );
+  const novedad = useNovedadSinLeer();
   return (
     <>
+      <a className="saltar" href="#contenido">
+        Saltar al contenido
+      </a>
       <header className="barra-superior">
         <span className="marca-con-sello">
           <Link to="/" className="marca">
@@ -80,39 +181,44 @@ export function Pagina({
           </Link>
           <span className="sello-beta">Beta</span>
         </span>
-        <nav className="fila barra-nav">
-          {/* NavLink marca la pagina actual con aria-current="page". */}
-          <NavLink to="/ranking">Ranking</NavLink>
-          <EnlaceNovedades />
-          <ReportarProblema />
-        </nav>
+        <Navegacion novedad={novedad} />
+        <Opinar className="opinar-barra" />
       </header>
-      {cabecera !== undefined && (
-        <section
-          className={[
-            'cabecera',
-            cabecera.extra === undefined ? '' : 'con-extra',
-            cabecera.compacta === true ? 'compacta' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        >
-          <div className="cabecera-dentro">
-            <div className="cabecera-texto">
-              {enlaceVolver}
-              <h1>{cabecera.titulo}</h1>
-              {cabecera.bajada !== undefined && (
-                <p className="cabecera-bajada">{cabecera.bajada}</p>
+      {/* El salto lleva al titulo: el cartel va fuera de <main> porque cruza la pagina. */}
+      <div id="contenido" tabIndex={-1}>
+        {cabecera !== undefined && (
+          <section
+            className={[
+              'cabecera',
+              cabecera.extra === undefined ? '' : 'con-extra',
+              cabecera.compacta === true ? 'compacta' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <div className="cabecera-dentro">
+              <div className="cabecera-texto">
+                {enlaceVolver}
+                <h1>{cabecera.titulo}</h1>
+                {cabecera.bajada !== undefined && (
+                  <p className="cabecera-bajada">{cabecera.bajada}</p>
+                )}
+              </div>
+              {cabecera.extra !== undefined && (
+                <div className="cabecera-extra">{cabecera.extra}</div>
               )}
             </div>
-            {cabecera.extra !== undefined && <div className="cabecera-extra">{cabecera.extra}</div>}
-          </div>
-        </section>
-      )}
-      <main className={pegada === true ? 'pegada' : undefined}>
-        {cabecera === undefined && enlaceVolver}
-        {children}
-      </main>
+          </section>
+        )}
+        <main className={pegada === true ? 'pegada' : undefined}>
+          {cabecera === undefined && enlaceVolver}
+          {children}
+        </main>
+      </div>
+      <footer className="pie">
+        <NavLink to="/glosario">Glosario de armas, mañas y bichos</NavLink>
+        <NavLink to="/legal">Condiciones y privacidad</NavLink>
+      </footer>
     </>
   );
 }
