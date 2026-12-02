@@ -176,10 +176,24 @@ function puno(brazo: Container, antebrazo: Container, hombro = 0): [number, numb
   return [hombro + brazo.x + cx + px, brazo.y + cy + py];
 }
 
+/** Cuantas veces hay que ver cada clase de golpe para darla por probada. */
+const VECES = 3;
+
 group('buildTimeline', () => {
   it('en cada golpe de un combo el brazo que pega llega estirado y el otro sigue en guardia', () => {
-    const vistos = { punos: 0, cruzados: 0, armas: 0, unaMano: 0, remates: 0 };
-    for (let seed = 0; seed < 160; seed++) {
+    // Cada clase de golpe tiene sus propias reglas. Basta con verlas todas unas
+    // cuantas veces: montar y recorrer ciento sesenta combates tardaba mas de 5 s.
+    const vistos = {
+      punos: 0,
+      cruzados: 0,
+      pesadaDosManos: 0,
+      pesadaUnaMano: 0,
+      largaDosManos: 0,
+      largaUnaMano: 0,
+      remates: 0,
+    };
+    const bastan = () => Object.values(vistos).every((n) => n >= VECES);
+    for (let seed = 0; seed < 160 && !bastan(); seed++) {
       rigs.clear();
       const scene = planFight(fight(seed));
       const golpes = golpesEncadenados(scene);
@@ -229,12 +243,15 @@ group('buildTimeline', () => {
             }
             expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
           }
+          const pesada = golpe.anim === 'attackPesada';
           if (cuerpoEntero && golpe.arma !== undefined && !seCogeADosManos(golpe.arma)) {
-            vistos.unaMano++;
+            if (pesada) vistos.pesadaUnaMano++;
+            else vistos.largaUnaMano++;
             // A una mano, el brazo libre sigue en guardia, delante del pecho.
             expect(capa, donde).toBe(true);
           } else if (cuerpoEntero) {
-            vistos.armas++;
+            if (pesada) vistos.pesadaDosManos++;
+            else vistos.largaDosManos++;
             // A dos manos, con el torso girado: el brazo de atras se acerca a
             // quien mira y cruza el pecho desde su hombro (por detras del de
             // delante) hasta el mango.
@@ -279,12 +296,10 @@ group('buildTimeline', () => {
       }
       tl.kill();
     }
-    expect(vistos.punos).toBeGreaterThan(0);
-    expect(vistos.cruzados).toBeGreaterThan(0);
-    expect(vistos.armas).toBeGreaterThan(0);
-    expect(vistos.unaMano).toBeGreaterThan(0);
-    expect(vistos.remates).toBeGreaterThan(0);
-  }, 30_000);
+    for (const [clase, veces] of Object.entries(vistos)) {
+      expect(veces, clase).toBeGreaterThanOrEqual(VECES);
+    }
+  });
 
   it('quien se acerca a pegar se pinta delante del rival, y al rebobinar vuelve a su sitio', () => {
     let vistos = 0;
