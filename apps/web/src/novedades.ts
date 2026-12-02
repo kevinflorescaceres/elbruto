@@ -24,6 +24,29 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-02',
+    puntos: [
+      {
+        tipo: 'cambio',
+        texto:
+          'Los peleones giran el cuerpo al pegar con la tranca, el chuzo o la vara: el torso se vuelve hacia el rival y las dos manos agarran el mango, cada brazo desde su hombro. La cabeza gira con el torso.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Los puñetazos y las armas de una mano también giran el torso, algo menos. El cruzado gira entero y el brazo sale de su hombro, no del otro.',
+      },
+      {
+        tipo: 'arreglo',
+        texto: 'La cinta del parche ya no tapa el otro ojo: sube por la frente.',
+      },
+      {
+        tipo: 'arreglo',
+        texto: 'El antebrazo ya no queda escondido bajo la manga cuando el brazo se dobla.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-01',
     puntos: [
       {
