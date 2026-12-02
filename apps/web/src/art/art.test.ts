@@ -11,6 +11,7 @@ import {
   formasMascota,
   EXPRESIONES,
   girar,
+  hombrosGirados,
   LARGO_BRAZO,
   lookFrom,
   MASCOTAS,
@@ -25,7 +26,15 @@ import {
   type Rasgos,
   type Shape,
 } from './parts.js';
-import { animacion, ANIMATIONS, REST, type AnimName, type Frame, type Pose } from './poses.js';
+import {
+  animacion,
+  ANIMATIONS,
+  REST,
+  seCogeADosManos,
+  type AnimName,
+  type Frame,
+  type Pose,
+} from './poses.js';
 
 const PARTES = new Set<PartName>(RIG.map((p) => p.name));
 
@@ -203,9 +212,13 @@ group('animaciones', () => {
       const [px, py] = girar(0, ANTEBRAZO_HASTA_PUNO, (b?.rot ?? 0) + rotAntebrazo);
       return [h.x + (b?.x ?? 0) + cx + px, h.y + (b?.y ?? 0) + cy + py] as const;
     };
-    for (const name of ['attackPesada', 'attackLarga'] as const) {
+    for (const [name, arma] of [
+      ['attackPesada', 'tranca'],
+      ['attackLarga', 'chuzo'],
+      ['attackLarga', 'vara'],
+    ] as const) {
       for (const variante of [{}, { encadena: true }, { encadena: true, remata: true }]) {
-        const anim = animacion(name, { ...variante, hombros });
+        const anim = animacion(name, { ...variante, hombros, arma });
         let delante: Frame['parts'] = {};
         let atras: Frame['parts'] = {};
         for (const [k, frame] of anim.frames.entries()) {
@@ -218,20 +231,61 @@ group('animaciones', () => {
           // Un puno mas alla del otro sobre el mango, ni pegados ni sueltos.
           expect(Math.hypot(bx - fx, by - fy)).toBeGreaterThan(8);
           expect(Math.hypot(bx - fx, by - fy)).toBeLessThan(14);
+          // Con el torso girado, cada brazo sale de su hombro: los dos siguen
+          // pegados al torso girado (el de atras da de si 4 como mucho). Girado
+          // al rival, el de atras se acerca a quien mira y va por delante del
+          // pecho; enroscado hacia atras (la carga de la pesada), por detras.
+          const giro = atras.torso?.giro ?? 0;
+          expect(giro).not.toBe(0);
+          // Girado al rival, cada mano coge el mango por su lado: la de atras
+          // mas cerca de la culata. Cogiendo al reves, los brazos se cruzaban.
+          if (giro > 0) expect(bx).toBeLessThan(fx);
+          const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, giro);
+          expect(Math.abs((delante.armFront?.x ?? 0) - corrido.delante)).toBeLessThan(0.01);
+          const juego = Math.hypot((atras.armBack?.x ?? 0) - corrido.atras, atras.armBack?.y ?? 0);
+          expect(juego).toBeLessThanOrEqual(4.01);
+          expect(hombros.atras.x + (atras.armBack?.x ?? 0)).toBeLessThan(
+            hombros.delante.x + (delante.armFront?.x ?? 0),
+          );
           expect(
             brazoAtrasDelante(
               atras.armBack?.x ?? 0,
               atras.armBack?.rot ?? 0,
               atras.forearmBack?.rot ?? 0,
+              giro,
             ),
-          ).toBe(true);
+          ).toBe(giro > 0);
         }
-        // Al volver, cada brazo a su sitio.
+        // Al volver, cada brazo a su sitio y el torso de frente.
         expect(anim.frames.at(-1)?.parts.armBack).toEqual({ rot: 0, x: 0, y: 0 });
+        expect(anim.frames.at(-1)?.parts.armFront?.x).toBe(0);
+        expect(anim.frames.at(-1)?.parts.torso?.giro).toBe(0);
       }
     }
     // Sin hombros (la ficha, las hojas viejas) se queda la guardia de siempre.
     expect(animacion('attackPesada')).toBe(ANIMATIONS.attackPesada);
+  });
+
+  it('el verduguillo y la banqueta van a una mano: el brazo libre no coge el mango', () => {
+    const hombros = { delante: { x: 17, y: -25 }, atras: { x: -15, y: -25 } };
+    expect(seCogeADosManos('verduguillo')).toBe(false);
+    expect(seCogeADosManos('banqueta')).toBe(false);
+    for (const [name, arma] of [
+      ['attackLarga', 'verduguillo'],
+      ['attackPesada', 'banqueta'],
+    ] as const) {
+      const anim = animacion(name, { hombros, arma });
+      for (const frame of anim.frames) {
+        // Ni la mano sube por el mango (agarraria la hoja) ni el brazo de atras
+        // lo busca: sigue en su guardia, corrido con su hombro.
+        expect(frame.parts.forearmFront?.empuna ?? 0).toBe(0);
+        if (frame.parts.armBack !== undefined && frame.parts.torso?.giro !== undefined) {
+          const giro = frame.parts.torso.giro;
+          const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, giro);
+          expect(frame.parts.armBack.x).toBeCloseTo(corrido.atras, 5);
+        }
+      }
+    }
   });
 
   it('el reposo define todas las partes', () => {

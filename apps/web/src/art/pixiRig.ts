@@ -8,15 +8,19 @@ import { Container, Graphics } from 'pixi.js';
 import type { Appearance } from '@camorra/engine';
 import {
   brazoAtrasDelante,
+  brazoDelanteLejano,
   colorOf,
   EXPRESIONES,
   GROSOR,
+  MANO,
+  pasoDeGiro,
   lookFrom,
   PUNO,
   TRAZO,
   weaponShapes,
   profundidad,
   Z_DELANTE,
+  Z_LEJANO,
   Z_ORDER,
   type Expresion,
   type Look,
@@ -46,6 +50,11 @@ export interface Rig {
   parts: Map<PartName, Container>;
   /** La mano derecha: aqui se cuelga y se cambia el arma. */
   hand: Container;
+  /**
+   * El arma, dentro de la mano: se desliza por ella (`empuna` en la pose) cuando
+   * la mano sube por el mango para coger el arma a dos manos.
+   */
+  arma: Container;
   colors: Look['colors'];
   /** Reposo de cada articulacion: las animaciones suman sus x/y sobre esto. */
   base: Map<PartName, { x: number; y: number }>;
@@ -55,12 +64,19 @@ export interface Rig {
    * sobre la marcha dejaria la escena a medias al saltar o repetir.
    */
   caras: Map<Expresion, Graphics>;
+  /**
+   * Una Graphics por paso de `GIROS`, como las caras: solo una a la vista.
+   * La linea de tiempo anima `giro.valor` y el pintado elige el torso.
+   */
+  torsos: Graphics[];
+  giro: { valor: number };
 }
 
 export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVista): Rig {
   const look = lookFrom(appearance, slug);
   const parts = new Map<PartName, Container>();
   const caras = new Map<Expresion, Graphics>();
+  const torsos: Graphics[] = [];
   const root = new Container();
 
   for (const spec of look.rig) {
@@ -91,6 +107,14 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
         capa.zIndex = profundidad(spec.name);
         node.addChild(capa);
       }
+    } else if (spec.name === 'torso') {
+      // Un torso por paso de giro, todos a la misma profundidad; solo uno a la vista.
+      for (const [i, formas] of look.torsos.entries()) {
+        const torso = node.addChild(drawShapes(formas, look.colors));
+        torso.zIndex = profundidad(spec.name);
+        torso.visible = i === pasoDeGiro(0);
+        torsos.push(torso);
+      }
     } else if (shapes !== undefined) {
       const graphics = node.addChild(drawShapes(shapes, look.colors));
       graphics.zIndex = profundidad(spec.name);
@@ -108,15 +132,40 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
 
   const hand = new Container();
   hand.y = 16;
-  hand.rotation = -0.35;
+  hand.rotation = MANO;
   hand.zIndex = Z_ORDER.length;
   parts.get('forearmFront')?.addChild(hand);
+  // El puno siempre encima del arma, que se cambia sin tocarlo.
+  const arma = hand.addChild(new Container());
+  hand.addChild(drawShapes(PUNO, look.colors));
 
   const base = new Map(look.rig.map((spec) => [spec.name, { x: spec.at[0], y: spec.at[1] }]));
-  const rig: Rig = { root, parts, hand, colors: look.colors, base, caras };
+  const rig: Rig = {
+    root,
+    parts,
+    hand,
+    arma,
+    colors: look.colors,
+    base,
+    caras,
+    torsos,
+    giro: { valor: 0 },
+  };
   setWeapon(rig, weapon);
-  root.onRender = () => ordenarBrazoAtras(rig);
+  root.onRender = () => {
+    girarTorso(rig);
+    ordenarBrazoAtras(rig);
+  };
   return rig;
+}
+
+/** Enciende el torso del paso de giro que toca. Corre antes de cada pintado. */
+export function girarTorso(rig: Rig): void {
+  const paso = pasoDeGiro(rig.giro.valor);
+  for (const [i, torso] of rig.torsos.entries()) {
+    const visible = i === paso;
+    if (torso.visible !== visible) torso.visible = visible;
+  }
 }
 
 /**
@@ -129,10 +178,21 @@ export function ordenarBrazoAtras(rig: Rig): void {
   const antebrazo = rig.parts.get('forearmBack');
   const base = rig.base.get('armBack');
   if (brazo === undefined || antebrazo === undefined || base === undefined) return;
-  const delante = brazoAtrasDelante(brazo.x - base.x, brazo.rotation, antebrazo.rotation);
+  const delante = brazoAtrasDelante(
+    brazo.x - base.x,
+    brazo.rotation,
+    antebrazo.rotation,
+    rig.giro.valor,
+  );
   const z = delante ? Z_DELANTE : profundidad('armBack');
   // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
   if (brazo.zIndex !== z) brazo.zIndex = z;
+  // Con el torso girado, el brazo del arma es el lejano (ver `Z_LEJANO`).
+  const delanteBrazo = rig.parts.get('armFront');
+  const zDelante = brazoDelanteLejano(rig.giro.valor) ? Z_LEJANO : profundidad('armFront');
+  if (delanteBrazo !== undefined && delanteBrazo.zIndex !== zDelante) {
+    delanteBrazo.zIndex = zDelante;
+  }
 }
 
 /** Formas sueltas del arte (los cascos de una vasija), con su trazo de tinta. */
@@ -145,11 +205,10 @@ export function dibujarArma(weapon: ArmaVista, colors: Look['colors']): Graphics
   return drawShapes(weaponShapes(weapon), colors);
 }
 
-/** Cambia el arma sin rehacer el rig. El puno se queda siempre debajo. */
+/** Cambia el arma sin rehacer el rig. El puno, que va encima, no se toca. */
 export function setWeapon(rig: Rig, weapon: ArmaVista | undefined): void {
-  rig.hand.removeChildren().forEach((child) => child.destroy());
+  rig.arma.removeChildren().forEach((child) => child.destroy());
   if (weapon !== undefined) {
-    rig.hand.addChild(drawShapes(weaponShapes(weapon), rig.colors));
+    rig.arma.addChild(drawShapes(weaponShapes(weapon), rig.colors));
   }
-  rig.hand.addChild(drawShapes(PUNO, rig.colors));
 }

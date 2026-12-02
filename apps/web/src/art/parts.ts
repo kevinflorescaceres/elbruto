@@ -135,6 +135,13 @@ export function profundidad(name: PartName): number {
 /** Por encima del torso y por debajo de la cabeza: el brazo de atras en guardia. */
 export const Z_DELANTE = Z_ORDER.indexOf('torso') + 0.5;
 
+/**
+ * Lo que va girada la mano del arma sobre el antebrazo: el arma sale casi en
+ * perpendicular, como un palo cogido con el puno. Los golpes a dos manos la
+ * giran mas (`muneca` en la pose del antebrazo de delante).
+ */
+export const MANO = -0.35;
+
 /** Del hombro al codo y del codo al centro del puno, en unidades del rig. */
 export const LARGO_BRAZO = 15;
 export const ANTEBRAZO_HASTA_PUNO = 16;
@@ -164,13 +171,183 @@ export function girar(x: number, y: number, rot: number): [number, number] {
  * adelanta), y las medidas van desde el hombro, asi valen para cualquier
  * complexion.
  */
-export function brazoAtrasDelante(dx: number, rotBrazo: number, rotAntebrazo: number): boolean {
+export function brazoAtrasDelante(
+  dx: number,
+  rotBrazo: number,
+  rotAntebrazo: number,
+  giro = 0,
+): boolean {
+  // Con el torso girado hacia el rival, el hombro de atras se acerca a quien
+  // mira: su brazo cruza por delante del pecho. Girado hacia atras (la carga
+  // de un golpe pesado) se aleja: queda detras del torso.
+  const paso = GIROS[pasoDeGiro(giro)] ?? 0;
+  if (paso > 0) return true;
+  if (paso < 0) return false;
   if (dx > 5) return true;
   const [cx, cy] = girar(0, LARGO_BRAZO, rotBrazo);
   const [px, py] = girar(0, ANTEBRAZO_HASTA_PUNO, rotBrazo + rotAntebrazo);
   // Puno por encima de la cintura y por delante del hombro. Al andar el brazo
   // se adelanta, pero estirado: el puno no sube de la cadera.
   return cy + py < LARGO_BRAZO && cx + px > 5;
+}
+
+// --- Giro ---
+
+/**
+ * El peleon es frontal en reposo, pero en los golpes de cuerpo entero (tranca,
+ * chuzo) gira el torso hacia el rival. `giro` va de 0 (de frente) a 1 (el
+ * angulo `GIRO_MAXIMO`). Es un giro de verdad sobre el eje vertical, visto
+ * desde delante, con el torso como una caja de `FONDO` de hondo:
+ *
+ * - la linea del pecho (el escote) se corre hacia el rival;
+ * - los dos hombros se juntan hacia el centro, y el de ATRAS se acerca a quien
+ *   mira: su brazo cruza por delante del pecho, y el del arma, que se aleja,
+ *   asoma por detras del canto del torso;
+ * - la silueta adelgaza un poco y asoma el costado cercano (su costura);
+ * - la cadera no gira: la torsion va de la faja a los hombros.
+ *
+ * Se dibujan pasos sueltos (`GIROS`) y no un estiramiento continuo: escalado
+ * con una transformacion, el trazo de tinta de los costados adelgaza.
+ */
+export const GIROS = [-0.5, 0, 0.5, 1] as const;
+
+/** El giro entero, en radianes: algo mas de tres cuartos. De perfil no hay cara que valga. */
+const GIRO_MAXIMO = 0.9;
+
+/** Medio fondo del torso sobre su medio ancho: lo que asoma de costado al girar. */
+const FONDO = 0.55;
+
+/**
+ * El indice del paso de `GIROS` mas cercano a un giro cualquiera (los renderers
+ * lo interpolan). Negativo es girado hacia atras, lejos del rival: asi se
+ * carga un golpe pesado, y se descarga desenroscando el torso.
+ */
+export function pasoDeGiro(giro: number): number {
+  let mejor = 0;
+  for (const [i, paso] of GIROS.entries()) {
+    if (Math.abs(paso - giro) < Math.abs((GIROS[mejor] ?? 0) - giro)) mejor = i;
+  }
+  return mejor;
+}
+
+const anguloDeGiro = (giro: number): number => Math.min(1, Math.max(-1, giro)) * GIRO_MAXIMO;
+
+/** Ancho de la silueta en los hombros con este giro, sobre el de frente. */
+function anchoGirado(giro: number): number {
+  const a = anguloDeGiro(giro);
+  return Math.hypot(Math.cos(a), FONDO * Math.sin(a));
+}
+
+/**
+ * Cuanto se corre cada hombro en x con este giro, desde su sitio de frente
+ * (`delante` y `atras` son esas x). Los dos van hacia el centro, a cos(angulo):
+ * siguen pegados al torso girado.
+ */
+export function hombrosGirados(
+  delante: number,
+  atras: number,
+  giro: number,
+): { delante: number; atras: number } {
+  const c = Math.cos(anguloDeGiro(giro));
+  return { delante: delante * c - delante, atras: atras * c - atras };
+}
+
+/**
+ * Con el torso girado, el brazo del arma se aleja y el de atras se acerca. El
+ * lejano no se pone detras del torso: el arma que lleva es lo primero que se
+ * tiene que leer, y detras del pecho y la cabeza desaparecia. Va sobre el torso
+ * y DEBAJO del brazo cercano (`Z_DELANTE`), como un bateador visto de tres
+ * cuartos: la mano cercana se ve agarrando el mango por encima.
+ */
+export const Z_LEJANO = Z_DELANTE - 0.25;
+
+/** Si el brazo del arma, con este giro, es el lejano (ver `Z_LEJANO`). */
+export function brazoDelanteLejano(giro: number): boolean {
+  return (GIROS[pasoDeGiro(giro)] ?? 0) > 0;
+}
+
+/** Alturas del torso entre las que se reparte la torsion: hombros y faja. */
+const GIRO_HOMBROS = -31;
+const GIRO_FAJA = -4;
+
+/** Cuanto de la torsion le toca a una altura del torso: entera arriba, nada en la faja. */
+const torsion = (y: number): number =>
+  1 - Math.min(1, Math.max(0, (y - GIRO_HOMBROS) / (GIRO_FAJA - GIRO_HOMBROS)));
+
+/** Rehace las x de una ruta segun su y. Solo pares x,y: ni arcos ni H/V. */
+function moverX(d: string, f: (x: number, y: number) => number): string {
+  if (/[aAhHvV]/.test(d)) throw new Error(`el giro solo sabe de pares x,y: ${d}`);
+  const numeros = d.match(/-?\d+(\.\d+)?/g) ?? [];
+  let i = 0;
+  return d.replace(/-?\d+(\.\d+)?/g, (raw) => {
+    const j = i++;
+    return j % 2 === 1 ? raw : String(r2(f(Number(raw), Number(numeros[j + 1]))));
+  });
+}
+
+/**
+ * Un torso girado. El cuerpo adelgaza segun la torsion de cada altura; el
+ * escote se corre hacia el rival lo que se corre la linea del pecho (el medio
+ * fondo por el seno del angulo) y se estrecha, porque se ve de sesgo; la faja
+ * no se mueve. En el costado cercano asoma la costura. Va punto a punto, asi
+ * que el trazo sigue igual de grueso.
+ */
+export function torsoGirado(shapes: Shape[], giro: number): Shape[] {
+  if (giro === 0) return shapes;
+  const a = anguloDeGiro(giro);
+  const ancho = anchoGirado(giro);
+  const escala = (y: number) => 1 - (1 - ancho) * torsion(y);
+  const cuerpo = shapes.find((shape) => shape.fill === 'ropa');
+  const girado = shapes.map((shape): Shape => {
+    if (shape.fill === 'ropa2') return shape;
+    if (shape.fill === 'piel') {
+      const corre = (x: number, y: number) =>
+        x * Math.cos(a) + CORRE_PECHO * Math.sin(a) * torsion(y);
+      return { ...shape, d: moverX(shape.d, corre) };
+    }
+    return { ...shape, d: moverX(shape.d, (x, y) => x * escala(y)) };
+  });
+  if (cuerpo === undefined) return girado;
+  // La costura del costado cercano: del sobaco a la faja, un poco por dentro
+  // del canto, y mas metida cuanto mas gira (asoma mas costado). Girado hacia
+  // el rival, el costado cercano es el de atras; hacia atras, el de delante.
+  const lado = Math.sign(a);
+  const dentro = 2 + 4 * Math.abs(Math.sin(a));
+  const x = (y: number) => lado * (-bordeIzquierdo(cuerpo.d, y) * escala(y) + dentro);
+  const costura: Shape = {
+    d: `M ${r2(x(-23))} -23 Q ${r2(x(-13) + 0.6)} -13 ${r2(x(-5))} -5`,
+    fill: 'oscuro',
+    trazo: 1.3,
+  };
+  // Debajo de la faja y encima del cuerpo: detras del cuerpo no se veria.
+  const iFaja = girado.findIndex((shape) => shape.fill === 'ropa2');
+  return iFaja === -1
+    ? [...girado, costura]
+    : [...girado.slice(0, iFaja), costura, ...girado.slice(iFaja)];
+}
+
+/**
+ * Lo que se corre la linea del pecho al girar, por el seno del angulo: el
+ * medio fondo de un torso de 15 de medio ancho (`FONDO`).
+ */
+const CORRE_PECHO = 8;
+
+/**
+ * El medio ancho de la silueta a una altura: el punto de la ruta del lado
+ * izquierdo mas cercano a esa y. Aproximado (cuenta los puntos de control),
+ * de sobra para colocar una costura.
+ */
+function bordeIzquierdo(d: string, y: number): number {
+  const numeros = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  let mejor = { dy: Infinity, x: 0 };
+  for (let i = 0; i + 1 < numeros.length; i += 2) {
+    const px = numeros[i]!;
+    const py = numeros[i + 1]!;
+    if (px >= 0) continue;
+    const dy = Math.abs(py - y);
+    if (dy < mejor.dy) mejor = { dy, x: -px };
+  }
+  return mejor.x;
 }
 
 // --- Piezas ---
@@ -1485,6 +1662,8 @@ export interface Look {
   /** La cabeza de `parts` lleva la cara neutral; `cabeza` trae todas. */
   parts: Partial<Record<PartName, Shape[]>>;
   cabeza: CabezaPorCapas;
+  /** El torso en cada paso de `GIROS`: el del giro 0 es el de `parts.torso`. */
+  torsos: Shape[][];
   /** El rig con los hombros de esta complexion. */
   rig: Joint[];
   colors: { piel: string; pelo: string; ropa: string; ropa2: string };
@@ -1528,11 +1707,14 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
     gender: appearance.gender,
   });
 
+  const torso = pickFrom(appearance.gender === 'female' ? TORSOS_MUJER : TORSOS, appearance.body);
+
   return {
     rig,
     cabeza,
+    torsos: GIROS.map((giro) => torsoGirado(torso, giro)),
     parts: {
-      torso: pickFrom(appearance.gender === 'female' ? TORSOS_MUJER : TORSOS, appearance.body),
+      torso,
       head: [...cabeza.debajo, ...cabeza.caras.neutral, ...cabeza.encima],
       ...pickFrom(appearance.gender === 'female' ? PIERNAS_MUJER : PIERNAS, appearance.body),
       armBack: BRAZO,

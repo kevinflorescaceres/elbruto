@@ -4,20 +4,23 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createBrute, WEAPONS, type Appearance } from '@camorra/engine';
+import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engine';
 import { ESCENARIOS } from './escenarios.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
   brazoAtrasDelante,
+  brazoDelanteLejano,
   colorOf,
   COLORES_MASCOTA,
   formasMascota,
   GROSOR,
+  MANO,
   MASCOTAS,
   PALETA,
   lookFrom,
   EXPRESIONES,
   montarCabeza,
+  pasoDeGiro,
   type Expresion,
   type Rasgos,
   PUNO,
@@ -25,6 +28,7 @@ import {
   weaponShapes,
   profundidad,
   Z_DELANTE,
+  Z_LEJANO,
   type Look,
   type PartName,
   type Shape,
@@ -49,7 +53,8 @@ const shapesToSvg = (shapes: Shape[], colors: Look['colors']): string =>
 function atrasDelante(frame: Frame): boolean {
   const brazo = { ...REST.parts.armBack, ...frame.parts.armBack };
   const antebrazo = { ...REST.parts.forearmBack, ...frame.parts.forearmBack };
-  return brazoAtrasDelante(brazo.x ?? 0, brazo.rot ?? 0, antebrazo.rot ?? 0);
+  const giro = frame.parts.torso?.giro ?? 0;
+  return brazoAtrasDelante(brazo.x ?? 0, brazo.rot ?? 0, antebrazo.rot ?? 0, giro);
 }
 
 /** Dibuja el rig en una pose concreta. */
@@ -71,7 +76,7 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
     // La misma profundidad que `pixiRig.ts`: la forma propia de una parte va a
     // su altura de Z_ORDER entre sus hijos. Pintarla siempre antes de ellos
     // ponia el brazo de atras DELANTE del torso, y la hoja no era el combate.
-    const propias = look.parts[part];
+    const propias = part === 'torso' ? look.torsos[pasoDeGiro(pose.giro ?? 0)] : look.parts[part];
     const capas = [
       ...(propias === undefined
         ? []
@@ -79,7 +84,12 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
       ...look.rig
         .filter((p) => p.parent === part)
         .map((h) => ({
-          z: h.name === 'armBack' && atrasDelante(frame) ? Z_DELANTE : profundidad(h.name),
+          z:
+            h.name === 'armBack' && atrasDelante(frame)
+              ? Z_DELANTE
+              : h.name === 'armFront' && brazoDelanteLejano(frame.parts.torso?.giro ?? 0)
+                ? Z_LEJANO
+                : profundidad(h.name),
           svg: render(h.name),
         })),
     ].sort((a, b) => a.z - b.z);
@@ -87,7 +97,7 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
       `<g transform="translate(${x} ${y}) rotate(${((pose.rot ?? 0) * 180) / Math.PI})">` +
       capas.map((c) => c.svg).join('') +
       (part === 'forearmFront'
-        ? `<g transform="translate(0 16) rotate(-20)">${shapesToSvg(arma, look.colors)}${shapesToSvg(PUNO, look.colors)}</g>`
+        ? `<g transform="translate(0 16) rotate(${((MANO + (pose.muneca ?? 0)) * 180) / Math.PI})"><g transform="translate(${-(pose.empuna ?? 0)} 0)">${shapesToSvg(arma, look.colors)}</g>${shapesToSvg(PUNO, look.colors)}</g>`
         : '') +
       '</g>'
     );
@@ -211,11 +221,11 @@ sheet(
     return celdas;
   };
   /** Un combo: cada golpe arranca en el contacto del anterior, sin su vuelta. */
-  const combo = (golpes: [AnimName, Variante, string][]) => {
+  const combo = (golpes: [AnimName, Variante, string][], arma?: string) => {
     const celdas: { label: string; estado: Estado }[] = [];
     let estado: Estado = REST.parts;
     for (const [i, [anim, variante, etiqueta]] of golpes.entries()) {
-      const pasos = recorrer(estado, anim, variante, etiqueta);
+      const pasos = recorrer(estado, anim, { ...variante, arma }, etiqueta);
       const ultimo = i === golpes.length - 1;
       const hasta = pasos.findIndex((p) => p.label.endsWith('pega'));
       celdas.push(...(ultimo ? pasos : pasos.slice(0, hasta + 1)));
@@ -239,20 +249,20 @@ sheet(
         ['attackRapida', { encadena: true, remata: true }, '3'],
       ]),
     },
-    {
-      arma: 'tranca',
-      celdas: combo([
-        ['attackPesada', {}, '1'],
-        ['attackPesada', { encadena: true, remata: true }, '2'],
-      ]),
-    },
-    {
-      arma: 'chuzo',
-      celdas: combo([
-        ['attackLarga', {}, '1'],
-        ['attackLarga', { encadena: true, remata: true }, '2'],
-      ]),
-    },
+    // Las de cuerpo entero: dos a dos manos y dos con una (ver `A_DOS_MANOS`).
+    ...['tranca', 'banqueta', 'chuzo', 'verduguillo'].map((arma) => {
+      const anim = getWeapon(arma).category === 'pesada' ? 'attackPesada' : 'attackLarga';
+      return {
+        arma,
+        celdas: combo(
+          [
+            [anim, {}, '1'],
+            [anim, { encadena: true, remata: true }, '2'],
+          ],
+          arma,
+        ),
+      };
+    }),
     { celdas: recorrer(REST.parts, 'block', {}, 'para') },
   ];
   const porFila = Math.max(...filas.map((f) => f.celdas.length));

@@ -14,12 +14,28 @@
  * "Delante" es siempre hacia el rival: el cuerpo se voltea con `facing`, asi
  * que el +x local apunta al contrario en los dos bandos.
  */
-import { girar, type PartName } from './parts.js';
+import {
+  ANTEBRAZO_HASTA_PUNO,
+  LARGO_BRAZO,
+  girar,
+  hombrosGirados,
+  MANO,
+  type PartName,
+} from './parts.js';
 
 export interface Pose {
   rot?: number;
   x?: number;
   y?: number;
+  /**
+   * Solo el torso: cuanto gira hacia el rival, de 0 a 1, o hacia atras, en
+   * negativo (ver `GIROS` en parts.ts).
+   */
+  giro?: number;
+  /** Solo el antebrazo de delante: lo que gira la mano del arma sobre `MANO`. */
+  muneca?: number;
+  /** Solo el antebrazo de delante: lo que ha subido la mano por el mango del arma. */
+  empuna?: number;
 }
 
 export interface Frame {
@@ -131,6 +147,79 @@ function conGuardia(anim: Animation): Animation {
     return { ...frame, parts: { ...frame.parts, ...extra } };
   });
   return { ...anim, frames };
+}
+
+/** Del hombro al puno con el brazo casi estirado: estirado del todo se lee rigido. */
+const ALCANCE = (LARGO_BRAZO + ANTEBRAZO_HASTA_PUNO) * 0.97;
+
+/** La rotacion del rig que hace colgar una parte en la direccion (vx, vy). */
+const rumbo = (vx: number, vy: number) => Math.atan2(-vx, vy);
+
+/** El mismo angulo, a menos de media vuelta de `cerca`: interpolado, no da la vuelta entera. */
+const junto = (rot: number, cerca: number) =>
+  rot + Math.round((cerca - rot) / (2 * Math.PI)) * 2 * Math.PI;
+
+/** El hombro de delante de una complexion media: con el se disenan los golpes a dos manos. */
+const HOMBRO_TIPO = { x: 17, y: -25 };
+
+/**
+ * La pose del brazo del arma para un golpe a dos manos, dicha como se piensa:
+ * donde esta el puno (en el sistema del torso) y hacia donde apunta el arma en
+ * pantalla (0 al rival, positivo hacia abajo), con el torso girado `giro` e
+ * inclinado `inclina`. El brazo llega al puno desde su hombro con el codo
+ * abajo, y la muneca orienta el arma. La otra mano la pone `aDosManos`.
+ */
+function manos(p: {
+  x: number;
+  y: number;
+  apunta: number;
+  giro: number;
+  inclina: number;
+}): Partial<Record<PartName, Pose>> {
+  const hombro = {
+    x: HOMBRO_TIPO.x + hombrosGirados(HOMBRO_TIPO.x, -HOMBRO_TIPO.x, p.giro).delante,
+    y: HOMBRO_TIPO.y,
+  };
+  const { brazo, antebrazo } = dosHuesos(p.x - hombro.x, p.y - hombro.y, 0, 0);
+  const redondo = (n: number) => Math.round(n * 100) / 100;
+  return {
+    armFront: { rot: redondo(brazo) },
+    forearmFront: {
+      rot: redondo(antebrazo),
+      muneca: redondo(enVuelta(p.apunta - p.inclina - (brazo + antebrazo) - MANO)),
+    },
+  };
+}
+
+/** Un angulo en (-pi, pi]. */
+const enVuelta = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * Brazo y antebrazo (rotaciones del rig) que llevan el puno a (vx, vy) desde el
+ * hombro, con el codo abajo. Si no llega, el brazo estirado hacia alli. Las
+ * rotaciones quedan a menos de media vuelta de las de antes, para que al
+ * interpolar el brazo no de la vuelta entera.
+ */
+function dosHuesos(
+  vx: number,
+  vy: number,
+  antesBrazo: number,
+  antesAntebrazo: number,
+): { brazo: number; antebrazo: number } {
+  const a = LARGO_BRAZO;
+  const b = ANTEBRAZO_HASTA_PUNO;
+  const d = Math.min(Math.hypot(vx, vy), ALCANCE);
+  // Dos huesos: el angulo en el hombro por el teorema del coseno.
+  const abre = Math.acos(Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d))));
+  const recto = rumbo(vx, vy);
+  // De las dos soluciones, la del codo mas bajo.
+  const [bajo] = [recto + abre, recto - abre]
+    .map((rot) => [rot, girar(0, a, rot)[1]] as const)
+    .sort((p, q) => q[1] - p[1])[0]!;
+  const brazo = junto(bajo, antesBrazo);
+  const [ex, ey] = girar(0, a, brazo);
+  const antebrazo = junto(rumbo(vx - ex, vy - ey) - brazo, antesAntebrazo);
+  return { brazo, antebrazo };
 }
 
 export const ANIMATIONS: Record<AnimName, Animation> = {
@@ -253,7 +342,10 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
     ],
   }),
 
-  // Pesada: se carga por encima de la cabeza, se sostiene arriba y cae con todo el cuerpo.
+  // Pesada, a dos manos: se carga con el torso enroscado hacia atras (giro
+  // negativo), la tranca sobre el hombro de atras y el cuerpo echado atras; y
+  // se descarga desenroscando hasta quedar girado al rival, las manos delante
+  // del pecho y el arma al frente.
   attackPesada: conGuardia({
     contacto: 0.55,
     frames: [
@@ -261,8 +353,8 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0,
         parts: {
           armFront: { rot: 0 },
-          forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          torso: { rot: 0, giro: 0 },
           head: { rot: 0 },
           hips: { x: 0, y: 0 },
         },
@@ -271,41 +363,46 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0.36,
         ease: 'power2.out',
         parts: {
-          armFront: { rot: 2.0 },
-          forearmFront: { rot: 1.05 },
-          torso: { rot: 0.32 },
-          head: { rot: 0.15 },
+          ...manos({ x: -12, y: -29, apunta: -2.3, giro: -0.5, inclina: -0.22 }),
+          torso: { rot: -0.22, giro: -0.5 },
+          head: { rot: 0.1 },
           hips: { x: -6, y: -3 },
         },
       },
       {
         t: 0.44,
         ease: 'sine.inOut',
-        parts: { armFront: { rot: 2.1 }, forearmFront: { rot: 1.1 }, torso: { rot: 0.35 } },
+        parts: {
+          ...manos({ x: -13, y: -30, apunta: -2.4, giro: -0.5, inclina: -0.25 }),
+          torso: { rot: -0.25, giro: -0.5 },
+        },
       },
       {
         t: 0.55,
         ease: 'expo.in',
         parts: {
-          armFront: { rot: -1.5 },
-          forearmFront: { rot: -0.3 },
-          torso: { rot: -0.4 },
-          head: { rot: -0.18 },
+          ...manos({ x: 26, y: -22, apunta: 0.35, giro: 1, inclina: 0.3 }),
+          torso: { rot: 0.3, giro: 1 },
+          head: { rot: -0.15 },
           hips: { x: 11, y: 3 },
         },
       },
       {
         t: 0.7,
         ease: 'none',
-        parts: { armFront: { rot: -1.45 }, torso: { rot: -0.38 }, hips: { x: 11, y: 3 } },
+        parts: {
+          ...manos({ x: 26, y: -21, apunta: 0.4, giro: 1, inclina: 0.28 }),
+          torso: { rot: 0.28, giro: 1 },
+          hips: { x: 11, y: 3 },
+        },
       },
       {
         t: 1,
         ease: 'power2.inOut',
         parts: {
           armFront: { rot: 0 },
-          forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          torso: { rot: 0, giro: 0 },
           head: { rot: 0 },
           hips: { x: 0, y: 0 },
         },
@@ -313,7 +410,8 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
     ],
   }),
 
-  // Larga: estocada recta, el cuerpo entero va detras del arma.
+  // Larga, a dos manos: el asta se recoge a la cadera, horizontal y apuntando
+  // al rival, y sale recta con el cuerpo entero detras.
   attackLarga: conGuardia({
     contacto: 0.48,
     frames: [
@@ -321,8 +419,8 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0,
         parts: {
           armFront: { rot: 0 },
-          forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          torso: { rot: 0, giro: 0 },
           legFront: { rot: 0 },
           hips: { x: 0 },
         },
@@ -331,9 +429,8 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0.32,
         ease: 'power2.out',
         parts: {
-          armFront: { rot: -0.9 },
-          forearmFront: { rot: 0.6 },
-          torso: { rot: 0.1 },
+          ...manos({ x: 12, y: -10, apunta: -0.1, giro: 1, inclina: -0.1 }),
+          torso: { rot: -0.1, giro: 1 },
           hips: { x: -6 },
         },
       },
@@ -341,9 +438,8 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0.48,
         ease: 'power4.in',
         parts: {
-          armFront: { rot: -1.6 },
-          forearmFront: { rot: -0.1 },
-          torso: { rot: -0.14 },
+          ...manos({ x: 28, y: -20, apunta: -0.05, giro: 1, inclina: 0.2 }),
+          torso: { rot: 0.2, giro: 1 },
           legFront: { rot: -0.55 },
           hips: { x: 14 },
         },
@@ -351,15 +447,19 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
       {
         t: 0.63,
         ease: 'none',
-        parts: { armFront: { rot: -1.55 }, torso: { rot: -0.13 }, hips: { x: 14 } },
+        parts: {
+          ...manos({ x: 28, y: -20, apunta: -0.03, giro: 1, inclina: 0.19 }),
+          torso: { rot: 0.19, giro: 1 },
+          hips: { x: 14 },
+        },
       },
       {
         t: 1,
         ease: 'power2.inOut',
         parts: {
           armFront: { rot: 0 },
-          forearmFront: { rot: 0 },
-          torso: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          torso: { rot: 0, giro: 0 },
           legFront: { rot: 0 },
           hips: { x: 0 },
         },
@@ -842,6 +942,10 @@ function encadenado(anim: Animation, fuerza: number): Animation {
       ...(pose.rot !== undefined && { rot: pose.rot * fuerza }),
       ...(pose.x !== undefined && { x: pose.x * fuerza }),
       ...(pose.y !== undefined && { y: pose.y * fuerza }),
+      // El giro no se recorta: viene girado del golpe anterior y asi sigue.
+      ...(pose.giro !== undefined && { giro: pose.giro }),
+      ...(pose.muneca !== undefined && { muneca: pose.muneca }),
+      ...(pose.empuna !== undefined && { empuna: pose.empuna }),
     };
   }
   // El frame vacio de en medio deja sonar el hit-stop del golpe anterior: la
@@ -879,53 +983,188 @@ function remate(anim: Animation): Animation {
   return { ...anim, frames };
 }
 
-/** Donde agarra la mano de atras, en unidades a lo largo del arma desde el puno. */
-const AGARRE: Partial<Record<AnimName, number>> = { attackPesada: 9, attackLarga: 13 };
+/**
+ * Las armas que se cogen a dos manos, y lo que sube por su mango la mano de
+ * delante, en unidades a lo largo del arma. El arma cuelga del puno por la
+ * culata; a dos manos, la mano de delante se corre hacia la punta y la de atras
+ * coge cerca de la culata, por detras de ella (cogiendo mas alla del puno, hacia
+ * la punta, los brazos se cruzaban).
+ *
+ * Va por arma y no por categoria: el verduguillo es una espada de esgrima y la
+ * banqueta se coge por una pata, y las dos se manejan con una mano. Subiendo la
+ * mano por el verduguillo, se agarraba la hoja.
+ */
+const A_DOS_MANOS: Partial<Record<string, number>> = { tranca: 12, chuzo: 16, vara: 16 };
+
+/** Si esta arma se coge a dos manos en los golpes de cuerpo entero. */
+export function seCogeADosManos(arma: string): boolean {
+  return A_DOS_MANOS[arma] !== undefined;
+}
+
+/** Los golpes de cuerpo entero: giran el torso y pueden ir a dos manos. */
+const DE_CUERPO_ENTERO: ReadonlySet<AnimName> = new Set(['attackPesada', 'attackLarga']);
+
+/** Lo que queda de culata por detras de la mano de atras. */
+const CULATA = 3;
 
 /**
- * Las armas pesadas y largas se cogen a dos manos. El rig tiene el torso de
- * frente y los hombros a los lados, y desde el hombro de atras la mano no
- * llega al mango: el brazo de atras COPIA la pose del de delante y se corre
- * entero hasta que su puno cae sobre el arma, un poco mas alla del otro. Queda
- * casi tapado por el brazo de delante, que se pinta encima, y lo que asoma es
- * el segundo puno en el mango, que es lo que dice "a dos manos".
+ * Con el torso enroscado hacia atras (la carga de la tranca), la mano de atras
+ * coge por ENCIMA de la de delante, hacia la punta, como un bateador: asi su
+ * brazo sube desde su hombro hasta el mango por fuera del torso y se ve que
+ * agarra. Cogiendo junto a la culata, la mano quedaba tapada por el pecho y el
+ * brazo parecia ir suelto por detras de la espalda.
+ */
+const AGARRE_ENROSCADO = 9;
+
+/**
+ * Con una sola mano en el arma, el torso gira igual y los hombros lo siguen:
+ * cada brazo se corre con su hombro (`hombrosGirados`), y el libre sigue en su
+ * guardia, pegado al torso girado.
+ */
+function conHombrosGirados(
+  anim: Animation,
+  hombros: { delante: { x: number; y: number }; atras: { x: number; y: number } },
+): Animation {
+  let actual = { delante: 0, atras: 0, giro: 0 };
+  const frames = anim.frames.map((frame, j): Frame => {
+    const { armFront, armBack, torso } = frame.parts;
+    actual = {
+      delante: armFront?.x ?? actual.delante,
+      atras: armBack?.x ?? actual.atras,
+      giro: torso?.giro ?? actual.giro,
+    };
+    if (j === 0) return frame;
+    if (armFront === undefined && armBack === undefined && torso?.giro === undefined) return frame;
+    const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, actual.giro);
+    return {
+      ...frame,
+      parts: {
+        ...frame.parts,
+        armFront: { ...armFront, x: actual.delante + corrido.delante },
+        armBack: { ...armBack, x: actual.atras + corrido.atras },
+      },
+    };
+  });
+  return { ...anim, frames };
+}
+
+/**
+ * Lo que da de si un hombro: se adelanta hacia el mango, pero sin despegarse
+ * del torso. Mas que esto y el brazo se lee suelto, como un palo clavado.
+ */
+const JUEGO_HOMBRO = 4;
+
+/**
+ * Las armas pesadas y largas se cogen a dos manos, con el torso girado hacia
+ * el rival (`giro` en el torso de sus frames). Los hombros siguen al torso
+ * girado (`hombrosGirados`) y cada uno da de si `JUEGO_HOMBRO` como mucho.
+ *
+ * Con eso la mano de atras no llega a un mango que el brazo de delante lleva
+ * estirado: de frente, quedaba a mas del doble de lo que mide el brazo. Asi que
+ * el arma se coge como se coge de verdad, con las dos manos delante del pecho:
+ * el brazo de delante se dobla lo justo para traer el mango al alcance, sin
+ * cambiar el angulo del arma (el del antebrazo), que es lo que dice el golpe.
+ * El alcance lo pone el arma, no un brazo estirado.
  *
  * Las medidas van en el sistema del torso, con los hombros de cada complexion:
  * por eso se calcula por peleon y no va en la tabla de animaciones.
  */
 function aDosManos(
   anim: Animation,
-  agarre: number,
+  empuna: number,
   hombros: { delante: { x: number; y: number }; atras: { x: number; y: number } },
 ): Animation {
-  // La mano del arma esta girada -0.35 (ver `pixiRig`): el mango sale asi.
-  const [gx, gy] = girar(agarre, 0, -0.35);
-  let actual = { rot: 0, antebrazo: 0, x: 0, y: 0 };
+  let actual = { rot: 0, antebrazo: 0, x: 0, y: 0, giro: 0, muneca: 0 };
+  let antes = { brazo: 0, antebrazo: 0 };
   const ultimo = anim.frames.length - 1;
   const frames = anim.frames.map((frame, j): Frame => {
     const brazo = frame.parts.armFront;
     const antebrazo = frame.parts.forearmFront;
+    const torso = frame.parts.torso;
     actual = {
       rot: brazo?.rot ?? actual.rot,
       antebrazo: antebrazo?.rot ?? actual.antebrazo,
       x: brazo?.x ?? actual.x,
       y: brazo?.y ?? actual.y,
+      giro: torso?.giro ?? actual.giro,
+      muneca: antebrazo?.muneca ?? actual.muneca,
     };
     if (j === 0) return frame;
+    const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, actual.giro);
     // Al volver al reposo suelta el mango: cada brazo a su sitio.
-    if (j === ultimo) return { ...frame, parts: { ...frame.parts, ...BRAZO_ATRAS_SUELTO } };
-    if (brazo === undefined && antebrazo === undefined) return frame;
-    const [dx, dy] = girar(gx, gy, actual.rot + actual.antebrazo);
+    if (j === ultimo) {
+      const armFront = { ...brazo, x: actual.x + corrido.delante };
+      // Y la mano baja otra vez a la culata.
+      const forearmFront = { ...antebrazo, empuna: 0 };
+      return {
+        ...frame,
+        parts: { ...frame.parts, armFront, forearmFront, ...BRAZO_ATRAS_SUELTO },
+      };
+    }
+    if (brazo === undefined && antebrazo === undefined && torso?.giro === undefined) return frame;
+
+    const delante = {
+      x: hombros.delante.x + actual.x + corrido.delante,
+      y: hombros.delante.y + actual.y,
+    };
+    const atras = { x: hombros.atras.x + corrido.atras, y: hombros.atras.y };
+    // El angulo del arma manda: el del antebrazo de delante no se toca.
+    const angulo = actual.rot + actual.antebrazo;
+    const [px, py] = girar(0, ANTEBRAZO_HASTA_PUNO, angulo);
+    // La mano de atras coge junto a la culata: por detras del puno de delante,
+    // que ha subido `empuna` por el mango. Enroscado, por encima del puno, que
+    // no ha subido. La mano va girada `MANO` y la muneca.
+    const enroscado = actual.giro < 0;
+    const subida = enroscado ? 0 : empuna;
+    const agarre = enroscado ? AGARRE_ENROSCADO : CULATA - empuna;
+    const [dx, dy] = girar(agarre, 0, angulo + MANO + actual.muneca);
+    const mango = (rot: number): [number, number] => {
+      const [cx, cy] = girar(0, LARGO_BRAZO, rot);
+      return [delante.x + cx + px + dx, delante.y + cy + py + dy];
+    };
+    const lejos = (rot: number) => {
+      const [tx, ty] = mango(rot);
+      return Math.hypot(tx - atras.x, ty - atras.y);
+    };
+    // El brazo de delante, lo menos doblado que deje llegar a la otra mano.
+    let rotDelante = actual.rot;
+    if (lejos(rotDelante) > ALCANCE + JUEGO_HOMBRO) {
+      let mejor = { rot: rotDelante, lejos: lejos(rotDelante) };
+      for (let paso = 0.02; paso <= 2.4; paso += 0.02) {
+        for (const rot of [actual.rot + paso, actual.rot - paso]) {
+          const l = lejos(rot);
+          if (l < mejor.lejos) mejor = { rot, lejos: l };
+        }
+        if (mejor.lejos <= ALCANCE + JUEGO_HOMBRO) break;
+      }
+      rotDelante = mejor.rot;
+    }
+    const [tx, ty] = mango(rotDelante);
+
+    // El hombro de atras da de si lo que falte, hasta su juego.
+    let vx = tx - atras.x;
+    let vy = ty - atras.y;
+    const l = Math.hypot(vx, vy);
+    const da = Math.min(JUEGO_HOMBRO, Math.max(0, l - ALCANCE));
+    const sx = (vx / l) * da;
+    const sy = (vy / l) * da;
+    vx -= sx;
+    vy -= sy;
+    const { brazo: rotBrazo, antebrazo: rotAntebrazo } = dosHuesos(
+      vx,
+      vy,
+      antes.brazo,
+      antes.antebrazo,
+    );
+    antes = { brazo: rotBrazo, antebrazo: rotAntebrazo };
     return {
       ...frame,
       parts: {
         ...frame.parts,
-        armBack: {
-          rot: actual.rot,
-          x: hombros.delante.x + actual.x - hombros.atras.x + dx,
-          y: hombros.delante.y + actual.y - hombros.atras.y + dy,
-        },
-        forearmBack: { rot: actual.antebrazo },
+        armFront: { ...brazo, rot: rotDelante, x: actual.x + corrido.delante },
+        forearmFront: { rot: angulo - rotDelante, muneca: actual.muneca, empuna: subida },
+        armBack: { rot: rotBrazo, x: corrido.atras + sx, y: sy },
+        forearmBack: { rot: rotAntebrazo },
       },
     };
   });
@@ -939,8 +1178,13 @@ export interface Variante {
   encadena?: boolean;
   /** El ultimo golpe del combo. Solo cuenta si encadena. */
   remata?: boolean;
-  /** Hombros del peleon, en el sistema del torso: para coger el arma a dos manos. */
+  /**
+   * Hombros del peleon, en el sistema del torso: para que sigan al torso
+   * cuando gira y para coger el arma a dos manos.
+   */
   hombros?: { delante: { x: number; y: number }; atras: { x: number; y: number } };
+  /** El arma en la mano: decide si el golpe va a dos manos (`A_DOS_MANOS`). */
+  arma?: string;
 }
 
 const variantes = new Map<string, Animation>();
@@ -954,16 +1198,20 @@ export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   if (base.contacto === undefined) return base;
   const { parada = false, encadena = false, hombros } = variante;
   const remata = encadena && variante.remata === true;
-  const agarre = hombros === undefined ? undefined : AGARRE[anim];
-  if (!parada && !encadena && agarre === undefined) return base;
-  const manos = agarre === undefined || hombros === undefined ? '' : JSON.stringify(hombros);
-  const clave = `${anim}:${parada}:${encadena}:${remata}:${manos}`;
+  const gira = hombros !== undefined && DE_CUERPO_ENTERO.has(anim);
+  const empuna = gira && variante.arma !== undefined ? A_DOS_MANOS[variante.arma] : undefined;
+  if (!parada && !encadena && !gira) return base;
+  const cuerpo = gira ? `${JSON.stringify(hombros)}:${empuna ?? 'una'}` : '';
+  const clave = `${anim}:${parada}:${encadena}:${remata}:${cuerpo}`;
   let hecha = variantes.get(clave);
   if (hecha === undefined) {
     let paso = encadena ? encadenado(base, remata ? CARGA_REMATE : CARGA_ENCADENADA) : base;
     if (remata) paso = remate(paso);
     if (parada) paso = contraLaGuardia(paso);
-    if (agarre !== undefined && hombros !== undefined) paso = aDosManos(paso, agarre, hombros);
+    if (gira && hombros !== undefined) {
+      paso =
+        empuna === undefined ? conHombrosGirados(paso, hombros) : aDosManos(paso, empuna, hombros);
+    }
     hecha = paso;
     variantes.set(clave, hecha);
   }

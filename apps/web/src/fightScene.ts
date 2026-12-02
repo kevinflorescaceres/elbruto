@@ -59,6 +59,8 @@ export type Move =
       kind: 'pose';
       id: string;
       anim: AnimName;
+      /** El arma con que se pega: decide si el golpe va a dos manos. */
+      arma?: string;
       parada?: boolean;
       encadena?: boolean;
       remata?: boolean;
@@ -595,6 +597,7 @@ export function planFight(replay: Replayable): Scene {
             kind: 'pose',
             id: event.id,
             anim: attackAnim(event.weapon, n),
+            arma: event.weapon,
             ...(n > 0 && { encadena: true }),
           },
           { kind: 'face', id: event.id, cara: 'esfuerzo' },
@@ -630,6 +633,7 @@ export function planFight(replay: Replayable): Scene {
               kind: 'pose',
               id: event.id,
               anim: attackAnim(serie.arma, serie.golpes),
+              arma: serie.arma,
               encadena: true,
             };
             crudos.at(-1)?.moves.push(siguiente);
