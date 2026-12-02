@@ -32,6 +32,7 @@ import {
 import {
   animacion,
   ANIMATIONS,
+  COMBATE,
   REST,
   seCogeADosManos,
   type AnimName,
@@ -157,6 +158,26 @@ group('animaciones', () => {
     }
   });
 
+  it('entre golpe y golpe, en guardia de combate; la muerte y la victoria, de frente', () => {
+    const giroFinal = (frames: { parts: Frame['parts'] }[]) =>
+      frames.reduce((g, f) => f.parts.torso?.giro ?? g, COMBATE.parts.torso?.giro ?? 0);
+    for (const name of nombres) {
+      const { frames } = ANIMATIONS[name];
+      if (name === 'death' || name === 'victory') {
+        expect(giroFinal(frames), name).toBe(0);
+        continue;
+      }
+      expect(giroFinal(frames), name).toBe(COMBATE.parts.torso?.giro);
+      // Lo que el ultimo frame devuelve, lo devuelve a la guardia, no al reposo.
+      for (const [part, pose] of Object.entries(frames.at(-1)?.parts ?? {}) as [PartName, Pose][]) {
+        const guardia = COMBATE.parts[part];
+        if (pose.rot !== undefined && guardia?.rot !== undefined) {
+          expect(pose.rot, `${name} ${part}`).toBe(guardia.rot);
+        }
+      }
+    }
+  });
+
   it('en los ataques el brazo que no pega sube en guardia y vuelve a su sitio', () => {
     for (const name of nombres) {
       const base = ANIMATIONS[name];
@@ -165,8 +186,8 @@ group('animaciones', () => {
       const i = base.frames.findIndex((f) => f.t === base.contacto);
       // En el contacto, levantado hacia delante (rot negativa), no colgando...
       expect(base.frames[i]?.parts[libre]?.rot ?? 0).toBeLessThan(0);
-      // ...y al acabar, otra vez colgando.
-      expect(base.frames.at(-1)?.parts[libre]?.rot).toBe(0);
+      // ...y al acabar, otra vez en la guardia de combate.
+      expect(base.frames.at(-1)?.parts[libre]?.rot).toBe(COMBATE.parts[libre]?.rot);
       if (libre !== 'armBack') continue;
       // En guardia, por delante del pecho.
       expect(brazoAtrasDelante(base.frames[i]?.parts.torso?.giro ?? 0)).toBe(true);
@@ -266,10 +287,10 @@ group('animaciones', () => {
           );
           expect(brazoAtrasDelante(giro)).toBe(giro > 0);
         }
-        // Al volver, cada brazo a su sitio y el torso de frente.
-        expect(anim.frames.at(-1)?.parts.armBack).toEqual({ rot: 0, x: 0, y: 0 });
+        // Al volver, suelta el mango: cada brazo a su guardia y el torso en tres cuartos.
+        expect(anim.frames.at(-1)?.parts.armBack).toEqual(COMBATE.parts.armBack);
         expect(anim.frames.at(-1)?.parts.armFront?.x).toBe(0);
-        expect(anim.frames.at(-1)?.parts.torso?.giro).toBe(0);
+        expect(anim.frames.at(-1)?.parts.torso?.giro).toBe(COMBATE.parts.torso?.giro);
       }
     }
     // Sin hombros (la ficha, las hojas viejas) se queda la guardia de siempre.

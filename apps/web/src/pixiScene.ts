@@ -18,7 +18,8 @@ import {
   type ArmaVista,
 } from './art/parts.js';
 import { ESCENARIOS } from './art/escenarios.js';
-import { buildRig, dibujarArma, dibujarFormas, setWeapon, type Rig } from './art/pixiRig.js';
+import { buildRig, dibujarArma, dibujarFormas, posar, setWeapon, type Rig } from './art/pixiRig.js';
+import { COMBATE } from './art/poses.js';
 import type { Actor } from './fightScene.js';
 import { ESCALA_ACTOR, SIZE, ZONA_SEGURA } from './escala.js';
 
@@ -181,6 +182,8 @@ export function drawActor(actor: Actor): ActorView {
   let rig: Rig | null = null;
   if (actor.appearance !== null) {
     rig = buildRig(actor.appearance, actor.slug, weaponOf(actor.weapon));
+    // Sale a la arena ya en guardia: las animaciones parten de ella y vuelven a ella.
+    posar(rig, COMBATE.parts);
     body.addChild(rig.root);
   } else {
     body.addChild(drawPet(actor.petId ?? 'chucho'));

@@ -32,7 +32,15 @@ import {
   type Shape,
   type ArmaVista,
 } from './parts.js';
-import { animacion, ANIMATIONS, REST, type AnimName, type Frame, type Variante } from './poses.js';
+import {
+  animacion,
+  ANIMATIONS,
+  COMBATE,
+  REST,
+  type AnimName,
+  type Frame,
+  type Variante,
+} from './poses.js';
 
 const shapesToSvg = (shapes: Shape[], colors: Look['colors']): string =>
   shapes
@@ -178,10 +186,24 @@ sheet(
 
 // 2. Las doce animaciones, en su frame mas expresivo.
 const anims = Object.keys(ANIMATIONS) as AnimName[];
-sheet(
-  `${salida}/poses.svg`,
-  anims.map((anim) => ({ label: anim, body: figure('Chirlo de la Cava', peakFrame(anim)) })),
-);
+// Sobre la guardia de combate, que es de donde salen (lo que el frame no dice, sigue en guardia).
+const enCombate = (frame: Frame): Frame => {
+  const parts: Frame['parts'] = { ...COMBATE.parts };
+  for (const [part, pose] of Object.entries(frame.parts) as [
+    PartName,
+    Frame['parts'][PartName],
+  ][]) {
+    parts[part] = { ...parts[part], ...pose };
+  }
+  return { ...frame, parts };
+};
+sheet(`${salida}/poses.svg`, [
+  { label: 'guardia', body: figure('Chirlo de la Cava', COMBATE) },
+  ...anims.map((anim) => ({
+    label: anim,
+    body: figure('Chirlo de la Cava', enCombate(peakFrame(anim))),
+  })),
+]);
 
 // 2b. Golpes seguidos, frame a frame: que hace cada brazo en un combo. Cada
 // animacion parte de donde dejo la anterior, como en el combate.
@@ -226,7 +248,7 @@ sheet(
   /** Un combo: cada golpe arranca en el contacto del anterior, sin su vuelta. */
   const combo = (golpes: [AnimName, Variante, string][], arma?: string) => {
     const celdas: { label: string; estado: Estado }[] = [];
-    let estado: Estado = REST.parts;
+    let estado: Estado = COMBATE.parts;
     for (const [i, [anim, variante, etiqueta]] of golpes.entries()) {
       const pasos = recorrer(estado, anim, { ...variante, arma }, etiqueta);
       const ultimo = i === golpes.length - 1;
@@ -266,7 +288,7 @@ sheet(
         ),
       };
     }),
-    { celdas: recorrer(REST.parts, 'block', {}, 'para') },
+    { celdas: recorrer(COMBATE.parts, 'block', {}, 'para') },
   ];
   const porFila = Math.max(...filas.map((f) => f.celdas.length));
   sheet(
