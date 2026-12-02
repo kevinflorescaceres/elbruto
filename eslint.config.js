@@ -16,6 +16,11 @@ export default tseslint.config(
     files: ['apps/server/**/*.ts', '*.config.ts'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Scripts de Node que mandan funciones a la pagina de Playwright: los dos mundos.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   // El motor debe ser determinista y sin dependencias (PLAN.md §2 y §12).
   {
     // Los tests navegan respuestas JSON sueltas; tiparlas no aporta nada.

@@ -21,7 +21,8 @@
     "db:test:prepare": "PRISMA_TARGET=test pnpm --filter @camorra/server exec prisma migrate deploy",
     "seed": "pnpm --filter @camorra/server seed",
     "admin": "pnpm --filter @camorra/server admin",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "perf": "node scripts/perf.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
