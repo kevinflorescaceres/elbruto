@@ -19,7 +19,7 @@ import {
 import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import { cajaMascota, type Expresion } from './art/parts.js';
 import { ESCALA_ACTOR, SIZE } from './escala.js';
-import type { AnimName } from './art/poses.js';
+import { victoriaDe, type AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
 import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
 
@@ -812,7 +812,7 @@ export function planFight(replay: Replayable): Scene {
         const caida = [...crudos].reverse().find((c) => c.type === 'death');
         if (caida !== undefined) caida.moves.push(risa);
         push(event, [
-          { kind: 'pose', id: event.winner, anim: 'victory' },
+          { kind: 'pose', id: event.winner, anim: victoriaDe(replay.seed) },
           ...(caida === undefined ? [risa] : []),
           { kind: 'announce', text: `Gana ${ganador}`, grande: false, queda: true },
         ]);
