@@ -1,7 +1,7 @@
 /**
- * Iconos del reproductor, dibujados a mano en un mismo trazo. Solo ayudan a leer
- * que tipo de boton es: la etiqueta va siempre al lado, asi que son decorativos
- * para el lector de pantalla.
+ * Iconos del reproductor y de la barra, dibujados a mano en un mismo trazo. Solo
+ * ayudan a leer que tipo de boton es: la etiqueta va siempre al lado, asi que son
+ * decorativos para el lector de pantalla.
  */
 import type { ReactNode } from 'react';
 
@@ -52,6 +52,22 @@ export const IconoOtraVez = () => (
       strokeLinecap="round"
     />
     <path d="M2.2 1.9v4.3h4.3Z" />
+  </Icono>
+);
+
+/** Bocadillo de tebeo con su rabo: opinar sobre el juego. */
+export const IconoBocadillo = () => (
+  <Icono>
+    <path d="M2.5 2.5h11a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1H7.2l-3.4 2.9a.4.4 0 0 1-.66-.3v-2.6H2.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1Z" />
+  </Icono>
+);
+
+/** Tres tablas: el menu de la barra en el movil. */
+export const IconoMenu = () => (
+  <Icono>
+    <rect x="1.5" y="3" width="13" height="2" rx="0.6" />
+    <rect x="1.5" y="7" width="13" height="2" rx="0.6" />
+    <rect x="1.5" y="11" width="13" height="2" rx="0.6" />
   </Icono>
 );
 

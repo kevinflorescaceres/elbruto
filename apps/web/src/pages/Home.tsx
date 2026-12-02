@@ -332,15 +332,10 @@ export function Home() {
         </>
       )}
 
-      <footer className="apagado portada-pie">
-        <p>
-          Juego inspirado en los combates automáticos por turnos. Todo el contenido es original.
-        </p>
-        <p className="fila portada-pie-enlaces">
-          <Link to="/glosario">Glosario de armas, mañas y bichos</Link>
-          <Link to="/legal">Condiciones y privacidad</Link>
-        </p>
-      </footer>
+      {/* Los enlaces del pie (glosario, condiciones) van ya en el pie de cada pagina. */}
+      <p className="apagado portada-pie">
+        Juego inspirado en los combates automáticos por turnos. Todo el contenido es original.
+      </p>
     </Pagina>
   );
 }

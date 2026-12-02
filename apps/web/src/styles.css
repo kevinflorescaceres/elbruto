@@ -59,6 +59,10 @@
   --e-12: 48px;
   --e-16: 64px;
 
+  /* Lo que se pulsa dentro de la barra se ve de 34 px; su zona de toque llega a 44. */
+  --pieza-chica: 34px;
+  --toque: 44px;
+
   /* Alias de lo que ya usaban las pantallas, para no romper nada hoy. */
   --apagado: var(--tinta-suave);
   --fondo-suave: var(--papel-hondo);
@@ -210,7 +214,7 @@ time {
 /*
  * La madera de la barra superior baja y se hace cartel: el titulo de cada
  * pantalla en oro y a tamano de cartel. Las tablas son las mismas lineas
- * horizontales de la pared de la taberna del combate. Oro sobre madera, 8,1:1;
+ * horizontales de la pared de la taberna del combate. Oro sobre madera, 7,1:1;
  * papel hondo sobre madera, 9,6:1.
  */
 .cabecera {
@@ -306,6 +310,27 @@ time {
 /* El combate: cartel bajo para que la arena entre en pantalla. */
 .cabecera.compacta .cabecera-dentro {
   padding-block: var(--e-4);
+}
+
+/*
+ * Cartel bajo y marcador son una sola tabla: sin las vetas cada 48 px (en el
+ * cartel bajo partian la vuelta y el titulo en franjas sueltas) y sin la raya
+ * de tinta entre el titulo y las barras de vida.
+ */
+.cabecera.compacta {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 6%), transparent 40%);
+}
+
+.cabecera.compacta:has(+ main.pegada) {
+  border-bottom: 0;
+}
+
+.cabecera.compacta:has(+ main.pegada) .cabecera-dentro {
+  padding-bottom: var(--e-1);
+}
+
+.cabecera.compacta .volver {
+  margin-bottom: var(--e-1);
 }
 
 .cabecera.compacta h1 {
@@ -835,16 +860,14 @@ th {
 /* --- Componentes base (ARTE-Y-TOKENS.md §2.4) --- */
 
 .barra-superior {
+  position: relative;
   display: flex;
-  /* Si la navegacion no cabe junto a la marca baja entera a su fila (el salto
-     de linea mide su ancho sin partir), en vez de dejar Reportar solo debajo.
-     Si ni asi cabe, se parte: nunca scroll lateral. */
+  /* Si ni asi cabe (320 px), lo de la derecha baja entero a su fila, sin partirse. */
   flex-wrap: wrap;
-  row-gap: 0;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--e-4);
-  padding: var(--e-3) var(--e-4);
+  gap: 0 var(--e-4);
+  /* Por dentro, alineada con la columna de la pagina; la madera sigue a todo lo ancho. */
+  padding: 0 max(var(--e-4), calc((100% - 52rem) / 2));
   background: var(--madera);
   border-bottom: var(--borde) solid var(--tinta);
 }
@@ -862,7 +885,6 @@ th {
   }
 }
 
-/* Sobre la madera el foco va en oro: el acento no se distingue del fondo. */
 /* La pagina en la que estas, subrayada: sin esto el menu no decia nada. */
 .barra-superior a[aria-current='page'] {
   text-decoration: underline;
@@ -870,23 +892,16 @@ th {
   text-underline-offset: 0.25em;
 }
 
-.barra-superior .boton:focus-visible,
-.barra-superior a:focus-visible {
+/* Sobre la madera el foco va en oro: el acento no se distingue del fondo. */
+.barra-superior :focus-visible {
   outline-color: var(--oro);
 }
 
-/*
- * El texto de la barra mide 26 px de alto: el padding lleva la zona de toque a
- * 44 px sin cambiar como se ve. La barra pierde el suyo para no crecer.
- */
-.barra-superior {
-  padding-block: 2px;
-}
-
+/* El texto de la barra mide 26 px de alto: el alto minimo lleva la zona de toque a 44. */
 .barra-superior a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--toque);
 }
 
 .marca {
@@ -903,7 +918,7 @@ th {
 }
 
 .sello-beta {
-  padding: 1px var(--e-1);
+  padding: 0 var(--e-1);
   border: var(--borde) solid var(--oro);
   border-radius: var(--radio);
   color: var(--oro);
@@ -911,19 +926,199 @@ th {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 
+/* Lo de la derecha empuja desde la marca: navegacion y, al final, Opina. */
 .barra-nav {
+  margin-left: auto;
+}
+
+.barra-enlaces {
+  display: flex;
   align-items: center;
   gap: var(--e-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+/* Vacio mientras /me carga: sin el, queda un hueco de mas. */
+.barra-enlaces li:empty {
+  display: none;
+}
+
+.boton-menu,
+.solo-menu {
+  display: none;
+}
+
+/*
+ * El salto al contenido: fuera de la vista hasta que el teclado llega a el. La
+ * barra se repite en cada pagina y no hace falta recorrerla cada vez.
+ */
+.saltar {
+  position: absolute;
+  top: var(--e-2);
+  left: var(--e-2);
+  z-index: 30;
+  padding: var(--e-2) var(--e-3);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  transform: translateY(-200%);
+}
+
+.saltar:focus {
+  transform: none;
+}
+
+/* Al saltar, el foco cae en el contenido; el anillo ahi no dice nada. */
+#contenido:focus {
+  outline: none;
+}
+
+/* El pie de cada pagina: lo que se consulta, no lo que se juega. */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-5);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--e-4) var(--e-4) var(--e-8);
+  border-top: 1px solid var(--linea);
+  font-size: var(--t-apoyo);
+  color: var(--apagado);
+}
+
+.pie a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+}
+
+/* Con la barra de confirmar pegada al pie, el pie no queda debajo de ella. */
+main:has(.confirmar) + .pie,
+#contenido:has(.confirmar) + .pie {
+  padding-bottom: var(--e-16);
+}
+
+@media (max-width: 47.99rem) {
+  /*
+   * En el movil la barra es la marca, Opina y Menú: con Torneos y Ranked los
+   * enlaces no caben junto a la marca, y una segunda fila empujaba el combate.
+   */
+  .barra-superior {
+    gap: 0 var(--e-2);
+    padding-inline: var(--e-3);
+  }
+
+  .marca {
+    font-size: var(--t-entrada);
+  }
+
+  .marca-con-sello {
+    gap: var(--e-1);
+  }
+
+  .sello-beta {
+    letter-spacing: 0.04em;
+  }
+
+  /* Opina va antes que Menú: el menu, en la esquina, donde se le busca. */
+  .barra-nav {
+    order: 2;
+    margin-left: 0;
+  }
+
+  .opinar-barra {
+    order: 1;
+    margin-left: auto;
+  }
+
+  /*
+   * La hamburguesa: tres tablas en oro, de 44 x 44. «Menú» va escrito para el
+   * lector; a la vista no cabe junto a Opina a 320 px. El punto de novedades se
+   * le cuelga en la esquina mientras esta cerrado.
+   */
+  .boton-menu {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--toque);
+    height: var(--toque);
+    padding: 0;
+    background: none;
+    border: var(--borde) solid transparent;
+    color: var(--oro);
+    font-size: var(--t-h3);
+  }
+
+  .boton-menu .punto-novedad {
+    position: absolute;
+    top: var(--e-2);
+    right: var(--e-1);
+    margin: 0;
+  }
+
+  /* Abierto, la pieza se marca: borde de oro, como el de Opina. */
+  .boton-menu[aria-expanded='true'] {
+    border-color: var(--oro);
+  }
+
+  @media (hover: hover) {
+    .boton-menu:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--oro) 16%, transparent);
+      color: var(--oro);
+    }
+  }
+
+  /* El cartel que cuelga de la barra: madera, borde de tinta y la sombra de colgado. */
+  .barra-enlaces {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: var(--e-3);
+    z-index: 20;
+    min-width: 14rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-top: var(--borde);
+    padding: var(--e-1) var(--e-4);
+    background: var(--madera);
+    border: var(--borde) solid var(--tinta);
+    border-top: 0;
+    border-radius: 0 0 var(--radio) var(--radio);
+    box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+  }
+
+  .barra-enlaces.abierto {
+    display: flex;
+  }
+
+  .barra-enlaces li + li {
+    border-top: 1px solid rgb(0 0 0 / 24%);
+  }
+
+  .barra-enlaces a {
+    display: flex;
+    font-size: var(--t-entrada);
+  }
+
+  .solo-menu {
+    display: list-item;
+  }
 }
 
 /* El punto de novedades: pegado al enlace, en oro, sin moverlo de sitio. */
 .punto-novedad {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: var(--e-2);
+  height: var(--e-2);
   margin-left: var(--e-1);
   border-radius: 50%;
   background: var(--oro);
@@ -973,30 +1168,40 @@ th {
   align-items: center;
 }
 
+/* Opina con su bocadillo: el icono centrado con el texto. */
+.boton.opinar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
 /*
- * El boton de reportar va dentro de la barra: se ve de 34 px para no llenarla,
- * y el ::after lleva la zona de toque a los 44 px de todos los botones.
+ * Opina, en la barra: el contorno de oro del sello Beta, que es lo que lo
+ * explica, y no oro macizo (el oro lleno es de lo que se gana). Se ve de 34 px
+ * para no llenar la barra; el ::after lleva la zona de toque a 44.
  */
-.boton.reportar {
+.boton.opinar-barra {
   position: relative;
-  min-height: 34px;
+  gap: var(--e-2);
+  min-height: var(--pieza-chica);
   padding: 0 var(--e-3);
   font-size: var(--t-apoyo);
-  /* Oro sobre madera: lo mas brillante de la barra, sin crecer. */
-  background: var(--oro);
-  color: var(--madera);
-  border-color: var(--tinta);
+  background: transparent;
+  color: var(--oro);
+  border-color: var(--oro);
   box-shadow: 0 2px 0 var(--tinta);
-  /* Tres latidos al cargar para que se vea, y quieto despues: no distrae del combate. */
-  animation: latido-reportar 1.6s ease-out 0.8s 3;
   transition:
     background-color 180ms ease-out,
-    color 180ms ease-out,
     transform 180ms ease-out,
     box-shadow 180ms ease-out;
 }
 
-@keyframes latido-reportar {
+/* Tres latidos la primera vez que se ve, y quieto despues: no distrae del combate. */
+.boton.opinar-barra.latir {
+  animation: latido-opinar 1.6s ease-out 0.8s 3;
+}
+
+@keyframes latido-opinar {
   0% {
     box-shadow:
       0 2px 0 var(--tinta),
@@ -1009,41 +1214,36 @@ th {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .boton.reportar {
-    animation: none;
-    transition: none;
-  }
-}
-
 @media (hover: hover) {
-  /* Se levanta un poco al virar a rojo: la sombra crece con el. */
-  .boton.reportar:hover:not(:disabled) {
-    background: var(--acento);
-    color: var(--papel-claro);
+  .boton.opinar-barra:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--oro) 16%, transparent);
     transform: translateY(-1px);
     box-shadow: 0 3px 0 var(--tinta);
   }
 }
 
-/* Al pulsarlo se hunde sobre su sombra, como un boton de verdad. Va tras el hover
-   para ganarle: se pulsa con el raton encima. */
-.boton.reportar:active:not(:disabled) {
+/* Al pulsarlo se hunde sobre su canto. Va tras el hover para ganarle. */
+.boton.opinar-barra:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: 0 0 0 var(--tinta);
   transition-duration: 60ms;
 }
 
-.boton.reportar::after {
+.boton.opinar-barra::after {
   content: '';
   position: absolute;
-  inset: -5px 0;
+  inset: calc((var(--pieza-chica) - var(--toque)) / 2) 0;
 }
 
-/* En el movil, "Reportar" a secas: la barra no da para mas. */
-@media (max-width: 47.99rem) {
-  .solo-ancho {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .boton.opinar-barra {
+    animation: none;
+    transition: none;
+  }
+
+  .boton.opinar-barra:hover:not(:disabled),
+  .boton.opinar-barra:active:not(:disabled) {
+    transform: none;
   }
 }
 
@@ -1149,10 +1349,10 @@ th {
 }
 
 /*
- * Botones y tarjetas que se pulsan: piezas con canto. El reportar de la barra lleva
+ * Botones y tarjetas que se pulsan: piezas con canto. Opina, en la barra, lleva
  * su propia version (con latido), por eso queda fuera.
  */
-.boton:not(.reportar),
+.boton:not(.opinar-barra),
 .tarjeta-boton {
   box-shadow: var(--sombra-pieza);
   transition:
@@ -1163,7 +1363,7 @@ th {
 }
 
 @media (hover: hover) {
-  .boton:not(.reportar):hover:not(:disabled),
+  .boton:not(.opinar-barra):hover:not(:disabled),
   .tarjeta-boton:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: var(--sombra-pieza-alta);
@@ -1171,7 +1371,7 @@ th {
 }
 
 /* Va tras el hover para ganarle: se pulsa con el raton encima. */
-.boton:not(.reportar):active:not(:disabled),
+.boton:not(.opinar-barra):active:not(:disabled),
 .tarjeta-boton:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: var(--sombra-pieza-pulsada);
@@ -1179,7 +1379,7 @@ th {
 }
 
 /* Apagado no promete nada: sin canto y en su sitio. */
-.boton:not(.reportar):disabled,
+.boton:not(.opinar-barra):disabled,
 .tarjeta-boton:disabled {
   box-shadow: none;
   transform: none;
@@ -1187,13 +1387,13 @@ th {
 
 @media (prefers-reduced-motion: reduce) {
   /* Sin desplazarse: el canto que aparece y desaparece ya dice que se pulso. */
-  .boton:not(.reportar),
+  .boton:not(.opinar-barra),
   .tarjeta-boton {
     transition: none;
   }
 
-  .boton:not(.reportar):hover:not(:disabled),
-  .boton:not(.reportar):active:not(:disabled),
+  .boton:not(.opinar-barra):hover:not(:disabled),
+  .boton:not(.opinar-barra):active:not(:disabled),
   .tarjeta-boton:hover:not(:disabled),
   .tarjeta-boton:active:not(:disabled) {
     transform: none;
@@ -2297,7 +2497,7 @@ th {
 /*
  * Cartel: madera con letra de oro, como la barra superior y los rotulos del
  * combate. Es el color de lo que se gana: nombres en escena, el podio del
- * ranking y la subida de nivel. Oro sobre madera da 8,1:1.
+ * ranking y la subida de nivel. Oro sobre madera da 7,1:1.
  */
 .cartel {
   display: inline-block;
@@ -2607,14 +2807,6 @@ a.boton {
 
 .mis-peleones {
   margin-bottom: var(--e-6);
-}
-
-.portada-pie p {
-  margin: 0 0 var(--e-1);
-}
-
-.portada-pie-enlaces {
-  gap: var(--e-1) var(--e-5);
 }
 
 .recluta-texto {

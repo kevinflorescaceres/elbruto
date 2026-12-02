@@ -254,8 +254,8 @@ como una tecla, y una sombra blanda corta que la despega del papel. Al pulsar, l
 canto y las dos sombras desaparecen. Las sombras suaves y largas quedan para lo que flota por encima
 de la página, como la barra fija de confirmar.
 
-La llevan todos los botones (`.boton`) y las tarjetas que se pulsan enteras (`TarjetaBoton`). El de
-Reportar tiene su propia versión, con un latido al cargar. Los valores viven como variables en
+La llevan todos los botones (`.boton`) y las tarjetas que se pulsan enteras (`TarjetaBoton`). «Opina»,
+en la barra, tiene su propia versión: contorno de oro sobre la madera y un latido solo la primera vez. Los valores viven como variables en
 `:root` (`--sombra-pieza`, `--sombra-pieza-alta`, `--sombra-pieza-pulsada`).
 
 ### Shadow Vocabulary
@@ -323,9 +323,17 @@ Piezas de madera y papel que se pulsan.
 
 ### Navigation
 
-- **Barra superior:** madera con borde inferior de tinta. La marca en Alegreya 800 a 25 px con
-  espaciado de 0,04em, y el sello «Beta» en oro. Los enlaces van en oro y en Alegreya 700; la página en
-  la que estás va subrayada (2 px). Si la navegación no cabe junto a la marca, baja entera a su fila.
+- **Barra superior:** madera con borde inferior de tinta, alineada por dentro con la columna de 52rem. La
+  marca en Alegreya 800 a 25 px (19 px en el móvil) con espaciado de 0,04em, y el sello «Beta» en oro.
+  Los enlaces van en oro y en Alegreya 700; la página en la que estás va subrayada (2 px). El primero es
+  lo tuyo: el nombre de tu peleón, «Mis peleones» si tienes varios o «Haz el tuyo» si no tienes.
+  Al final, «Opina» (bocadillo y contorno de oro, de `--pieza-chica` con zona de toque `--toque`).
+- **En el móvil** la barra es una fila: marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el
+  lector). El menú cuelga de la barra como un cartel de madera con la sombra de colgado; se cierra con
+  Esc, al tocar fuera y al cambiar de página. El punto de novedades se cuelga de la hamburguesa
+  mientras está cerrado. Las secciones nuevas (Torneos, Ranked) entran en esa lista.
+- **Pie de cada página:** Glosario y Condiciones, en tinta suave sobre papel, tras una línea fina.
+- **Saltar al contenido:** primer elemento de cada página, visible solo con el foco del teclado.
 
 ### El cartel
 

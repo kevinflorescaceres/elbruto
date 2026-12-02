@@ -84,7 +84,7 @@ están los secretos, los accessories (`db`, `backup`) y los comandos: skill `des
 sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Detalle en
 `.claude/rules/cloudflare-proxy.md`.
 
-**Reportes de la beta:** la franja de `ReportarProblema.tsx` (en cada `Pagina`) guarda en la
+**Opiniones de la beta:** el botón «Opina» de `Opinar.tsx` (en la barra de cada `Pagina`) guarda en la
 tabla `Feedback` y avisa al movil por ntfy si existe `NTFY_URL` (secreto, leido de
 `~/.config/camorra/ntfy-url`; el tema de ntfy.sh lo lee cualquiera que lo sepa). Sin la
 variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-feedback`.

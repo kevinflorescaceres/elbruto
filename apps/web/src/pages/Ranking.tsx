@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useMe } from '../hooks.js';
 import { segun } from '../genero.js';
-import { Pagina, record } from '../ui.js';
+import { Boton, Pagina, record, useVolverAPortada } from '../ui.js';
 
 interface Fila {
   rank: number;
@@ -40,6 +40,7 @@ function FilaRanking({ fila, mia }: { fila: Fila; mia: boolean }) {
 export function RankingPage() {
   const ranking = useQuery({ queryKey: ['ranking'], queryFn: api.ranking });
   const me = useMe();
+  const volver = useVolverAPortada();
 
   // El puesto propio no viene en la tabla: se pide la ficha del mejor peleon.
   const mejorPropio = [...(me.data?.brutes ?? [])].sort((a, b) => b.level - a.level)[0];
@@ -62,7 +63,12 @@ export function RankingPage() {
     return (
       <Pagina>
         <h1>No se ha podido cargar el ranking</h1>
-        <Link to="/">Volver</Link>
+        <div className="fila">
+          <Boton tipo="principal" onClick={() => void ranking.refetch()}>
+            Reintentar
+          </Boton>
+          <Link to={volver.a}>{volver.texto}</Link>
+        </div>
       </Pagina>
     );
 
@@ -70,7 +76,7 @@ export function RankingPage() {
 
   return (
     <Pagina
-      volver={{ a: '/', texto: 'Mis peleones' }}
+      volver={volver}
       cabecera={{
         titulo: 'Los más temidos',
         bajada: `${ranking.data.total} peleones en la calle. Los bots de la casa no cuentan.`,

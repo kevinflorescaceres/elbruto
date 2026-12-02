@@ -19,6 +19,7 @@ import {
   record,
   Resultado,
   Tarjeta,
+  useVolverAPortada,
 } from '../ui.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
@@ -142,6 +143,7 @@ export function BrutePage() {
   const brute = useBrute(slug);
   const { mio: mine, sabido: saberDeQuienEs } = useIsMine(slug);
   const history = useQuery({ queryKey: ['fights', slug], queryFn: () => api.fights(slug) });
+  const volver = useVolverAPortada();
 
   if (brute.isPending)
     return (
@@ -168,7 +170,7 @@ export function BrutePage() {
 
   return (
     <Pagina
-      volver={{ a: '/', texto: 'Mis peleones' }}
+      volver={volver}
       cabecera={{
         titulo: b.name,
         bajada: (
