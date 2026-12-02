@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { ESCENARIOS, escenarioDe } from './escenarios.js';
+import { enElSitio, ESCENARIOS, escenarioDe, HORIZONTE } from './escenarios.js';
 
 /** Caja que ocupa una ruta, leyendo sus numeros por pares x,y. */
 function caja(d: string): { x1: number; x2: number; y1: number; y2: number } {
@@ -21,6 +21,8 @@ const COLUMNAS = [
 
 /** Arriba del todo de un peleon. Por encima de esto el decorado no le tapa. */
 const CORONILLA = 133;
+/** Donde pisan. */
+const PIES = 357;
 
 group('escenarios', () => {
   it('todos tienen piezas y ninguna ruta sale rota', () => {
@@ -43,7 +45,8 @@ group('escenarios', () => {
         const c = caja(pieza.d);
         const ancho = c.x2 - c.x1;
         const objeto = ancho < 200;
-        const alturaDelCuerpo = c.y2 > CORONILLA && c.y1 < 349;
+        // Lo que empieza en el suelo es suelo (vetas, losas): pasa bajo los pies.
+        const alturaDelCuerpo = c.y2 > CORONILLA && c.y1 < HORIZONTE;
         if (!objeto || !alturaDelCuerpo) continue;
 
         for (const col of COLUMNAS) {
@@ -69,8 +72,8 @@ group('escenarios', () => {
         const c = caja(p.d);
         return c.x2 - c.x1 >= 200 && p.color !== 'none';
       });
-      const suelo = bandas.find((p) => caja(p.d).y1 === 349);
-      const fondo = bandas.filter((p) => caja(p.d).y1 < 349).at(-1);
+      const suelo = bandas.find((p) => caja(p.d).y1 === HORIZONTE);
+      const fondo = bandas.filter((p) => caja(p.d).y1 < HORIZONTE).at(-1);
       expect(suelo, `${esc.id}: no hay banda de suelo`).toBeDefined();
       expect(fondo, `${esc.id}: no hay banda de fondo`).toBeDefined();
       if (suelo === undefined || fondo === undefined) continue;
@@ -91,8 +94,66 @@ group('escenarios', () => {
     expect(escenarioDe(4242)).toBe(escenarioDe(4242));
   });
 
-  it('las cuatro salen con semillas consecutivas', () => {
-    const vistos = new Set([0, 1, 2, 3].map((s) => escenarioDe(s)));
+  it('todos salen con semillas consecutivas', () => {
+    const vistos = new Set(ESCENARIOS.map((_, s) => escenarioDe(s)));
     expect(vistos.size).toBe(ESCENARIOS.length);
+  });
+
+  it('los cuatro de antes siguen en su sitio: media repeticion vieja no cambia', () => {
+    expect(ESCENARIOS.slice(0, 4).map((e) => e.id)).toEqual([
+      'taberna',
+      'callejon',
+      'corral',
+      'puerto',
+    ]);
+  });
+
+  it('cada sitio tiene nombre propio, emblema y se puede decir en una frase', () => {
+    const nombres = new Set(ESCENARIOS.map((e) => e.nombre));
+    expect(nombres.size).toBe(ESCENARIOS.length);
+    for (const esc of ESCENARIOS) {
+      expect(esc.emblema.length, esc.id).toBeGreaterThan(0);
+      // El emblema cabe en su caja de 64.
+      for (const pieza of esc.emblema) {
+        const c = caja(pieza.d);
+        expect(c.x1, esc.id).toBeGreaterThanOrEqual(0);
+        expect(c.y1, esc.id).toBeGreaterThanOrEqual(0);
+        expect(c.x2, esc.id).toBeLessThanOrEqual(64);
+        expect(c.y2, esc.id).toBeLessThanOrEqual(64);
+      }
+      expect(enElSitio(esc)).toMatch(/^en (el|la) /);
+    }
+  });
+
+  it('el suelo llega hasta los pies, con fondo de sobra por detras', () => {
+    // La camara alzada: el fondo acaba bastante por encima de los pies.
+    expect(PIES - HORIZONTE).toBeGreaterThan(60);
+    expect(HORIZONTE).toBeGreaterThan(CORONILLA);
+  });
+
+  it('en la bodega, barricas y botellas se tocan sin montarse', () => {
+    const bodega = ESCENARIOS.find((e) => e.id === 'bodega');
+    expect(bodega).toBeDefined();
+    if (bodega === undefined) return;
+    // Los circulos rellenos de un diametro dado: su centro es el de su caja.
+    const centros = (diametro: number, color: string) =>
+      bodega.piezas
+        .filter((p) => p.color === color)
+        .map((p) => caja(p.d))
+        .filter((c) => Math.abs(c.x2 - c.x1 - diametro) < 0.5)
+        .map((c) => ({ x: (c.x1 + c.x2) / 2, y: (c.y1 + c.y2) / 2 }));
+    const comprobar = (puntos: { x: number; y: number }[], diametro: number) => {
+      expect(puntos.length).toBeGreaterThan(2);
+      for (const a of puntos) {
+        const vecinas = puntos.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y));
+        // Ninguna se monta sobre otra, y cada una toca al menos a una.
+        for (const d of vecinas) expect(d).toBeGreaterThanOrEqual(diametro - 0.6);
+        expect(Math.min(...vecinas)).toBeCloseTo(diametro, 0);
+      }
+    };
+    // La ruta va medio grosor hacia dentro, para que la tinta no se salga: el
+    // circulo dibujado mide el diametro menos el grosor del trazo.
+    comprobar(centros(80 - 4, '#b08e5e'), 80);
+    comprobar(centros(20 - 2, '#3c4a3a'), 20);
   });
 });

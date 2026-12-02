@@ -2,7 +2,7 @@
  * Puesta en escena: suelo, actores y adornos. El personaje lo monta el rig de
  * `art/pixiRig.ts`; aqui solo se coloca y se le cuelga la barra de vida.
  */
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, GraphicsPath, Text } from 'pixi.js';
 import { getWeapon } from '@camorra/engine';
 import { aEntero, LIENZO, RADIO, TOKENS } from '@camorra/shared';
 import {
@@ -17,7 +17,7 @@ import {
   TRAZO,
   type ArmaVista,
 } from './art/parts.js';
-import { ESCENARIOS } from './art/escenarios.js';
+import { ESCENARIOS, type Escenario, type Pieza } from './art/escenarios.js';
 import { buildRig, dibujarArma, dibujarFormas, posar, setWeapon, type Rig } from './art/pixiRig.js';
 import { COMBATE } from './art/poses.js';
 import type { Actor } from './fightScene.js';
@@ -171,6 +171,22 @@ function drawPet(petId: string): Container {
   return container;
 }
 
+/**
+ * La sombra en el suelo. Con la camara alzada el suelo es un plano, y sin ella
+ * los pies flotaban sobre el. Va en `root`, no en `body`: cuando salta o cae
+ * de espaldas, la sombra se queda en el suelo.
+ */
+function sombraDe(actor: Actor): Graphics {
+  const g = new Graphics();
+  if (actor.appearance !== null) {
+    return g.ellipse(0, 0, 46, 9).fill({ color: aEntero(TRAZO), alpha: 0.22 });
+  }
+  const { delante, detras } = cajaMascota(actor.petId ?? 'chucho');
+  const rx = ((delante + detras) / 2) * ESCALA_ACTOR * 0.9;
+  const cx = ((delante - detras) / 2) * ESCALA_ACTOR * actor.facing;
+  return g.ellipse(cx, 0, rx, 7).fill({ color: aEntero(TRAZO), alpha: 0.22 });
+}
+
 export function drawActor(actor: Actor): ActorView {
   const root = new Container();
   root.x = actor.home.x * SIZE.width;
@@ -189,7 +205,7 @@ export function drawActor(actor: Actor): ActorView {
     body.addChild(drawPet(actor.petId ?? 'chucho'));
   }
 
-  root.addChild(body);
+  root.addChild(sombraDe(actor), body);
 
   // El luchador usa la barra del marcador, que va en HTML. La mascota lleva la
   // suya encima, que es secundaria y conviene verla junto al bicho.
@@ -230,30 +246,101 @@ export function changeWeapon(view: ActorView, weaponId: string): void {
   if (view.rig !== null) setWeapon(view.rig, weaponOf(weaponId));
 }
 
-/** El fondo, detras de todo. Una sola Graphics: es decorado, no cambia nunca. */
-export function drawEscenario(indice: number): Graphics {
-  const escenario = ESCENARIOS[indice % ESCENARIOS.length];
-  const g = new Graphics();
-  if (escenario === undefined) return g;
-
-  for (const pieza of escenario.piezas) {
-    g.svg(
-      `<svg xmlns="http://www.w3.org/2000/svg"><path d="${pieza.d}" fill="${pieza.color}"${
-        pieza.trazo === undefined
-          ? ''
-          : ` stroke="${pieza.trazo.color}" stroke-width="${pieza.trazo.grosor}" stroke-linecap="round"`
-      } /></svg>`,
-    );
+/** Piezas de decorado, en una sola Graphics. */
+function dibujarPiezas(piezas: readonly Pieza[]): Container {
+  const grupo = new Container();
+  // Las piezas seguidas con la misma opacidad van en una misma Graphics: la
+  // opacidad de una Graphics es de toda ella. El orden se respeta, que es lo que
+  // decide que tapa a que. Una Graphics por pieza eran 83 en la plaza (las tejas).
+  let tramo: Graphics | null = null;
+  let alfaDelTramo: number | undefined;
+  for (const pieza of piezas) {
+    if (tramo === null || pieza.alfa !== alfaDelTramo) {
+      tramo = new Graphics();
+      tramo.alpha = pieza.alfa ?? 1;
+      alfaDelTramo = pieza.alfa;
+      grupo.addChild(tramo);
+    }
+    // La ruta a mano y no con `svg()`: el parser SVG de Pixi ignora
+    // stroke-linejoin y stroke-linecap, y las esquinas agudas (el lado de una
+    // caja contra su tapa) salian en inglete, con un pico de tinta.
+    tramo.path(new GraphicsPath(pieza.d));
+    if (pieza.color !== 'none') tramo.fill(pieza.color);
+    if (pieza.trazo !== undefined) {
+      tramo.stroke({
+        width: pieza.trazo.grosor,
+        color: pieza.trazo.color,
+        join: 'round',
+        cap: 'round',
+      });
+    }
   }
-  return g;
+  return grupo;
 }
 
-/** La linea del horizonte, en trazo oscuro: separa el fondo del suelo. */
-export function drawGround(): Graphics {
-  return new Graphics()
-    .moveTo(0, SUELO)
-    .lineTo(SIZE.width, SUELO)
-    .stroke({ width: 3, color: TRAZO, alpha: 0.55 });
+/**
+ * El fondo, detras de todo. Es decorado: se pinta una vez y no cambia nunca.
+ * Trae su propia linea de horizonte: el suelo ya no esta a la altura de los pies.
+ */
+export function drawEscenario(indice: number): Container {
+  const escenario = ESCENARIOS[indice % ESCENARIOS.length];
+  return escenario === undefined ? new Container() : dibujarPiezas(escenario.piezas);
+}
+
+/** Radio del disco de la medalla y lo que ocupa el emblema dentro. */
+const MEDALLA = { radio: 34, emblema: 40 };
+
+/**
+ * La medalla del sitio: un disco de papel con el emblema y, colgada debajo, la
+ * placa con el nombre. Es de la familia del cartel de apertura (papel, tinta y
+ * filete por dentro) porque le pasa el relevo en el mismo sitio. Ni madera ni
+ * oro: el sitio no se gana (The Cartel Rule).
+ */
+export function makeMedalla(escenario: Escenario): Container {
+  const grupo = new Container();
+  const papel = aEntero(LIENZO.fondo);
+  const tinta = aEntero(TRAZO);
+
+  const nombre = new Text({
+    text: escenario.nombre,
+    style: {
+      fontFamily: 'Alegreya, Georgia, serif',
+      fontSize: 27,
+      fontWeight: 'bold',
+      fill: tinta,
+    },
+  });
+  nombre.anchor.set(0.5);
+  const w = nombre.width + 52;
+  const h = 40;
+  // La placa asoma bajo el disco, que la sujeta por arriba.
+  const y0 = MEDALLA.radio - 12;
+  nombre.y = y0 + h / 2 + 3;
+
+  const placa = new Graphics();
+  placa.roundRect(-w / 2 + 5, y0 + 6, w, h, RADIO).fill({ color: 0x000000, alpha: 0.28 });
+  placa
+    .roundRect(-w / 2, y0, w, h, RADIO)
+    .fill(papel)
+    .stroke({ width: 4, color: tinta });
+  placa.rect(-w / 2 + 7, y0 + 7, w - 14, h - 14).stroke({ width: 2, color: tinta });
+
+  const { radio } = MEDALLA;
+  const disco = new Graphics();
+  disco.circle(4, 5, radio).fill({ color: 0x000000, alpha: 0.28 });
+  disco.circle(0, 0, radio).fill(papel).stroke({ width: 4, color: tinta });
+  disco.circle(0, 0, radio - 7).stroke({ width: 2, color: tinta });
+
+  const emblema = dibujarPiezas(escenario.emblema);
+  emblema.scale.set(MEDALLA.emblema / 64);
+  emblema.position.set(-MEDALLA.emblema / 2, -MEDALLA.emblema / 2);
+
+  grupo.addChild(placa, nombre, disco, emblema);
+  grupo.x = SIZE.width / 2;
+  // Arriba del todo, donde luego cae el cartel; la placa acaba en y = 112, por
+  // encima de las coronillas (133).
+  grupo.y = 50;
+  return grupo;
 }
 
 /**

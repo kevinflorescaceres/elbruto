@@ -48,7 +48,7 @@ vi.mock('./pixiScene.js', async (original) => {
   return {
     ...real,
     drawEscenario: vacio,
-    drawGround: vacio,
+    makeMedalla: vacio,
     makeFloater: () => {
       const c = new Container();
       flotantes.push(c);

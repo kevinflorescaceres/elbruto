@@ -14,6 +14,7 @@ import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { ajustarVelocidad, buildTimeline } from './timeline.js';
 import { EscenaCombate } from './EscenaCombate.js';
+import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
 /**
  * Pixeles de verdad por pixel de escena. El lienzo se dibuja a SIZE y `cover` lo
@@ -114,7 +115,7 @@ export function FightPlayer({
             A: barraA.current,
             B: barraB.current,
           },
-          { menosMovimiento: sinMovimiento },
+          { menosMovimiento: sinMovimiento, resolucion: aplicacion.renderer.resolution },
         );
         // Pausado donde ya ha entrado todo el reparto: en el segundo 0 no hay nadie.
         if (sinMovimiento) tl.pause(finDeLaEntrada(escena));
@@ -147,6 +148,11 @@ export function FightPlayer({
   }, [velocidad, listo]);
 
   const tl = timeline.current;
+  // El sitio, que en el lienzo dice la medalla: asi lo oye tambien el lector.
+  const escenario = ESCENARIOS[escenarioDe(replay.seed)];
+  const sitio = escenario === undefined ? '' : enElSitio(escenario);
+  const preparados =
+    sitio === '' ? 'Preparados…' : `${sitio[0]?.toUpperCase()}${sitio.slice(1)}. Preparados…`;
 
   return (
     <EscenaCombate
@@ -158,7 +164,7 @@ export function FightPlayer({
       conFrases={conFrases}
       // Sin lienzo, el texto es el combate: se abre solo.
       textoAbierto={fallo !== null}
-      pie={listo ? 'Preparados…' : 'Montando la escena…'}
+      pie={listo ? preparados : 'Montando la escena…'}
       frases={pie?.linea}
       narracion={pie}
       aviso={

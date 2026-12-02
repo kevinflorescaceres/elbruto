@@ -2112,8 +2112,14 @@ main:has(.confirmar) + .pie,
   font-size: var(--t-h2);
 }
 
-/* Recibe el foco al acabar (tabindex -1): con raton no hace falta el anillo. */
-.fin-titulo:focus:not(:focus-visible) {
+/*
+ * Recibe el foco por codigo al acabar (tabindex -1), para que el lector de
+ * pantalla anuncie el resultado; no se pulsa ni se llega con el tabulador.
+ * Cuando el combate acababa solo, sin nada enfocado, el navegador lo daba por
+ * foco de teclado y pintaba el anillo alrededor de «Ganaste», como si el titulo
+ * estuviera seleccionado.
+ */
+.fin-titulo:focus {
   outline: none;
 }
 
