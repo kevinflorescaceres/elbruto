@@ -93,8 +93,11 @@ export type Move =
       queda?: boolean;
       revienta?: boolean;
     }
-  /** El arma sale volando y cae al suelo. */
-  | { kind: 'toss'; id: string; weapon: string }
+  /**
+   * El arma sale volando de la mano y se queda en el suelo (desarme). `rota`:
+   * salta en dos trozos, que caen y se apagan.
+   */
+  | { kind: 'toss'; id: string; weapon: string; rota?: boolean }
   /**
    * El contacto de un golpe sobre `id`: chispa del lado por el que llega (el
    * que mira al rival) y temblor segun el dano. `parada` es un golpe que choca
@@ -773,7 +776,7 @@ export function planFight(replay: Replayable): Scene {
           push(event, [mano, { kind: 'float', id: contra, text: '¡Crac!', color: COLOR.dano }]);
         } else {
           push(event, [
-            { kind: 'toss', id: event.id, weapon: event.weapon },
+            { kind: 'toss', id: event.id, weapon: event.weapon, rota: true },
             mano,
             { kind: 'float', id: event.id, text: '¡Crac!', color: COLOR.dano },
           ]);

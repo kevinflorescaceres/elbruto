@@ -318,7 +318,7 @@ group('planFight', () => {
 
     const rota = escena('rota', 'banqueta');
     expect(rota).toContainEqual({ kind: 'weapon', id: 'A', weapon: 'punos' });
-    expect(rota).toContainEqual({ kind: 'toss', id: 'A', weapon: 'banqueta' });
+    expect(rota).toContainEqual({ kind: 'toss', id: 'A', weapon: 'banqueta', rota: true });
     const agotada = escena('agotada', 'cuchillos');
     expect(agotada).toContainEqual({ kind: 'weapon', id: 'A', weapon: 'punos' });
     expect(agotada.some((m) => m.kind === 'toss')).toBe(false);

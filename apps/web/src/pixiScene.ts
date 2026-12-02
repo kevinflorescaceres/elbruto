@@ -338,6 +338,44 @@ export function makeAnicos(
   return { cascos, gotas };
 }
 
+/**
+ * Un arma de mano rota: dos trozos de su mismo dibujo, partidos a lo largo por
+ * la mitad con un corte en zigzag, que encajan entre si. Cada trozo gira sobre
+ * su centro y va en `desde` respecto del centro del arma entera (sin escalar).
+ */
+export function makeArmaRota(
+  weaponId: string,
+  colors: Rig['colors'],
+): { trozo: Container; desde: number }[] {
+  const vista = weaponOf(weaponId);
+  if (vista === undefined) return [];
+  const caja = dibujarArma(vista, colors).getLocalBounds();
+  const medio = caja.x + caja.width / 2;
+  // El corte: dientes de lado a lado, algo holgados para que no se coman el trazo.
+  const arriba = caja.y - 4;
+  const abajo = caja.y + caja.height + 4;
+  const dientes = 4;
+  const corte: number[] = [];
+  for (let i = 0; i <= dientes; i++) {
+    corte.push(medio + (i % 2 === 0 ? -2.5 : 2.5), arriba + ((abajo - arriba) * i) / dientes);
+  }
+  const izquierda = caja.x - 4;
+  const derecha = caja.x + caja.width + 4;
+  const mitades = [
+    [izquierda, arriba, ...corte, izquierda, abajo],
+    [derecha, arriba, ...corte, derecha, abajo],
+  ];
+  return mitades.map((puntos, i) => {
+    const trozo = new Container();
+    const dibujo = trozo.addChild(dibujarArma(vista, colors));
+    dibujo.mask = trozo.addChild(new Graphics().poly(puntos).fill(0xffffff));
+    const centro = i === 0 ? (caja.x + medio) / 2 : (medio + caja.x + caja.width) / 2;
+    trozo.pivot.set(centro, caja.y + caja.height / 2);
+    trozo.scale.set(ESCALA_ACTOR);
+    return { trozo, desde: centro - medio };
+  });
+}
+
 export function makeArmaSuelta(weaponId: string, colors: Rig['colors']): Container {
   const arma = new Container();
   const vista = weaponOf(weaponId);

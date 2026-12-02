@@ -66,6 +66,12 @@ vi.mock('./pixiScene.js', async (original) => {
       piezas.push(c);
       return c;
     },
+    makeArmaRota: () =>
+      [-10, 10].map((desde) => {
+        const trozo = new Container();
+        piezas.push(trozo);
+        return { trozo, desde };
+      }),
     makeAnicos: () => {
       const cascos = [new Container()];
       const gotas = [new Container()];
