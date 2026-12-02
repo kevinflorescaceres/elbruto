@@ -267,9 +267,18 @@ export function brazoDelanteLejano(giro: number): boolean {
  */
 export function capaDe(name: PartName, giro = 0): number {
   if (name === 'armBack') return brazoAtrasDelante(giro) ? Z_DELANTE : profundidad(name);
-  if (name === 'armFront') return brazoDelanteLejano(giro) ? Z_LEJANO : profundidad(name);
+  if (name === 'armFront') return brazoDelanteLejano(giro) ? Z_LEJANO : Z_BAJO_CABEZA;
   return profundidad(name);
 }
+
+/**
+ * El brazo del arma, cuando no es el lejano: encima del torso y del otro brazo,
+ * pero DEBAJO de la cabeza. La cara sale del nombre y es lo que hace suyo al
+ * peleon: en la carga de la pesada o de la arrojadiza, el arma y el puno le
+ * tapaban la cara entera. Asomando por detras de la cabeza, se lee igual que
+ * va por encima del hombro.
+ */
+export const Z_BAJO_CABEZA = profundidad('head') - 0.25;
 
 /** Alturas del torso entre las que se reparte la torsion: hombros y faja. */
 const GIRO_HOMBROS = -31;

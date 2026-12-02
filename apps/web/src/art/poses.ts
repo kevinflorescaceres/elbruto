@@ -226,6 +226,9 @@ function dosHuesos(
   return { brazo, antebrazo };
 }
 
+/** Lo que gira la mano del arma en la carga de la rapida (ver `attackRapida`). */
+const MUNECA_CARGA_RAPIDA = 2.45;
+
 export const ANIMATIONS: Record<AnimName, Animation> = {
   idle: {
     loop: true,
@@ -298,7 +301,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0,
         parts: {
           armFront: { rot: 0 },
-          forearmFront: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
           torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },
@@ -308,7 +311,9 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         ease: 'power2.out',
         parts: {
           armFront: { rot: 0.7 },
-          forearmFront: { rot: 0.9 },
+          // La hoja, vuelta hacia arriba y atras, por encima del hombro: hacia
+          // abajo cruzaba el pantalon, del mismo tono oscuro, y no se veia.
+          forearmFront: { rot: 0.9, muneca: MUNECA_CARGA_RAPIDA },
           torso: { rot: 0.16, giro: 0 },
           hips: { x: -3 },
         },
@@ -318,7 +323,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         ease: 'power4.in',
         parts: {
           armFront: { rot: -1.75 },
-          forearmFront: { rot: -0.15 },
+          forearmFront: { rot: -0.15, muneca: 0 },
           torso: { rot: -0.24, giro: 0.5 },
           hips: { x: 9 },
         },
@@ -338,7 +343,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         ease: 'power2.inOut',
         parts: {
           armFront: { rot: 0 },
-          forearmFront: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
           torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
         },

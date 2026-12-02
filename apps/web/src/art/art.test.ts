@@ -177,11 +177,12 @@ group('animaciones', () => {
     const torso = profundidad('torso');
     const cabeza = profundidad('head');
     // De frente (la ficha, el reposo, la caminata): los dos brazos por delante
-    // del torso, y el de atras por debajo de la cabeza. Con el de atras detras
-    // del torso, el peleon parecia girado lejos del rival.
+    // del torso y por debajo de la cabeza. Con el de atras detras del torso, el
+    // peleon parecia girado lejos del rival; con el del arma sobre la cabeza,
+    // las cargas le tapaban la cara.
     expect(capaDe('armBack', 0)).toBeGreaterThan(torso);
-    expect(capaDe('armBack', 0)).toBeLessThan(cabeza);
     expect(capaDe('armFront', 0)).toBeGreaterThan(capaDe('armBack', 0));
+    expect(capaDe('armFront', 0)).toBeLessThan(cabeza);
     // Girado al rival: el de atras se acerca y el del arma se aleja, pero sigue
     // sobre el torso para que el arma se lea, debajo del cercano.
     for (const giro of [0.5, 1]) {
@@ -189,9 +190,10 @@ group('animaciones', () => {
       expect(capaDe('armFront', giro)).toBeGreaterThan(torso);
     }
     // Enroscado hacia atras (cargando la tranca o el cruzado): el de atras se
-    // aleja, detras del torso, y el del arma queda encima de todo.
+    // aleja, detras del torso; el del arma, encima del torso pero nunca de la cara.
     expect(capaDe('armBack', -0.5)).toBeLessThan(torso);
-    expect(capaDe('armFront', -0.5)).toBeGreaterThan(cabeza);
+    expect(capaDe('armFront', -0.5)).toBeGreaterThan(torso);
+    expect(capaDe('armFront', -0.5)).toBeLessThan(cabeza);
     // La carga del cruzado se enrosca: por eso su brazo va detras.
     const carga = ANIMATIONS.attackCruzado.frames.find((f) => f.parts.armBack?.x === -3);
     expect(brazoAtrasDelante(carga?.parts.torso?.giro ?? 0)).toBe(false);
