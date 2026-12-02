@@ -212,10 +212,21 @@ group('buildTimeline', () => {
         } else {
           const cuerpoEntero = golpe.anim === 'attackPesada' || golpe.anim === 'attackLarga';
           if (cuerpoEntero) {
-            // Tranca, chuzo, banqueta...: el torso girado al rival y el arma
-            // apuntandole (la mano gira sobre el antebrazo, y todo sobre el torso).
-            const arma = brazoDelante.rotation + antebrazoDelante.rotation + rig.mano.rotation;
-            expect(Math.abs(Math.atan2(Math.sin(arma), Math.cos(arma))), donde).toBeLessThan(0.8);
+            // Tranca, chuzo, banqueta...: el torso girado al rival. El arma, en
+            // pantalla (la mano gira sobre el antebrazo, y todo sobre el torso):
+            // la larga le apunta recta; la pesada cae sobre el desde arriba, hacia
+            // delante y abajo. Recta al frente, la banqueta se leia como una lanza.
+            const torso = rig.parts.get('torso')?.rotation ?? 0;
+            const giro = torso + brazoDelante.rotation + antebrazoDelante.rotation;
+            const arma = Math.atan2(
+              Math.sin(giro + rig.mano.rotation),
+              Math.cos(giro + rig.mano.rotation),
+            );
+            if (golpe.anim === 'attackLarga') expect(Math.abs(arma), donde).toBeLessThan(0.8);
+            else {
+              expect(arma, donde).toBeGreaterThan(0.3);
+              expect(arma, donde).toBeLessThan(1.3);
+            }
             expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
           }
           if (cuerpoEntero && golpe.arma !== undefined && !seCogeADosManos(golpe.arma)) {

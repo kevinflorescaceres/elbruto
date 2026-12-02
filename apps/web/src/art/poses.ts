@@ -226,6 +226,103 @@ function dosHuesos(
   return { brazo, antebrazo };
 }
 
+/** Donde acaban las manos y hacia donde apunta el arma al pegar (ver `manos`). */
+interface Mazazo {
+  x: number;
+  y: number;
+  apunta: number;
+  inclina: number;
+}
+
+/**
+ * Pesada: se carga con el torso enroscado hacia atras (giro negativo), el arma
+ * sobre el hombro de atras y el cuerpo echado atras; y se descarga desde arriba,
+ * desenroscando hasta quedar girado al rival, con el cuerpo echado sobre el golpe
+ * y el arma cayendo en diagonal. Antes acababa con el arma recta al frente a la
+ * altura del pecho, y la banqueta y la tranca se leian como una lanza.
+ */
+function pesada(golpe: Mazazo, sosten: Mazazo): Animation {
+  return conGuardia({
+    contacto: 0.55,
+    frames: [
+      {
+        t: 0,
+        parts: {
+          armFront: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          torso: { rot: 0, giro: 0 },
+          head: { rot: 0 },
+          hips: { x: 0, y: 0 },
+        },
+      },
+      {
+        t: 0.36,
+        ease: 'power2.out',
+        parts: {
+          ...manos({ x: -12, y: -29, apunta: -2.3, giro: -0.5, inclina: -0.22 }),
+          torso: { rot: -0.22, giro: -0.5 },
+          head: { rot: 0.1 },
+          hips: { x: -6, y: -3 },
+        },
+      },
+      {
+        t: 0.44,
+        ease: 'sine.inOut',
+        parts: {
+          ...manos({ x: -13, y: -30, apunta: -2.4, giro: -0.5, inclina: -0.25 }),
+          torso: { rot: -0.25, giro: -0.5 },
+        },
+      },
+      {
+        t: 0.55,
+        ease: 'expo.in',
+        parts: {
+          ...manos({ ...golpe, giro: 1 }),
+          torso: { rot: golpe.inclina, giro: 1 },
+          head: { rot: -0.15 },
+          hips: { x: 11, y: 3 },
+        },
+      },
+      {
+        t: 0.7,
+        ease: 'none',
+        parts: {
+          ...manos({ ...sosten, giro: 1 }),
+          torso: { rot: sosten.inclina, giro: 1 },
+          hips: { x: 11, y: 3 },
+        },
+      },
+      {
+        t: 1,
+        ease: 'power2.inOut',
+        parts: {
+          armFront: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          torso: { rot: 0, giro: 0 },
+          head: { rot: 0 },
+          hips: { x: 0, y: 0 },
+        },
+      },
+    ],
+  });
+}
+
+/**
+ * A una mano (la banqueta) el brazo llega estirado y el arma se estampa hacia
+ * abajo. A dos manos (la tranca) la mano de atras no llega tan lejos desde su
+ * hombro (`aDosManos` dobla el brazo de delante hasta que llega): estirado, el
+ * agarre recogia los brazos al pecho y la tranca quedaba colgando como una
+ * escoba. Por eso pega con las manos altas, a la altura de la barbilla.
+ */
+const PESADA_UNA_MANO = pesada(
+  { x: 38, y: -14, apunta: 0.95, inclina: -0.2 },
+  { x: 37, y: -10, apunta: 1.05, inclina: -0.18 },
+);
+const PESADA_DOS_MANOS = pesada(
+  { x: 30, y: -32, apunta: 0.7, inclina: -0.2 },
+  { x: 30, y: -28, apunta: 0.85, inclina: -0.18 },
+);
+
 /** Lo que gira la mano del arma en la carga de la rapida (ver `attackRapida`). */
 const MUNECA_CARGA_RAPIDA = 2.45;
 
@@ -351,73 +448,7 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
     ],
   }),
 
-  // Pesada, a dos manos: se carga con el torso enroscado hacia atras (giro
-  // negativo), la tranca sobre el hombro de atras y el cuerpo echado atras; y
-  // se descarga desenroscando hasta quedar girado al rival, las manos delante
-  // del pecho y el arma al frente.
-  attackPesada: conGuardia({
-    contacto: 0.55,
-    frames: [
-      {
-        t: 0,
-        parts: {
-          armFront: { rot: 0 },
-          forearmFront: { rot: 0, muneca: 0 },
-          torso: { rot: 0, giro: 0 },
-          head: { rot: 0 },
-          hips: { x: 0, y: 0 },
-        },
-      },
-      {
-        t: 0.36,
-        ease: 'power2.out',
-        parts: {
-          ...manos({ x: -12, y: -29, apunta: -2.3, giro: -0.5, inclina: -0.22 }),
-          torso: { rot: -0.22, giro: -0.5 },
-          head: { rot: 0.1 },
-          hips: { x: -6, y: -3 },
-        },
-      },
-      {
-        t: 0.44,
-        ease: 'sine.inOut',
-        parts: {
-          ...manos({ x: -13, y: -30, apunta: -2.4, giro: -0.5, inclina: -0.25 }),
-          torso: { rot: -0.25, giro: -0.5 },
-        },
-      },
-      {
-        t: 0.55,
-        ease: 'expo.in',
-        parts: {
-          ...manos({ x: 26, y: -22, apunta: 0.35, giro: 1, inclina: 0.3 }),
-          torso: { rot: 0.3, giro: 1 },
-          head: { rot: -0.15 },
-          hips: { x: 11, y: 3 },
-        },
-      },
-      {
-        t: 0.7,
-        ease: 'none',
-        parts: {
-          ...manos({ x: 26, y: -21, apunta: 0.4, giro: 1, inclina: 0.28 }),
-          torso: { rot: 0.28, giro: 1 },
-          hips: { x: 11, y: 3 },
-        },
-      },
-      {
-        t: 1,
-        ease: 'power2.inOut',
-        parts: {
-          armFront: { rot: 0 },
-          forearmFront: { rot: 0, muneca: 0 },
-          torso: { rot: 0, giro: 0 },
-          head: { rot: 0 },
-          hips: { x: 0, y: 0 },
-        },
-      },
-    ],
-  }),
+  attackPesada: PESADA_UNA_MANO,
 
   // Larga, a dos manos: el asta se recoge a la cadera, horizontal y apuntando
   // al rival, y sale recta con el cuerpo entero detras.
@@ -1189,7 +1220,9 @@ export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   const clave = `${anim}:${parada}:${encadena}:${remata}:${cuerpo}`;
   let hecha = variantes.get(clave);
   if (hecha === undefined) {
-    let paso = encadena ? encadenado(base, remata ? CARGA_REMATE : CARGA_ENCADENADA) : base;
+    // La pesada a dos manos pega desde otro sitio (ver `PESADA_DOS_MANOS`).
+    const origen = anim === 'attackPesada' && empuna !== undefined ? PESADA_DOS_MANOS : base;
+    let paso = encadena ? encadenado(origen, remata ? CARGA_REMATE : CARGA_ENCADENADA) : origen;
     if (remata) paso = remate(paso);
     if (parada) paso = contraLaGuardia(paso);
     if (empuna !== undefined && hombros !== undefined) paso = aDosManos(paso, empuna, hombros);
