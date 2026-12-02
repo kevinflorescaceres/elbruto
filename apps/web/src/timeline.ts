@@ -21,6 +21,7 @@ import {
   makeImpacto,
   makeAnicos,
   makeArmaSuelta,
+  makeArmaRota,
   makeProjectile,
   makeRing,
   SIZE,
@@ -857,23 +858,73 @@ function addMove(
     }
 
     case 'toss': {
-      const perdida = makeProjectile();
-      perdida.alpha = 0;
-      mundo.addChild(perdida);
       cambiarArma(tl, escena, id, 'punos', at);
-      fromTo(
-        tl,
-        perdida,
-        { alpha: 1, x: sitio.x, y: homeY - arriba(70) },
-        {
-          x: sitio.x - sitio.facing * 80,
-          y: homeY - 5,
-          rotation: 12,
-          duration,
-          ease: 'power1.in',
-        },
-        at,
-      );
+      const colores = view.rig?.colors;
+      // Sale de la mano hacia atras, lejos del rival, y cae a los pies.
+      const atras = -sitio.facing;
+      const manoY = homeY - arriba(70);
+      const pies = homeY - arriba(3);
+      if (colores === undefined) {
+        const perdida = makeProjectile();
+        perdida.alpha = 0;
+        mundo.addChild(perdida);
+        fromTo(
+          tl,
+          perdida,
+          { alpha: 1, x: sitio.x, y: manoY },
+          { x: sitio.x + atras * 80, y: pies, duration, ease: 'power1.in' },
+          at,
+        );
+        tl.to(perdida, { alpha: 0, duration: 0.12 }, at + duration);
+        break;
+      }
+      // Sube un poco y cae: el pico a un tercio del vuelo.
+      const vuela = (pieza: Container, x: number, y: number, giro: number): void => {
+        const pico = duration * 0.35;
+        if (menosMovimiento) {
+          tl.set(pieza, { alpha: 1, x, y, rotation: giro }, at);
+          return;
+        }
+        fromTo(
+          tl,
+          pieza,
+          { alpha: 1, x: sitio.x, y: manoY, rotation: 0 },
+          {
+            x: (sitio.x + x) / 2,
+            y: manoY - arriba(22),
+            rotation: giro * 0.4,
+            duration: pico,
+            ease: 'power2.out',
+          },
+          at,
+        );
+        tl.to(
+          pieza,
+          { x, y, rotation: giro, duration: duration - pico, ease: 'power2.in' },
+          at + pico,
+        );
+      };
+      if (move.rota !== true) {
+        // Desarmado: el arma entera da una vuelta y se queda tumbada en el
+        // suelo hasta el final, como la que se lanza y no vuelve.
+        const arma = makeArmaSuelta(move.weapon, colores);
+        arma.alpha = 0;
+        arma.scale.x *= sitio.facing;
+        mundo.addChild(arma);
+        vuela(arma, sitio.x + atras * 80, pies, atras * (Math.PI * 2 + 0.3));
+        break;
+      }
+      // Rota: los dos trozos saltan cada uno por su lado, caen y se apagan.
+      makeArmaRota(move.weapon, colores).forEach(({ trozo, desde }, i) => {
+        trozo.alpha = 0;
+        trozo.scale.x *= sitio.facing;
+        mundo.addChild(trozo);
+        const lado = desde * ESCALA_ACTOR * sitio.facing;
+        const x = sitio.x + lado + Math.sign(lado) * (i === 0 ? 55 : 25);
+        const giro = (i === 0 ? -1 : 1) * sitio.facing * (Math.PI * 1.5 + 0.4);
+        vuela(trozo, x, pies - i * 2, giro);
+        tl.to(trozo, { alpha: 0, duration: 0.3 }, at + duration + 0.7);
+      });
       break;
     }
 
