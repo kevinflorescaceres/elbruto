@@ -27,7 +27,7 @@ import {
   type Shape,
   type ArmaVista,
 } from './parts.js';
-import { REST } from './poses.js';
+import { REST, type Frame } from './poses.js';
 
 function drawShapes(shapes: Shape[], colors: Look['colors']): Graphics {
   const svg = shapes
@@ -243,6 +243,24 @@ export function colocarHombros(rig: Rig): void {
   const x = { armFront: corrido.delante, armBack: corrido.atras };
   for (const [name, hombro] of rig.hombros) {
     if (hombro.x !== x[name]) hombro.x = x[name];
+  }
+}
+
+/**
+ * Pone el rig en una pose de una vez, sin animar: el combate empieza con los
+ * peleones ya en guardia (`COMBATE`). La linea de tiempo anima desde ahi.
+ */
+export function posar(rig: Rig, parts: Frame['parts']): void {
+  for (const [name, pose] of Object.entries(parts) as [PartName, (typeof parts)[PartName]][]) {
+    const node = rig.parts.get(name);
+    const base = rig.base.get(name);
+    if (node === undefined || base === undefined || pose === undefined) continue;
+    if (pose.rot !== undefined) node.rotation = pose.rot;
+    if (pose.x !== undefined) node.x = base.x + pose.x;
+    if (pose.y !== undefined) node.y = base.y + pose.y;
+    if (pose.giro !== undefined) rig.giro.valor = pose.giro;
+    if (pose.muneca !== undefined) rig.hand.rotation = MANO + pose.muneca;
+    if (pose.empuna !== undefined) rig.arma.x = -pose.empuna;
   }
 }
 

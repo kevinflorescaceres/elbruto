@@ -100,6 +100,31 @@ export const REST: Frame = {
   },
 };
 
+/**
+ * La guardia de combate: el peleon entre golpe y golpe. El torso, girado tres
+ * cuartos hacia el rival (`giro` 0.5): de frente, con los brazos colgando, se
+ * leia como alguien esperando el autobus, y el giro de cada golpe salia de la
+ * nada. El brazo libre en guardia baja, el puno a la altura del pecho; el del
+ * arma, con el codo un poco adelantado y el arma apuntando al rival; y las
+ * piernas algo abiertas, asentado.
+ *
+ * Las animaciones salen de aqui y vuelven aqui (ver `enGuardia`), salvo la
+ * muerte y la victoria. La ficha sigue en `REST`: es un retrato, no un combate.
+ */
+export const COMBATE: Frame = {
+  t: 0,
+  parts: {
+    ...REST.parts,
+    torso: { rot: 0, x: 0, y: 0, giro: 0.5 },
+    armBack: { rot: -0.5, x: 0, y: 0 },
+    forearmBack: { rot: -1.7 },
+    armFront: { rot: -0.55, x: 0, y: 0 },
+    forearmFront: { rot: -1.0, muneca: 0.9, empuna: 0 },
+    legBack: { rot: 0.12 },
+    legFront: { rot: -0.12 },
+  },
+};
+
 /*
  * El brazo que no pega no cuelga muerto: sube a tapar la barbilla mientras el
  * otro carga y, al soltar el golpe, se recoge contra el pecho. Es el contrapeso
@@ -326,7 +351,7 @@ const PESADA_DOS_MANOS = pesada(
 /** Lo que gira la mano del arma en la carga de la rapida (ver `attackRapida`). */
 const MUNECA_CARGA_RAPIDA = 2.45;
 
-export const ANIMATIONS: Record<AnimName, Animation> = {
+const CRUDAS: Record<AnimName, Animation> = {
   idle: {
     loop: true,
     frames: [
@@ -839,11 +864,14 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         t: 0.3,
         ease: 'power2.out',
         parts: {
-          torso: { rot: -0.35 },
+          // Se cae de frente: la guardia se deshace (el torso, los antebrazos).
+          torso: { rot: -0.35, giro: 0 },
           head: { rot: 0.2 },
           hips: { y: -4, x: -10 },
           armFront: { rot: 0.5 },
+          forearmFront: { rot: 0, muneca: 0, empuna: 0 },
           armBack: { rot: 0.4 },
+          forearmBack: { rot: 0 },
         },
       },
       {
@@ -889,8 +917,13 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
         parts: {
           armFront: { rot: -2.6 },
           armBack: { rot: 2.4 },
+          // Celebra de frente, al publico: deja la guardia.
+          forearmFront: { rot: 0, muneca: 0, empuna: 0 },
+          forearmBack: { rot: 0 },
+          legBack: { rot: 0 },
+          legFront: { rot: 0 },
           hips: { y: -22 },
-          torso: { rot: -0.1 },
+          torso: { rot: -0.1, giro: 0 },
         },
       },
       { t: 0.55, parts: { hips: { y: 0 } } },
@@ -907,6 +940,41 @@ export const ANIMATIONS: Record<AnimName, Animation> = {
     ],
   },
 };
+
+/**
+ * La animacion, saliendo de la guardia de combate y volviendo a ella. Las
+ * animaciones se escriben contra el reposo (0 es colgar recto, de frente), y
+ * su primer y su ultimo frame dicen "a reposo" con ceros: aqui esos ceros pasan
+ * a ser la guardia (`COMBATE`). Lo de en medio no se toca: es el gesto.
+ */
+function enGuardia(anim: Animation): Animation {
+  const ultimo = anim.frames.length - 1;
+  const frames = anim.frames.map((frame, j): Frame => {
+    if (j !== 0 && j !== ultimo) return frame;
+    const parts: Frame['parts'] = {};
+    for (const [name, pose] of Object.entries(frame.parts) as [PartName, Pose][]) {
+      const guardia = COMBATE.parts[name] ?? {};
+      const out: Pose = { ...pose };
+      for (const campo of Object.keys(pose) as (keyof Pose)[]) {
+        const valor = guardia[campo];
+        if (pose[campo] === 0 && valor !== undefined) out[campo] = valor;
+      }
+      parts[name] = out;
+    }
+    return { ...frame, parts };
+  });
+  return { ...anim, frames };
+}
+
+/** La muerte y la victoria acaban en su pose, de frente: no vuelven a la guardia. */
+const SIN_GUARDIA: ReadonlySet<AnimName> = new Set(['death', 'victory']);
+
+export const ANIMATIONS = Object.fromEntries(
+  (Object.entries(CRUDAS) as [AnimName, Animation][]).map(([name, anim]) => [
+    name,
+    SIN_GUARDIA.has(name) ? anim : enGuardia(anim),
+  ]),
+) as Record<AnimName, Animation>;
 
 /*
  * El mismo ataque cuando el rival lo PARA. El brazo sale igual (el que ataca no
@@ -985,6 +1053,9 @@ function encadenado(anim: Animation, fuerza: number): Animation {
       parts[name] = pose;
       continue;
     }
+    // Se acorta hacia el reposo, no hacia la guardia: el golpe encadenado sale
+    // del contacto del anterior. Hacia la guardia, el brazo del cuchillo apenas
+    // cargaba y la muneca, entera, dejaba la hoja colgando sobre el pantalon.
     parts[name] = {
       ...(pose.rot !== undefined && { rot: pose.rot * fuerza }),
       ...(pose.x !== undefined && { x: pose.x * fuerza }),
@@ -1207,10 +1278,12 @@ const variantes = new Map<string, Animation>();
  */
 export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   const base = ANIMATIONS[anim];
+  const cruda = CRUDAS[anim];
   if (base.contacto === undefined) return base;
   const { parada = false, encadena = false, hombros } = variante;
   const remata = encadena && variante.remata === true;
-  const gira = hombros !== undefined && conGiro(base);
+  // En la cruda: en guardia, todas giran el torso.
+  const gira = hombros !== undefined && conGiro(cruda);
   // Solo los golpes de cuerpo entero cogen el arma a dos manos.
   const dosManos = anim === 'attackPesada' || anim === 'attackLarga';
   const empuna =
@@ -1221,12 +1294,12 @@ export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   let hecha = variantes.get(clave);
   if (hecha === undefined) {
     // La pesada a dos manos pega desde otro sitio (ver `PESADA_DOS_MANOS`).
-    const origen = anim === 'attackPesada' && empuna !== undefined ? PESADA_DOS_MANOS : base;
+    const origen = anim === 'attackPesada' && empuna !== undefined ? PESADA_DOS_MANOS : cruda;
     let paso = encadena ? encadenado(origen, remata ? CARGA_REMATE : CARGA_ENCADENADA) : origen;
     if (remata) paso = remate(paso);
     if (parada) paso = contraLaGuardia(paso);
     if (empuna !== undefined && hombros !== undefined) paso = aDosManos(paso, empuna, hombros);
-    hecha = paso;
+    hecha = enGuardia(paso);
     variantes.set(clave, hecha);
   }
   return hecha;
