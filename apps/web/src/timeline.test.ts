@@ -24,6 +24,9 @@ const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 /** El arma que lleva cada actor en la mano ahora mismo, por id, segun `changeWeapon`. */
 const enMano = vi.hoisted(() => new Map<string, string>());
 
+/** La raiz de cada actor, por id, para mirar en que orden se pintan. */
+const raices = vi.hoisted(() => new Map<string, { zIndex: number }>());
+
 /** Lo que se lanza o salta (proyectiles, armas sueltas, cascos y gotas), en orden de creacion. */
 const piezas = vi.hoisted(() => [] as { alpha: number }[]);
 
@@ -75,6 +78,7 @@ vi.mock('./pixiScene.js', async (original) => {
     },
     drawActor: (actor: import('./fightScene.js').Actor) => {
       const root = new Container();
+      raices.set(actor.id, root);
       root.x = actor.home.x * real.SIZE.width;
       const body = new Container();
       body.scale.set(actor.facing * real.ESCALA_ACTOR, real.ESCALA_ACTOR);
@@ -161,11 +165,15 @@ function leer(parts: Map<PartName, Container>) {
   };
 }
 
-/** El centro del puno, en el sistema del torso. */
-function puno(brazo: Container, antebrazo: Container): [number, number] {
+/**
+ * El centro del puno, en el sistema del torso. `hombro` es lo que el giro del
+ * torso corre el hombro: en el rig de verdad lo pone `colocarHombros` al pintar,
+ * y este rig de prueba no se pinta.
+ */
+function puno(brazo: Container, antebrazo: Container, hombro = 0): [number, number] {
   const [cx, cy] = girar(0, LARGO_BRAZO, brazo.rotation);
   const [px, py] = girar(0, ANTEBRAZO_HASTA_PUNO, brazo.rotation + antebrazo.rotation);
-  return [brazo.x + cx + px, brazo.y + cy + py];
+  return [hombro + brazo.x + cx + px, brazo.y + cy + py];
 }
 
 group('buildTimeline', () => {
@@ -185,12 +193,7 @@ group('buildTimeline', () => {
         // Un pelo despues del contacto: el gesto ya ha llegado.
         tl.seek(contacto + 0.01, false);
         const dx = brazoAtras.x - (rig.base.get('armBack')?.x ?? 0);
-        const capa = brazoAtrasDelante(
-          dx,
-          brazoAtras.rotation,
-          antebrazoAtras.rotation,
-          rig.giro.valor,
-        );
+        const capa = brazoAtrasDelante(rig.giro.valor);
         const donde = `semilla ${seed}, ${golpe.anim} en ${contacto.toFixed(2)}`;
 
         if (golpe.anim === 'attackCruzado') {
@@ -202,19 +205,28 @@ group('buildTimeline', () => {
           // El de delante, recogido en guardia: antebrazo doblado hacia arriba.
           expect(antebrazoDelante.rotation, donde).toBeLessThan(-1.5);
           // El hombro de atras llega con el giro del torso, no despegado de el:
-          // lo que le acerca `hombrosGirados` y su juego, nada mas.
+          // el giro lo pone el pintado (`colocarHombros`) y la pose solo su
+          // juego, nada mas.
           expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
-          const atras = rig.base.get('armBack')?.x ?? 0;
-          const delante = rig.base.get('armFront')?.x ?? 0;
-          const corrido = hombrosGirados(delante, atras, rig.giro.valor).atras;
-          expect(dx, donde).toBeLessThanOrEqual(corrido + 4.01);
+          expect(dx, donde).toBeLessThanOrEqual(4.01);
         } else {
           const cuerpoEntero = golpe.anim === 'attackPesada' || golpe.anim === 'attackLarga';
           if (cuerpoEntero) {
-            // Tranca, chuzo, banqueta...: el torso girado al rival y el arma
-            // apuntandole (la mano gira sobre el antebrazo, y todo sobre el torso).
-            const arma = brazoDelante.rotation + antebrazoDelante.rotation + rig.mano.rotation;
-            expect(Math.abs(Math.atan2(Math.sin(arma), Math.cos(arma))), donde).toBeLessThan(0.8);
+            // Tranca, chuzo, banqueta...: el torso girado al rival. El arma, en
+            // pantalla (la mano gira sobre el antebrazo, y todo sobre el torso):
+            // la larga le apunta recta; la pesada cae sobre el desde arriba, hacia
+            // delante y abajo. Recta al frente, la banqueta se leia como una lanza.
+            const torso = rig.parts.get('torso')?.rotation ?? 0;
+            const giro = torso + brazoDelante.rotation + antebrazoDelante.rotation;
+            const arma = Math.atan2(
+              Math.sin(giro + rig.mano.rotation),
+              Math.cos(giro + rig.mano.rotation),
+            );
+            if (golpe.anim === 'attackLarga') expect(Math.abs(arma), donde).toBeLessThan(0.8);
+            else {
+              expect(arma, donde).toBeGreaterThan(0.3);
+              expect(arma, donde).toBeLessThan(1.3);
+            }
             expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
           }
           if (cuerpoEntero && golpe.arma !== undefined && !seCogeADosManos(golpe.arma)) {
@@ -227,9 +239,16 @@ group('buildTimeline', () => {
             // quien mira y cruza el pecho desde su hombro (por detras del de
             // delante) hasta el mango.
             expect(capa, donde).toBe(true);
-            expect(brazoAtras.x, donde).toBeLessThan(brazoDelante.x);
-            const [fx, fy] = puno(brazoDelante, antebrazoDelante);
-            const [bx, by] = puno(brazoAtras, antebrazoAtras);
+            const corrido = hombrosGirados(
+              rig.base.get('armFront')?.x ?? 0,
+              rig.base.get('armBack')?.x ?? 0,
+              rig.giro.valor,
+            );
+            expect(brazoAtras.x + corrido.atras, donde).toBeLessThan(
+              brazoDelante.x + corrido.delante,
+            );
+            const [fx, fy] = puno(brazoDelante, antebrazoDelante, corrido.delante);
+            const [bx, by] = puno(brazoAtras, antebrazoAtras, corrido.atras);
             expect(Math.hypot(bx - fx, by - fy), donde).toBeLessThan(16);
           } else {
             vistos.punos++;
@@ -266,6 +285,32 @@ group('buildTimeline', () => {
     expect(vistos.unaMano).toBeGreaterThan(0);
     expect(vistos.remates).toBeGreaterThan(0);
   }, 30_000);
+
+  it('quien se acerca a pegar se pinta delante del rival, y al rebobinar vuelve a su sitio', () => {
+    let vistos = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      raices.clear();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      const inicial = new Map([...raices].map(([id, r]) => [id, r.zIndex]));
+      for (const beat of scene.beats) {
+        for (const move of beat.moves) {
+          if (move.kind !== 'lunge') continue;
+          const suya = raices.get(move.id);
+          const rival = raices.get(move.toward);
+          if (suya === undefined || rival === undefined) continue;
+          tl.seek(beat.at + 0.01, false);
+          // Por detras, el arma en reposo del rival (un chuzo) le atravesaba.
+          expect(suya.zIndex, `semilla ${seed}`).toBeGreaterThan(rival.zIndex);
+          vistos++;
+        }
+      }
+      tl.seek(0, false);
+      for (const [id, z] of inicial) expect(raices.get(id)?.zIndex, id).toBe(z);
+    }
+    expect(vistos).toBeGreaterThan(50);
+  });
 
   it('dos letreros seguidos sobre el mismo peleon no salen del mismo punto', () => {
     let seguidos = 0;

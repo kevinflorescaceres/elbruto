@@ -30,8 +30,11 @@ contexto de producto para el trabajo de diseño.
   sombrero, aunque `Appearance` aun no tenga el campo. La hoja `cabezas.svg` lo comprueba.
 - **Las animaciones se solapan** (la vuelta de un golpe suena encima del siguiente), y las hojas
   de contacto las pintan sueltas. Nada que dependa de "cuando acaba esta animacion" vale: la capa
-  del brazo de atras sale de su pose en cada fotograma (`brazoAtrasDelante`). Lo que pase entre
-  golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
+  de cada brazo sale del giro del torso en cada fotograma (`capaDe`, la misma en los tres renderers:
+  de frente, los dos brazos delante del torso; enroscado, el de atras detras; el del arma nunca
+  tapa la cara). Igual los hombros: adonde los lleva el giro lo pone el pintado (`colocarHombros`
+  en el rig, `hombroCorrido` en las hojas), y la `x` de un brazo en una pose es solo lo que da de si
+  el hombro. Lo que pase entre golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
 - **Iconos de app** (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` y
   `favicon.ico`): salen de `favicon.svg`. Su geometría está en `art/iconos.ts` (`ICONOS`): el de iOS y
   el maskable van a sangre, y el maskable con el dibujo al 82% para que el recorte circular de Android
@@ -39,6 +42,10 @@ contexto de producto para el trabajo de diseño.
   y se rasterizan a mano a su `px`, como `og.png`; `favicon.ico` lleva PNG de 16, 32 y 48 dentro.
   `iconos.test.ts` falla si un PNG no mide lo que dice o si el manifest o `index.html` apuntan a uno
   que no existe.
+- **`og.png` va en las letras de la marca** (Alegreya y Alegreya Sans, de Google Fonts, como en
+  `index.html`), que resvg no tiene. Se rasteriza en Chromium: el `og.svg` dentro de una página
+  que carga esas fuentes (el mismo `<link>` de `index.html`), esperar a `document.fonts.ready` y
+  capturar a 1200×630. Con resvg el título sale en una sans de reserva sin avisar.
 - La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
   cambiar el arte no debe cambiar la cara de un peleon ya creado.
 - `Appearance.gender` (`'male' | 'female'`) elige cuerpo y cabeza en `parts.ts`; ausente es hombre, asi los

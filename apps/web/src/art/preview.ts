@@ -8,8 +8,8 @@ import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engin
 import { ESCENARIOS } from './escenarios.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
-  brazoAtrasDelante,
-  brazoDelanteLejano,
+  capaDe,
+  hombrosGirados,
   colorOf,
   COLORES_MASCOTA,
   formasMascota,
@@ -27,8 +27,6 @@ import {
   TRAZO,
   weaponShapes,
   profundidad,
-  Z_DELANTE,
-  Z_LEJANO,
   type Look,
   type PartName,
   type Shape,
@@ -49,12 +47,12 @@ const shapesToSvg = (shapes: Shape[], colors: Look['colors']): string =>
     )
     .join('');
 
-/** La misma regla de capa que el rig de Pixi, sobre la pose del frame. */
-function atrasDelante(frame: Frame): boolean {
-  const brazo = { ...REST.parts.armBack, ...frame.parts.armBack };
-  const antebrazo = { ...REST.parts.forearmBack, ...frame.parts.forearmBack };
-  const giro = frame.parts.torso?.giro ?? 0;
-  return brazoAtrasDelante(brazo.x ?? 0, brazo.rot ?? 0, antebrazo.rot ?? 0, giro);
+/** Lo que el giro del torso corre en x el hombro de un brazo (0 para lo demas). */
+function hombroCorrido(look: Look, part: PartName, giro: number): number {
+  if (part !== 'armFront' && part !== 'armBack') return 0;
+  const en = (name: PartName) => look.rig.find((p) => p.name === name)?.at[0] ?? 0;
+  const corrido = hombrosGirados(en('armFront'), en('armBack'), giro);
+  return part === 'armFront' ? corrido.delante : corrido.atras;
 }
 
 /** Dibuja el rig en una pose concreta. */
@@ -71,11 +69,13 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
     const spec = look.rig.find((p) => p.name === part);
     if (spec === undefined) return '';
     const pose = { ...REST.parts[part], ...frame.parts[part] };
-    const x = spec.at[0] + (pose.x ?? 0);
+    // Como en `colocarHombros` (pixiRig.ts): el giro del torso lleva los hombros.
+    const x = spec.at[0] + (pose.x ?? 0) + hombroCorrido(look, part, frame.parts.torso?.giro ?? 0);
     const y = spec.at[1] + (pose.y ?? 0);
     // La misma profundidad que `pixiRig.ts`: la forma propia de una parte va a
-    // su altura de Z_ORDER entre sus hijos. Pintarla siempre antes de ellos
-    // ponia el brazo de atras DELANTE del torso, y la hoja no era el combate.
+    // su altura de Z_ORDER entre sus hijos, y cada hijo a la de `capaDe`, que
+    // mueve los brazos de capa con el giro del torso (enroscado, el de atras
+    // pasa por detras del torso).
     // La cabeza gira con el torso: el paso lo da la pose del torso.
     const pasoTorso = pasoDeGiro(frame.parts.torso?.giro ?? REST.parts.torso?.giro ?? 0);
     const cabeza = look.cabezas[pasoTorso];
@@ -92,12 +92,7 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
       ...look.rig
         .filter((p) => p.parent === part)
         .map((h) => ({
-          z:
-            h.name === 'armBack' && atrasDelante(frame)
-              ? Z_DELANTE
-              : h.name === 'armFront' && brazoDelanteLejano(frame.parts.torso?.giro ?? 0)
-                ? Z_LEJANO
-                : profundidad(h.name),
+          z: capaDe(h.name, frame.parts.torso?.giro ?? 0),
           svg: render(h.name),
         })),
     ].sort((a, b) => a.z - b.z);
@@ -561,14 +556,27 @@ const og = (): string => {
   // banqueta se perdia en el. Las de categoria eran una pala y una lanza sin mas.
   const izq = figure('Chirlo de la Cava', REST, { id: 'hachuela', category: 'media', reach: 2 });
   const der = figure('Tuerto del Arrabal', REST, { id: 'chuzo', category: 'larga', reach: 4 });
+  // Sobre un fondo casi del color de la tinta, el contorno de los peleones desaparecia y
+  // manos y piernas flotaban sueltas. Un recorte de papel (`--papel`) alrededor de cada
+  // uno los separa del fondo, tambien en la miniatura de un chat.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      <filter id="recorte" x="-10%" y="-10%" width="120%" height="120%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="silueta"/>
+        <feFlood flood-color="#ede3d0"/>
+        <feComposite in2="silueta" operator="in" result="borde"/>
+        <feMerge><feMergeNode in="borde"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
     <rect width="1200" height="630" fill="#241f1c"/>
     <rect y="574" width="1200" height="5" fill="#4a423c"/>
-    <g transform="translate(370 570) scale(3)">${izq}</g>
-    <g transform="translate(830 570) scale(3) scale(-1 1)">${der}</g>
-    <text x="600" y="132" text-anchor="middle" font-family="Georgia, serif" font-size="104"
-          font-weight="bold" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
-    <text x="600" y="190" text-anchor="middle" font-family="Georgia, serif" font-size="32"
+    <g filter="url(#recorte)">
+      <g transform="translate(370 570) scale(3)">${izq}</g>
+      <g transform="translate(830 570) scale(3) scale(-1 1)">${der}</g>
+    </g>
+    <text x="600" y="132" text-anchor="middle" font-family="Alegreya, Georgia, serif" font-size="104"
+          font-weight="800" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
+    <text x="600" y="180" text-anchor="middle" font-family="'Alegreya Sans', sans-serif" font-size="32"
           fill="#a89684">Pon un nombre y tendrás un peleón</text>
   </svg>`;
 };

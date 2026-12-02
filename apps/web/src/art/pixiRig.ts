@@ -7,12 +7,12 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Appearance } from '@camorra/engine';
 import {
-  brazoAtrasDelante,
-  brazoDelanteLejano,
+  capaDe,
   colorOf,
   EXPRESIONES,
   GIROS,
   GROSOR,
+  hombrosGirados,
   MANO,
   pasoDeGiro,
   lookFrom,
@@ -20,8 +20,6 @@ import {
   TRAZO,
   weaponShapes,
   profundidad,
-  Z_DELANTE,
-  Z_LEJANO,
   Z_ORDER,
   type Expresion,
   type Look,
@@ -77,7 +75,16 @@ export interface Rig {
    */
   cabezas: Graphics[][];
   giro: { valor: number };
+  /**
+   * Entre el torso y cada brazo, un contenedor que lleva el hombro adonde lo
+   * deja el giro del torso (`colocarHombros`). Las poses solo dicen lo que da
+   * de si el hombro; el giro lo pone el pintado, en todas las animaciones.
+   */
+  hombros: Map<Brazo, Container>;
 }
+
+type Brazo = 'armFront' | 'armBack';
+const esBrazo = (name: PartName): name is Brazo => name === 'armFront' || name === 'armBack';
 
 export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVista): Rig {
   const look = lookFrom(appearance, slug);
@@ -93,7 +100,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     node.x = spec.at[0] + (pose.x ?? 0);
     node.y = spec.at[1] + (pose.y ?? 0);
     node.rotation = pose.rot ?? 0;
-    node.zIndex = profundidad(spec.name);
+    node.zIndex = capaDe(spec.name);
     node.sortableChildren = true;
 
     // La cabeza va en capas para poder cambiarle la cara (ver `cabezaPorCapas`).
@@ -142,11 +149,25 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     parts.set(spec.name, node);
   }
 
+  const hombros = new Map<Brazo, Container>();
   for (const spec of look.rig) {
     const node = parts.get(spec.name);
     if (node === undefined) continue;
-    if (spec.parent === null) root.addChild(node);
-    else parts.get(spec.parent)?.addChild(node);
+    if (spec.parent === null) {
+      root.addChild(node);
+      continue;
+    }
+    const padre = parts.get(spec.parent);
+    if (!esBrazo(spec.name)) {
+      padre?.addChild(node);
+      continue;
+    }
+    // La capa del brazo la lleva su hombro, que es el hijo del torso.
+    const hombro = new Container();
+    hombro.zIndex = node.zIndex;
+    hombro.addChild(node);
+    padre?.addChild(hombro);
+    hombros.set(spec.name, hombro);
   }
 
   const hand = new Container();
@@ -170,11 +191,13 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     torsos,
     cabezas,
     giro: { valor: 0 },
+    hombros,
   };
   setWeapon(rig, weapon);
   root.onRender = () => {
     girarTorso(rig);
-    ordenarBrazoAtras(rig);
+    colocarHombros(rig);
+    ordenarBrazos(rig);
   };
   return rig;
 }
@@ -195,29 +218,31 @@ export function girarTorso(rig: Rig): void {
 }
 
 /**
- * Pone el brazo de atras delante o detras del torso segun la pose que tenga
- * en este fotograma (ver `brazoAtrasDelante`). Corre antes de cada pintado,
- * asi que da igual que animacion, o cuantas a la vez, movieron el brazo.
+ * Pone cada brazo a su capa segun el giro del torso en este fotograma (ver
+ * `capaDe`). Corre antes de cada pintado, asi que da igual que animacion, o
+ * cuantas a la vez, giraron el torso.
  */
-export function ordenarBrazoAtras(rig: Rig): void {
-  const brazo = rig.parts.get('armBack');
-  const antebrazo = rig.parts.get('forearmBack');
-  const base = rig.base.get('armBack');
-  if (brazo === undefined || antebrazo === undefined || base === undefined) return;
-  const delante = brazoAtrasDelante(
-    brazo.x - base.x,
-    brazo.rotation,
-    antebrazo.rotation,
-    rig.giro.valor,
-  );
-  const z = delante ? Z_DELANTE : profundidad('armBack');
-  // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
-  if (brazo.zIndex !== z) brazo.zIndex = z;
-  // Con el torso girado, el brazo del arma es el lejano (ver `Z_LEJANO`).
-  const delanteBrazo = rig.parts.get('armFront');
-  const zDelante = brazoDelanteLejano(rig.giro.valor) ? Z_LEJANO : profundidad('armFront');
-  if (delanteBrazo !== undefined && delanteBrazo.zIndex !== zDelante) {
-    delanteBrazo.zIndex = zDelante;
+export function ordenarBrazos(rig: Rig): void {
+  for (const [name, hombro] of rig.hombros) {
+    const z = capaDe(name, rig.giro.valor);
+    // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
+    if (hombro.zIndex !== z) hombro.zIndex = z;
+  }
+}
+
+/**
+ * Lleva cada hombro adonde lo deja el giro del torso (`hombrosGirados`): con el
+ * torso girado, los dos se juntan hacia el centro. Corre antes de cada pintado,
+ * como `girarTorso`, asi que vale para cualquier animacion que gire el torso,
+ * no solo para las que lo traian calculado en sus fotogramas.
+ */
+export function colocarHombros(rig: Rig): void {
+  const delante = rig.base.get('armFront')?.x ?? 0;
+  const atras = rig.base.get('armBack')?.x ?? 0;
+  const corrido = hombrosGirados(delante, atras, rig.giro.valor);
+  const x = { armFront: corrido.delante, armBack: corrido.atras };
+  for (const [name, hombro] of rig.hombros) {
+    if (hombro.x !== x[name]) hombro.x = x[name];
   }
 }
 

@@ -4,6 +4,7 @@ import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   cabezaPorCapas,
+  capaDe,
   cajaFormas,
   cajaMascota,
   ESCALA_MASCOTA,
@@ -164,28 +165,38 @@ group('animaciones', () => {
       const i = base.frames.findIndex((f) => f.t === base.contacto);
       // En el contacto, levantado hacia delante (rot negativa), no colgando...
       expect(base.frames[i]?.parts[libre]?.rot ?? 0).toBeLessThan(0);
-      // ...y al acabar, otra vez colgando y detras del torso.
+      // ...y al acabar, otra vez colgando.
       expect(base.frames.at(-1)?.parts[libre]?.rot).toBe(0);
       if (libre !== 'armBack') continue;
-      const enGuardia = base.frames[i]?.parts;
-      expect(
-        brazoAtrasDelante(0, enGuardia?.armBack?.rot ?? 0, enGuardia?.forearmBack?.rot ?? 0),
-      ).toBe(true);
+      // En guardia, por delante del pecho.
+      expect(brazoAtrasDelante(base.frames[i]?.parts.torso?.giro ?? 0)).toBe(true);
     }
   });
 
-  it('la capa del brazo de atras sale de su pose: delante en guardia, detras colgando', () => {
-    // Guardia y recogida: el puno sube por delante del pecho.
-    expect(brazoAtrasDelante(0, -0.45, -1.75)).toBe(true);
-    expect(brazoAtrasDelante(0, -0.15, -2.05)).toBe(true);
-    // El cruzado adelanta el hombro: delante aunque el brazo vaya estirado.
-    expect(brazoAtrasDelante(30, -1.3, -0.05)).toBe(true);
-    // Colgando, al andar (brazo estirado hacia delante), cargando el cruzado
-    // (echado atras) o en la V de la victoria: detras.
-    expect(brazoAtrasDelante(0, 0, 0)).toBe(false);
-    expect(brazoAtrasDelante(0, -0.35, 0)).toBe(false);
-    expect(brazoAtrasDelante(-3, 0.35, -1.7)).toBe(false);
-    expect(brazoAtrasDelante(0, 2.4, 0)).toBe(false);
+  it('la capa de los brazos sale del giro del torso, como en un cuerpo que gira de verdad', () => {
+    const torso = profundidad('torso');
+    const cabeza = profundidad('head');
+    // De frente (la ficha, el reposo, la caminata): los dos brazos por delante
+    // del torso y por debajo de la cabeza. Con el de atras detras del torso, el
+    // peleon parecia girado lejos del rival; con el del arma sobre la cabeza,
+    // las cargas le tapaban la cara.
+    expect(capaDe('armBack', 0)).toBeGreaterThan(torso);
+    expect(capaDe('armFront', 0)).toBeGreaterThan(capaDe('armBack', 0));
+    expect(capaDe('armFront', 0)).toBeLessThan(cabeza);
+    // Girado al rival: el de atras se acerca y el del arma se aleja, pero sigue
+    // sobre el torso para que el arma se lea, debajo del cercano.
+    for (const giro of [0.5, 1]) {
+      expect(capaDe('armBack', giro)).toBeGreaterThan(capaDe('armFront', giro));
+      expect(capaDe('armFront', giro)).toBeGreaterThan(torso);
+    }
+    // Enroscado hacia atras (cargando la tranca o el cruzado): el de atras se
+    // aleja, detras del torso; el del arma, encima del torso pero nunca de la cara.
+    expect(capaDe('armBack', -0.5)).toBeLessThan(torso);
+    expect(capaDe('armFront', -0.5)).toBeGreaterThan(torso);
+    expect(capaDe('armFront', -0.5)).toBeLessThan(cabeza);
+    // La carga del cruzado se enrosca: por eso su brazo va detras.
+    const carga = ANIMATIONS.attackCruzado.frames.find((f) => f.parts.armBack?.x === -3);
+    expect(brazoAtrasDelante(carga?.parts.torso?.giro ?? 0)).toBe(false);
   });
 
   it('el remate pega mas alto y se queda clavado mas que un golpe encadenado', () => {
@@ -228,35 +239,32 @@ group('animaciones', () => {
           atras = { ...atras, ...frame.parts };
           if (k === 0 || k === anim.frames.length - 1 || frame.parts.armBack === undefined)
             continue;
-          const [fx, fy] = puno(hombros.delante, delante.armFront, delante.forearmFront?.rot ?? 0);
-          const [bx, by] = puno(hombros.atras, atras.armBack, atras.forearmBack?.rot ?? 0);
-          // Un puno mas alla del otro sobre el mango, ni pegados ni sueltos.
-          expect(Math.hypot(bx - fx, by - fy)).toBeGreaterThan(8);
-          expect(Math.hypot(bx - fx, by - fy)).toBeLessThan(14);
           // Con el torso girado, cada brazo sale de su hombro: los dos siguen
           // pegados al torso girado (el de atras da de si 4 como mucho). Girado
           // al rival, el de atras se acerca a quien mira y va por delante del
           // pecho; enroscado hacia atras (la carga de la pesada), por detras.
+          // Adonde lleva el giro a cada hombro lo pone el pintado
+          // (`colocarHombros`): la pose solo dice lo que da de si.
           const giro = atras.torso?.giro ?? 0;
           expect(giro).not.toBe(0);
+          const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, giro);
+          const enDelante = { ...hombros.delante, x: hombros.delante.x + corrido.delante };
+          const enAtras = { ...hombros.atras, x: hombros.atras.x + corrido.atras };
+          const [fx, fy] = puno(enDelante, delante.armFront, delante.forearmFront?.rot ?? 0);
+          const [bx, by] = puno(enAtras, atras.armBack, atras.forearmBack?.rot ?? 0);
+          // Un puno mas alla del otro sobre el mango, ni pegados ni sueltos.
+          expect(Math.hypot(bx - fx, by - fy)).toBeGreaterThan(8);
+          expect(Math.hypot(bx - fx, by - fy)).toBeLessThan(14);
           // Girado al rival, cada mano coge el mango por su lado: la de atras
           // mas cerca de la culata. Cogiendo al reves, los brazos se cruzaban.
           if (giro > 0) expect(bx).toBeLessThan(fx);
-          const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, giro);
-          expect(Math.abs((delante.armFront?.x ?? 0) - corrido.delante)).toBeLessThan(0.01);
-          const juego = Math.hypot((atras.armBack?.x ?? 0) - corrido.atras, atras.armBack?.y ?? 0);
+          expect(Math.abs(delante.armFront?.x ?? 0)).toBeLessThan(0.01);
+          const juego = Math.hypot(atras.armBack?.x ?? 0, atras.armBack?.y ?? 0);
           expect(juego).toBeLessThanOrEqual(4.01);
-          expect(hombros.atras.x + (atras.armBack?.x ?? 0)).toBeLessThan(
-            hombros.delante.x + (delante.armFront?.x ?? 0),
+          expect(enAtras.x + (atras.armBack?.x ?? 0)).toBeLessThan(
+            enDelante.x + (delante.armFront?.x ?? 0),
           );
-          expect(
-            brazoAtrasDelante(
-              atras.armBack?.x ?? 0,
-              atras.armBack?.rot ?? 0,
-              atras.forearmBack?.rot ?? 0,
-              giro,
-            ),
-          ).toBe(giro > 0);
+          expect(brazoAtrasDelante(giro)).toBe(giro > 0);
         }
         // Al volver, cada brazo a su sitio y el torso de frente.
         expect(anim.frames.at(-1)?.parts.armBack).toEqual({ rot: 0, x: 0, y: 0 });
@@ -279,13 +287,10 @@ group('animaciones', () => {
       const anim = animacion(name, { hombros, arma });
       for (const frame of anim.frames) {
         // Ni la mano sube por el mango (agarraria la hoja) ni el brazo de atras
-        // lo busca: sigue en su guardia, corrido con su hombro.
+        // lo busca: sigue en su guardia, sin despegarse de su hombro (al que
+        // corre el giro del torso lo lleva el pintado, `colocarHombros`).
         expect(frame.parts.forearmFront?.empuna ?? 0).toBe(0);
-        if (frame.parts.armBack !== undefined && frame.parts.torso?.giro !== undefined) {
-          const giro = frame.parts.torso.giro;
-          const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, giro);
-          expect(frame.parts.armBack.x).toBeCloseTo(corrido.atras, 5);
-        }
+        expect(frame.parts.armBack?.x ?? 0).toBe(0);
       }
     }
   });
