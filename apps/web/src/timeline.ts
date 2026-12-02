@@ -60,6 +60,11 @@ interface Escena {
   manos: Map<string, Mano>;
   /** Cuando queda libre el nombre de los bichos de cada bando (ver `NOMBRE_BICHO`). */
   nombreLibre: Map<'A' | 'B', number>;
+  /**
+   * El siguiente zIndex por encima de todos los actores: quien se acerca a
+   * pegar pasa delante (ver el caso `approach`). Sube con cada acercamiento.
+   */
+  encima: number;
 }
 
 /**
@@ -599,6 +604,11 @@ function addMove(
       const hacia = suyo.x === sitio.x ? sitio.facing : suyo.x > sitio.x ? 1 : -1;
       const contacto = suyo.x - hacia * hueco(move.weapon);
       sitio.x = contacto;
+      // Quien se acerca a pegar se pinta delante del rival. El arma de este,
+      // en reposo, apunta adelante y le atravesaba el cuerpo: la chaira asoma
+      // un poco y el chuzo le pasa de lado a lado, porque el hueco lo pone el
+      // arma del que ataca. Por detras, se lee como un arma que pasa a su lado.
+      tl.set(root, { zIndex: escena.encima++ }, at);
       encarar(tl, view, sitio, hacia, at);
       // El rival se vuelve hacia quien llega: un bicho que viene por la espalda
       // no debe encontrarse una guardia mirando al otro lado.
@@ -990,6 +1000,7 @@ export function buildTimeline(
     letreros: new Map(),
     manos: new Map(),
     nombreLibre: new Map(),
+    encima: scene.actors.length + 1,
   };
 
   // El fondo se pasa del lienzo por todos los lados, o el temblor destapa una

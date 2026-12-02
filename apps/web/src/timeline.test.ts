@@ -24,6 +24,9 @@ const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 /** El arma que lleva cada actor en la mano ahora mismo, por id, segun `changeWeapon`. */
 const enMano = vi.hoisted(() => new Map<string, string>());
 
+/** La raiz de cada actor, por id, para mirar en que orden se pintan. */
+const raices = vi.hoisted(() => new Map<string, { zIndex: number }>());
+
 /** Lo que se lanza o salta (proyectiles, armas sueltas, cascos y gotas), en orden de creacion. */
 const piezas = vi.hoisted(() => [] as { alpha: number }[]);
 
@@ -75,6 +78,7 @@ vi.mock('./pixiScene.js', async (original) => {
     },
     drawActor: (actor: import('./fightScene.js').Actor) => {
       const root = new Container();
+      raices.set(actor.id, root);
       root.x = actor.home.x * real.SIZE.width;
       const body = new Container();
       body.scale.set(actor.facing * real.ESCALA_ACTOR, real.ESCALA_ACTOR);
@@ -261,6 +265,32 @@ group('buildTimeline', () => {
     expect(vistos.unaMano).toBeGreaterThan(0);
     expect(vistos.remates).toBeGreaterThan(0);
   }, 30_000);
+
+  it('quien se acerca a pegar se pinta delante del rival, y al rebobinar vuelve a su sitio', () => {
+    let vistos = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      raices.clear();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      const inicial = new Map([...raices].map(([id, r]) => [id, r.zIndex]));
+      for (const beat of scene.beats) {
+        for (const move of beat.moves) {
+          if (move.kind !== 'lunge') continue;
+          const suya = raices.get(move.id);
+          const rival = raices.get(move.toward);
+          if (suya === undefined || rival === undefined) continue;
+          tl.seek(beat.at + 0.01, false);
+          // Por detras, el arma en reposo del rival (un chuzo) le atravesaba.
+          expect(suya.zIndex, `semilla ${seed}`).toBeGreaterThan(rival.zIndex);
+          vistos++;
+        }
+      }
+      tl.seek(0, false);
+      for (const [id, z] of inicial) expect(raices.get(id)?.zIndex, id).toBe(z);
+    }
+    expect(vistos).toBeGreaterThan(50);
+  });
 
   it('dos letreros seguidos sobre el mismo peleon no salen del mismo punto', () => {
     let seguidos = 0;
