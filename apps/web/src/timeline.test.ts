@@ -8,11 +8,12 @@ import { describe as group, expect, it, vi } from 'vitest';
 import { Container } from 'pixi.js';
 import { createBrute, growTo, mulberry32, simulate } from '@camorra/engine';
 import { planFight, type Move, type Scene } from './fightScene.js';
-import { ANIMATIONS } from './art/poses.js';
+import { ANIMATIONS, seCogeADosManos } from './art/poses.js';
 import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   girar,
+  hombrosGirados,
   LARGO_BRAZO,
   type PartName,
 } from './art/parts.js';
@@ -29,7 +30,12 @@ const piezas = vi.hoisted(() => [] as { alpha: number }[]);
 /** Las partes de cada rig, por id de actor, para leerlas desde el test. */
 const rigs = new Map<
   string,
-  { parts: Map<PartName, Container>; base: Map<PartName, { x: number; y: number }> }
+  {
+    parts: Map<PartName, Container>;
+    base: Map<PartName, { x: number; y: number }>;
+    giro: { valor: number };
+    mano: Container;
+  }
 >();
 
 vi.mock('./pixiScene.js', async (original) => {
@@ -94,13 +100,19 @@ vi.mock('./pixiScene.js', async (original) => {
         parts.set(joint.name, node);
         base.set(joint.name, { x: joint.at[0], y: joint.at[1] });
       }
-      rigs.set(actor.id, { parts, base });
+      const giro = { valor: 0 };
+      const mano = new Container();
+      rigs.set(actor.id, { parts, base, giro, mano });
       const rig = {
         root: new Container(),
         parts,
-        hand: new Container(),
+        hand: mano,
+        arma: new Container(),
         base,
         caras: new Map(),
+        torsos: [],
+        cabezas: [],
+        giro,
         colors: look.colors,
       };
       return { root, body, rig, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
@@ -158,7 +170,7 @@ function puno(brazo: Container, antebrazo: Container): [number, number] {
 
 group('buildTimeline', () => {
   it('en cada golpe de un combo el brazo que pega llega estirado y el otro sigue en guardia', () => {
-    const vistos = { punos: 0, cruzados: 0, armas: 0, remates: 0 };
+    const vistos = { punos: 0, cruzados: 0, armas: 0, unaMano: 0, remates: 0 };
     for (let seed = 0; seed < 160; seed++) {
       rigs.clear();
       const scene = planFight(fight(seed));
@@ -173,7 +185,12 @@ group('buildTimeline', () => {
         // Un pelo despues del contacto: el gesto ya ha llegado.
         tl.seek(contacto + 0.01, false);
         const dx = brazoAtras.x - (rig.base.get('armBack')?.x ?? 0);
-        const capa = brazoAtrasDelante(dx, brazoAtras.rotation, antebrazoAtras.rotation);
+        const capa = brazoAtrasDelante(
+          dx,
+          brazoAtras.rotation,
+          antebrazoAtras.rotation,
+          rig.giro.valor,
+        );
         const donde = `semilla ${seed}, ${golpe.anim} en ${contacto.toFixed(2)}`;
 
         if (golpe.anim === 'attackCruzado') {
@@ -184,17 +201,44 @@ group('buildTimeline', () => {
           expect(capa, donde).toBe(true);
           // El de delante, recogido en guardia: antebrazo doblado hacia arriba.
           expect(antebrazoDelante.rotation, donde).toBeLessThan(-1.5);
+          // El hombro de atras llega con el giro del torso, no despegado de el:
+          // lo que le acerca `hombrosGirados` y su juego, nada mas.
+          expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
+          const atras = rig.base.get('armBack')?.x ?? 0;
+          const delante = rig.base.get('armFront')?.x ?? 0;
+          const corrido = hombrosGirados(delante, atras, rig.giro.valor).atras;
+          expect(dx, donde).toBeLessThanOrEqual(corrido + 4.01);
         } else {
-          expect(brazoDelante.rotation, donde).toBeLessThan(-1.2);
-          // Con o sin arma, la mano de atras va delante del pecho: en guardia,
-          // o sobre el mango si el arma es a dos manos.
-          expect(capa, donde).toBe(true);
-          if (golpe.anim === 'attackPesada' || golpe.anim === 'attackLarga') {
+          const cuerpoEntero = golpe.anim === 'attackPesada' || golpe.anim === 'attackLarga';
+          if (cuerpoEntero) {
+            // Tranca, chuzo, banqueta...: el torso girado al rival y el arma
+            // apuntandole (la mano gira sobre el antebrazo, y todo sobre el torso).
+            const arma = brazoDelante.rotation + antebrazoDelante.rotation + rig.mano.rotation;
+            expect(Math.abs(Math.atan2(Math.sin(arma), Math.cos(arma))), donde).toBeLessThan(0.8);
+            expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
+          }
+          if (cuerpoEntero && golpe.arma !== undefined && !seCogeADosManos(golpe.arma)) {
+            vistos.unaMano++;
+            // A una mano, el brazo libre sigue en guardia, delante del pecho.
+            expect(capa, donde).toBe(true);
+          } else if (cuerpoEntero) {
             vistos.armas++;
+            // A dos manos, con el torso girado: el brazo de atras se acerca a
+            // quien mira y cruza el pecho desde su hombro (por detras del de
+            // delante) hasta el mango.
+            expect(capa, donde).toBe(true);
+            expect(brazoAtras.x, donde).toBeLessThan(brazoDelante.x);
             const [fx, fy] = puno(brazoDelante, antebrazoDelante);
             const [bx, by] = puno(brazoAtras, antebrazoAtras);
             expect(Math.hypot(bx - fx, by - fy), donde).toBeLessThan(16);
-          } else vistos.punos++;
+          } else {
+            vistos.punos++;
+            expect(brazoDelante.rotation, donde).toBeLessThan(-1.2);
+            // Sin arma de dos manos, la de atras va en guardia delante del pecho,
+            // y el torso gira poco: medio paso hacia el rival.
+            expect(capa, donde).toBe(true);
+            expect(rig.giro.valor, donde).toBeCloseTo(0.5, 1);
+          }
         }
 
         if (golpe.remata === true) {
@@ -219,6 +263,7 @@ group('buildTimeline', () => {
     expect(vistos.punos).toBeGreaterThan(0);
     expect(vistos.cruzados).toBeGreaterThan(0);
     expect(vistos.armas).toBeGreaterThan(0);
+    expect(vistos.unaMano).toBeGreaterThan(0);
     expect(vistos.remates).toBeGreaterThan(0);
   }, 30_000);
 

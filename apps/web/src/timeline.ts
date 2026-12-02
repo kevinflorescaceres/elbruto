@@ -7,7 +7,7 @@
 import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
 import { aEntero, LIENZO } from '@camorra/shared';
-import { cajaMascota, type PartName } from './art/parts.js';
+import { cajaMascota, MANO, type PartName } from './art/parts.js';
 import { animacion, type AnimName, type Variante } from './art/poses.js';
 import { pistaDeCaras, TIME_SCALE, type Move, type Pie, type Scene } from './fightScene.js';
 import {
@@ -358,7 +358,7 @@ function playAnimation(
   at: number,
   duration: number,
   facing: 1 | -1,
-  variante: Pick<Variante, 'parada' | 'encadena' | 'remata'> = {},
+  variante: Pick<Variante, 'parada' | 'encadena' | 'remata' | 'arma'> = {},
   menosMovimiento = false,
 ): void {
   if (view.rig === null) {
@@ -386,6 +386,43 @@ function playAnimation(
       const node = view.rig.parts.get(name as PartName);
       const base = view.rig.base.get(name as PartName);
       if (node === undefined || base === undefined) continue;
+
+      // El giro del torso no es una propiedad del contenedor: lo anima el rig
+      // y el pintado elige el torso del paso que toca (`girarTorso`).
+      if (pose.giro !== undefined) {
+        const giro = { valor: pose.giro };
+        if (tramo === 0) tl.set(view.rig.giro, giro, desde);
+        else
+          tl.to(
+            view.rig.giro,
+            { ...giro, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
+            desde,
+          );
+      }
+
+      // La mano sube por el mango: el arma se desliza dentro de ella.
+      if (pose.empuna !== undefined) {
+        const arma = { x: -pose.empuna };
+        if (tramo === 0) tl.set(view.rig.arma, arma, desde);
+        else
+          tl.to(
+            view.rig.arma,
+            { ...arma, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
+            desde,
+          );
+      }
+
+      // La muneca gira la mano del arma, que no es una parte del rig.
+      if (pose.muneca !== undefined) {
+        const mano = { rotation: MANO + pose.muneca };
+        if (tramo === 0) tl.set(view.rig.hand, mano, desde);
+        else
+          tl.to(
+            view.rig.hand,
+            { ...mano, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
+            desde,
+          );
+      }
 
       const destino: Record<string, number> = {};
       if (pose.rot !== undefined) destino['rotation'] = pose.rot;
