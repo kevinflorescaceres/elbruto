@@ -46,6 +46,9 @@ export function FightPlayer({
   const barraA = useRef<HTMLDivElement>(null);
   const barraB = useRef<HTMLDivElement>(null);
   const timeline = useRef<gsap.core.Timeline | null>(null);
+  const app = useRef<Application | null>(null);
+  // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
+  const [aLaVista, setALaVista] = useState(true);
   const [listo, setListo] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   // Quien pide menos movimiento no deberia encontrarse un combate animandose solo.
@@ -67,8 +70,11 @@ export function FightPlayer({
     // StrictMode monta dos veces en desarrollo: si el init asincrono termina
     // despues de desmontar, hay que tirar la aplicacion en vez de pintarla.
     let cancelado = false;
-    let app: Application | null = null;
     let vigia: ResizeObserver | null = null;
+    const mirador = new IntersectionObserver(([entrada]) => {
+      if (entrada !== undefined) setALaVista(entrada.isIntersecting);
+    });
+    mirador.observe(contenedor);
 
     void (async () => {
       try {
@@ -89,7 +95,7 @@ export function FightPlayer({
           return;
         }
 
-        app = aplicacion;
+        app.current = aplicacion;
         // El lienzo llena la ventana; `cover` recorta por los LADOS cuando la
         // pantalla es mas estrecha que la escena. Nunca por arriba: ahi estan
         // el marcador y las cabezas.
@@ -102,6 +108,8 @@ export function FightPlayer({
           const nueva = resolucion(contenedor);
           if (Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
             aplicacion.renderer.resize(SIZE.width, SIZE.height, nueva);
+            // Parado, nadie volveria a pintarlo a la medida nueva.
+            if (!aplicacion.ticker.started) aplicacion.render();
           }
         });
         vigia.observe(contenedor);
@@ -137,15 +145,39 @@ export function FightPlayer({
     return () => {
       cancelado = true;
       vigia?.disconnect();
+      mirador.disconnect();
       timeline.current?.kill();
       timeline.current = null;
-      app?.destroy(true, { children: true });
+      app.current?.destroy(true, { children: true });
+      app.current = null;
     };
   }, [replay, sinMovimiento]);
 
   useEffect(() => {
     if (timeline.current !== null) ajustarVelocidad(timeline.current, velocidad);
   }, [velocidad, listo]);
+
+  /*
+   * Pixi redibuja el lienzo entero en cada fotograma aunque nada se mueva: en
+   * pausa, al acabar y con el lienzo fuera de la pantalla seguia a 60 por
+   * segundo (el hilo principal al 100 % con la GPU por software; en un movil,
+   * bateria y calor en la tarjeta del final, donde la gente se queda). Todo lo
+   * que se mueve lo mueve la linea de tiempo de GSAP: si no corre o no se ve,
+   * se para el reloj de Pixi y se pinta una vez el estado en que quedo (tras
+   * pausar, saltar al final o cambiar la velocidad, que rehace las caras).
+   * Fuera de la vista, la linea de tiempo sigue su curso: al volver se pinta
+   * donde va.
+   */
+  useEffect(() => {
+    const aplicacion = app.current;
+    if (!listo || aplicacion === null) return;
+    if (reproduciendo && aLaVista) {
+      aplicacion.ticker.start();
+      return;
+    }
+    aplicacion.ticker.stop();
+    aplicacion.render();
+  }, [listo, reproduciendo, aLaVista, velocidad, terminado]);
 
   const tl = timeline.current;
   // El sitio, que en el lienzo dice la medalla: asi lo oye tambien el lector.
