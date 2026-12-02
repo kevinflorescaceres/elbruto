@@ -14,6 +14,7 @@ import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { EscenaCombate } from './EscenaCombate.js';
+import { vigiaDeRitmo } from './ritmoAdaptativo.js';
 import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
 /**
@@ -22,12 +23,18 @@ import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
  * la densidad entera de la pantalla era pintar cuatro veces los pixeles que se
  * ven, en cada fotograma. Nunca pasa de la densidad de la pantalla.
  */
-function resolucion(contenedor: HTMLElement): number {
+function resolucion(contenedor: HTMLElement, rebaja = 1): number {
   const { width, height } = contenedor.getBoundingClientRect();
   const escala = Math.max(width / SIZE.width, height / SIZE.height);
   const densidad = window.devicePixelRatio || 1;
-  return escala > 0 ? densidad * Math.min(1, escala) : densidad;
+  const plena = escala > 0 ? densidad * Math.min(1, escala) : densidad;
+  // La rebaja del vigia de ritmo nunca deja el lienzo por debajo de 0.75: mas
+  // blando que eso, los trazos finos se deshacen.
+  return Math.min(plena, Math.max(RESOLUCION_MINIMA, plena * rebaja));
 }
+
+/** De aqui no baja la resolucion adaptativa (ver `ritmoAdaptativo.ts`). */
+const RESOLUCION_MINIMA = 0.75;
 
 export function FightPlayer({
   replay,
@@ -103,9 +110,10 @@ export function FightPlayer({
         aplicacion.canvas.style.height = '100%';
         aplicacion.canvas.style.objectFit = 'cover';
         contenedor.appendChild(aplicacion.canvas);
-        // Girar el movil o cambiar la ventana cambia lo que ocupa el lienzo.
-        vigia = new ResizeObserver(() => {
-          const nueva = resolucion(contenedor);
+        // En un movil flojo, si el ritmo no da, se dibuja a menos resolucion.
+        const ritmo = vigiaDeRitmo();
+        const redimensionar = (): void => {
+          const nueva = resolucion(contenedor, ritmo.rebaja);
           if (Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
             aplicacion.renderer.resize(SIZE.width, SIZE.height, nueva);
             // El fondo va en una textura a la resolucion de antes: se veria blando.
@@ -113,7 +121,14 @@ export function FightPlayer({
             // Parado, nadie volveria a pintarlo a la medida nueva.
             if (!aplicacion.ticker.started) aplicacion.render();
           }
+        };
+        // `elapsedMS` y no `deltaMS`: este lo recorta Pixi a 100 ms, y el vigia
+        // necesita ver las pausas de verdad para no contarlas como ritmo.
+        aplicacion.ticker.add((ticker) => {
+          if (ritmo.fotograma(ticker.elapsedMS) !== null) redimensionar();
         });
+        // Girar el movil o cambiar la ventana cambia lo que ocupa el lienzo.
+        vigia = new ResizeObserver(redimensionar);
         vigia.observe(contenedor);
 
         const escena = planFight(replay);
