@@ -9,6 +9,7 @@ import { ESCENARIOS } from './escenarios.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
   capaDe,
+  hombrosGirados,
   colorOf,
   COLORES_MASCOTA,
   formasMascota,
@@ -46,6 +47,14 @@ const shapesToSvg = (shapes: Shape[], colors: Look['colors']): string =>
     )
     .join('');
 
+/** Lo que el giro del torso corre en x el hombro de un brazo (0 para lo demas). */
+function hombroCorrido(look: Look, part: PartName, giro: number): number {
+  if (part !== 'armFront' && part !== 'armBack') return 0;
+  const en = (name: PartName) => look.rig.find((p) => p.name === name)?.at[0] ?? 0;
+  const corrido = hombrosGirados(en('armFront'), en('armBack'), giro);
+  return part === 'armFront' ? corrido.delante : corrido.atras;
+}
+
 /** Dibuja el rig en una pose concreta. */
 function figure(name: string, frame: Frame, weapon?: ArmaVista): string {
   const peleon = createBrute(name);
@@ -60,7 +69,8 @@ function figuraDe(look: Look, frame: Frame, weapon?: ArmaVista): string {
     const spec = look.rig.find((p) => p.name === part);
     if (spec === undefined) return '';
     const pose = { ...REST.parts[part], ...frame.parts[part] };
-    const x = spec.at[0] + (pose.x ?? 0);
+    // Como en `colocarHombros` (pixiRig.ts): el giro del torso lleva los hombros.
+    const x = spec.at[0] + (pose.x ?? 0) + hombroCorrido(look, part, frame.parts.torso?.giro ?? 0);
     const y = spec.at[1] + (pose.y ?? 0);
     // La misma profundidad que `pixiRig.ts`: la forma propia de una parte va a
     // su altura de Z_ORDER entre sus hijos, y cada hijo a la de `capaDe`, que

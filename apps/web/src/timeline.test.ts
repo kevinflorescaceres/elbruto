@@ -165,11 +165,15 @@ function leer(parts: Map<PartName, Container>) {
   };
 }
 
-/** El centro del puno, en el sistema del torso. */
-function puno(brazo: Container, antebrazo: Container): [number, number] {
+/**
+ * El centro del puno, en el sistema del torso. `hombro` es lo que el giro del
+ * torso corre el hombro: en el rig de verdad lo pone `colocarHombros` al pintar,
+ * y este rig de prueba no se pinta.
+ */
+function puno(brazo: Container, antebrazo: Container, hombro = 0): [number, number] {
   const [cx, cy] = girar(0, LARGO_BRAZO, brazo.rotation);
   const [px, py] = girar(0, ANTEBRAZO_HASTA_PUNO, brazo.rotation + antebrazo.rotation);
-  return [brazo.x + cx + px, brazo.y + cy + py];
+  return [hombro + brazo.x + cx + px, brazo.y + cy + py];
 }
 
 group('buildTimeline', () => {
@@ -201,12 +205,10 @@ group('buildTimeline', () => {
           // El de delante, recogido en guardia: antebrazo doblado hacia arriba.
           expect(antebrazoDelante.rotation, donde).toBeLessThan(-1.5);
           // El hombro de atras llega con el giro del torso, no despegado de el:
-          // lo que le acerca `hombrosGirados` y su juego, nada mas.
+          // el giro lo pone el pintado (`colocarHombros`) y la pose solo su
+          // juego, nada mas.
           expect(rig.giro.valor, donde).toBeGreaterThan(0.9);
-          const atras = rig.base.get('armBack')?.x ?? 0;
-          const delante = rig.base.get('armFront')?.x ?? 0;
-          const corrido = hombrosGirados(delante, atras, rig.giro.valor).atras;
-          expect(dx, donde).toBeLessThanOrEqual(corrido + 4.01);
+          expect(dx, donde).toBeLessThanOrEqual(4.01);
         } else {
           const cuerpoEntero = golpe.anim === 'attackPesada' || golpe.anim === 'attackLarga';
           if (cuerpoEntero) {
@@ -226,9 +228,16 @@ group('buildTimeline', () => {
             // quien mira y cruza el pecho desde su hombro (por detras del de
             // delante) hasta el mango.
             expect(capa, donde).toBe(true);
-            expect(brazoAtras.x, donde).toBeLessThan(brazoDelante.x);
-            const [fx, fy] = puno(brazoDelante, antebrazoDelante);
-            const [bx, by] = puno(brazoAtras, antebrazoAtras);
+            const corrido = hombrosGirados(
+              rig.base.get('armFront')?.x ?? 0,
+              rig.base.get('armBack')?.x ?? 0,
+              rig.giro.valor,
+            );
+            expect(brazoAtras.x + corrido.atras, donde).toBeLessThan(
+              brazoDelante.x + corrido.delante,
+            );
+            const [fx, fy] = puno(brazoDelante, antebrazoDelante, corrido.delante);
+            const [bx, by] = puno(brazoAtras, antebrazoAtras, corrido.atras);
             expect(Math.hypot(bx - fx, by - fy), donde).toBeLessThan(16);
           } else {
             vistos.punos++;

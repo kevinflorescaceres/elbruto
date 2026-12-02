@@ -1017,7 +1017,7 @@ export function seCogeADosManos(arma: string): boolean {
   return A_DOS_MANOS[arma] !== undefined;
 }
 
-/** Si la animacion gira el torso: entonces los hombros tienen que seguirlo. */
+/** Si la animacion gira el torso: solo entonces se coge el arma a dos manos. */
 const conGiro = (anim: Animation): boolean =>
   anim.frames.some((frame) => (frame.parts.torso?.giro ?? 0) !== 0);
 
@@ -1032,38 +1032,6 @@ const CULATA = 3;
  * brazo parecia ir suelto por detras de la espalda.
  */
 const AGARRE_ENROSCADO = 9;
-
-/**
- * Con una sola mano en el arma, el torso gira igual y los hombros lo siguen:
- * cada brazo se corre con su hombro (`hombrosGirados`), y el libre sigue en su
- * guardia, pegado al torso girado.
- */
-function conHombrosGirados(
-  anim: Animation,
-  hombros: { delante: { x: number; y: number }; atras: { x: number; y: number } },
-): Animation {
-  let actual = { delante: 0, atras: 0, giro: 0 };
-  const frames = anim.frames.map((frame, j): Frame => {
-    const { armFront, armBack, torso } = frame.parts;
-    actual = {
-      delante: armFront?.x ?? actual.delante,
-      atras: armBack?.x ?? actual.atras,
-      giro: torso?.giro ?? actual.giro,
-    };
-    if (j === 0) return frame;
-    if (armFront === undefined && armBack === undefined && torso?.giro === undefined) return frame;
-    const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, actual.giro);
-    return {
-      ...frame,
-      parts: {
-        ...frame.parts,
-        armFront: { ...armFront, x: actual.delante + corrido.delante },
-        armBack: { ...armBack, x: actual.atras + corrido.atras },
-      },
-    };
-  });
-  return { ...anim, frames };
-}
 
 /**
  * Las armas pesadas y largas se cogen a dos manos, con el torso girado hacia
@@ -1104,7 +1072,7 @@ function aDosManos(
     const corrido = hombrosGirados(hombros.delante.x, hombros.atras.x, actual.giro);
     // Al volver al reposo suelta el mango: cada brazo a su sitio.
     if (j === ultimo) {
-      const armFront = { ...brazo, x: actual.x + corrido.delante };
+      const armFront = { ...brazo, x: actual.x };
       // Y la mano baja otra vez a la culata.
       const forearmFront = { ...antebrazo, empuna: 0 };
       return {
@@ -1172,9 +1140,11 @@ function aDosManos(
       ...frame,
       parts: {
         ...frame.parts,
-        armFront: { ...brazo, rot: rotDelante, x: actual.x + corrido.delante },
+        // En la pose va solo lo que da de si cada hombro: adonde lo lleva el
+        // giro lo pone el pintado (`colocarHombros` en pixiRig.ts).
+        armFront: { ...brazo, rot: rotDelante, x: actual.x },
         forearmFront: { rot: angulo - rotDelante, muneca: actual.muneca, empuna: subida },
-        armBack: { rot: rotBrazo, x: corrido.atras + sx, y: sy },
+        armBack: { rot: rotBrazo, x: sx, y: sy },
         forearmBack: { rot: rotAntebrazo },
       },
     };
@@ -1190,8 +1160,8 @@ export interface Variante {
   /** El ultimo golpe del combo. Solo cuenta si encadena. */
   remata?: boolean;
   /**
-   * Hombros del peleon, en el sistema del torso: para que sigan al torso
-   * cuando gira y para coger el arma a dos manos.
+   * Hombros del peleon, en el sistema del torso: para coger el arma a dos
+   * manos. Adonde los lleva el giro del torso lo pone el pintado, no la pose.
    */
   hombros?: { delante: { x: number; y: number }; atras: { x: number; y: number } };
   /** El arma en la mano: decide si el golpe va a dos manos (`A_DOS_MANOS`). */
@@ -1214,18 +1184,15 @@ export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   const dosManos = anim === 'attackPesada' || anim === 'attackLarga';
   const empuna =
     gira && dosManos && variante.arma !== undefined ? A_DOS_MANOS[variante.arma] : undefined;
-  if (!parada && !encadena && !gira) return base;
-  const cuerpo = gira ? `${JSON.stringify(hombros)}:${empuna ?? 'una'}` : '';
+  if (!parada && !encadena && empuna === undefined) return base;
+  const cuerpo = empuna === undefined ? '' : `${JSON.stringify(hombros)}:${empuna}`;
   const clave = `${anim}:${parada}:${encadena}:${remata}:${cuerpo}`;
   let hecha = variantes.get(clave);
   if (hecha === undefined) {
     let paso = encadena ? encadenado(base, remata ? CARGA_REMATE : CARGA_ENCADENADA) : base;
     if (remata) paso = remate(paso);
     if (parada) paso = contraLaGuardia(paso);
-    if (gira && hombros !== undefined) {
-      paso =
-        empuna === undefined ? conHombrosGirados(paso, hombros) : aDosManos(paso, empuna, hombros);
-    }
+    if (empuna !== undefined && hombros !== undefined) paso = aDosManos(paso, empuna, hombros);
     hecha = paso;
     variantes.set(clave, hecha);
   }

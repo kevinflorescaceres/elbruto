@@ -32,7 +32,9 @@ contexto de producto para el trabajo de diseño.
   de contacto las pintan sueltas. Nada que dependa de "cuando acaba esta animacion" vale: la capa
   de cada brazo sale del giro del torso en cada fotograma (`capaDe`, la misma en los tres renderers:
   de frente, los dos brazos delante del torso; enroscado, el de atras detras; el del arma nunca
-  tapa la cara). Lo que pase entre golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
+  tapa la cara). Igual los hombros: adonde los lleva el giro lo pone el pintado (`colocarHombros`
+  en el rig, `hombroCorrido` en las hojas), y la `x` de un brazo en una pose es solo lo que da de si
+  el hombro. Lo que pase entre golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
 - **Iconos de app** (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` y
   `favicon.ico`): salen de `favicon.svg`. Su geometría está en `art/iconos.ts` (`ICONOS`): el de iOS y
   el maskable van a sangre, y el maskable con el dibujo al 82% para que el recorte circular de Android
