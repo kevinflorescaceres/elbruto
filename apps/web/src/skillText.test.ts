@@ -15,7 +15,7 @@ describe('describeSkill', () => {
     expect(describeSkill(getSkill('resuello'))).toBe(
       'Por debajo del 30% de vida, +12 de Brío el resto de la pelea.',
     );
-    expect(describeSkill(getSkill('callo-viejo'))).toContain('Resta 2');
+    expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen 2 menos');
     expect(describeSkill(getSkill('revire'))).toContain('20%');
   });
 

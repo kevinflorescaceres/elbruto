@@ -240,7 +240,7 @@ A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparo
 | Habilidad         | Tipo    | Efecto (resumen)                                                                 |
 | ----------------- | ------- | -------------------------------------------------------------------------------- |
 | **Cuero Curtido** | pasiva  | Una vez por combate, el golpe que la tumbaría la deja con 1 de vida (`lastStand`). |
-| **Callo Viejo**   | pasiva  | **Cada impacto** que encaja resta 2 de daño (`armor: 2`). Antes: solo el primero. |
+| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace 2 menos de daño (`armor: 2`). Antes: solo el primero. |
 | **Pies Ligeros**  | pasiva  | Tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo (`afterDodge`). |
 | **Brazo de Fragua** | pasiva | El primer golpe que conecta pega x2 (`firstBlow: 2`).                            |
 | **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +12 de velocidad el resto del combate (`secondWind`). |
