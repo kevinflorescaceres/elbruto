@@ -121,11 +121,22 @@ export const RIG: Joint[] = [
 ];
 
 /** Orden de pintado dentro de cada padre. Lo de delante, al final. */
-export const Z_ORDER: PartName[] = ['legBack', 'armBack', 'legFront', 'torso', 'head', 'armFront'];
+export const Z_ORDER: PartName[] = [
+  'legBack',
+  'armBack',
+  'legFront',
+  'torso',
+  'head',
+  'armFront',
+  'forearmBack',
+  'forearmFront',
+];
 
 /**
  * Z_ORDER da la profundidad, y la forma propia de una parte usa la suya: asi
- * el brazo de atras queda detras del torso y el de delante por encima.
+ * el brazo de atras queda detras del torso y el de delante por encima, y cada
+ * antebrazo encima de su manga (como en la ficha SVG, que pinta los hijos
+ * despues de la pieza).
  */
 export function profundidad(name: PartName): number {
   const index = Z_ORDER.indexOf(name);

@@ -18,6 +18,7 @@ import {
   MASCOTAS,
   montarCabeza,
   PALETA,
+  profundidad,
   PUNO,
   RIG,
   scaleForTest,
@@ -328,6 +329,13 @@ group('animaciones', () => {
       );
       expect(Math.sign(Math.round(nariz)), `giro ${giro}`).toBe(Math.sign(giro));
     }
+  });
+
+  it('el antebrazo va por encima de su brazo, como en la ficha SVG', () => {
+    // Fuera de Z_ORDER, el antebrazo caia a la altura del torso: debajo de la
+    // manga, que se pinta a la del brazo dentro del mismo contenedor.
+    expect(profundidad('forearmFront')).toBeGreaterThan(profundidad('armFront'));
+    expect(profundidad('forearmBack')).toBeGreaterThan(profundidad('armBack'));
   });
 
   it('el reposo define todas las partes', () => {
