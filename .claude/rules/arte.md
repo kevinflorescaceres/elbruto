@@ -45,6 +45,12 @@ contexto de producto para el trabajo de diseño.
   (`posar`) y cada animacion vuelve ahi (`enGuardia`: los ceros de su primer y ultimo frame pasan a ser
   la guardia), salvo la muerte y la victoria, que acaban de frente. Las animaciones se siguen escribiendo
   contra el reposo (`REST`), que es tambien la pose de la ficha.
+- **El decorado es quieto y va en una cache** (`cacheAsTexture` en `timeline.ts`): se pinta una vez en una
+  textura y cada fotograma es un rectangulo. Sin ella la plaza perdia un 20 % de ritmo. Si algun dia se anima
+  algo del fondo (la llama de un candil, el agua del muelle), va en una capa aparte, fuera de la cache: dentro,
+  o no se mueve o hay que rehacer la textura en cada fotograma, que es peor que no tenerla. Las piezas si
+  cuestan al montar (se parsean y triangulan en el movil): `escenarios.test.ts` pone un tope por escenario, y
+  pasarlo pide medir con `pnpm perf`.
 - **Iconos de app** (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` y
   `favicon.ico`): salen de `favicon.svg`. Su geometría está en `art/iconos.ts` (`ICONOS`): el de iOS y
   el maskable van a sangre, y el maskable con el dibujo al 82% para que el recorte circular de Android
