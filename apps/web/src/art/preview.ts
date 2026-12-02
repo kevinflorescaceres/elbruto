@@ -546,11 +546,24 @@ const og = (): string => {
   // banqueta se perdia en el. Las de categoria eran una pala y una lanza sin mas.
   const izq = figure('Chirlo de la Cava', REST, { id: 'hachuela', category: 'media', reach: 2 });
   const der = figure('Tuerto del Arrabal', REST, { id: 'chuzo', category: 'larga', reach: 4 });
+  // Sobre un fondo casi del color de la tinta, el contorno de los peleones desaparecia y
+  // manos y piernas flotaban sueltas. Un recorte de papel (`--papel`) alrededor de cada
+  // uno los separa del fondo, tambien en la miniatura de un chat.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      <filter id="recorte" x="-10%" y="-10%" width="120%" height="120%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="silueta"/>
+        <feFlood flood-color="#ede3d0"/>
+        <feComposite in2="silueta" operator="in" result="borde"/>
+        <feMerge><feMergeNode in="borde"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
     <rect width="1200" height="630" fill="#241f1c"/>
     <rect y="574" width="1200" height="5" fill="#4a423c"/>
-    <g transform="translate(370 570) scale(3)">${izq}</g>
-    <g transform="translate(830 570) scale(3) scale(-1 1)">${der}</g>
+    <g filter="url(#recorte)">
+      <g transform="translate(370 570) scale(3)">${izq}</g>
+      <g transform="translate(830 570) scale(3) scale(-1 1)">${der}</g>
+    </g>
     <text x="600" y="132" text-anchor="middle" font-family="Georgia, serif" font-size="104"
           font-weight="bold" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
     <text x="600" y="190" text-anchor="middle" font-family="Georgia, serif" font-size="32"
