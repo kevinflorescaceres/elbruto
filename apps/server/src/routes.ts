@@ -8,8 +8,10 @@ import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
 import {
   addXp,
   applyLevelUpOption,
+  chooseOutfit,
   createBrute,
   ENGINE_VERSION,
+  outfitPending,
   rollLevelUpOptions,
   simulate,
   type LevelUpOption,
@@ -20,6 +22,7 @@ import {
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  outfitBody,
   reportBody,
   startFightBody,
 } from '@camorra/shared';
@@ -456,6 +459,30 @@ export function registerRoutes(
           skills: updated.skills,
           pets: updated.pets,
         },
+        include: bruteInclude,
+      });
+      return { brute: rowToProfile(saved) };
+    });
+  });
+
+  // --- Atuendos: la eleccion unica de los peleones de antes ---
+
+  app.post('/api/brutes/:slug/outfit', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    const { keep } = outfitBody.parse(request.body);
+    await loadOwnBrute(request, slug);
+
+    return prisma.$transaction(async (tx) => {
+      // Se relee dentro: dos pestanas que eligen a la vez no pisan la primera eleccion.
+      const row = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
+      if (row === null) throw new HttpError(404, 'No hay nadie con ese nombre');
+      const brute = toEngineBrute(row);
+      if (row.isBot || !outfitPending(brute.appearance, brute.slug))
+        throw new HttpError(409, 'Este peleón ya tiene su ropa elegida');
+
+      const saved = await tx.brute.update({
+        where: { id: row.id },
+        data: { appearance: asJson(chooseOutfit(brute.appearance, brute.slug, keep)) },
         include: bruteInclude,
       });
       return { brute: rowToProfile(saved) };

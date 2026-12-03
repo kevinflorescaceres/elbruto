@@ -36,6 +36,7 @@ Cuatro campos, todos en la cara, que es donde se mira:
 | `mouth` | 0–3   | 4 bocas   | la actual, torcida, apretada, mellada                                        |
 | `beard` | 0–5   | 6         | sin barba, perilla, bigote, patillas, barba corta, barba cerrada             |
 | `mark`  | 0–5   | 6         | nada, nada, nada, chirlo en la mejilla, parche en el ojo, venda en la frente |
+| `outfit` | 0–5  | 6         | jubón, chaleco, tirantes, mandil, blusón, remiendos (§1.6, Atuendos)          |
 
 `mark` lleva tres valores vacíos a propósito: la mitad de los peleones no debe tener marca, o
 deja de ser una marca.
@@ -169,6 +170,64 @@ Cabezas, bocas, marcas, brazos, piernas y paleta son las mismas.
 - **Chirlo**: el claro de piel del ojo derecho crece (`CLARO_DEL_OJO_MUJER`) para cubrir párpado y
   pestañas; la cicatriz se corta limpia alrededor del ojo, asoma sobre la ceja y sigue por la
   mejilla.
+
+#### Atuendos (`outfit`, 0–5)
+
+Seis trajes en `ATUENDOS` (`parts.ts`), en el orden del campo: **jubón** (el de siempre, el 0),
+**chaleco** sobre camisa, **tirantes** con camiseta sin mangas, **mandil** de cuero curtido con la
+manga remangada, **blusón** hasta medio muslo y **remiendos** (bajo roto en picos, manga rota,
+escote y barriga rasgados y un parche cosido en la rodilla). Cambian la silueta, no un detalle: la franja clara del
+chaleco, los brazos al aire, el faldón sobre los muslos, los picos del bajo.
+
+- **Un atuendo es una función del cuerpo** (`Cuerpo`: silueta, escote, faja y la media anchura del
+  canto de abajo de la faja) más una manga. Lo que pinta dentro de la silueta cabe en la más estrecha
+  de las seis (la luchadora enjuta, 8,5 de media en la cintura), así que cada pieza se dibuja una vez
+  y vale para los seis cuerpos, como los pelos contra la calota.
+- **La silueta va primero y en `ropa`**: de ella saca `torsoGirado` la costura del costado. Al girar,
+  la silueta adelgaza y todo lo de dentro (camisa, tirantes, mandil, parches) adelgaza igual y se corre
+  con el pecho, como el escote. La faja no se mueve: va marcada (`fija`), no se reconoce por su tinte, porque
+  los tirantes también son `ropa2` y se quedaban de frente con el pecho girado. Una pieza que cuelga de la cintura lleva
+  `gira` (el giro mínimo que toma): por debajo de la faja la torsión es 0, y sin él el mandil se quedaba
+  de frente con el peleón a tres cuartos. Solo pares x,y: el giro no sabe de arcos.
+- **Todos conservan la faja en `ropa2`**: es lo que separa a dos peleones del mismo color. Los
+  tirantes son de `ropa2` porque en `cuero` se perdían contra el contorno.
+- **El torso se pinta encima de las piernas**, así que el mandil y el faldón del blusón bajan por los
+  muslos sin tocar las piernas. Revisado en todas las animaciones (`poses.svg`): al andar y al esquivar,
+  la pierna sale por debajo del faldón.
+- **Lo que va encima tiene que leerse puesto.** El mandil sube hasta el escote (el cuello tapa la tira,
+  que así pasa por detrás) y va por encima de la faja, sin atadura dibujada: la faja asoma a los lados.
+  Lo que lo hace mandil es la silueta de mandil de verdad: peto estrecho, sisas curvadas hacia dentro que
+  se abren de golpe al ancho del cuerpo, falda ancha que baja abriéndose sobre los muslos con las esquinas
+  redondeadas, y un bolsillo ancho con el fondo redondeado y su vista arriba. Lo que se descartó: atarlo
+  con algo propio (cordón de cuero o de lona, tiras a los costados, un lazo), porque ponía dos bandas en
+  la cintura y se leía como un ribete de la faja; meterlo bajo la faja, que lo tapaba; un peto recto que
+  se abría poco a poco (un babero largo); y detalles pequeños (un martillo asomando, mangos, remaches, la
+  tira del cuello), porque el contorno de 3 se come lo que no pasa de 6 unidades. Un bolsillo de lona
+  clara era una etiqueta, y en el pecho los mandiles no llevan. En cuero oscuro, como las botas, se
+  fundía con el pantalón.
+- **En guardia los brazos cruzados tapan el pecho**, y lo que solo se ve de frente no basta. Cada
+  atuendo necesita algo que se vea fuera de los brazos: los remiendos llevan el bajo roto en picos bajo la
+  faja (hasta y = 13: la faja llega a y = 4) y un parche en la rodilla de la pierna de delante (`rodilla`,
+  lo que el atuendo cose sobre esa pierna). Con el trazo grueso, lo que se lee de los remiendos es la
+  rotura, porque cambia la silueta; un parche solo se lee si es una pieza grande y aparte. Los rasgones
+  de la camisa (el escote abierto hacia abajo y un agujero en la barriga, sobre la faja, que asoma en
+  guardia) son grandes y de pocos dientes: con dientes pequeños el contorno de 3 los volvía un garabato. El de la
+  rodilla es del color de la faja, torcido 12° y más estrecho que la pernera, y va cosido con un aspa de
+  tinta por dentro, sin cruzar su contorno. En lienzo y de canto a canto parecía un vendaje.
+- Lo que se probó y no funcionó: un parche en el pecho (un colgante, y en guardia lo tapan los brazos),
+  puntadas de trazo 1,2 que cruzaban el canto del parche (no se veían), cuatro parches pequeños sin coser, dos de ellos en los hombros (botones
+  y charreteras), una raya en medio del faldón (se leía como un pantalón corto), un
+  siete con la piel asomando (parecía el botón de reproducir), un zurcido en zigzag (un «3») y la
+  raya del bíceps en el brazo desnudo (un arañazo).
+- **Los peleones de antes** no tienen el campo y lo sacan de su slug (§1.3), así que estrenan ropa.
+  Si el suyo no es el jubón, su dueño puede elegir **una sola vez** seguir con el jubón: la ficha le
+  enseña los dos retratos (`EstrenarRopa.tsx`), y `POST /api/brutes/:slug/outfit` guarda el campo (el
+  0 o el derivado). Con el campo guardado ya no hay nada pendiente. La regla vive en el motor
+  (`outfitPending`, `chooseOutfit`). Los de la casa no eligen.
+- Las repeticiones guardan la apariencia del momento, sin el campo: un combate antiguo se ve con el
+  atuendo derivado aunque el dueño haya elegido el jubón después.
+
+La hoja `atuendos.svg` pone cada atuendo en los seis cuerpos, de frente y en guardia.
 
 #### Sombreros (preparado, sin campo todavía)
 

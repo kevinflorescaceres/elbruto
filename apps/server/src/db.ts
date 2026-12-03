@@ -1,7 +1,7 @@
 /** Cliente Prisma y traduccion entre fila de BD y tipos del motor. */
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, type Brute as BruteRow } from '@prisma/client';
-import { combatStats, maxHpFor, xpForLevel, type Brute } from '@camorra/engine';
+import { combatStats, maxHpFor, outfitPending, xpForLevel, type Brute } from '@camorra/engine';
 import { appearanceSchema, type BruteProfile } from '@camorra/shared';
 
 const connectionString =
@@ -102,6 +102,8 @@ export function toProfile(
     skills: brute.skills,
     pets: brute.pets,
     appearance: brute.appearance,
+    // Los de la casa no tienen dueno que elija: llevan el que les sale.
+    pendingOutfit: !extra.isBot && outfitPending(brute.appearance, brute.slug),
     nextResetAt: nextReset().toISOString(),
     rank: extra.rank ?? null,
     ...extra,

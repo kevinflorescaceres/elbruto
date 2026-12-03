@@ -62,6 +62,19 @@ export interface Shape {
   stroke?: false;
   /** Solo linea, de este grosor y sin relleno: cejas, bocas y cicatrices. */
   trazo?: number;
+  /**
+   * Solo en el torso: cuanto gira, como minimo, una pieza que cuelga de la
+   * cintura (0-1). El giro del torso se reparte de los hombros (entero) a la
+   * faja (nada), y un mandil que cuelga de la cintura se quedaba de frente
+   * por debajo de ella aunque el peleon estuviera a tres cuartos.
+   */
+  gira?: number;
+  /**
+   * Solo en el torso: la faja, que no gira (la cadera se queda de frente). Va
+   * marcada y no se reconoce por su tinte: los tirantes tambien son `ropa2` y,
+   * cuando se miraba el tinte, se quedaban de frente con el pecho girado.
+   */
+  fija?: true;
 }
 
 export const PALETA = {
@@ -312,14 +325,26 @@ export function torsoGirado(shapes: Shape[], giro: number): Shape[] {
   const ancho = anchoGirado(giro);
   const escala = (y: number) => 1 - (1 - ancho) * torsion(y);
   const cuerpo = shapes.find((shape) => shape.fill === 'ropa');
-  const girado = shapes.map((shape): Shape => {
-    if (shape.fill === 'ropa2') return shape;
+  const corrimiento = (y: number) => CORRE_PECHO * Math.sin(a) * torsion(y);
+  const girado = shapes.map((shape, i): Shape => {
+    if (shape.fija) return shape;
     if (shape.fill === 'piel') {
-      const corre = (x: number, y: number) =>
-        x * Math.cos(a) + CORRE_PECHO * Math.sin(a) * torsion(y);
+      const corre = (x: number, y: number) => x * Math.cos(a) + corrimiento(y);
       return { ...shape, d: moverX(shape.d, corre) };
     }
-    return { ...shape, d: moverX(shape.d, (x, y) => x * escala(y)) };
+    // La silueta adelgaza; lo que va dentro de ella (camisa, tirantes, mandil,
+    // remiendos) adelgaza igual y ademas se corre con el pecho, como el escote.
+    if (i === 0) return { ...shape, d: moverX(shape.d, (x, y) => x * escala(y)) };
+    if (shape.gira !== undefined) {
+      // Una pieza plana que cuelga de delante: se estrecha por el coseno, como
+      // el escote, y se corre con el pecho, con al menos la torsion que dice.
+      const minimo = shape.gira;
+      const t = (y: number) => Math.max(torsion(y), minimo);
+      const mueve = (x: number, y: number) =>
+        x * (1 - (1 - Math.cos(a)) * t(y)) + CORRE_PECHO * Math.sin(a) * t(y);
+      return { ...shape, d: moverX(shape.d, mueve) };
+    }
+    return { ...shape, d: moverX(shape.d, (x, y) => x * escala(y) + corrimiento(y)) };
   });
   if (cuerpo === undefined) return girado;
   // La costura del costado cercano: del sobaco a la faja, un poco por dentro
@@ -334,7 +359,7 @@ export function torsoGirado(shapes: Shape[], giro: number): Shape[] {
     trazo: 1.3,
   };
   // Debajo de la faja y encima del cuerpo: detras del cuerpo no se veria.
-  const iFaja = girado.findIndex((shape) => shape.fill === 'ropa2');
+  const iFaja = girado.findIndex((shape) => shape.fija);
   return iFaja === -1
     ? [...girado, costura]
     : [...girado.slice(0, iFaja), costura, ...girado.slice(iFaja)];
@@ -550,7 +575,7 @@ const TORSOS: Shape[][] = COMPLEXIONES.map(({ torso, cintura: w }) => [
   // Escote: evita que la cabeza flote sobre un rectangulo.
   { d: 'M -6 -30 L 0 -19 L 6 -30', fill: 'piel' },
   // Faja en `ropa2` para que no desaparezca dentro del jubon.
-  { d: `M ${-w - 1.5} -4 L ${w + 1.5} -4 L ${w + 1} 4 L ${-w - 1} 4 Z`, fill: 'ropa2' },
+  { d: `M ${-w - 1.5} -4 L ${w + 1.5} -4 L ${w + 1} 4 L ${-w - 1} 4 Z`, fill: 'ropa2', fija: true },
 ]);
 
 /**
@@ -658,7 +683,7 @@ const TORSOS_MUJER: Shape[][] = TORSOS_MUJER_RUTAS.map(({ hombros, costado, cade
     { d: `${costadoIzquierdo(costado, derecho)} ${hombros} ${derecho} Z`, fill: 'ropa' },
     // Escote redondo, mas abierto que el del hombre.
     { d: 'M -7.5 -30.5 Q 0 -19 7.5 -30.5', fill: 'piel' },
-    { d: fajaSobre(cadera, 1.2), fill: 'ropa2' },
+    { d: fajaSobre(cadera, 1.2), fill: 'ropa2', fija: true },
   ];
 });
 
@@ -671,6 +696,284 @@ const parDePiernas = (bordeFaja: number) => {
 const PIERNAS = COMPLEXIONES.map(({ cintura }) => parDePiernas(cintura + 1));
 
 const PIERNAS_MUJER = TORSOS_MUJER_RUTAS.map(({ cadera }) => parDePiernas(bordeFaja(cadera)));
+
+// --- Atuendos ---
+
+/**
+ * Lo que un atuendo sabe del cuerpo que viste: la silueta, el escote y la faja
+ * de su torso (en ese orden, como los pintan `TORSOS` y `TORSOS_MUJER`) y la
+ * media anchura del canto de abajo de la faja, de donde cuelgan los faldones.
+ *
+ * Todo lo que un atuendo pinta dentro de la silueta cabe en la mas estrecha de
+ * las seis (la luchadora enjuta, 8,5 de media en la cintura): asi una pieza se
+ * dibuja una vez y vale para todos los cuerpos, como los pelos contra la calota.
+ * Solo pares x,y (M/L/Q/Z): el giro del torso no sabe mover arcos.
+ */
+interface Cuerpo {
+  silueta: Shape;
+  escote: Shape;
+  faja: Shape;
+  bajo: number;
+}
+
+export interface Atuendo {
+  /** Como se llama en la interfaz, en minuscula. */
+  nombre: string;
+  /** Con su articulo, para las frases: «seguir con el jubón», «estrenar los tirantes». */
+  conArticulo: string;
+  torso: (c: Cuerpo) => Shape[];
+  /** La manga (o el brazo desnudo), del hombro al codo, como `BRAZO`. */
+  brazo: Shape[];
+  /** Lo que se cose encima de la pierna de delante (un remiendo en la rodilla). */
+  rodilla?: Shape[];
+}
+
+const espejoX = (d: string): string => moverX(d, (x) => -x);
+
+/** Un par de piezas simetricas: la de la derecha y su espejo. */
+const par = (shape: Shape): Shape[] => [shape, { ...shape, d: espejoX(shape.d) }];
+
+/**
+ * El bajo roto de un jubón viejo: de la faja cae en picos desiguales sobre el
+ * pantalon. Arranca bajo la faja (y=0), que tapa la union, y baja hasta y=13:
+ * la faja llega a y=4 y unos picos mas cortos no asomaban.
+ */
+const bajoRoto = (bajo: number): string => {
+  const a = r2(bajo - 0.5);
+  const x = (f: number) => r2(a * f);
+  return [
+    `M ${-a} 0 L ${a} 0`,
+    `L ${r2(a + 0.8)} 11.5 L ${x(0.68)} 7.5 L ${x(0.42)} 12.5 L ${x(0.12)} 8 L ${x(-0.2)} 13`,
+    `L ${x(-0.48)} 8.2 L ${x(-0.74)} 12 L ${r2(-a - 0.8)} 9.5 Z`,
+  ].join(' ');
+};
+
+/** Cuanto gira, como minimo, el mandil en guardia: casi como el pecho. */
+const GIRA_MANDIL = 0.7;
+
+/** Un boton: un cuadrado de tinta sin trazo, que con trazo se come la tela. */
+const boton = (x: number, y: number): Shape => ({
+  d: `M ${x - 0.8} ${y - 0.8} L ${x + 0.8} ${y - 0.8} L ${x + 0.8} ${y + 0.8} L ${x - 0.8} ${y + 0.8} Z`,
+  fill: 'oscuro',
+  stroke: false,
+});
+
+/** La camisa de debajo, remangada: puno vuelto encima del codo. */
+const BRAZO_CAMISA: Shape[] = [
+  {
+    d: 'M -7 -1 Q -7 -7 0 -7 Q 7 -7 7 -1 L 6.5 12 Q 6.5 17.5 0 17.5 Q -6.5 17.5 -6.5 12 Z',
+    fill: 'trapo',
+  },
+  { d: 'M -6.8 10.5 L 6.8 10.5 L 6.5 15.5 Q 0 17 -6.5 15.5 Z', fill: 'trapo' },
+];
+
+/**
+ * Brazo al aire. Algo mas estrecho que la manga pero no mucho: un brazo
+ * flaco, con el antebrazo de mazo que tienen todos, se leia como un palo. Sin
+ * raya de biceps: a este tamano se leia como un aranazo.
+ */
+const BRAZO_DESNUDO: Shape[] = [
+  {
+    d: 'M -6 -1 Q -6.5 -7 0 -7 Q 6.5 -7 6 -1 L 5 13 Q 5 17 0 17 Q -5 17 -5 13 Z',
+    fill: 'piel',
+  },
+];
+
+/** Manga recogida por encima del codo: el brazo de quien trabaja. */
+const BRAZO_REMANGADO: Shape[] = [
+  ...BRAZO_DESNUDO.slice(0, 1),
+  {
+    d: 'M -6.5 -1 Q -6.5 -7 0 -7 Q 6.5 -7 6.5 -1 L 6.3 6 L -6.3 6 Z',
+    fill: 'ropa',
+  },
+  // La vuelta del remango, un rollo de tela algo mas ancho que la manga.
+  { d: 'M -7 4.5 L 7 4.5 Q 7.5 7.5 6.8 9 L -6.8 9 Q -7.5 7.5 -7 4.5 Z', fill: 'ropa' },
+];
+
+/** Manga de blusón: se abre en campana hacia el codo. */
+const BRAZO_ANCHO: Shape[] = [
+  {
+    d: 'M -6.5 -1 Q -6.5 -7 0 -7 Q 6.5 -7 6.5 -1 L 8.5 14 Q 8.5 18.5 0 18.5 Q -8.5 18.5 -8.5 14 Z',
+    fill: 'ropa',
+  },
+];
+
+/** Manga rota en picos. Sin parche: dos hombros con cuadrado se leian como charreteras. */
+const BRAZO_ROTO: Shape[] = [
+  {
+    d: 'M -6.5 -1 Q -6.5 -7 0 -7 Q 6.5 -7 6.5 -1 L 5.8 12 L 4.2 16 L 2.2 13 L 0 17 L -2.4 13.5 L -4.4 16.5 L -5.8 12 Z',
+    fill: 'ropa',
+  },
+];
+
+/**
+ * Seis atuendos, en el orden de `Appearance.outfit`. El 0 es el jubón de
+ * siempre: un peleon antiguo que elige quedarse como estaba guarda un 0.
+ *
+ * Cada uno cambia la silueta, no solo un detalle: el chaleco abre una franja
+ * clara de arriba abajo, los tirantes dejan los brazos al aire, el mandil y el
+ * blusón bajan por los muslos y los remiendos rompen la manga. Todos conservan
+ * la faja en `ropa2`: es lo que distingue a dos peleones del mismo color.
+ */
+export const ATUENDOS: readonly Atuendo[] = [
+  {
+    nombre: 'jubón',
+    conArticulo: 'el jubón',
+    torso: ({ silueta, escote, faja }) => [silueta, escote, faja],
+    brazo: BRAZO,
+  },
+  {
+    nombre: 'chaleco',
+    conArticulo: 'el chaleco',
+    // El torso en `ropa` es el chaleco; la franja clara, la camisa que asoma
+    // por delante, con su cuello en pico y su botonadura.
+    torso: ({ silueta, faja }) => [
+      silueta,
+      { d: 'M -5.5 -30.5 L 5.5 -30.5 L 3.5 -4 L -3.5 -4 Z', fill: 'trapo' },
+      { d: 'M -3.8 -30.5 L 0 -23 L 3.8 -30.5', fill: 'piel' },
+      boton(0, -19),
+      boton(0, -13.5),
+      boton(0, -8),
+      faja,
+    ],
+    brazo: BRAZO_CAMISA,
+  },
+  {
+    nombre: 'tirantes',
+    conArticulo: 'los tirantes',
+    // Camiseta sin mangas de escote hondo y tirantes hasta la faja, del color
+    // de la faja: en cuero se perdian contra el contorno.
+    torso: ({ silueta, faja }) => [
+      silueta,
+      { d: 'M -6 -30.5 Q -6 -20 0 -20 Q 6 -20 6 -30.5', fill: 'piel' },
+      ...par({ d: 'M 6.8 -30.5 L 9.4 -30.5 L 6.6 -3 L 4.4 -3 Z', fill: 'ropa2' }),
+      faja,
+    ],
+    brazo: BRAZO_DESNUDO,
+  },
+  {
+    nombre: 'mandil',
+    conArticulo: 'el mandil',
+    // Mandil de peto a rodilla, por encima de la faja y sin atadura dibujada:
+    // la faja asoma a los costados. Lo que lo hace mandil es la silueta: peto
+    // estrecho, sisas curvadas hacia dentro que se abren de golpe al ancho del
+    // cuerpo (a 9,2 de media, lo que cabe en la luchadora enjuta) y falda ancha
+    // y recta que baja abriendose sobre los muslos, con las esquinas redondeadas.
+    // Y el bolsillo ancho, con el fondo redondeado y su vista arriba.
+    // Lo que se descarto:
+    // - atarlo con algo propio (un cordon de linea, de cuero o de lona; tiras a
+    //   los costados; un lazo): dos bandas en la cintura, y se leia como un
+    //   ribete de la faja. Metido bajo la faja, la faja lo tapaba;
+    // - un peto recto que se abria poco a poco: se leia como un babero largo;
+    // - detalles pequenos (un martillo asomando, mangos, remaches, la tira del
+    //   cuello): el contorno de 3 se come lo que no pasa de 6 unidades, y el
+    //   cuello lo tapa la cabeza. Un bolsillo de lona clara era una etiqueta, y
+    //   en el pecho los mandiles no llevan.
+    // En cuero curtido, el tono claro de los mangos: el oscuro de las botas se
+    // fundia con el pantalon. En guardia gira con el pecho (`gira`): por debajo
+    // de la faja la torsion es 0 y se quedaba de frente.
+    torso: ({ silueta, escote, faja }) => [
+      silueta,
+      escote,
+      faja,
+      {
+        d: 'M -4.5 -27 L 4.5 -27 L 4.5 -20 Q 4.7 -10 9.2 -9 L 11.5 16.8 Q 11.5 18.6 9.7 18.6 L -9.7 18.6 Q -11.5 18.6 -11.5 16.8 L -9.2 -9 Q -4.7 -10 -4.5 -20 Z',
+        fill: 'madera',
+        gira: GIRA_MANDIL,
+      },
+      {
+        d: 'M -6.4 0 L 6.4 0 L 6.4 5 Q 6.4 8 3.4 8 L -3.4 8 Q -6.4 8 -6.4 5 Z',
+        fill: 'madera',
+        gira: GIRA_MANDIL,
+      },
+      { d: 'M -5 2.2 L 5 2.2', fill: 'oscuro', trazo: 1.4, gira: GIRA_MANDIL },
+    ],
+    brazo: BRAZO_REMANGADO,
+  },
+  {
+    nombre: 'blusón',
+    conArticulo: 'el blusón',
+    // Blusón largo hasta medio muslo, cenido por la faja, con cuello redondo
+    // y una abertura corta. El faldón va antes que la faja, que tapa la union,
+    // y sin raya en medio: con ella se leia como un pantalon corto.
+    torso: ({ silueta, faja, bajo }) => [
+      silueta,
+      { d: 'M -6.5 -30.5 Q 0 -25.5 6.5 -30.5', fill: 'piel' },
+      { d: 'M 0 -27 L 0 -20', fill: 'oscuro', trazo: 1.3 },
+      {
+        d: `M ${r2(-(bajo - 1))} 0 L ${r2(bajo - 1)} 0 L ${r2(bajo + 4)} 16 Q 0 18 ${r2(-(bajo + 4))} 16 Z`,
+        fill: 'ropa',
+      },
+      faja,
+    ],
+    brazo: BRAZO_ANCHO,
+  },
+  {
+    nombre: 'remiendos',
+    conArticulo: 'los remiendos',
+    // El jubón de quien no tiene otro: el bajo roto en picos, la manga rota,
+    // el escote y la barriga rasgados y un parche en la rodilla. Con el trazo grueso, lo que se lee es la rotura
+    // (cambia la silueta); un parche solo se lee si es una pieza clara y
+    // aparte, asi que hay uno y cosido en aspa por dentro. Descartados: un
+    // parche en el pecho (un colgante, y en guardia lo tapan los brazos),
+    // cuatro cuadraditos sin coser (botones y charreteras), un siete con la
+    // piel asomando (el boton de reproducir), un zurcido en zigzag (un 3) y
+    // puntadas que cruzaban el canto del parche (a trazo 1,2 no se veian).
+    torso: ({ silueta, escote, faja, bajo }) => [
+      silueta,
+      escote,
+      // El bajo deshilachado, en picos bajo la faja: es lo unico que se ve en
+      // guardia, cuando los brazos cruzados tapan el pecho.
+      { d: bajoRoto(bajo), fill: 'ropa' },
+      // Dos rasgones con la piel asomando: el escote abierto hacia abajo y un
+      // agujero en la barriga, sobre la faja, que en guardia asoma bajo el
+      // antebrazo. Grandes y de pocos dientes: con dientes pequenos el
+      // contorno de 3 los volvia un garabato de tinta.
+      {
+        d: 'M -1.5 -24.5 L 4.5 -23.5 L 3.6 -20.5 L 6 -17.5 L 3.8 -15 L 4.6 -11.5 L 0.8 -13.8 L 1.2 -17 L -1.2 -19.6 Z',
+        fill: 'piel',
+      },
+      {
+        d: 'M -7 -9 L -4 -13 L -2.4 -10.6 L 0.6 -13.4 L 2.2 -10.8 L 5 -12.4 L 5.6 -8 L 3 -5.2 L 0.8 -7.2 L -2.2 -4.8 L -4 -6.8 Z',
+        fill: 'piel',
+      },
+      faja,
+    ],
+    brazo: BRAZO_ROTO,
+    // En la rodilla de la pierna de delante: la de atras queda tapada a medias.
+    // Del color de la faja, torcido 12 grados y mas estrecho que la pernera,
+    // que asoma a los dos lados: de canto a canto, y en lienzo (el tono de las
+    // vendas), se leia como un vendaje. Bajo los picos del jubón (y=13) y
+    // sobre la cana de la bota (y=23).
+    rodilla: [
+      { d: 'M -3.38 15.87 L 5.04 14.09 L 6.58 21.33 L -1.84 23.11 Z', fill: 'ropa2' },
+      { d: 'M -0.65 17.65 L 3.85 19.55 M 3.27 16.81 L -0.07 20.39', fill: 'oscuro', trazo: 1.4 },
+    ],
+  },
+];
+
+/** El cuerpo de un torso de `TORSOS` o `TORSOS_MUJER`, para vestirlo. */
+const cuerpoDe = (torso: Shape[], bajo: number): Cuerpo => {
+  const [silueta, escote, faja] = torso;
+  if (silueta === undefined || escote === undefined || faja === undefined) {
+    throw new Error('un torso son silueta, escote y faja');
+  }
+  return { silueta, escote, faja, bajo };
+};
+
+/** Las piernas con lo que el atuendo cose en la de delante. */
+const vestirPiernas = (
+  piernas: { legBack: Shape[]; legFront: Shape[] },
+  atuendo: Atuendo,
+): { legBack: Shape[]; legFront: Shape[] } =>
+  atuendo.rodilla === undefined
+    ? piernas
+    : { ...piernas, legFront: [...piernas.legFront, ...atuendo.rodilla] };
+
+const CUERPOS = COMPLEXIONES.map(({ cintura }, i) => cuerpoDe(TORSOS[i]!, cintura + 1));
+const CUERPOS_MUJER = TORSOS_MUJER_RUTAS.map(({ cadera }, i) =>
+  cuerpoDe(TORSOS_MUJER[i]!, bordeFaja(cadera)),
+);
 
 /** Traslada una ruta absoluta. Igual que `scalePath`, no admite arcos. */
 function desplaza(d: string, dx: number, dy: number): string {
@@ -1817,7 +2120,10 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
   };
   const cabeza = cabezaPorCapas(rasgos);
 
-  const torso = pickFrom(appearance.gender === 'female' ? TORSOS_MUJER : TORSOS, appearance.body);
+  const atuendo = pickFrom(ATUENDOS, appearance.outfit ?? campoDeApariencia(slug, 'outfit'));
+  const torso = atuendo.torso(
+    pickFrom(appearance.gender === 'female' ? CUERPOS_MUJER : CUERPOS, appearance.body),
+  );
 
   return {
     rig,
@@ -1827,9 +2133,12 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
     parts: {
       torso,
       head: [...cabeza.debajo, ...cabeza.caras.neutral, ...cabeza.encima],
-      ...pickFrom(appearance.gender === 'female' ? PIERNAS_MUJER : PIERNAS, appearance.body),
-      armBack: BRAZO,
-      armFront: BRAZO,
+      ...vestirPiernas(
+        pickFrom(appearance.gender === 'female' ? PIERNAS_MUJER : PIERNAS, appearance.body),
+        atuendo,
+      ),
+      armBack: atuendo.brazo,
+      armFront: atuendo.brazo,
       forearmBack: ANTEBRAZO_ATRAS,
       forearmFront: ANTEBRAZO,
     },

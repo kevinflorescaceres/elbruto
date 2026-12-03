@@ -17,6 +17,7 @@ import {
   meSchema,
   okResponse,
   opponentsSchema,
+  outfitResponse,
   rankingSchema,
   startFightResponse,
 } from '@camorra/shared';
@@ -72,6 +73,8 @@ export const api = {
   levelUp: (slug: string) => call(levelUpSchema, `/brutes/${slug}/level-up`),
   chooseLevelUp: (slug: string, choiceIndex: 0 | 1) =>
     call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex })),
+  chooseOutfit: (slug: string, keep: 'old' | 'new') =>
+    call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
 
   fight: (id: string) => call(fightReplaySchema, `/fights/${id}`),
   feedback: (body: FeedbackBody) => call(okResponse, '/feedback', post(body)),

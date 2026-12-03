@@ -36,6 +36,7 @@ function perfil(b: Brute): FightReplay['snapshotA'] {
     isBot: true,
     fightsLeftToday: 0,
     pendingLevelUp: false,
+    pendingOutfit: false,
     nextResetAt: new Date(0).toISOString(),
     rank: null,
     pupils: 0,

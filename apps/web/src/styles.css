@@ -660,6 +660,11 @@ time {
   align-items: center;
 }
 
+/* La eleccion de ropa: el boton de confirmar, separado de las dos tarjetas. */
+.estrenar-ropa-confirmar {
+  margin-top: var(--e-4);
+}
+
 button {
   font-family: var(--letra-titulo);
   font-weight: 700;

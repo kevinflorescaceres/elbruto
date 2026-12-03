@@ -26,6 +26,7 @@ import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
+import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha, type TipoGlosario } from '../glosario.js';
 
@@ -273,6 +274,8 @@ export function BrutePage() {
       </Tarjeta>
 
       {saberDeQuienEs && !mine && <Desafio rival={b} />}
+
+      {mine && b.pendingOutfit && <EstrenarRopa brute={b} />}
 
       {mine && (
         // En el movil va pegada al pie: lo que se viene a hacer cada dia quedaba

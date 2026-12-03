@@ -44,6 +44,8 @@ export const bruteProfileSchema = statsSchema.extend({
   isBot: z.boolean(),
   fightsLeftToday: z.number().int().nonnegative(),
   pendingLevelUp: z.boolean(),
+  /** Creado antes de los atuendos y con uno nuevo: su dueno elige, una vez, si lo estrena. */
+  pendingOutfit: z.boolean(),
   /** Cuando vuelven las peleas. ISO, para que el cliente cuente hacia atras. */
   nextResetAt: z.string(),
   /** Puesto en el ranking. Nulo si no se ha calculado para esta respuesta. */
@@ -127,6 +129,11 @@ export const levelUpSchema = z.object({
 });
 export const levelUpBody = z.object({ choiceIndex: z.union([z.literal(0), z.literal(1)]) });
 export const levelUpResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/brutes/:slug/outfit ---
+/** `new` estrena el atuendo que sale del nombre; `old` sigue con el jubón. */
+export const outfitBody = z.object({ keep: z.enum(['old', 'new']) });
+export const outfitResponse = z.object({ brute: bruteProfileSchema });
 
 // --- GET /api/fights/:id ---
 export const fightReplaySchema = z.object({

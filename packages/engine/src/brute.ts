@@ -47,12 +47,37 @@ export const RANGOS_POR_SEMILLA = {
   mouth: 3,
   beard: 5,
   mark: 5,
+  outfit: 5,
 } as const;
 
 export type CampoPorSemilla = keyof typeof RANGOS_POR_SEMILLA;
 
 export const campoDeApariencia = (slug: string, campo: CampoPorSemilla): number =>
   appearanceField(slug, campo, RANGOS_POR_SEMILLA[campo]);
+
+/** El atuendo de antes de que hubiera atuendos: el jubón (el 0 del arte). */
+export const OUTFIT_DE_SIEMPRE = 0;
+
+/**
+ * Un peleon creado antes de los atuendos no tiene el campo guardado y el arte
+ * le pone el que sale de su slug. Si ese no es el jubón, su dueno puede elegir,
+ * una sola vez, entre estrenarlo o seguir como estaba. Al elegir se guarda el
+ * campo, y con el guardado ya no hay nada pendiente.
+ */
+export function outfitPending(appearance: Appearance, slug: string): boolean {
+  return appearance.outfit === undefined && campoDeApariencia(slug, 'outfit') !== OUTFIT_DE_SIEMPRE;
+}
+
+/** La apariencia con el atuendo elegido ya guardado. Solo vale si estaba pendiente. */
+export function chooseOutfit(
+  appearance: Appearance,
+  slug: string,
+  keep: 'old' | 'new',
+): Appearance {
+  if (!outfitPending(appearance, slug)) throw new Error('Este peleon no tiene atuendo que elegir');
+  const outfit = keep === 'old' ? OUTFIT_DE_SIEMPRE : campoDeApariencia(slug, 'outfit');
+  return { ...appearance, outfit };
+}
 
 export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 'clothColor2');
 
@@ -106,6 +131,7 @@ function rollAppearance(rng: Rng, slug: string): Appearance {
     mouth: campoDeApariencia(slug, 'mouth'),
     beard: campoDeApariencia(slug, 'beard'),
     mark: campoDeApariencia(slug, 'mark'),
+    outfit: campoDeApariencia(slug, 'outfit'),
   };
 }
 

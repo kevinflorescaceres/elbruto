@@ -31,6 +31,7 @@ group('apariencia', () => {
         mouth: _boca,
         beard: _barba,
         mark: _marca,
+        outfit: _atuendo,
         gender: _sexo,
         ...actual
       } = createBrute(nombre).appearance;
@@ -72,6 +73,7 @@ group('apariencia', () => {
       mouth: new Set(),
       beard: new Set(),
       mark: new Set(),
+      outfit: new Set(),
     };
     for (let i = 0; i < 600; i++) {
       const a = createBrute(`cara numero ${i}`).appearance;
@@ -79,11 +81,13 @@ group('apariencia', () => {
       vistos['mouth']?.add(a.mouth ?? -1);
       vistos['beard']?.add(a.beard ?? -1);
       vistos['mark']?.add(a.mark ?? -1);
+      vistos['outfit']?.add(a.outfit ?? -1);
     }
     expect(vistos['brow']?.size).toBe(4);
     expect(vistos['mouth']?.size).toBe(4);
     expect(vistos['beard']?.size).toBe(6);
     expect(vistos['mark']?.size).toBe(6);
+    expect(vistos['outfit']?.size).toBe(6);
   });
 
   it('un peleon sin los campos guardados los obtiene de su slug, no un valor por defecto', () => {

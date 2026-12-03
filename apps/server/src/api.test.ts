@@ -717,3 +717,51 @@ describe('cache', () => {
     }
   });
 });
+
+describe('atuendos', () => {
+  /** Un peleon de antes de los atuendos: se le borra el campo, como si nunca lo hubiera tenido. */
+  async function deAntes(prefix: string) {
+    for (;;) {
+      const f = await newFighter(prefix);
+      const row = await prisma.brute.findUniqueOrThrow({ where: { slug: f.slug } });
+      const { outfit, ...viejo } = row.appearance as Record<string, unknown>;
+      // Al que le sale el jubón no le toca elegir nada: se prueba con otro.
+      if (outfit === 0) continue;
+      await prisma.brute.update({ where: { slug: f.slug }, data: { appearance: viejo as object } });
+      return { ...f, nuevo: outfit as number };
+    }
+  }
+
+  it('uno recien creado ya lleva su atuendo y no tiene nada que elegir', async () => {
+    const { browser, slug } = await newFighter('estreno');
+    const ficha = await browser.call('GET', `/api/brutes/${slug}`);
+    expect(ficha.body.pendingOutfit).toBe(false);
+    expect(typeof ficha.body.appearance.outfit).toBe('number');
+    const res = await browser.call('POST', `/api/brutes/${slug}/outfit`, { keep: 'old' });
+    expect(res.status).toBe(409);
+  });
+
+  it('uno de antes elige una sola vez quedarse con el jubón', async () => {
+    const f = await deAntes('antiguo');
+    expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.pendingOutfit).toBe(true);
+
+    // Solo su dueno.
+    const ajeno = await new Browser().call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
+    expect(ajeno.status).toBe(403);
+
+    const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'old' });
+    expect(res.status).toBe(200);
+    expect(res.body.brute.appearance.outfit).toBe(0);
+    expect(res.body.brute.pendingOutfit).toBe(false);
+
+    const otraVez = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
+    expect(otraVez.status).toBe(409);
+  });
+
+  it('uno de antes puede estrenar el que le sale del nombre', async () => {
+    const f = await deAntes('estrena');
+    const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
+    expect(res.status).toBe(200);
+    expect(res.body.brute.appearance.outfit).toBe(f.nuevo);
+  });
+});

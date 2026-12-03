@@ -92,6 +92,12 @@ export interface Appearance {
   beard?: number;
   /** Marca, 0-5. Los tres primeros valores son vacios: la mitad no lleva. */
   mark?: number;
+  /**
+   * Atuendo, 0-5 (jubon, chaleco, tirantes, mandil, blusón, remiendos). Los
+   * creados antes lo derivan del slug; su dueno puede quedarse, una sola vez,
+   * con el jubon de siempre, que es el 0.
+   */
+  outfit?: number;
   /** Sexo. Ausente = hombre: los peleones creados antes de las luchadoras no lo tienen. */
   gender?: Gender;
 }
