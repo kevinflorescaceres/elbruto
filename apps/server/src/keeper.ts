@@ -27,7 +27,19 @@ const cookieOptions = {
 async function sessionOf(request: FastifyRequest) {
   const token = request.cookies[COOKIE];
   if (token === undefined) return null;
-  return prisma.session.findUnique({ where: { tokenHash: hashToken(token) } });
+  const tokenHash = hashToken(token);
+  const session = await prisma.session.findUnique({ where: { tokenHash } });
+  if (session !== null) return session;
+
+  // Cookie de un guardian de antes de las sesiones: la migracion las copio, pero el
+  // contenedor viejo pudo crear alguna mientras arrancaba el nuevo. Se pasa ahora.
+  const viejo = await prisma.keeper.findUnique({ where: { tokenHash } });
+  if (viejo === null) return null;
+  return prisma.session.upsert({
+    where: { tokenHash },
+    create: { tokenHash, keeperId: viejo.id },
+    update: {},
+  });
 }
 
 /** Guardian de la cookie, si existe. No crea nada: las paginas publicas no deben. */
@@ -53,6 +65,19 @@ export async function requireKeeperId(
   });
   reply.setCookie(COOKIE, token, cookieOptions);
   return keeper.id;
+}
+
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Borra enlaces de acceso caducados hace mas de un dia y sesiones mas viejas que
+ * la cookie (un ano desde que se crea): ya nadie puede usarlos.
+ */
+export async function limpiarCaducados(ahora = Date.now()): Promise<void> {
+  await prisma.loginLink.deleteMany({ where: { expiresAt: { lt: new Date(ahora - DIA_MS) } } });
+  await prisma.session.deleteMany({
+    where: { createdAt: { lt: new Date(ahora - cookieOptions.maxAge * 1000) } },
+  });
 }
 
 /** Abre una sesion nueva de ese guardian en este navegador. */

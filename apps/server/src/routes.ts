@@ -40,7 +40,7 @@ import { avisarReporte } from './notify.js';
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
 
-const bruteInclude = {
+export const bruteInclude = {
   levelUpChoice: true,
   // El recuento de pupilos decide cuantas peleas diarias tiene.
   _count: { select: { pupils: true } },
@@ -75,7 +75,7 @@ async function puestoDe(row: { level: number; wins: number; createdAt: Date }): 
   return porDelante + 1;
 }
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -122,25 +122,7 @@ export function registerRoutes(
 
   // --- Identidad ---
 
-  /**
-   * NO crea guardian. PLAN.md §8 decia que lo creara, pero crear identidad como
-   * efecto de una lectura es una carrera: React monta dos veces, salen dos GET
-   * sin cookie a la vez, se crean dos guardianes y el navegador se queda con una
-   * sola cookie. El peleon acaba colgando del guardian que no es.
-   *
-   * La identidad se crea en la primera ESCRITURA, que es cuando hace falta.
-   */
-  app.get('/api/me', async (request) => {
-    const keeperId = await currentKeeperId(request);
-    if (keeperId === null) return { brutes: [], account: null };
-
-    const brutes = await prisma.brute.findMany({
-      where: { keeperId },
-      include: bruteInclude,
-      orderBy: { createdAt: 'asc' },
-    });
-    return { brutes: brutes.map((row) => rowToProfile(row)), account: null };
-  });
+  // /api/me vive en account.ts: dice tambien si hay cuenta.
 
   const strictLimit = { config: { rateLimit: { max: createLimit, timeWindow: '1 hour' } } };
 
