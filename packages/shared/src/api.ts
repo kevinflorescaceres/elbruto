@@ -199,7 +199,14 @@ export const feedbackBody = z.object({
     .min(5, 'Cuéntanos un poco más qué ha pasado')
     .max(2000, 'El texto es demasiado largo: máximo 2000 caracteres'),
   /** La ruta donde estaba el jugador al reportar, para reproducirlo. */
-  page: z.string().max(300),
+  /**
+   * Ruta de la web donde se pulso, nunca una URL entera: el aviso de ntfy la
+   * convierte en enlace, y una URL de fuera seria un enlace de phishing.
+   */
+  page: z
+    .string()
+    .max(300)
+    .regex(/^\/(?![/\\])/, 'La página debe ser una ruta de la web'),
   /** "390x844": la mitad de los fallos de maqueta son de un ancho concreto. */
   viewport: z.string().max(20).optional(),
   /** Opcional: un correo o usuario para responderle. */
