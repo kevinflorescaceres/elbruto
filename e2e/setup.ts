@@ -1,4 +1,6 @@
+import { rmSync } from 'node:fs';
 import { prisma } from '../apps/server/src/db.js';
+import { BUZON } from './correos.js';
 
 /**
  * Base limpia antes de cada pasada. Sin esto, la arena devuelve 6 rivales al
@@ -9,4 +11,5 @@ export default async function limpiar(): Promise<void> {
     'TRUNCATE "Report", "Fight", "LevelUpChoice", "Brute", "Keeper" RESTART IDENTITY CASCADE',
   );
   await prisma.$disconnect();
+  rmSync(BUZON, { force: true });
 }

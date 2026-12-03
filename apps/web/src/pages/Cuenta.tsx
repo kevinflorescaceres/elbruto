@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PASSWORD_MAX, PASSWORD_MIN, type meSchema } from '@camorra/shared';
 import type { z } from 'zod';
-import { api, ApiError } from '../api.js';
+import { api } from '../api.js';
 import { avisoAdopcion, mensajeDeError, modoDesdeUrl, type Modo } from '../cuenta.js';
 import { borrarPendientes } from '../enlacesPendientes.js';
 import { useCuenta, useMe } from '../hooks.js';
@@ -139,13 +139,17 @@ function Fuera() {
   const alEntrar = useAlEntrar();
 
   const acceder = useMutation({
-    mutationFn: () => (modo === 'crear' ? api.register(email, clave) : api.login(email, clave)),
+    mutationFn: () => api.login(email, clave),
     onSuccess: async (me) => {
       await alEntrar(me);
       await navigate('/');
     },
   });
   const pedirEnlace = useMutation({ mutationFn: () => api.loginLink(email) });
+  // La cuenta no existe hasta abrir el enlace del correo: aqui solo se pide.
+  const pedirCuenta = useMutation({
+    mutationFn: (correo: string) => api.register(correo, clave),
+  });
 
   // Al cambiar de modo el boton pulsado desaparece: el foco va al titulo del
   // formulario nuevo, y no se pierde en <body>.
@@ -158,19 +162,19 @@ function Fuera() {
     setParams(otro === 'entrar' ? {} : { modo: otro }, { replace: true });
     acceder.reset();
     pedirEnlace.reset();
+    pedirCuenta.reset();
   };
 
   const enviar = (e: FormEvent): void => {
     e.preventDefault();
     if (modo === 'enlace') pedirEnlace.mutate();
+    else if (modo === 'crear') pedirCuenta.mutate(email.trim());
     else acceder.mutate();
   };
 
   const titulo = { entrar: 'Entrar', crear: 'Crear cuenta', enlace: 'Entrar sin contraseña' }[modo];
-  const error = acceder.error ?? pedirEnlace.error;
-  // Crear con un correo que ya tiene cuenta: lo que quiere es entrar con el.
-  const yaTieneCuenta =
-    modo === 'crear' && acceder.error instanceof ApiError && acceder.error.status === 409;
+  const error = acceder.error ?? pedirEnlace.error ?? pedirCuenta.error;
+  const pendiente = acceder.isPending || pedirEnlace.isPending || pedirCuenta.isPending;
   const describe = (ayuda?: string): string | undefined =>
     [ayuda, error ? 'cuenta-error' : undefined].filter(Boolean).join(' ') || undefined;
 
@@ -214,7 +218,7 @@ function Fuera() {
               value={clave}
               onChange={(e) => setClave(e.target.value)}
               aria-describedby={describe(modo === 'crear' ? 'cuenta-clave-ayuda' : undefined)}
-              aria-invalid={acceder.error !== null}
+              aria-invalid={acceder.error !== null || pedirCuenta.error !== null}
               required
             />
             {modo === 'crear' && (
@@ -229,26 +233,22 @@ function Fuera() {
         <p role="status" className="ayuda">
           {pedirEnlace.isSuccess
             ? 'Si ese correo tiene cuenta, te llegará un enlace. Mira también en spam.'
-            : ''}
+            : pedirCuenta.isSuccess
+              ? `Te hemos mandado un correo a ${pedirCuenta.variables ?? email}. Abre su enlace en este navegador para crear la cuenta (vale 30 minutos). Mira también en spam.`
+              : ''}
         </p>
         <div className="fila">
-          {yaTieneCuenta ? (
-            <Boton tipo="principal" onClick={() => cambiarA('entrar')}>
-              Entrar con ese correo
-            </Boton>
-          ) : (
-            <Boton
-              tipo="principal"
-              type="submit"
-              disabled={acceder.isPending || pedirEnlace.isPending}
-            >
-              {modo !== 'enlace'
-                ? titulo
+          <Boton tipo="principal" type="submit" disabled={pendiente}>
+            {modo === 'entrar'
+              ? titulo
+              : modo === 'crear'
+                ? pedirCuenta.isSuccess
+                  ? 'Mandar otro correo'
+                  : titulo
                 : pedirEnlace.isSuccess
                   ? 'Mandar otro enlace'
                   : 'Mandarme el enlace'}
-            </Boton>
-          )}
+          </Boton>
         </div>
       </form>
       <ul className="cuenta-otros">

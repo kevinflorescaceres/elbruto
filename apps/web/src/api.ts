@@ -80,7 +80,7 @@ export const api = {
   feedback: (body: FeedbackBody) => call(okResponse, '/feedback', post(body)),
 
   register: (email: string, password: string) =>
-    call(meSchema, '/account/register', post({ email, password })),
+    call(okResponse, '/account/register', post({ email, password })),
   login: (email: string, password: string) =>
     call(meSchema, '/account/login', post({ email, password })),
   loginLink: (email: string) => call(okResponse, '/account/link', post({ email })),

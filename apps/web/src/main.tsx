@@ -18,6 +18,11 @@ import { NovedadesPage } from './pages/Novedades.js';
 import { GlosarioPage } from './pages/Glosario.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import './styles.css';
+import { z } from 'zod';
+
+// Zod 4 compila los esquemas con new Function si puede. La CSP no lo permite
+// (app.ts) y Zod vuelve solo al modo sin compilar; asi ni lo intenta.
+z.config({ jitless: true });
 
 // Solo en desarrollo: en el build, `import.meta.env.DEV` es `false` y Vite
 // quita la ruta y el trozo entero.

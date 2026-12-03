@@ -698,6 +698,17 @@ describe('reportes de la beta', () => {
     expect(guardado?.page).toBe('/entrar/…?x=1');
   });
 
+  it('rechaza una pagina que no es una ruta de la web', async () => {
+    for (const page of ['https://evil.example/login', '//evil.example/x', 'javascript:alert(1)']) {
+      const res = await new Browser(app).call('POST', '/api/feedback', {
+        message: 'Mira esto que he encontrado',
+        page,
+      });
+      expect(res.status).toBe(400);
+    }
+    expect(await prisma.feedback.count()).toBe(0);
+  });
+
   it('rechaza un reporte vacio', async () => {
     const res = await new Browser(app).call('POST', '/api/feedback', { message: ' ', page: '/' });
     expect(res.status).toBe(400);

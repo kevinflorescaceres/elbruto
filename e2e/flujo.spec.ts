@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { vigilarCSP } from './csp.js';
 
 /** Nombres nuevos en cada ejecucion, por si queda algo en la base. */
 const nombre = (prefijo: string): string => `${prefijo} ${Math.random().toString(36).slice(2, 7)}`;
@@ -58,6 +59,7 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   const suyo = await browser.newContext(permisos);
   const paginaMia = await mio.newPage();
   const paginaSuya = await suyo.newPage();
+  const csp = [vigilarCSP(paginaMia), vigilarCSP(paginaSuya)];
 
   await crearPeleon(paginaSuya, 'Rival', 'Mujer');
   const propio = await crearPeleon(paginaMia, 'Peleon');
@@ -124,11 +126,14 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
 
   const anonimo = await browser.newContext();
   const paginaAnonima = await anonimo.newPage();
+  csp.push(vigilarCSP(paginaAnonima));
   await paginaAnonima.goto(paginaMia.url());
   await expect(paginaAnonima.locator('canvas')).toBeVisible();
   await expect(
     paginaAnonima.getByRole('button', { name: 'Copiar el enlace del combate' }),
   ).toBeVisible();
+  // El combate (Pixi, GSAP, fuentes) se pinta entero sin que la CSP bloquee nada.
+  expect(csp.flat()).toEqual([]);
 });
 
 test('una luchadora se crea como mujer y su ficha lo dice', async ({ browser }) => {

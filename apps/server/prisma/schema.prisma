@@ -37,17 +37,24 @@ model Session {
   @@index([keeperId])
 }
 
-/// Enlace de acceso enviado por correo: un solo uso y caduca.
+/// Enlace enviado por correo: un solo uso y caduca.
+/// - login: entra en la cuenta `keeperId`.
+/// - verify: confirma una cuenta pedida desde el guardian `keeperId`; hasta que se
+///   abre, `email` y `passwordHash` esperan aqui y la cuenta no existe.
 model LoginLink {
-  id        String    @id @default(cuid())
-  tokenHash String    @unique
-  keeperId  String
-  keeper    Keeper    @relation(fields: [keeperId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  keeperId     String
+  keeper       Keeper    @relation(fields: [keeperId], references: [id], onDelete: Cascade)
+  purpose      String    @default("login")
+  email        String?
+  passwordHash String?
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
 
   @@index([keeperId])
+  @@index([email])
 }
 
 model Brute {
