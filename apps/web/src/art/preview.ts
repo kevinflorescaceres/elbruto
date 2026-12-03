@@ -31,6 +31,7 @@ import {
   type PartName,
   type Shape,
   type ArmaVista,
+  ATUENDOS,
 } from './parts.js';
 import {
   animacion,
@@ -189,6 +190,31 @@ sheet(
   `${salida}/variedad.svg`,
   nombres.map((n) => ({ label: n.split(' ')[0] ?? n, body: figure(n, REST) })),
 );
+
+// 1b. Atuendos: cada uno en las tres complexiones de hombre y de mujer, de
+// frente y en guardia (el torso girado es donde se tuercen las piezas de dentro).
+{
+  const base = createBrute('Chirlo de la Cava');
+  const celdas: { label: string; body: string }[] = [];
+  for (const [outfit, atuendo] of ATUENDOS.entries()) {
+    for (const pose of [REST, COMBATE]) {
+      for (const gender of ['male', 'female'] as const) {
+        for (let body = 0; body < 3; body++) {
+          const look = lookFrom(
+            { ...base.appearance, body, gender, outfit, clothColor: outfit + body, hair: body },
+            base.slug,
+          );
+          const etiqueta = pose === REST ? atuendo.nombre : 'guardia';
+          celdas.push({
+            label: `${etiqueta} ${gender === 'male' ? 'h' : 'm'}${body}`,
+            body: figuraDe(look, pose),
+          });
+        }
+      }
+    }
+  }
+  sheet(`${salida}/atuendos.svg`, celdas, 6);
+}
 
 // 2. Las doce animaciones, en su frame mas expresivo.
 const anims = Object.keys(ANIMATIONS) as AnimName[];

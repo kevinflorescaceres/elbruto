@@ -271,7 +271,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 - Primera iteración con figuras geométricas simples; el arte final se reemplaza sin tocar la lógica, siempre que respete los nombres de partes y los pivotes.
 - Las partes SVG deben tener trazo grueso, colores planos y proporciones exageradas (cabeza grande).
 - **Doble renderer:** el mismo `Appearance` se consume en el combate (PixiJS) y en la ficha (SVG React plano), sin arrastrar Pixi a la pantalla de perfil. Ver `ARTE-Y-TOKENS.md` §1.6.
-- **Campos de `Appearance` actuales:** `body` (3), `head` (4), `hair` (6), `skinColor` (5), `hairColor` (6), `clothColor` (8), `clothColor2` (8, opcional), `brow` (4), `mouth` (4), `beard` (6), `mark` (6) = 9.953.280 combinaciones todas dibujables.
+- **Campos de `Appearance` actuales:** `body` (3), `head` (4), `hair` (6), `skinColor` (5), `hairColor` (6), `clothColor` (8), `clothColor2` (8, opcional), `brow` (4), `mouth` (4), `beard` (6), `mark` (6), `outfit` (6) = 59.719.680 combinaciones todas dibujables.
 - **Sombreros:** preparados en el dibujo (`montarCabeza(rasgos, sombrero)` pinta `bajoSombrero`), sin campo en `Appearance` aún. Ver `ARTE-Y-TOKENS.md` §1.6.
 
 ### Tokens de diseño compartidos

@@ -1,7 +1,8 @@
 import { describe as group, expect, it } from 'vitest';
-import { createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
+import { campoDeApariencia, createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
 import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
+  ATUENDOS,
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
   cabezaPorCapas,
@@ -831,5 +832,84 @@ group('el arma suelta, para el glosario', () => {
       ancho: 6,
       alto: 8,
     });
+  });
+});
+
+group('atuendos', () => {
+  const b = createBrute('Chirlo de la Cava');
+
+  it('el 0 es el jubón de siempre: quien se queda como estaba no cambia', () => {
+    const jubon = lookFrom({ ...b.appearance, outfit: 0 }, b.slug);
+    expect(jubon.parts.torso?.map((f) => f.fill)).toEqual(['ropa', 'piel', 'ropa2']);
+    expect(jubon.parts.armFront).toHaveLength(1);
+    expect(jubon.parts.armFront?.[0]?.fill).toBe('ropa');
+  });
+
+  it('cada atuendo viste los seis cuerpos y aguanta todos los giros', () => {
+    for (const [outfit] of ATUENDOS.entries()) {
+      const vistos = new Set<string>();
+      for (const gender of ['male', 'female'] as const) {
+        for (let body = 0; body < 3; body++) {
+          const look = lookFrom({ ...b.appearance, outfit, body, gender }, b.slug);
+          expect(look.torsos).toHaveLength(GIROS.length);
+          // La silueta va primero: de ella sale la costura del costado al girar.
+          expect(look.parts.torso?.[0]?.fill).toBe('ropa');
+          vistos.add(JSON.stringify(look.parts.torso));
+        }
+      }
+      expect(vistos.size, ATUENDOS[outfit]?.nombre).toBe(6);
+    }
+  });
+
+  it('seis atuendos, seis torsos distintos', () => {
+    const torsos = ATUENDOS.map((_, outfit) =>
+      JSON.stringify([
+        lookFrom({ ...b.appearance, outfit }, b.slug).parts.torso,
+        lookFrom({ ...b.appearance, outfit }, b.slug).parts.armFront,
+      ]),
+    );
+    expect(new Set(torsos).size).toBe(ATUENDOS.length);
+  });
+
+  it('el mandil va sobre la faja y gira entero en guardia', () => {
+    const look = lookFrom({ ...b.appearance, outfit: 3 }, b.slug);
+    const torso = look.torsos[GIROS.indexOf(0)]!;
+    const iMandil = torso.findIndex((f) => f.fill === 'madera');
+    expect(torso.findIndex((f) => f.fill === 'ropa2')).toBeLessThan(iMandil);
+    const mandil = (formas: Shape[]) => formas.find((f) => f.fill === 'madera')!;
+    const bajo = (d: string) => {
+      const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+      const xs = n.filter((_, j) => j % 2 === 0 && n[j + 1] === 18.6);
+      return (Math.min(...xs) + Math.max(...xs)) / 2;
+    };
+    expect(bajo(mandil(torso).d)).toBeCloseTo(0, 5);
+    // Sin `gira`, el bajo (y=18,6) no se movia: la torsion es 0 por debajo de la faja.
+    expect(bajo(mandil(look.torsos[GIROS.indexOf(0.5)]!).d)).toBeGreaterThan(1.5);
+  });
+
+  it('en guardia los tirantes giran con el pecho y solo la faja se queda quieta', () => {
+    const look = lookFrom({ ...b.appearance, outfit: 2 }, b.slug);
+    const deFrente = look.torsos[GIROS.indexOf(0)]!;
+    const enGuardia = look.torsos[GIROS.indexOf(0.5)]!;
+    const faja = (formas: Shape[]) => formas.find((f) => f.fija)!;
+    const tirantes = (formas: Shape[]) => formas.filter((f) => f.fill === 'ropa2' && !f.fija);
+    expect(tirantes(deFrente)).toHaveLength(2);
+    expect(faja(enGuardia).d).toBe(faja(deFrente).d);
+    tirantes(enGuardia).forEach((t, i) => expect(t.d).not.toBe(tirantes(deFrente)[i]!.d));
+    // La costura del costado va justo debajo de la faja, no de los tirantes.
+    const iFaja = enGuardia.findIndex((f) => f.fija);
+    expect(enGuardia[iFaja - 1]).toMatchObject({ fill: 'oscuro', trazo: 1.3 });
+  });
+
+  it('un peleon sin atuendo guardado saca el suyo del slug', () => {
+    const { outfit: _o, ...viejo } = b.appearance;
+    const derivado = campoDeApariencia(b.slug, 'outfit');
+    expect(lookFrom(viejo, b.slug)).toEqual(lookFrom({ ...viejo, outfit: derivado }, b.slug));
+  });
+
+  it('el rango del motor y los atuendos dibujados coinciden', () => {
+    const vistos = new Set<number>();
+    for (let i = 0; i < 300; i++) vistos.add(createBrute(`atuendo ${i}`).appearance.outfit ?? -1);
+    expect([...vistos].sort()).toEqual(ATUENDOS.map((_, i) => i));
   });
 });

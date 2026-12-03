@@ -64,5 +64,8 @@ contexto de producto para el trabajo de diseño.
   capturar a 1200×630. Con resvg el título sale en una sans de reserva sin avisar.
 - La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
   cambiar el arte no debe cambiar la cara de un peleon ya creado.
+- **Atuendos** (`Appearance.outfit`, `ATUENDOS` en `parts.ts`): cada uno es una funcion del cuerpo, con la
+  silueta primero y en `ropa` y todo lo de dentro dentro de la luchadora enjuta. Reglas y lo que se descarto,
+  en `ARTE-Y-TOKENS.md` §1.6. La hoja `atuendos.svg` los pone en los seis cuerpos, de frente y en guardia.
 - `Appearance.gender` (`'male' | 'female'`) elige cuerpo y cabeza en `parts.ts`; ausente es hombre, asi los
   peleones de antes no cambian. La elige el jugador al crear y no se puede cambiar.
