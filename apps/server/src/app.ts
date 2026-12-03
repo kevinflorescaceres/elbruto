@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, {
   type FastifyInstance,
@@ -79,6 +80,38 @@ export async function buildApp({
   const app = Fastify(options);
 
   await app.register(cookie);
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        // Las fuentes vienen de Google (index.html); lo demas, de aqui.
+        styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        // Pixi puede crear texturas e hilos desde blobs.
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        workerSrc: ["'self'", 'blob:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        // Nadie mete /claim/<token> ni /entrar/<token> en un iframe para enganar al jugador.
+        frameAncestors: ["'none'"],
+        // Sin upgrade-insecure-requests: Cloudflare ya fuerza HTTPS, y el e2e va por http.
+      },
+    },
+    // /claim y /entrar llevan una llave en la ruta: que no viaje como Referer a nadie.
+    referrerPolicy: { policy: 'no-referrer' },
+    frameguard: { action: 'deny' },
+    hsts: { maxAge: 31536000, includeSubDomains: false },
+    // Las fuentes de Google no mandan las cabeceras que COEP exigiria.
+    crossOriginEmbedderPolicy: false,
+  });
+  app.addHook('onSend', (_request, reply, payload, done) => {
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    done(null, payload);
+  });
   await app.register(rateLimit, { max: globalLimit, timeWindow: '1 minute' });
 
   /**

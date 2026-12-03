@@ -55,6 +55,14 @@ it('lo que lleva hash no se vuelve a pedir; lo demas, si', async () => {
   expect(og.headers['cache-control']).not.toContain('immutable');
 });
 
+it('las paginas con una llave en la ruta no se guardan en ninguna cache', async () => {
+  for (const ruta of ['/claim/secreto', '/entrar/secreto']) {
+    const res = await app.inject({ url: ruta });
+    expect(res.headers['cache-control'], ruta).toBe('no-store');
+  }
+  expect((await app.inject({ url: '/' })).headers['cache-control']).toBe('no-cache, private');
+});
+
 it('las paginas que pinta el frontend responden 200, y lo inventado 404', async () => {
   // El HTML es el mismo, pero el estado lo leen las vistas previas de WhatsApp,
   // los buscadores y los monitores: /ranking respondia 404 y se daba por rota.

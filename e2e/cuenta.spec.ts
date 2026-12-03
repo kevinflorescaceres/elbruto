@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { vigilarCSP } from './csp.js';
 
 const aleatorio = (): string => Math.random().toString(36).slice(2, 7);
 
 test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   const movil = await (await browser.newContext()).newPage();
   const ordenador = await (await browser.newContext()).newPage();
+  const csp = [...[movil, ordenador].map(vigilarCSP)];
   const nombre = `Viajero ${aleatorio()}`;
   const correo = `e2e-${aleatorio()}@ejemplo.cl`;
   const clave = 'clave-de-prueba';
@@ -89,4 +91,5 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await movil.getByRole('button', { name: 'Entrar con ese correo' }).click();
   await expect(movil.getByRole('heading', { name: 'Entrar', exact: true })).toBeFocused();
   await expect(movil.getByLabel('Correo', { exact: true })).toHaveValue(correo);
+  expect(csp.flat()).toEqual([]);
 });

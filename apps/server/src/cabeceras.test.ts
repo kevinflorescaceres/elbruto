@@ -1,0 +1,25 @@
+/** Cabeceras de seguridad: van en todas las respuestas, de la API y del HTML. */
+import { afterAll, expect, it } from 'vitest';
+import { buildApp } from './app.js';
+
+const app = await buildApp();
+
+afterAll(async () => {
+  await app.close();
+});
+
+it('manda CSP, sin iframes ajenos, sin Referer y sin adivinar tipos', async () => {
+  const res = await app.inject({ url: '/api/health' });
+  const csp = String(res.headers['content-security-policy']);
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).toContain('https://fonts.googleapis.com');
+  expect(csp).toContain('https://fonts.gstatic.com');
+  expect(csp).not.toContain('upgrade-insecure-requests');
+  expect(res.headers['referrer-policy']).toBe('no-referrer');
+  expect(res.headers['x-content-type-options']).toBe('nosniff');
+  expect(res.headers['x-frame-options']).toBe('DENY');
+  expect(String(res.headers['strict-transport-security'])).toContain('max-age=31536000');
+  expect(String(res.headers['permissions-policy'])).toContain('camera=()');
+});
