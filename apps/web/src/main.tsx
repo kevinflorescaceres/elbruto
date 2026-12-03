@@ -10,12 +10,19 @@ import { ArenaPage } from './pages/Arena.js';
 import { LevelUpPage } from './pages/LevelUp.js';
 import { FightPage } from './pages/Fight.js';
 import { ClaimPage } from './pages/Claim.js';
+import { CuentaPage } from './pages/Cuenta.js';
+import { EntrarPage } from './pages/Entrar.js';
 import { LegalPage } from './pages/Legal.js';
 import { RankingPage } from './pages/Ranking.js';
 import { NovedadesPage } from './pages/Novedades.js';
 import { GlosarioPage } from './pages/Glosario.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import './styles.css';
+import { z } from 'zod';
+
+// Zod 4 compila los esquemas con new Function si puede. La CSP no lo permite
+// (app.ts) y Zod vuelve solo al modo sin compilar; asi ni lo intenta.
+z.config({ jitless: true });
 
 // Solo en desarrollo: en el build, `import.meta.env.DEV` es `false` y Vite
 // quita la ruta y el trozo entero.
@@ -53,6 +60,10 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
             <Route path="/fight/:id" element={<FightPage />} />
             <Route path="/claim/:token" element={<ClaimPage />} />
+            <Route path="/claim" element={<ClaimPage />} />
+            <Route path="/cuenta" element={<CuentaPage />} />
+            <Route path="/entrar/:token" element={<EntrarPage />} />
+            <Route path="/entrar" element={<EntrarPage />} />
             <Route path="/reclutar/:slug" element={<Home />} />
             <Route path="/ranking" element={<RankingPage />} />
             <Route path="/novedades" element={<NovedadesPage />} />

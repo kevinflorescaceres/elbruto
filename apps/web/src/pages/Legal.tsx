@@ -13,10 +13,17 @@ export function LegalPage() {
 
       <h2>Qué guardamos</h2>
       <p>
-        No hay registro ni contraseñas, y no pedimos tu correo. Al entrar se crea una cookie con un
-        identificador aleatorio que sirve para reconocer cuáles son tus peleones. Es la única cookie
-        que ponemos: no hay analítica ni publicidad ni seguimiento entre sitios. En el servidor solo
-        se guarda un resumen criptográfico de ese identificador, nunca el valor en claro.
+        Para jugar no hace falta registrarse. Al entrar se crea una cookie con un identificador
+        aleatorio que sirve para reconocer cuáles son tus peleones. Es la única cookie que ponemos:
+        no hay analítica ni publicidad ni seguimiento entre sitios. En el servidor solo se guarda un
+        resumen criptográfico de ese identificador, nunca el valor en claro.
+      </p>
+      <p>
+        La cuenta es opcional y sirve para jugar con tus peleones en otros dispositivos. Si la
+        creas, guardamos tu correo y un resumen criptográfico de tu contraseña, nunca la contraseña
+        en sí. El correo solo lo usamos para mandarte los enlaces de acceso que tú pidas, a través
+        de Resend, el servicio que los envía. Para borrar tu cuenta, escribe a{' '}
+        <a href="mailto:camorra@florescaceres.cl">camorra@florescaceres.cl</a>.
       </p>
       <p>
         Además guardamos lo que creas: el nombre de tus peleones, sus estadísticas y sus combates.
@@ -24,8 +31,8 @@ export function LegalPage() {
         verlos.
       </p>
       <p>
-        Si borras la cookie y no guardaste el enlace de recuperación, pierdes el acceso a tus
-        peleones. No hay forma de recuperarlos: no sabemos quién eres.
+        Si no tienes cuenta, borras la cookie y no guardaste el enlace de recuperación, pierdes el
+        acceso a tus peleones. No hay forma de recuperarlos: no sabemos quién eres.
       </p>
 
       <h2>Nombres</h2>

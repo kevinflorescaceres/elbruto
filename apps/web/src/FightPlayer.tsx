@@ -9,6 +9,9 @@ import { Application } from 'pixi.js';
 // Las extensiones del navegador van en este mismo trozo. Sin esto, Pixi las pide
 // por su cuenta al arrancar, otro viaje de red despues de bajar este fichero.
 import 'pixi.js/browser';
+// La CSP no permite eval (app.ts). Pixi genera sus sincronizadores de uniforms
+// con new Function salvo que se cargue esta variante, que los hace sin eval.
+import 'pixi.js/unsafe-eval';
 /*
  * El renderer de WebGL, en este mismo trozo. Pixi lo importa dinamicamente al
  * arrancar (`autoDetectRenderer`), y eso era una segunda bajada que solo empieza
