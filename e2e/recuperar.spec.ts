@@ -21,6 +21,9 @@ test('recuperar un peleon cambia su enlace y ensena el nuevo', async ({ browser 
   const enlace = await enlacePendiente(viejo);
 
   await nuevo.goto(enlace);
+  // La llave sale de la barra y del historial en cuanto se abre.
+  await expect(nuevo).toHaveURL(/\/claim$/);
+  await nuevo.reload();
   await nuevo.getByRole('button', { name: 'Traerlo aquí' }).click();
   await expect(nuevo).toHaveURL(/\/b\//);
   // El enlace es otro y hay que guardarlo de nuevo.

@@ -4,13 +4,14 @@
  */
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link } from 'react-router';
 import { api } from '../api.js';
+import { useTokenOculto } from '../tokenOculto.js';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
 import { CambiarClave, ElegirAdopcion, Fallo, useAlEntrar } from './Cuenta.js';
 
 export function EntrarPage() {
-  const { token = '' } = useParams();
+  const token = useTokenOculto('entrar');
   const alEntrar = useAlEntrar();
   const [adoptar, setAdoptar] = useState(false);
   // A que cuenta lleva, antes de gastarlo: quien abre un enlace que le han pasado
@@ -19,6 +20,7 @@ export function EntrarPage() {
     queryKey: ['enlace', token],
     queryFn: () => api.loginLinkPreview(token),
     retry: false,
+    enabled: token !== '',
   });
   const entrar = useMutation({
     mutationFn: () => api.useLoginLink(token, adoptar),
@@ -56,8 +58,10 @@ export function EntrarPage() {
         {vista.data !== undefined && !vista.data.tuyo && (
           <ElegirAdopcion adoptar={adoptar} setAdoptar={setAdoptar} />
         )}
-        {vista.isPending && <p className="apagado">Comprobando el enlace…</p>}
-        {vista.error === null && entrar.error === null ? (
+        {vista.isPending && token !== '' && <p className="apagado">Comprobando el enlace…</p>}
+        {/* Sin token: /entrar abierto a mano, o un historial sin su estado. */}
+        {token === '' && <p className="apagado">Ese enlace no vale. Pide otro.</p>}
+        {token !== '' && vista.error === null && entrar.error === null ? (
           <div className="fila">
             <Boton
               tipo="principal"

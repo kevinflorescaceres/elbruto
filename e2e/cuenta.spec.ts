@@ -31,6 +31,7 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   // No existe hasta abrir el enlace del correo.
   await expect(movil.getByText(`Te hemos mandado un correo a ${correo}`)).toBeVisible();
   await movil.goto(await ultimoEnlace(correo, 'confirmar'));
+  await expect(movil).toHaveURL(/\/entrar$/);
   await expect(movil.getByText(`Con este enlace creas la cuenta ${correo}`)).toBeVisible();
   // Es el navegador que pidio la cuenta: su peleon va con ella sin preguntar.
   await expect(movil.getByRole('checkbox')).toHaveCount(0);

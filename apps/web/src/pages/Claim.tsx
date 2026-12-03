@@ -6,14 +6,15 @@
  */
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
 import { api, ApiError } from '../api.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { anadirPendiente } from '../enlacesPendientes.js';
+import { useTokenOculto } from '../tokenOculto.js';
 
 export function ClaimPage() {
-  const { token = '' } = useParams();
+  const token = useTokenOculto('claim');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -21,6 +22,7 @@ export function ClaimPage() {
     queryKey: ['claim', token],
     queryFn: () => api.claimPreview(token),
     retry: false,
+    enabled: token !== '',
   });
 
   const claim = useMutation({
@@ -45,7 +47,8 @@ export function ClaimPage() {
     if (yaTuyo !== null) void navigate(`/b/${yaTuyo}`, { replace: true });
   }, [yaTuyo, navigate]);
 
-  if (vista.error instanceof ApiError && vista.error.status === 404)
+  // Sin token: /claim abierto a mano, o un historial sin su estado.
+  if (token === '' || (vista.error instanceof ApiError && vista.error.status === 404))
     return (
       <Pagina cabecera={{ titulo: 'Ese enlace no vale' }}>
         <p className="apagado">O está mal copiado, o el peleón ya no existe.</p>
