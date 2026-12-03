@@ -146,7 +146,7 @@ const sinPasivas = (): Pasivas => ({
   primerGolpe: null,
 });
 
-function buildFighter(brute: Brute, side: Side): Combatant {
+function buildFighter(brute: Brute, side: Side, id: string): Combatant {
   const { maxHp, strength, agility, speed, armor, block, counter, actives, pasivas } =
     combatStats(brute);
 
@@ -157,7 +157,7 @@ function buildFighter(brute: Brute, side: Side): Combatant {
   for (const w of weapons) if (w.stock !== null) municion[w.id] = w.stock;
 
   return {
-    id: side,
+    id,
     name: brute.name,
     side,
     isPet: false,
@@ -178,11 +178,11 @@ function buildFighter(brute: Brute, side: Side): Combatant {
   };
 }
 
-function buildPet(petId: string, side: Side, index: number): Combatant {
+function buildPet(petId: string, side: Side, dueno: string, index: number): Combatant {
   const pet = getPet(petId);
   const weapon = petWeapon(pet);
   return {
-    id: `${side}-pet-${index}`,
+    id: `${dueno}-pet-${index}`,
     name: pet.name,
     side,
     isPet: true,
@@ -297,6 +297,17 @@ const delayReal = (rng: Rng, c: Combatant): number =>
 function enemiesOf(state: State, actor: Combatant): Combatant[] {
   return state.fighters.filter((c) => c.side !== actor.side && isAlive(c));
 }
+
+/** Los peleones (no los bichos) que siguen en pie en un lado. */
+function peleonesVivos(state: State, side: Side): Combatant[] {
+  return state.fighters.filter((c) => c.side === side && !c.isPet && isAlive(c));
+}
+
+const otroLado = (side: Side): Side => (side === 'A' ? 'B' : 'A');
+
+/** El combate acaba cuando un lado se queda sin peleones: los bichos no lo sostienen. */
+const terminado = (state: State): boolean =>
+  peleonesVivos(state, 'A').length === 0 || peleonesVivos(state, 'B').length === 0;
 
 /** El luchador rival pesa mas que sus mascotas (PLAN.md §6). */
 function chooseTarget(state: State, actor: Combatant): Combatant | undefined {
@@ -478,7 +489,9 @@ function attack(state: State, actor: Combatant, multiplier = 1): void {
 }
 
 function drawWeapon(state: State, actor: Combatant): void {
-  const rival = state.fighters.find((c) => c.side !== actor.side && !c.isPet);
+  // Contra el primer peleon rival en pie: en 2v2, si cae uno, el arma se elige
+  // contra el que queda.
+  const rival = peleonesVivos(state, otroLado(actor.side))[0];
   if (rival === undefined) return attack(state, actor);
 
   // Se echa mano de la mejor que quede, no de una al azar.
@@ -521,9 +534,10 @@ function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
   const quedan = (actor.municion[thrown.id] ?? thrown.stock) - 1;
   actor.municion[thrown.id] = quedan;
   if (quedan > 0) return;
-  // Si tumbo al peleon el combate acaba en ese `death`: no se cuenta nada mas.
-  // Un bicho muerto no acaba nada, y el arma se pierde igual.
-  if (!isAlive(target) && !target.isPet) return;
+  // Si tumbo al ultimo peleon el combate acaba en ese `death`: no se cuenta nada
+  // mas. Un bicho muerto no acaba nada, ni el primer peleon de un equipo: el
+  // arma se pierde igual.
+  if (terminado(state)) return;
   perderArma(state, actor, thrown, thrown.stock === 1 ? 'rota' : 'agotada');
 }
 
@@ -563,7 +577,16 @@ function useSkill(state: State, actor: Combatant): void {
       // Desjarrete: un tajo a las corvas. El rival pierde su siguiente turno, si
       // lleva arma la suelta, y encaja el golpe. Antes solo desarmaba, y contra quien iba a
       // punos (todo el nivel 1, y medio nivel 3) era una mana muerta.
-      const target = enemiesOf(state, actor).find((e) => !e.isPet);
+      // En 2v2 el tajo va a uno de los dos al azar, como cualquier ataque. Con un
+      // solo rival no se tira nada: el 1v1 no gasta azar de mas.
+      const rivales = peleonesVivos(state, otroLado(actor.side));
+      const target =
+        rivales.length > 1
+          ? weightedPick(
+              state.rng,
+              rivales.map((r) => ({ value: r, weight: 1 })),
+            )
+          : rivales[0];
       if (target === undefined) break;
       // El tajo es un golpe: sin el, gastar el turno para quitarle uno al rival
       // dejaba el tempo igual.
@@ -622,33 +645,59 @@ function nextActor(state: State): Combatant | undefined {
   return best;
 }
 
-const brutesOf = (state: State): [Combatant, Combatant] => {
-  const a = state.fighters[0];
-  const b = state.fighters[1];
-  if (a === undefined || b === undefined) throw new Error('faltan luchadores');
-  return [a, b];
-};
+/** Un equipo: uno o dos peleones del mismo lado. */
+type Equipo = readonly Brute[];
 
-export function simulate(bruteA: Brute, bruteB: Brute, seed: number): FightResult {
+/**
+ * El nucleo del combate, para cualquier numero de peleones por lado. El id de
+ * cada peleon lo da `idDe`; sus bichos llevan `<id>-pet-<n>`. El orden de la cola
+ * importa (a igualdad de `next` actua el de indice menor) y es: los peleones
+ * intercalados por puesto (A0, B0, A1, B1) y despues los bichos de A y los de B.
+ * En 1v1 queda [A, B, bichos de A, bichos de B], el orden de siempre.
+ */
+function run(
+  equipoA: Equipo,
+  equipoB: Equipo,
+  seed: number,
+  idDe: (side: Side, puesto: number) => string,
+): FightResult {
   const rng = mulberry32(seed);
-  const a = buildFighter(bruteA, 'A');
-  const b = buildFighter(bruteB, 'B');
+  const peleones: Combatant[] = [];
+  const bichos: Combatant[] = [];
+  const puestos = Math.max(equipoA.length, equipoB.length);
+  for (let puesto = 0; puesto < puestos; puesto++) {
+    for (const [side, equipo] of [
+      ['A', equipoA],
+      ['B', equipoB],
+    ] as const) {
+      const brute = equipo[puesto];
+      if (brute !== undefined) peleones.push(buildFighter(brute, side, idDe(side, puesto)));
+    }
+  }
+  for (const [side, equipo] of [
+    ['A', equipoA],
+    ['B', equipoB],
+  ] as const) {
+    equipo.forEach((brute, puesto) => {
+      const dueno = idDe(side, puesto);
+      brute.pets.forEach((id, i) => bichos.push(buildPet(id, side, dueno, i)));
+    });
+  }
+
   const state: State = {
     rng,
     log: [{ type: 'start', seed }],
-    fighters: [
-      a,
-      b,
-      ...bruteA.pets.map((id, i) => buildPet(id, 'A', i)),
-      ...bruteB.pets.map((id, i) => buildPet(id, 'B', i)),
-    ],
+    fighters: [...peleones, ...bichos],
     turns: 0,
   };
 
   // Cada uno empuna su mejor arma contra ESE rival: tener un arma mejor debe
-  // mejorarte, no anadir un boleto mas al sorteo.
-  a.weapon = bestWeapon(a, b);
-  b.weapon = bestWeapon(b, a);
+  // mejorarte, no anadir un boleto mas al sorteo. En 2v2, contra el primero del
+  // otro equipo.
+  for (const c of peleones) {
+    const rival = peleones.find((r) => r.side !== c.side);
+    if (rival !== undefined) c.weapon = bestWeapon(c, rival);
+  }
 
   // Iniciativa inicial repartida al azar: si no, el lado A siempre pega primero.
   // El rango va en las unidades de intervalo, que ahora son centenas.
@@ -666,7 +715,7 @@ export function simulate(bruteA: Brute, bruteB: Brute, seed: number): FightResul
     });
   }
 
-  while (state.turns < MAX_TURNS && isAlive(a) && isAlive(b)) {
+  while (state.turns < MAX_TURNS && !terminado(state)) {
     const actor = nextActor(state);
     if (actor === undefined) break;
 
@@ -676,17 +725,44 @@ export function simulate(bruteA: Brute, bruteB: Brute, seed: number): FightResul
     actor.next += delayReal(state.rng, actor);
   }
 
-  const [fa, fb] = brutesOf(state);
-  // Si se agotan los turnos gana quien conserve mayor porcentaje de vida (PLAN.md §6).
-  const winner: Side = !isAlive(fb)
-    ? 'A'
-    : !isAlive(fa)
-      ? 'B'
-      : fa.hp / fa.maxHp >= fb.hp / fb.maxHp
-        ? 'A'
-        : 'B';
+  // Si se agotan los turnos gana el lado que conserve mayor porcentaje de vida,
+  // sumando la de sus peleones (PLAN.md §6). A igualdad, A.
+  const vida = (side: Side): number => {
+    const suyos = peleones.filter((c) => c.side === side);
+    const hp = suyos.reduce((s, c) => s + c.hp, 0);
+    const max = suyos.reduce((s, c) => s + c.maxHp, 0);
+    return hp / max;
+  };
+  const winner: Side =
+    peleonesVivos(state, 'B').length === 0
+      ? 'A'
+      : peleonesVivos(state, 'A').length === 0
+        ? 'B'
+        : vida('A') >= vida('B')
+          ? 'A'
+          : 'B';
 
   state.log.push({ type: 'end', winner, turns: state.turns });
 
   return { engineVersion: ENGINE_VERSION, seed, winner, turns: state.turns, log: state.log };
+}
+
+export function simulate(bruteA: Brute, bruteB: Brute, seed: number): FightResult {
+  // En 1v1 el id es el lado: los logs guardados y el cliente cuentan con 'A' y 'B'.
+  return run([bruteA], [bruteB], seed, (side) => side);
+}
+
+/** Ids de los peleones en 2v2: el lado y el puesto (A0, A1, B0, B1). */
+export const idDeEquipo = (side: Side, puesto: number): string => `${side}${puesto}`;
+
+/**
+ * Combate 2v2. El objetivo de cada ataque se sortea entre los rivales vivos (los
+ * dos peleones pesan igual), y acaba cuando caen los dos peleones de un equipo.
+ */
+export function simulateTeams(
+  equipoA: readonly [Brute, Brute],
+  equipoB: readonly [Brute, Brute],
+  seed: number,
+): FightResult {
+  return run(equipoA, equipoB, seed, idDeEquipo);
 }
