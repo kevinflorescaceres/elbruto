@@ -87,14 +87,36 @@ export const passwordSchema = z
   .max(PASSWORD_MAX, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`);
 
 export const registerBody = z.object({ email: emailSchema, password: passwordSchema });
+/**
+ * Los peleones sin cuenta de este navegador se van con la cuenta solo si se pide:
+ * quien entra con el enlace o la clave de otro no debe regalarle los suyos.
+ */
+const adoptar = z.boolean().optional();
 export const loginBody = z.object({
   email: emailSchema,
   password: z.string().min(1).max(PASSWORD_MAX),
+  adoptar,
 });
 export const loginLinkBody = z.object({ email: emailSchema });
-export const useLoginLinkBody = z.object({ token: z.string().min(1) });
-export const passwordBody = z.object({ password: passwordSchema });
-export const accountSchema = z.object({ email: z.string() });
+export const useLoginLinkBody = z.object({ token: z.string().min(1), adoptar });
+/** GET /api/account/link/:token: a que cuenta lleva el enlace, antes de gastarlo. */
+export const loginLinkPreview = z.object({
+  email: z.string(),
+  /** Es el de confirmar una cuenta nueva, no el de entrar en una que existe. */
+  crea: z.boolean(),
+  /** El guardian de este navegador ya es el del enlace: no hay peleones que pasar. */
+  tuyo: z.boolean(),
+});
+export const passwordBody = z.object({
+  password: passwordSchema,
+  /** La actual. Sobra solo recien entrado con un enlace del correo. */
+  actual: z.string().max(PASSWORD_MAX).optional(),
+});
+export const accountSchema = z.object({
+  email: z.string(),
+  /** Recien entrado con un enlace: puede cambiar la clave sin escribir la actual. */
+  cambiarSinClave: z.boolean(),
+});
 
 // --- GET /api/me ---
 export const meSchema = z.object({
@@ -122,11 +144,20 @@ export const claimPreviewResponse = z.object({
   brute: bruteProfileSchema,
   /** Ya cuelga de la cookie de este navegador: no hay nada que mover. */
   tuyo: z.boolean(),
+  /** Esta en una cuenta: solo se juega entrando en ella, el enlace no lo saca. */
+  enCuenta: z.boolean(),
 });
 
 // --- POST /api/claim ---
 export const claimBody = z.object({ token: z.string().min(1) });
-export const claimResponse = z.object({ brute: bruteProfileSchema });
+export const claimResponse = z.object({
+  brute: bruteProfileSchema,
+  /**
+   * El enlace cambia al reclamar (el viejo deja de valer) y este es el nuevo, que
+   * se ensena una sola vez. Nulo si el peleon ya era de este navegador.
+   */
+  claimUrl: z.string().nullable(),
+});
 
 // --- GET /api/brutes/:slug/fights ---
 export const fightSummarySchema = z.object({

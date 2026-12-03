@@ -25,9 +25,10 @@ const RUTAS = [
   /^\/glosario$/,
   /^\/b\/[\w-]+(\/(arena|level-up))?$/,
   /^\/fight\/[\w-]+$/,
-  /^\/claim\/[\w-]+$/,
+  // Sin token: la pagina lo saca de la URL al abrirse (tokenOculto.ts).
+  /^\/claim(\/[\w-]+)?$/,
   /^\/cuenta$/,
-  /^\/entrar\/[\w-]+$/,
+  /^\/entrar(\/[\w-]+)?$/,
   /^\/reclutar\/[\w-]+$/,
 ];
 
@@ -155,7 +156,10 @@ export async function registerWeb(
         // El HTML cambia por ruta (titulo y descripcion del peleon) y acompana a
         // la cookie del guardian: se revalida siempre. Con una llave en la ruta,
         // ni eso: no se guarda en ningun sitio.
-        .header('Cache-Control', /^\/(claim|entrar)\//.test(pathname) ? 'no-store' : 'no-cache, private')
+        .header(
+          'Cache-Control',
+          /^\/(claim|entrar)\//.test(pathname) ? 'no-store' : 'no-cache, private',
+        )
         .send(inject(template, meta, `${base}${pathname}`, base))
     );
   });

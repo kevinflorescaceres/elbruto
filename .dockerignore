@@ -5,3 +5,17 @@ node_modules
 .github
 *.md
 !plan.md
+# Nada de secretos ni estado local en el contexto de construccion: `COPY . .` lo
+# meteria en una capa de la imagen.
+.env
+.env.*
+!.env.example
+.kamal
+.claude
+.superpowers
+CLAUDE.local.md
+e2e
+test-results
+playwright-report
+coverage
+docs

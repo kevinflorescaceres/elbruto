@@ -31,6 +31,10 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   // No existe hasta abrir el enlace del correo.
   await expect(movil.getByText(`Te hemos mandado un correo a ${correo}`)).toBeVisible();
   await movil.goto(await ultimoEnlace(correo, 'confirmar'));
+  await expect(movil).toHaveURL(/\/entrar$/);
+  await expect(movil.getByText(`Con este enlace creas la cuenta ${correo}`)).toBeVisible();
+  // Es el navegador que pidio la cuenta: su peleon va con ella sin preguntar.
+  await expect(movil.getByRole('checkbox')).toHaveCount(0);
   await movil.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(movil.getByRole('heading', { name: 'Ya estás dentro' })).toBeVisible();
   await movil.getByRole('link', { name: 'Mis peleones' }).click();
@@ -54,10 +58,12 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await ordenador.getByRole('button', { name: 'Ya tengo cuenta: entrar' }).click();
   await expect(ordenador.getByRole('heading', { name: 'Entrar', exact: true })).toBeFocused();
 
-  // Antes de entrar avisa de que el suyo se va con la cuenta; despues estan los dos.
-  await expect(
-    ordenador.getByText(`${local}, que está en este navegador, pasará a tu cuenta.`),
-  ).toBeVisible();
+  // El suyo solo se va con la cuenta si se marca; despues estan los dos.
+  const adoptar = ordenador.getByRole('checkbox', {
+    name: `Pasar a ${local}, que está en este navegador, a esta cuenta`,
+  });
+  await expect(adoptar).not.toBeChecked();
+  await adoptar.check();
   await ordenador.getByLabel('Correo', { exact: true }).fill(correo);
   await ordenador.getByLabel('Contraseña', { exact: true }).fill(clave);
   await ordenador.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -81,6 +87,14 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await expect(ordenador.getByRole('button', { name: 'Cambiar contraseña' })).not.toHaveClass(
     /principal/,
   );
+  // Entrado con la clave, cambiarla pide la actual.
+  await ordenador.getByLabel('Contraseña actual').fill('no-es-esta');
+  await ordenador.getByLabel('Contraseña nueva').fill('otra-clave-9');
+  await ordenador.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(ordenador.getByText('La contraseña actual no es esa')).toBeVisible();
+  await ordenador.getByLabel('Contraseña actual').fill(clave);
+  await ordenador.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(ordenador.getByText('Contraseña cambiada.', { exact: false })).toBeVisible();
 
   // La regla de la clave se lee al llegar al campo.
   await movil.goto('/cuenta?modo=crear');

@@ -2975,6 +2975,26 @@ a.boton {
   background: var(--papel-hondo);
 }
 
+.aviso-adopcion .ayuda {
+  margin: var(--e-1) 0 0;
+}
+
+/* Casilla con su texto al lado; el texto largo se parte debajo de si mismo. */
+.casilla {
+  display: flex;
+  gap: var(--e-2);
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--acento);
+}
+
 .formulario-cuenta h2:focus {
   outline: none;
 }

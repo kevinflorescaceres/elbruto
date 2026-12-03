@@ -32,6 +32,8 @@ model Session {
   tokenHash String   @unique
   keeperId  String
   keeper    Keeper   @relation(fields: [keeperId], references: [id], onDelete: Cascade)
+  /// Abierta con un enlace del correo: durante un rato se puede cambiar la clave sin la actual.
+  porEnlace Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([keeperId])

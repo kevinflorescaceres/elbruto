@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PASSWORD_MAX, PASSWORD_MIN, type meSchema } from '@camorra/shared';
 import type { z } from 'zod';
 import { api } from '../api.js';
-import { avisoAdopcion, mensajeDeError, modoDesdeUrl, type Modo } from '../cuenta.js';
+import { mensajeDeError, modoDesdeUrl, textoAdopcion, type Modo } from '../cuenta.js';
 import { borrarPendientes } from '../enlacesPendientes.js';
 import { useCuenta, useMe } from '../hooks.js';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
@@ -33,11 +33,30 @@ export function Fallo({ error, id }: { error: Error | null; id?: string }) {
   );
 }
 
-/** Antes de entrar: si este navegador tiene peleones sin cuenta, se van con ella. */
-export function AvisoAdopcion() {
-  const aviso = avisoAdopcion(useMe().data);
-  if (aviso === null) return null;
-  return <p className="aviso-adopcion">{aviso}</p>;
+/**
+ * Antes de entrar: si este navegador tiene peleones sin cuenta, se pregunta si
+ * se van con ella. Sin marcar, se quedan fuera y vuelven con su enlace.
+ */
+export function ElegirAdopcion({
+  adoptar,
+  setAdoptar,
+}: {
+  adoptar: boolean;
+  setAdoptar: (v: boolean) => void;
+}) {
+  const texto = textoAdopcion(useMe().data);
+  if (texto === null) return null;
+  return (
+    <div className="aviso-adopcion">
+      <label className="casilla">
+        <input type="checkbox" checked={adoptar} onChange={(e) => setAdoptar(e.target.checked)} />
+        {texto}
+      </label>
+      <p className="ayuda apagado">
+        Si no lo marcas, se quedan fuera de la cuenta y vuelven con su enlace de recuperación.
+      </p>
+    </div>
+  );
 }
 
 const ayudaClave = `De ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres.`;
@@ -45,9 +64,15 @@ const ayudaClave = `De ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres.`;
 /** Contrasena nueva para quien ya ha entrado. Tambien la usa /entrar tras el enlace. */
 export function CambiarClave({ titulo }: { titulo: string }) {
   const [clave, setClave] = useState('');
+  const [actual, setActual] = useState('');
+  // Recien entrado con un enlace del correo no se pide: asi se recupera una clave olvidada.
+  const pideActual = useCuenta().cuenta?.cambiarSinClave !== true;
   const cambiar = useMutation({
-    mutationFn: () => api.changePassword(clave),
-    onSuccess: () => setClave(''),
+    mutationFn: () => api.changePassword(clave, pideActual ? actual : undefined),
+    onSuccess: () => {
+      setClave('');
+      setActual('');
+    },
   });
 
   const enviar = (e: FormEvent): void => {
@@ -59,6 +84,26 @@ export function CambiarClave({ titulo }: { titulo: string }) {
     <Tarjeta>
       <form className="formulario-cuenta" onSubmit={enviar}>
         <h2>{titulo}</h2>
+        {pideActual && (
+          <>
+            <label htmlFor="clave-actual">Contraseña actual</label>
+            <input
+              id="clave-actual"
+              type="password"
+              autoComplete="current-password"
+              maxLength={PASSWORD_MAX}
+              value={actual}
+              onChange={(e) => setActual(e.target.value)}
+              aria-describedby="clave-actual-ayuda"
+              aria-invalid={cambiar.error !== null}
+              required
+            />
+            <p id="clave-actual-ayuda" className="ayuda apagado">
+              ¿No la recuerdas? Sal y entra con un enlace al correo: después podrás cambiarla sin
+              ella.
+            </p>
+          </>
+        )}
         <label htmlFor="clave-nueva">Contraseña nueva</label>
         <input
           id="clave-nueva"
@@ -68,7 +113,9 @@ export function CambiarClave({ titulo }: { titulo: string }) {
           maxLength={PASSWORD_MAX}
           value={clave}
           onChange={(e) => setClave(e.target.value)}
-          aria-describedby={cambiar.error ? 'clave-nueva-ayuda clave-nueva-error' : 'clave-nueva-ayuda'}
+          aria-describedby={
+            cambiar.error ? 'clave-nueva-ayuda clave-nueva-error' : 'clave-nueva-ayuda'
+          }
           aria-invalid={cambiar.error !== null}
           required
         />
@@ -135,11 +182,12 @@ function Fuera() {
   const cambiado = useRef(false);
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
+  const [adoptar, setAdoptar] = useState(false);
   const navigate = useNavigate();
   const alEntrar = useAlEntrar();
 
   const acceder = useMutation({
-    mutationFn: () => api.login(email, clave),
+    mutationFn: () => api.login(email, clave, adoptar),
     onSuccess: async (me) => {
       await alEntrar(me);
       await navigate('/');
@@ -184,7 +232,7 @@ function Fuera() {
         <h2 ref={tituloRef} tabIndex={-1}>
           {titulo}
         </h2>
-        {modo !== 'crear' && <AvisoAdopcion />}
+        {modo === 'entrar' && <ElegirAdopcion adoptar={adoptar} setAdoptar={setAdoptar} />}
         {modo === 'crear' && (
           <p className="apagado">
             Los peleones de este navegador pasan a tu cuenta. Tu correo solo se usa para mandarte

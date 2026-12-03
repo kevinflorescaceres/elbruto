@@ -60,8 +60,10 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
             <Route path="/fight/:id" element={<FightPage />} />
             <Route path="/claim/:token" element={<ClaimPage />} />
+            <Route path="/claim" element={<ClaimPage />} />
             <Route path="/cuenta" element={<CuentaPage />} />
             <Route path="/entrar/:token" element={<EntrarPage />} />
+            <Route path="/entrar" element={<EntrarPage />} />
             <Route path="/reclutar/:slug" element={<Home />} />
             <Route path="/ranking" element={<RankingPage />} />
             <Route path="/novedades" element={<NovedadesPage />} />

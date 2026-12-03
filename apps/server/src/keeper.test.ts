@@ -25,6 +25,55 @@ describe('cookies de antes de las sesiones', () => {
   });
 });
 
+describe('cookie __Host- en produccion', () => {
+  const enProduccion = async <T>(fn: () => Promise<T>): Promise<T> => {
+    const antes = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      return await fn();
+    } finally {
+      process.env.NODE_ENV = antes;
+    }
+  };
+  const cookies = (res: { headers: Record<string, unknown> }): string[] =>
+    ([] as string[]).concat((res.headers['set-cookie'] as string | string[] | undefined) ?? []);
+
+  it('la cookie nueva lleva el prefijo __Host-: ningun subdominio puede pisarla', async () => {
+    const res = await enProduccion(() =>
+      app.inject({
+        method: 'POST',
+        url: '/api/brutes',
+        payload: { name: 'Prefijo', gender: 'male' },
+      }),
+    );
+    expect(res.statusCode).toBe(201);
+    const [cookie] = cookies(res);
+    expect(cookie).toMatch(/^__Host-camorra=/);
+    expect(cookie).toContain('Secure');
+    expect(cookie).toContain('Path=/');
+    expect(cookie).not.toContain('Domain');
+  });
+
+  it('la cookie de antes sigue valiendo y se pasa a la nueva', async () => {
+    // Creado fuera de produccion: su cookie se llama `camorra`, como las de antes.
+    const creado = await app.inject({
+      method: 'POST',
+      url: '/api/brutes',
+      payload: { name: 'Antiguo', gender: 'male' },
+    });
+    const vieja = cookies(creado)[0]!.split(';')[0]!;
+    expect(vieja).toMatch(/^camorra=/);
+    const token = vieja.split('=')[1]!;
+    const res = await enProduccion(() =>
+      app.inject({ url: '/api/me', headers: { cookie: vieja } }),
+    );
+    expect(res.json().brutes).toHaveLength(1);
+    const puestas = cookies(res);
+    expect(puestas.some((c) => c.startsWith(`__Host-camorra=${token};`))).toBe(true);
+    expect(puestas.some((c) => /^camorra=;/.test(c))).toBe(true);
+  });
+});
+
 describe('limpiarCaducados', () => {
   it('borra enlaces caducados hace mas de un dia y sesiones de mas de un ano', async () => {
     const k = await prisma.keeper.create({ data: {} });

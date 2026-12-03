@@ -6,13 +6,15 @@
  */
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
 import { api, ApiError } from '../api.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
+import { anadirPendiente } from '../enlacesPendientes.js';
+import { useTokenOculto } from '../tokenOculto.js';
 
 export function ClaimPage() {
-  const { token = '' } = useParams();
+  const token = useTokenOculto('claim');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -20,11 +22,20 @@ export function ClaimPage() {
     queryKey: ['claim', token],
     queryFn: () => api.claimPreview(token),
     retry: false,
+    enabled: token !== '',
   });
 
   const claim = useMutation({
     mutationFn: () => api.claim(token),
     onSuccess: async (data) => {
+      // El enlace viejo ya no vale: el nuevo se ensena como al crear, una vez.
+      if (data.claimUrl !== null) {
+        anadirPendiente({
+          slug: data.brute.slug,
+          nombre: data.brute.name,
+          url: `${window.location.origin}${data.claimUrl}`,
+        });
+      }
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       await navigate(`/b/${data.brute.slug}`, { replace: true });
     },
@@ -36,7 +47,8 @@ export function ClaimPage() {
     if (yaTuyo !== null) void navigate(`/b/${yaTuyo}`, { replace: true });
   }, [yaTuyo, navigate]);
 
-  if (vista.error instanceof ApiError && vista.error.status === 404)
+  // Sin token: /claim abierto a mano, o un historial sin su estado.
+  if (token === '' || (vista.error instanceof ApiError && vista.error.status === 404))
     return (
       <Pagina cabecera={{ titulo: 'Ese enlace no vale' }}>
         <p className="apagado">O está mal copiado, o el peleón ya no existe.</p>
@@ -60,6 +72,24 @@ export function ClaimPage() {
     );
 
   const b = vista.data.brute;
+  if (vista.data.enCuenta)
+    return (
+      <Pagina cabecera={{ titulo: 'Recuperar peleón' }}>
+        <Tarjeta>
+          <h2>{b.name} está en una cuenta</h2>
+          <p className="apagado">
+            Su enlace de recuperación ya no lo mueve: entra en la cuenta para jugarlo.
+          </p>
+          <div className="fila">
+            <Link className="boton principal" to="/cuenta">
+              Entrar
+            </Link>
+            <Link to={`/b/${b.slug}`}>Ver su ficha</Link>
+          </div>
+        </Tarjeta>
+      </Pagina>
+    );
+
   return (
     <Pagina cabecera={{ titulo: 'Recuperar peleón' }}>
       <Tarjeta>
@@ -74,7 +104,7 @@ export function ClaimPage() {
             <h2>¿Traer a {b.name} a este navegador?</h2>
             <p className="apagado">
               Nivel {b.level}. Pasará a jugarse desde aquí y dejará de estar en el navegador donde
-              lo tengas ahora.
+              lo tengas ahora. Este enlace dejará de valer y te daremos uno nuevo.
             </p>
           </div>
         </div>

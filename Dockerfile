@@ -6,10 +6,14 @@
 # todo `/app` iba en una sola capa de 142 MiB comprimidos, nueva en cada deploy:
 # con la imagen viajando por el tunel SSH de Kamal, cada deploy subia eso entero.
 
+# Imagen base fijada por digest: un tag como 22-alpine cambia por debajo sin
+# avisar. Para actualizarla: `docker buildx imagetools inspect node:22-alpine`.
+ARG NODE_IMAGE=node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+
 # Lo que el servidor necesita para correr: sus dependencias (con prisma y tsx,
 # que arrancan el contenedor) y las de los paquetes del workspace. Sin las de la
 # web: en produccion la web es `dist`, y pixi.js o React no se ejecutan.
-FROM node:22-alpine AS deps
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 RUN corepack enable pnpm
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -26,7 +30,7 @@ RUN pnpm --filter @camorra/server exec prisma generate
 
 # El frontend: todas las dependencias, el codigo y `vite build`. De aqui solo
 # sale `apps/web/dist`.
-FROM node:22-alpine AS web
+FROM ${NODE_IMAGE} AS web
 WORKDIR /app
 RUN corepack enable pnpm
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -38,9 +42,12 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @camorra/web build
 
-FROM node:22-alpine
+FROM ${NODE_IMAGE}
 WORKDIR /app
 ENV NODE_ENV=production
+# pnpm se descarga aqui al construir, no al arrancar: el usuario sin privilegios
+# no tendria donde guardarlo (ni deberia bajar nada en produccion).
+ENV COREPACK_HOME=/opt/corepack
 RUN corepack enable pnpm
 
 # Primero lo que casi nunca cambia; el codigo, al final y en capas pequeñas.
@@ -49,6 +56,11 @@ COPY packages/engine packages/engine
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 COPY --from=web /app/apps/web/dist apps/web/dist
+RUN corepack install
+
+# Sin root: si alguien rompe el proceso, no es root dentro del contenedor. El
+# codigo es de root y solo se lee; nada de la app escribe en /app.
+USER node
 
 EXPOSE 8080
 # Las migraciones corren al arrancar y van por DIRECT_URL: a traves de un pooler

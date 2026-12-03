@@ -7,6 +7,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { registerAccountRoutes } from './account.js';
+import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
@@ -42,17 +43,18 @@ function trustProxyFrom(valor: string | undefined): FastifyServerOptions['trustP
 }
 
 /**
- * Limite global por minuto e IP. RATE_LIMIT_PER_MINUTE solo existe para el e2e,
- * que juega varias partidas seguidas desde una sola IP; en produccion no se pone.
+ * Un limite leido del entorno. RATE_LIMIT_PER_MINUTE y RATE_LIMIT_CREATE_PER_HOUR
+ * solo existen para el e2e, que juega varias partidas seguidas desde una sola IP;
+ * en produccion no se ponen.
  */
-export function limiteGlobalDesde(valor: string | undefined): number {
+export function limiteDesde(valor: string | undefined, porDefecto: number): number {
   const n = Number(valor);
-  return Number.isInteger(n) && n > 0 ? n : 120;
+  return Number.isInteger(n) && n > 0 ? n : porDefecto;
 }
 
 export async function buildApp({
-  globalLimit = limiteGlobalDesde(process.env.RATE_LIMIT_PER_MINUTE),
-  createLimit = 5,
+  globalLimit = limiteDesde(process.env.RATE_LIMIT_PER_MINUTE, 120),
+  createLimit = limiteDesde(process.env.RATE_LIMIT_CREATE_PER_HOUR, 5),
   authLimit = 20,
   mailer,
 }: AppOptions = {}): Promise<FastifyInstance> {
@@ -80,6 +82,10 @@ export async function buildApp({
   const app = Fastify(options);
 
   await app.register(cookie);
+  app.addHook('onRequest', (request, reply, done) => {
+    migrarCookieVieja(request, reply);
+    done();
+  });
   await app.register(helmet, {
     contentSecurityPolicy: {
       useDefaults: false,
@@ -112,7 +118,16 @@ export async function buildApp({
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     done(null, payload);
   });
-  await app.register(rateLimit, { max: globalLimit, timeWindow: '1 minute' });
+  await app.register(rateLimit, {
+    max: globalLimit,
+    timeWindow: '1 minute',
+    // El plugin lo dice en ingles y la web ensena el mensaje tal cual.
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Demasiados intentos seguidos. Espera un rato y vuelve a probar.',
+    }),
+  });
 
   /**
    * Nada de /api se guarda en cache. Estas respuestas dicen QUIEN ERES (/me, el

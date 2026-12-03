@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
+import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
 import { prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
@@ -58,6 +59,14 @@ describe('creacion de luchadores', () => {
     expect(
       (await browser.call('POST', '/api/brutes', { name: 'el puta amo', gender: 'male' })).status,
     ).toBe(400);
+  });
+
+  it('el mismo nombre dos veces a la vez da un 201 y un 409, no un 500', async () => {
+    const name = unique('gemelo');
+    const res = await Promise.all(
+      [0, 1].map(() => new Browser(app).call('POST', '/api/brutes', { name, gender: 'male' })),
+    );
+    expect(res.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 
   it('crear sin sexo da 400 con mensaje en espanol y no crea nada', async () => {
@@ -135,6 +144,32 @@ describe('creacion de luchadores', () => {
     expect(res.status).toBe(200);
     expect(res.body.brute.slug).toBe(slug);
     expect((await otro.call('GET', '/api/me')).body.brutes).toHaveLength(1);
+  });
+
+  it('reclamar cambia el enlace: el viejo deja de valer y el nuevo lo recibe quien reclama', async () => {
+    const { browser, claim } = await newFighter('rotado');
+    const otro = new Browser(app);
+    const res = await otro.call('POST', '/api/claim', { token: claim });
+    expect(res.body.claimUrl).toMatch(/^\/claim\/[\w-]+$/);
+    // Quien tenia el enlace viejo ya no puede llevarselo de vuelta.
+    expect((await browser.call('POST', '/api/claim', { token: claim })).status).toBe(404);
+    const nuevo = res.body.claimUrl.split('/').pop();
+    expect((await browser.call('POST', '/api/claim', { token: nuevo })).status).toBe(200);
+  });
+
+  it('un peleon que esta en una cuenta no sale de ella con su enlace', async () => {
+    const { browser, claim, slug } = await newFighter('guardado');
+    await prisma.keeper.updateMany({
+      where: { brutes: { some: { slug } } },
+      data: { email: 'k@x.cl', passwordHash: 'x' },
+    });
+    const otro = new Browser(app);
+    const vista = await otro.call('GET', `/api/claim/${claim}`);
+    expect(vista.body.enCuenta).toBe(true);
+    const res = await otro.call('POST', '/api/claim', { token: claim });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('Ese peleón está en una cuenta. Entra en ella para jugarlo.');
+    expect((await browser.call('GET', '/api/me')).body.brutes).toHaveLength(1);
   });
 
   it('abrir el enlace de recuperacion no mueve el luchador: solo lo ensena', async () => {
@@ -346,6 +381,16 @@ describe('ciclo completo', () => {
     });
     expect(yo.status).toBe(400);
   });
+
+  it('no deja pelear contra otro peleon propio', async () => {
+    const { browser, slug } = await newFighter('uno');
+    const otro = await browser.call('POST', '/api/brutes', { name: unique('dos'), gender: 'male' });
+    const res = await browser.call('POST', `/api/brutes/${slug}/fights`, {
+      opponentSlug: otro.body.brute.slug,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('No puedes pelear contra tus propios peleones');
+  });
 });
 
 describe('anti-abuso', () => {
@@ -356,7 +401,12 @@ describe('anti-abuso', () => {
 
     expect((await post(unique('cupo'))).statusCode).toBe(201);
     expect((await post(unique('cupo'))).statusCode).toBe(201);
-    expect((await post(unique('cupo'))).statusCode).toBe(429);
+    const cortado = await post(unique('cupo'));
+    expect(cortado.statusCode).toBe(429);
+    // El jugador lo lee tal cual: en espanol, no el mensaje del plugin.
+    expect(cortado.json().error).toBe(
+      'Demasiados intentos seguidos. Espera un rato y vuelve a probar.',
+    );
 
     await limited.close();
   });
@@ -453,6 +503,14 @@ describe('metadatos para compartir', () => {
   });
 });
 
+describe('historial de peleas', () => {
+  it('un cursor que no es una pelea de ese peleon da 400, no 500', async () => {
+    const { slug } = await newFighter('historia');
+    const res = await new Browser(app).call('GET', `/api/brutes/${slug}/fights?cursor=no-existe`);
+    expect(res.status).toBe(400);
+  });
+});
+
 describe('razones para volver', () => {
   it('el ranking ordena por nivel y deja fuera a los bots', async () => {
     const fuerte = await newFighter('mandamas');
@@ -541,6 +599,35 @@ describe('razones para volver', () => {
 });
 
 describe('pupilos', () => {
+  it('reclutas hechos en otro navegador y traidos al propio no cuentan', async () => {
+    const maestro = await newFighter('maestro');
+    const fuera = new Browser(app);
+    const creado = await fuera.call('POST', '/api/brutes', {
+      name: unique('falso'),
+      gender: 'male',
+      masterSlug: maestro.slug,
+    });
+    expect((await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body.pupils).toBe(1);
+
+    const token = creado.body.claimUrl.split('/').pop();
+    expect((await maestro.browser.call('POST', '/api/claim', { token })).status).toBe(200);
+    const perfil = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
+    expect(perfil.pupils).toBe(0);
+    expect(perfil.fightsLeftToday).toBe(6);
+  });
+
+  it('traer al maestro donde estan sus reclutas tampoco cuenta', async () => {
+    const maestro = await newFighter('maestro');
+    const recluta = new Browser(app);
+    await recluta.call('POST', '/api/brutes', {
+      name: unique('recluta'),
+      gender: 'male',
+      masterSlug: maestro.slug,
+    });
+    expect((await recluta.call('POST', '/api/claim', { token: maestro.claim })).status).toBe(200);
+    expect((await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body.pupils).toBe(0);
+  });
+
   it('reclutar da al maestro una pelea diaria mas', async () => {
     const maestro = await newFighter('maestro');
     const antes = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
@@ -662,6 +749,28 @@ describe('moderacion', () => {
     });
     expect(missing.status).toBe(404);
   });
+
+  it('la misma denuncia repetida desde la misma IP cuenta una vez', async () => {
+    const { slug } = await newFighter('denunciado');
+    const denunciar = () =>
+      new Browser(app).call('POST', '/api/reports', { slug, reason: 'Nombre ofensivo' });
+    expect((await denunciar()).status).toBe(201);
+    expect((await denunciar()).status).toBe(201);
+    expect(await prisma.report.count()).toBe(1);
+  });
+
+  it('con demasiadas denuncias en la ultima hora, entre todos, corta', async () => {
+    const { slug } = await newFighter('muchas');
+    const brute = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+    await prisma.report.createMany({
+      data: Array.from({ length: REPORTES_POR_HORA }, (_, i) => ({
+        bruteId: brute.id,
+        reason: `r${i}`,
+      })),
+    });
+    const res = await new Browser(app).call('POST', '/api/reports', { slug, reason: 'Otra más' });
+    expect(res.status).toBe(429);
+  });
 });
 
 describe('reportes de la beta', () => {
@@ -696,6 +805,37 @@ describe('reportes de la beta', () => {
     });
     const [guardado] = await prisma.feedback.findMany();
     expect(guardado?.page).toBe('/entrar/…?x=1');
+  });
+
+  it('tapa los tokens pegados en el mensaje o el contacto', async () => {
+    await new Browser(app).call('POST', '/api/feedback', {
+      message: 'Este enlace no va: https://x.cl/claim/secreto-largo-123',
+      page: '/',
+      contact: 'mira /entrar/otro-secreto-456',
+    });
+    const [guardado] = await prisma.feedback.findMany();
+    expect(guardado?.message).toBe('Este enlace no va: https://x.cl/claim/…');
+    expect(guardado?.contact).toBe('mira /entrar/…');
+  });
+
+  it('el mismo mensaje repetido por el mismo navegador se guarda una vez', async () => {
+    const browser = new Browser(app);
+    const enviar = () =>
+      browser.call('POST', '/api/feedback', { message: 'Se cuelga al pelear', page: '/' });
+    expect((await enviar()).status).toBe(201);
+    expect((await enviar()).status).toBe(201);
+    expect(await prisma.feedback.count()).toBe(1);
+  });
+
+  it('con demasiados reportes en la ultima hora, entre todos, corta', async () => {
+    await prisma.feedback.createMany({
+      data: Array.from({ length: FEEDBACK_POR_HORA }, (_, i) => ({ message: `m${i}`, page: '/' })),
+    });
+    const res = await new Browser(app).call('POST', '/api/feedback', {
+      message: 'Uno mas que no cabe',
+      page: '/',
+    });
+    expect(res.status).toBe(429);
   });
 
   it('rechaza una pagina que no es una ruta de la web', async () => {

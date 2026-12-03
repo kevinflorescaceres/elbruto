@@ -60,7 +60,9 @@ env:
 
 accessories:
   db:
-    image: postgres:16
+    # Fijada por digest (16.x). Solo cambia al reiniciar el accessory
+    # (`kamal accessory reboot db`), no en cada deploy.
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     host: 213.136.85.175
     # Sin `port`: Postgres solo es alcanzable dentro de la red `kamal` de Docker,
     # como camorra-db:5432. Publicarlo saltaría ufw.
