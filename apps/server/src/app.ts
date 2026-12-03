@@ -22,6 +22,8 @@ export interface AppOptions {
   authLimit?: number;
   /** Envio de los enlaces de acceso. Por defecto, segun RESEND_API_KEY; null, sin correo. */
   mailer?: Mailer | null;
+  /** El build del frontend; por defecto, el de apps/web. Los tests ponen uno de mentira. */
+  webDist?: string;
 }
 
 /**
@@ -57,6 +59,7 @@ export async function buildApp({
   createLimit = limiteDesde(process.env.RATE_LIMIT_CREATE_PER_HOUR, 5),
   authLimit = 20,
   mailer,
+  webDist,
 }: AppOptions = {}): Promise<FastifyInstance> {
   // Detras de un proxy (Fly, Railway, Render) todas las peticiones llegan con la
   // IP del proxy: sin esto el rate limit por IP no protege de nada. Confiar a
@@ -118,9 +121,16 @@ export async function buildApp({
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     done(null, payload);
   });
+  /*
+   * Lo de /assets queda fuera del tope global: son ficheros con hash, inmutables
+   * y baratos de servir, y una pagina carga varios. Si contaran, quien navega
+   * deprisa (o varios jugadores tras una misma IP) recibia 429 hasta en el CSS y
+   * veia la pagina sin estilos. El tope sigue protegiendo la API y el HTML.
+   */
   await app.register(rateLimit, {
     max: globalLimit,
     timeWindow: '1 minute',
+    allowList: (request) => request.url.startsWith('/assets/'),
     // El plugin lo dice en ingles y la web ensena el mensaje tal cual.
     errorResponseBuilder: () => ({
       statusCode: 429,
@@ -150,6 +160,6 @@ export async function buildApp({
     mailer: mailer === undefined ? mailerFromEnv(app.log) : mailer,
   });
   // En produccion el mismo servidor sirve el frontend; en desarrollo lo hace Vite.
-  await registerWeb(app);
+  await registerWeb(app, webDist);
   return app;
 }
