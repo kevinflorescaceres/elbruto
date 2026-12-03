@@ -32,7 +32,8 @@ licencia de negocio, o sustituir GSAP.
 
 Ambas son de Juan Pablo del Peral (Huerta Tipográfica). La OFL permite uso web,
 comercial incluido, sin coste ni atribución obligatoria en la propia página; esta
-tabla la documenta igualmente. Se sirven desde Google Fonts y **solo se cargan
+tabla la documenta igualmente. Se sirven desde Camorra (paquetes `@fontsource`, sin
+pedirlas a Google) y **solo se cargan
 esos cinco pesos**: añadir más engorda la descarga de una pantalla que ya carga
 360 kB de PixiJS.
 

@@ -19,6 +19,12 @@ export function LegalPage() {
         resumen criptográfico de ese identificador, nunca el valor en claro.
       </p>
       <p>
+        Además, tu navegador guarda algunas cosas en su propio almacenamiento, sin enviárnoslas: tus
+        opciones, la última novedad que viste, si ya viste el aviso de «Opina» y los enlaces de
+        recuperación que todavía no has confirmado haber guardado. Se borran al borrar los datos de
+        este sitio en tu navegador.
+      </p>
+      <p>
         La cuenta es opcional y sirve para jugar con tus peleones en otros dispositivos. Si la
         creas, guardamos tu correo y un resumen criptográfico de tu contraseña, nunca la contraseña
         en sí. El correo solo lo usamos para mandarte los enlaces de acceso que tú pidas, a través
@@ -29,6 +35,19 @@ export function LegalPage() {
         Además guardamos lo que creas: el nombre de tus peleones, sus estadísticas y sus combates.
         Los perfiles y los combates son <strong>públicos</strong>: cualquiera con el enlace puede
         verlos.
+      </p>
+      <p>
+        Tu dirección IP la usamos solo para frenar abusos: limitar cuántas peticiones, peleones o
+        denuncias llegan desde una misma dirección. Queda en los registros técnicos del servidor y,
+        si denuncias un peleón o nos mandas una opinión, se guarda junto a ella. Con las opiniones
+        guardamos también la página desde la que escribes, el tamaño de la pantalla, el navegador y
+        el contacto, si nos lo das. El texto de la opinión y la página nos llegan además al móvil a
+        través de ntfy.sh, un servicio de avisos; el contacto no.
+      </p>
+      <p>
+        La web pasa por Cloudflare, que la protege de ataques y la sirve. Como cualquier
+        intermediario, ve tu IP y las páginas que pides. Las letras de la web se sirven desde aquí
+        mismo, sin pedirlas a Google ni a nadie.
       </p>
       <p>
         Si no tienes cuenta, borras la cookie y no guardaste el enlace de recuperación, pierdes el

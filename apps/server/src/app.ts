@@ -100,8 +100,8 @@ export async function buildApp({
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         // Las fuentes vienen de Google (index.html); lo demas, de aqui.
-        styleSrc: ["'self'", 'https://fonts.googleapis.com'],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        styleSrc: ["'self'"],
+        fontSrc: ["'self'"],
         // Pixi puede crear texturas e hilos desde blobs.
         imgSrc: ["'self'", 'data:', 'blob:'],
         workerSrc: ["'self'", 'blob:'],
