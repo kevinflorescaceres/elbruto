@@ -5,9 +5,8 @@
  */
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
-const N = 16384;
-const R = 8;
-const P = 1;
+/** OWASP para scrypt: con N=2^14 y r=8 (16 MiB por hash), p=5. */
+const COSTE = { N: 16384, r: 8, p: 5 } as const;
 const KEY_LENGTH = 64;
 
 function derive(password: string, salt: Buffer, options: ScryptOptions): Promise<Buffer> {
@@ -18,10 +17,27 @@ function derive(password: string, salt: Buffer, options: ScryptOptions): Promise
   });
 }
 
-export async function hashPassword(password: string): Promise<string> {
+/** `coste` solo para los tests, que necesitan hashes como los de antes. */
+export async function hashPassword(
+  password: string,
+  coste: { N: number; r: number; p: number } = COSTE,
+): Promise<string> {
   const salt = randomBytes(16);
-  const key = await derive(password, salt, { N, r: R, p: P });
-  return ['scrypt', N, R, P, salt.toString('base64url'), key.toString('base64url')].join('$');
+  const key = await derive(password, salt, coste);
+  return [
+    'scrypt',
+    coste.N,
+    coste.r,
+    coste.p,
+    salt.toString('base64url'),
+    key.toString('base64url'),
+  ].join('$');
+}
+
+/** Hecho con un coste distinto del actual: se rehace al entrar con la clave buena. */
+export function necesitaRehash(stored: string): boolean {
+  const [, n, r, p] = stored.split('$');
+  return Number(n) !== COSTE.N || Number(r) !== COSTE.r || Number(p) !== COSTE.p;
 }
 
 /** Falso, nunca una excepcion, si lo guardado no tiene el formato esperado. */

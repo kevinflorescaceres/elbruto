@@ -25,7 +25,8 @@ import {
 } from './keeper.js';
 import type { Mailer, TipoCorreo } from './mail.js';
 import { soltarReclutasPropios } from './reclutas.js';
-import { hashPassword, verifyPassword } from './password.js';
+import { bloqueado, olvidarFallos, registrarFallo } from './intentos.js';
+import { hashPassword, necesitaRehash, verifyPassword } from './password.js';
 import { bruteInclude, HttpError } from './routes.js';
 
 export const LOGIN_LINK_TTL_MS = 30 * 60 * 1000;
@@ -214,9 +215,25 @@ export function registerAccountRoutes(
 
   app.post('/api/account/login', limit, async (request, reply) => {
     const { email, password } = loginBody.parse(request.body);
+    if (bloqueado(email)) {
+      throw new HttpError(
+        429,
+        'Demasiados intentos con este correo. Espera 15 minutos o entra con un enlace.',
+      );
+    }
     const keeper = await prisma.keeper.findUnique({ where: { email } });
     const ok = await verifyPassword(password, keeper?.passwordHash ?? (await relleno()));
-    if (keeper === null || !ok) throw new HttpError(401, 'Correo o contraseña incorrectos');
+    if (keeper === null || keeper.passwordHash === null || !ok) {
+      registrarFallo(email);
+      throw new HttpError(401, 'Correo o contraseña incorrectos');
+    }
+    olvidarFallos(email);
+    if (necesitaRehash(keeper.passwordHash)) {
+      await prisma.keeper.update({
+        where: { id: keeper.id },
+        data: { passwordHash: await hashPassword(password) },
+      });
+    }
     return entrar(request, reply, keeper.id);
   });
 

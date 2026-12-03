@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import type { TipoCorreo } from './mail.js';
+import { olvidarTodosLosFallos } from './intentos.js';
 import { hashPassword } from './password.js';
 import { prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
@@ -33,6 +34,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   enviados = [];
+  olvidarTodosLosFallos();
   await prisma.$executeRawUnsafe(TRUNCATE_ALL);
 });
 
@@ -43,7 +45,6 @@ async function peleon(browser: Browser, prefix = 'cuenta'): Promise<string> {
   expect(res.status).toBe(201);
   return res.body.brute.slug;
 }
-
 
 /**
  * Crea la cuenta como lo haria el jugador: pedirla y abrir el enlace de su correo
@@ -96,7 +97,9 @@ describe('crear cuenta', () => {
     });
     expect(pide.status).toBe(202);
     expect(pide.body).toEqual({ ok: true });
-    expect(enviados).toEqual([['kevin@ejemplo.cl', expect.stringContaining('/entrar/'), 'confirmar']]);
+    expect(enviados).toEqual([
+      ['kevin@ejemplo.cl', expect.stringContaining('/entrar/'), 'confirmar'],
+    ]);
     expect((await browser.call('GET', '/api/me')).body.account).toBeNull();
     const antes = await new Browser(app).call('POST', '/api/account/login', {
       email: 'kevin@ejemplo.cl',
@@ -356,6 +359,74 @@ describe('limite de intentos', () => {
     } finally {
       await limitado.close();
     }
+  });
+});
+
+describe('fuerza bruta contra un correo', () => {
+  it('tras 10 fallos seguidos ese correo no admite clave durante un rato, desde ninguna IP', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    for (let i = 0; i < 10; i++) {
+      const mala = await new Browser(app).call('POST', '/api/account/login', {
+        email: 'kevin@ejemplo.cl',
+        password: `mala-${i}`,
+      });
+      expect(mala.status).toBe(401);
+    }
+    const buena = await new Browser(app).call('POST', '/api/account/login', {
+      email: 'kevin@ejemplo.cl',
+      password: CLAVE,
+    });
+    expect(buena.status).toBe(429);
+    expect(buena.body.error).toBe(
+      'Demasiados intentos con este correo. Espera 15 minutos o entra con un enlace.',
+    );
+    // El enlace por correo sigue sirviendo para entrar.
+    await new Browser(app).call('POST', '/api/account/link', { email: 'kevin@ejemplo.cl' });
+    const usa = await new Browser(app).call('POST', '/api/account/link/use', {
+      token: ultimoToken(),
+    });
+    expect(usa.status).toBe(200);
+  });
+
+  it('un correo sin cuenta se bloquea igual: el bloqueo no dice quien tiene cuenta', async () => {
+    for (let i = 0; i < 10; i++) {
+      await new Browser(app).call('POST', '/api/account/login', {
+        email: 'nadie@ejemplo.cl',
+        password: `mala-${i}`,
+      });
+    }
+    const res = await new Browser(app).call('POST', '/api/account/login', {
+      email: 'nadie@ejemplo.cl',
+      password: CLAVE,
+    });
+    expect(res.status).toBe(429);
+  });
+
+  it('entrar bien pone el contador a cero', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    const intento = (password: string) =>
+      new Browser(app).call('POST', '/api/account/login', { email: 'kevin@ejemplo.cl', password });
+    for (let i = 0; i < 9; i++) await intento('mala');
+    expect((await intento(CLAVE)).status).toBe(200);
+    for (let i = 0; i < 9; i++) await intento('mala');
+    expect((await intento(CLAVE)).status).toBe(200);
+  });
+
+  it('entrar con un hash de coste viejo lo rehace con el actual', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    const viejo = await hashPassword(CLAVE, { N: 16384, r: 8, p: 1 });
+    await prisma.keeper.update({
+      where: { email: 'kevin@ejemplo.cl' },
+      data: { passwordHash: viejo },
+    });
+    await new Browser(app).call('POST', '/api/account/login', {
+      email: 'kevin@ejemplo.cl',
+      password: CLAVE,
+    });
+    const { passwordHash } = await prisma.keeper.findUniqueOrThrow({
+      where: { email: 'kevin@ejemplo.cl' },
+    });
+    expect(passwordHash).toMatch(/^scrypt\$16384\$8\$5\$/);
   });
 });
 
