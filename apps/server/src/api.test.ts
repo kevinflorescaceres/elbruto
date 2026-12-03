@@ -898,7 +898,7 @@ describe('atuendos', () => {
     expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.pendingOutfit).toBe(true);
 
     // Solo su dueno.
-    const ajeno = await new Browser().call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
+    const ajeno = await new Browser(app).call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
     expect(ajeno.status).toBe(403);
 
     const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'old' });
