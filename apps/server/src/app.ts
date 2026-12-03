@@ -1,7 +1,16 @@
 import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
+import { registerAccountRoutes } from './account.js';
 import { registerDuos } from './duos.js';
+import { migrarCookieVieja } from './keeper.js';
+import { mailerFromEnv, type Mailer } from './mail.js';
+import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
 import { registerWeb } from './web.js';
 
@@ -12,6 +21,10 @@ export interface AppOptions {
   createLimit?: number;
   /** Combates 2v2 por minuto y por IP. No es un limite de juego: solo frena scripts. */
   duoLimit?: number;
+  /** Intentos de entrar, crear cuenta o pedir enlace, por hora y por IP. */
+  authLimit?: number;
+  /** Envio de los enlaces de acceso. Por defecto, segun RESEND_API_KEY; null, sin correo. */
+  mailer?: Mailer | null;
 }
 
 /**
@@ -32,23 +45,93 @@ function trustProxyFrom(valor: string | undefined): FastifyServerOptions['trustP
   return valor;
 }
 
+/**
+ * Un limite leido del entorno. RATE_LIMIT_PER_MINUTE y RATE_LIMIT_CREATE_PER_HOUR
+ * solo existen para el e2e, que juega varias partidas seguidas desde una sola IP;
+ * en produccion no se ponen.
+ */
+export function limiteDesde(valor: string | undefined, porDefecto: number): number {
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : porDefecto;
+}
+
 export async function buildApp({
-  globalLimit = 120,
-  createLimit = 5,
+  globalLimit = limiteDesde(process.env.RATE_LIMIT_PER_MINUTE, 120),
+  createLimit = limiteDesde(process.env.RATE_LIMIT_CREATE_PER_HOUR, 5),
   duoLimit = 10,
+  authLimit = 20,
+  mailer,
 }: AppOptions = {}): Promise<FastifyInstance> {
   // Detras de un proxy (Fly, Railway, Render) todas las peticiones llegan con la
   // IP del proxy: sin esto el rate limit por IP no protege de nada. Confiar a
   // ciegas es peor, porque cualquiera falsifica X-Forwarded-For; por eso se
   // declara cuantos saltos hay. TRUST_PROXY=1 cubre los tres.
   const options: FastifyServerOptions = {
-    logger: process.env.NODE_ENV !== 'test',
+    logger:
+      process.env.NODE_ENV === 'test'
+        ? false
+        : {
+            serializers: {
+              // Como el de Fastify, pero sin la llave de /claim/<token> ni /entrar/<token>.
+              req: (req: FastifyRequest) => ({
+                method: req.method,
+                url: redactarTokens(req.url),
+                host: req.host,
+                remoteAddress: req.ip,
+              }),
+            },
+          },
     trustProxy: trustProxyFrom(process.env.TRUST_PROXY),
   };
   const app = Fastify(options);
 
   await app.register(cookie);
-  await app.register(rateLimit, { max: globalLimit, timeWindow: '1 minute' });
+  app.addHook('onRequest', (request, reply, done) => {
+    migrarCookieVieja(request, reply);
+    done();
+  });
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        // Las fuentes vienen de Google (index.html); lo demas, de aqui.
+        styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        // Pixi puede crear texturas e hilos desde blobs.
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        workerSrc: ["'self'", 'blob:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        // Nadie mete /claim/<token> ni /entrar/<token> en un iframe para enganar al jugador.
+        frameAncestors: ["'none'"],
+        // Sin upgrade-insecure-requests: Cloudflare ya fuerza HTTPS, y el e2e va por http.
+      },
+    },
+    // /claim y /entrar llevan una llave en la ruta: que no viaje como Referer a nadie.
+    referrerPolicy: { policy: 'no-referrer' },
+    frameguard: { action: 'deny' },
+    hsts: { maxAge: 31536000, includeSubDomains: false },
+    // Las fuentes de Google no mandan las cabeceras que COEP exigiria.
+    crossOriginEmbedderPolicy: false,
+  });
+  app.addHook('onSend', (_request, reply, payload, done) => {
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    done(null, payload);
+  });
+  await app.register(rateLimit, {
+    max: globalLimit,
+    timeWindow: '1 minute',
+    // El plugin lo dice en ingles y la web ensena el mensaje tal cual.
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Demasiados intentos seguidos. Espera un rato y vuelve a probar.',
+    }),
+  });
 
   /**
    * Nada de /api se guarda en cache. Estas respuestas dicen QUIEN ERES (/me, el
@@ -67,6 +150,10 @@ export async function buildApp({
 
   registerRoutes(app, { createLimit });
   registerDuos(app, { duoLimit });
+  registerAccountRoutes(app, {
+    authLimit,
+    mailer: mailer === undefined ? mailerFromEnv(app.log) : mailer,
+  });
   // En produccion el mismo servidor sirve el frontend; en desarrollo lo hace Vite.
   await registerWeb(app);
   return app;

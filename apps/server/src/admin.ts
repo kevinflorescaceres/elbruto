@@ -10,6 +10,7 @@ import { createBrute } from '@camorra/engine';
 import { appearanceSchema } from '@camorra/shared';
 import { asJson, prisma } from './db.js';
 import { checkName } from './names.js';
+import { paraTerminal as t } from './terminal.js';
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -22,7 +23,7 @@ async function main(): Promise<void> {
         take: 50,
       });
       for (const r of reports) {
-        console.log(`${r.createdAt.toISOString()}  ${r.brute.slug.padEnd(24)} ${r.reason}`);
+        console.log(`${r.createdAt.toISOString()}  ${r.brute.slug.padEnd(24)} ${t(r.reason)}`);
       }
       console.log(`${reports.length} denuncias`);
       break;
@@ -31,9 +32,9 @@ async function main(): Promise<void> {
     case 'list-feedback': {
       const reportes = await prisma.feedback.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
       for (const r of reportes) {
-        const contacto = r.contact === null ? '' : `  (${r.contact})`;
-        console.log(`${r.createdAt.toISOString()}  ${r.page}  ${r.viewport ?? ''}${contacto}`);
-        console.log(`  ${r.message.replaceAll('\n', '\n  ')}\n`);
+        const contacto = r.contact === null ? '' : `  (${t(r.contact)})`;
+        console.log(`${r.createdAt.toISOString()}  ${t(r.page)}  ${t(r.viewport ?? '')}${contacto}`);
+        console.log(`  ${t(r.message).replaceAll('\n', '\n  ')}\n`);
       }
       console.log(`${reportes.length} reportes`);
       break;

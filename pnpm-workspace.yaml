@@ -4,3 +4,9 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+# El CLI de Prisma fija effect 3.20.0, con un ReDoS (GHSA-7589-6fvf-x4pw). Solo lo
+# usa el CLI (migraciones), no la app, pero la 3.22 es la misma major y lo arregla.
+# Quitar cuando Prisma suba la suya.
+overrides:
+  effect@<3.22.1: ^3.22.1

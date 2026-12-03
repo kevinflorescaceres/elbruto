@@ -5,12 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+# Solo leer el repo: CI no publica nada, y un paso comprometido no puede escribir.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         env:
           POSTGRES_USER: camorra
           POSTGRES_PASSWORD: camorra
@@ -23,8 +27,11 @@ jobs:
       DATABASE_URL: postgresql://camorra:camorra@localhost:5432/camorra
       TEST_DATABASE_URL: postgresql://camorra:camorra@localhost:5432/camorra
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      # Acciones fijadas por commit: un tag se puede mover a otro codigo.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: corepack enable pnpm

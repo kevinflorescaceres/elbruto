@@ -39,6 +39,8 @@ import {
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { checkName } from './names.js';
 import { avisarReporte } from './notify.js';
+import { redactarEnTexto, redactarTokens } from './redact.js';
+import { soltarReclutasPropios } from './reclutas.js';
 
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
@@ -106,6 +108,14 @@ export async function loadOwnBrute(request: FastifyRequest, slug: string) {
 const parseOptions = (value: unknown): [LevelUpOption, LevelUpOption] =>
   z.tuple([levelUpOptionSchema, levelUpOptionSchema]).parse(value);
 
+/**
+ * Tope de denuncias y de opiniones por hora entre todos los jugadores. Cada una
+ * puede llegar al movil por ntfy y se lee a mano: sin tope, unas cuantas IPs
+ * llenarian la tabla y el movil.
+ */
+export const REPORTES_POR_HORA = 200;
+export const FEEDBACK_POR_HORA = 100;
+
 export function registerRoutes(
   app: FastifyInstance,
   { createLimit }: { createLimit: number },
@@ -125,26 +135,10 @@ export function registerRoutes(
 
   // --- Identidad ---
 
-  /**
-   * NO crea guardian. PLAN.md §8 decia que lo creara, pero crear identidad como
-   * efecto de una lectura es una carrera: React monta dos veces, salen dos GET
-   * sin cookie a la vez, se crean dos guardianes y el navegador se queda con una
-   * sola cookie. El peleon acaba colgando del guardian que no es.
-   *
-   * La identidad se crea en la primera ESCRITURA, que es cuando hace falta.
-   */
-  app.get('/api/me', async (request) => {
-    const keeperId = await currentKeeperId(request);
-    if (keeperId === null) return { brutes: [] };
+  // /api/me vive en account.ts: dice tambien si hay cuenta.
 
-    const brutes = await prisma.brute.findMany({
-      where: { keeperId },
-      include: bruteInclude,
-      orderBy: { createdAt: 'asc' },
-    });
-    return { brutes: brutes.map((row) => rowToProfile(row)) };
-  });
-
+  const HORA_MS = 60 * 60 * 1000;
+  const DIA_MS = 24 * HORA_MS;
   const strictLimit = { config: { rateLimit: { max: createLimit, timeWindow: '1 hour' } } };
 
   app.post('/api/brutes', strictLimit, async (request, reply) => {
@@ -152,9 +146,9 @@ export function registerRoutes(
     const check = checkName(name);
     if (!check.ok) throw new HttpError(400, check.reason);
 
+    const COGIDO = 'Ese nombre ya está cogido. Prueba con otro o añádele un mote.';
     const taken = await prisma.brute.findUnique({ where: { slug: check.slug } });
-    if (taken !== null)
-      throw new HttpError(409, 'Ese nombre ya está cogido. Prueba con otro o añádele un mote.');
+    if (taken !== null) throw new HttpError(409, COGIDO);
 
     const keeperId = await requireKeeperId(request, reply);
     const brute = createBrute(name.trim(), gender);
@@ -168,26 +162,33 @@ export function registerRoutes(
     const masterId =
       maestro !== null && maestro.keeperId !== keeperId && !maestro.isBot ? maestro.id : null;
 
-    const row = await prisma.brute.create({
-      data: {
-        name: brute.name,
-        slug: brute.slug,
-        keeperId,
-        masterId,
-        claimTokenHash: hashToken(claimToken),
-        level: brute.level,
-        xp: brute.xp,
-        endurance: brute.endurance,
-        strength: brute.strength,
-        agility: brute.agility,
-        speed: brute.speed,
-        weapons: brute.weapons,
-        skills: brute.skills,
-        pets: brute.pets,
-        appearance: asJson(brute.appearance),
-      },
-      include: bruteInclude,
-    });
+    // Dos peticiones con el mismo nombre a la vez pasan las dos la comprobacion de
+    // arriba: la unicidad del slug decide, y la que pierde es un 409, no un 500.
+    const row = await prisma.brute
+      .create({
+        data: {
+          name: brute.name,
+          slug: brute.slug,
+          keeperId,
+          masterId,
+          claimTokenHash: hashToken(claimToken),
+          level: brute.level,
+          xp: brute.xp,
+          endurance: brute.endurance,
+          strength: brute.strength,
+          agility: brute.agility,
+          speed: brute.speed,
+          weapons: brute.weapons,
+          skills: brute.skills,
+          pets: brute.pets,
+          appearance: asJson(brute.appearance),
+        },
+        include: bruteInclude,
+      })
+      .catch((error: unknown) => {
+        if ((error as { code?: string }).code === 'P2002') throw new HttpError(409, COGIDO);
+        throw error;
+      });
 
     // Se muestra una sola vez: no hay endpoint para volver a pedirlo.
     return reply.code(201).send({
@@ -207,8 +208,13 @@ export function registerRoutes(
     });
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
     const keeperId = await currentKeeperId(request);
-    return { brute: rowToProfile(row), tuyo: keeperId !== null && row.keeperId === keeperId };
+    const tuyo = keeperId !== null && row.keeperId === keeperId;
+    return { brute: rowToProfile(row), tuyo, enCuenta: !tuyo && (await enCuenta(row.keeperId)) };
   });
+
+  const enCuenta = async (keeperId: string | null): Promise<boolean> =>
+    keeperId !== null &&
+    (await prisma.keeper.count({ where: { id: keeperId, email: { not: null } } })) > 0;
 
   app.post('/api/claim', async (request, reply) => {
     const { token } = claimBody.parse(request.body);
@@ -219,12 +225,29 @@ export function registerRoutes(
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
 
     const keeperId = await requireKeeperId(request, reply);
-    const updated = await prisma.brute.update({
+    if (row.keeperId === keeperId) return { brute: rowToProfile(row), claimUrl: null };
+    // Con cuenta, el peleon se juega entrando en ella: un enlace viejo, guardado o
+    // filtrado, no lo saca de alli.
+    if (await enCuenta(row.keeperId)) {
+      throw new HttpError(409, 'Ese peleón está en una cuenta. Entra en ella para jugarlo.');
+    }
+
+    // El enlace cambia al reclamar: quien tuviera el viejo no puede llevarselo de
+    // vuelta. Condicionado al enlace viejo: con dos a la vez, solo uno lo gasta.
+    const nuevo = newToken();
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.brute.updateMany({
+        where: { id: row.id, claimTokenHash: hashToken(token) },
+        data: { keeperId, claimTokenHash: hashToken(nuevo) },
+      });
+      if (count !== 1) throw new HttpError(404, 'Ese enlace no vale');
+      await soltarReclutasPropios(tx, keeperId);
+    });
+    const updated = await prisma.brute.findUniqueOrThrow({
       where: { id: row.id },
-      data: { keeperId },
       include: bruteInclude,
     });
-    return { brute: rowToProfile(updated) };
+    return { brute: rowToProfile(updated), claimUrl: `/claim/${nuevo}` };
   });
 
   // --- Consulta publica ---
@@ -273,6 +296,14 @@ export function registerRoutes(
       .parse(request.query);
 
     const row = await loadBrute(slug);
+    // Un cursor que no es una pelea de este peleon haria fallar a Prisma con un 500.
+    if (cursor !== undefined) {
+      const desde = await prisma.fight.findFirst({
+        where: { id: cursor, OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
+        select: { id: true },
+      });
+      if (desde === null) throw new HttpError(400, 'Ese cursor no vale');
+    }
     const fights = await prisma.fight.findMany({
       where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
       include: { bruteA: true, bruteB: true },
@@ -366,6 +397,10 @@ export function registerRoutes(
       const rival = await tx.brute.findUnique({ where: { slug: opponentSlug } });
       if (rival === null) throw new HttpError(404, 'Ese oponente no existe');
       if (rival.id === me.id) throw new HttpError(400, 'No puedes pelear contigo mismo');
+      // Dos peleones del mismo dueno: uno se dejaria ganar para subir al otro.
+      if (rival.keeperId !== null && rival.keeperId === me.keeperId) {
+        throw new HttpError(400, 'No puedes pelear contra tus propios peleones');
+      }
       if (Math.abs(rival.level - me.level) > 1) {
         throw new HttpError(400, 'Ese oponente no es de tu nivel');
       }
@@ -498,6 +533,19 @@ export function registerRoutes(
   app.post('/api/reports', strictLimit, async (request, reply) => {
     const { slug, reason } = reportBody.parse(request.body);
     const row = await loadBrute(slug);
+    const haceUnaHora = new Date(Date.now() - HORA_MS);
+    // Repetir la denuncia no la hace pesar mas: se responde igual y no se guarda.
+    const repetida = await prisma.report.count({
+      where: { bruteId: row.id, ip: request.ip, createdAt: { gt: new Date(Date.now() - DIA_MS) } },
+    });
+    if (repetida > 0) return reply.code(201).send({ ok: true });
+    // El limite por IP no para a quien reparte entre muchas: un tope entre todos.
+    if (
+      (await prisma.report.count({ where: { createdAt: { gt: haceUnaHora } } })) >=
+      REPORTES_POR_HORA
+    ) {
+      throw new HttpError(429, 'Ahora mismo no podemos recibir más denuncias. Prueba más tarde.');
+    }
     await prisma.report.create({ data: { bruteId: row.id, reason, ip: request.ip } });
     return reply.code(201).send({ ok: true });
   });
@@ -506,13 +554,36 @@ export function registerRoutes(
 
   app.post('/api/feedback', strictLimit, async (request, reply) => {
     const parsed = feedbackBody.parse(request.body);
-    // /claim/<token> lleva la llave de recuperacion: no se guarda ni viaja a ntfy.
-    const body = { ...parsed, page: parsed.page.replace(/^\/claim\/[^/?#]+/, '/claim/…') };
+    // /claim/<token> y /entrar/<token> llevan una llave: no se guarda ni viaja a ntfy,
+    // ni en la pagina ni pegada en el texto.
+    const body = {
+      ...parsed,
+      page: redactarTokens(parsed.page),
+      message: redactarEnTexto(parsed.message),
+      ...(parsed.contact === undefined ? {} : { contact: redactarEnTexto(parsed.contact) }),
+    };
+    const keeperId = await currentKeeperId(request);
+    const haceUnaHora = new Date(Date.now() - HORA_MS);
+    // El mismo mensaje dos veces (doble clic, reintento) se guarda y se avisa una vez.
+    const repetido = await prisma.feedback.count({
+      where: {
+        message: body.message,
+        createdAt: { gt: haceUnaHora },
+        ...(keeperId === null ? { ip: request.ip } : { keeperId }),
+      },
+    });
+    if (repetido > 0) return reply.code(201).send({ ok: true });
+    if (
+      (await prisma.feedback.count({ where: { createdAt: { gt: haceUnaHora } } })) >=
+      FEEDBACK_POR_HORA
+    ) {
+      throw new HttpError(429, 'Ahora mismo no podemos recibir más opiniones. Prueba más tarde.');
+    }
     await prisma.feedback.create({
       data: {
         ...body,
         userAgent: request.headers['user-agent']?.slice(0, 300) ?? null,
-        keeperId: await currentKeeperId(request),
+        keeperId,
         ip: request.ip,
       },
     });

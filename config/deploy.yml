@@ -42,6 +42,8 @@ env:
     NODE_ENV: production
     GAME_TIMEZONE: America/Santiago
     PUBLIC_URL: https://camorra.florescaceres.cl
+    # Remitente de los enlaces de acceso. Su dominio tiene que estar verificado en Resend.
+    MAIL_FROM: "Camorra <acceso@florescaceres.cl>"
     # De quien se cree X-Forwarded-For: kamal-proxy (red Docker) y los bordes de Cloudflare.
     # No es un numero de saltos: con "2", quien llegara directo a la IP del VPS falsificaria su
     # IP con una cabecera. Con rangos, la cadena se lee hasta la primera IP que no es de un
@@ -53,10 +55,14 @@ env:
     - DIRECT_URL
     # Aviso al movil de los reportes de la beta. Vacio: no se avisa.
     - NTFY_URL
+    # Enlaces de acceso por correo (Resend). Vacio: no se envian (503), el resto va igual.
+    - RESEND_API_KEY
 
 accessories:
   db:
-    image: postgres:16
+    # Fijada por digest (16.x). Solo cambia al reiniciar el accessory
+    # (`kamal accessory reboot db`), no en cada deploy.
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     host: 213.136.85.175
     # Sin `port`: Postgres solo es alcanzable dentro de la red `kamal` de Docker,
     # como camorra-db:5432. Publicarlo saltaría ufw.
