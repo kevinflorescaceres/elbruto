@@ -230,6 +230,7 @@ export function Pagina({
       </div>
       <footer className="pie">
         <NavLink to="/glosario">Glosario de armas, mañas y bichos</NavLink>
+        <NavLink to="/opciones">Opciones</NavLink>
         <NavLink to="/legal">Condiciones y privacidad</NavLink>
       </footer>
     </>

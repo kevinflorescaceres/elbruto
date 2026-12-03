@@ -8,6 +8,8 @@
  *
  * Puro salvo el almacen, que se inyecta para poder probarlo.
  */
+import { almacenPorDefecto, type Almacen } from './almacen.js';
+
 export type TipoNovedad = 'nuevo' | 'cambio' | 'arreglo';
 
 export interface Novedad {
@@ -344,17 +346,6 @@ export function novedadesSinVer(
 }
 
 const CLAVE = 'camorra:novedades-vista';
-
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
-
-/** El almacen puede no existir o lanzar (modo privado, cookies bloqueadas). */
-function almacenPorDefecto(): Almacen | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function leerVista(almacen: Almacen | null = almacenPorDefecto()): string | null {
   try {

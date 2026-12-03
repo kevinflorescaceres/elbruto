@@ -3122,3 +3122,27 @@ a.boton {
   background: var(--acento);
   color: var(--papel-claro);
 }
+
+/* Un ajuste de /opciones con su casilla: toda la fila es zona de toque. (.opcion es la
+   tarjeta de LevelUp.) */
+.ajuste {
+  display: flex;
+  gap: var(--e-3);
+  align-items: flex-start;
+  min-height: var(--toque);
+  cursor: pointer;
+}
+
+.ajuste input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--acento);
+}
+
+.ajuste > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+}

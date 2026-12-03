@@ -18,6 +18,7 @@ import { NovedadesPage } from './pages/Novedades.js';
 import { GlosarioPage } from './pages/Glosario.js';
 import { DuosPage } from './pages/Duos.js';
 import { DuoFightPage } from './pages/DuoFight.js';
+import { OpcionesPage } from './pages/Opciones.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import './styles.css';
 import { z } from 'zod';
@@ -73,6 +74,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/novedades" element={<NovedadesPage />} />
             <Route path="/glosario" element={<GlosarioPage />} />
             <Route path="/legal" element={<LegalPage />} />
+            <Route path="/opciones" element={<OpcionesPage />} />
             {DevCombatePage !== null && (
               <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />
             )}

@@ -25,6 +25,7 @@ const RUTAS = [
   /^\/2v2\/[\w-]+$/,
   /^\/novedades$/,
   /^\/glosario$/,
+  /^\/opciones$/,
   /^\/b\/[\w-]+(\/(arena|level-up))?$/,
   /^\/fight\/[\w-]+$/,
   // Sin token: la pagina lo saca de la URL al abrirse (tokenOculto.ts).
