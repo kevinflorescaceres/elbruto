@@ -24,6 +24,7 @@ import {
   startSession,
 } from './keeper.js';
 import type { Mailer, TipoCorreo } from './mail.js';
+import { soltarReclutasPropios } from './reclutas.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { bruteInclude, HttpError } from './routes.js';
 
@@ -94,6 +95,7 @@ async function entrar(request: FastifyRequest, reply: FastifyReply, keeperId: st
         SELECT "email" FROM "Keeper" WHERE "id" = ${anterior} FOR UPDATE`;
       if (previo === undefined || previo.email !== null) return;
       await tx.brute.updateMany({ where: { keeperId: anterior }, data: { keeperId } });
+      await soltarReclutasPropios(tx, keeperId);
       // Se lleva por delante su sesion (en cascada).
       await tx.keeper.deleteMany({ where: { id: anterior } });
     });

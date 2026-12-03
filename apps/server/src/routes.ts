@@ -37,6 +37,7 @@ import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.
 import { checkName } from './names.js';
 import { avisarReporte } from './notify.js';
 import { redactarTokens } from './redact.js';
+import { soltarReclutasPropios } from './reclutas.js';
 
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
@@ -199,9 +200,12 @@ export function registerRoutes(
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
 
     const keeperId = await requireKeeperId(request, reply);
-    const updated = await prisma.brute.update({
+    await prisma.$transaction(async (tx) => {
+      await tx.brute.update({ where: { id: row.id }, data: { keeperId } });
+      await soltarReclutasPropios(tx, keeperId);
+    });
+    const updated = await prisma.brute.findUniqueOrThrow({
       where: { id: row.id },
-      data: { keeperId },
       include: bruteInclude,
     });
     return { brute: rowToProfile(updated) };
@@ -342,6 +346,10 @@ export function registerRoutes(
       const rival = await tx.brute.findUnique({ where: { slug: opponentSlug } });
       if (rival === null) throw new HttpError(404, 'Ese oponente no existe');
       if (rival.id === me.id) throw new HttpError(400, 'No puedes pelear contigo mismo');
+      // Dos peleones del mismo dueno: uno se dejaria ganar para subir al otro.
+      if (rival.keeperId !== null && rival.keeperId === me.keeperId) {
+        throw new HttpError(400, 'No puedes pelear contra tus propios peleones');
+      }
       if (Math.abs(rival.level - me.level) > 1) {
         throw new HttpError(400, 'Ese oponente no es de tu nivel');
       }

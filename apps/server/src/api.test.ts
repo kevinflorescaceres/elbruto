@@ -327,6 +327,16 @@ describe('ciclo completo', () => {
     });
     expect(yo.status).toBe(400);
   });
+
+  it('no deja pelear contra otro peleon propio', async () => {
+    const { browser, slug } = await newFighter('uno');
+    const otro = await browser.call('POST', '/api/brutes', { name: unique('dos'), gender: 'male' });
+    const res = await browser.call('POST', `/api/brutes/${slug}/fights`, {
+      opponentSlug: otro.body.brute.slug,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('No puedes pelear contra tus propios peleones');
+  });
 });
 
 describe('anti-abuso', () => {
@@ -522,6 +532,35 @@ describe('razones para volver', () => {
 });
 
 describe('pupilos', () => {
+  it('reclutas hechos en otro navegador y traidos al propio no cuentan', async () => {
+    const maestro = await newFighter('maestro');
+    const fuera = new Browser(app);
+    const creado = await fuera.call('POST', '/api/brutes', {
+      name: unique('falso'),
+      gender: 'male',
+      masterSlug: maestro.slug,
+    });
+    expect((await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body.pupils).toBe(1);
+
+    const token = creado.body.claimUrl.split('/').pop();
+    expect((await maestro.browser.call('POST', '/api/claim', { token })).status).toBe(200);
+    const perfil = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
+    expect(perfil.pupils).toBe(0);
+    expect(perfil.fightsLeftToday).toBe(6);
+  });
+
+  it('traer al maestro donde estan sus reclutas tampoco cuenta', async () => {
+    const maestro = await newFighter('maestro');
+    const recluta = new Browser(app);
+    await recluta.call('POST', '/api/brutes', {
+      name: unique('recluta'),
+      gender: 'male',
+      masterSlug: maestro.slug,
+    });
+    expect((await recluta.call('POST', '/api/claim', { token: maestro.claim })).status).toBe(200);
+    expect((await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body.pupils).toBe(0);
+  });
+
   it('reclutar da al maestro una pelea diaria mas', async () => {
     const maestro = await newFighter('maestro');
     const antes = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;

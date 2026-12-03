@@ -360,6 +360,19 @@ describe('limite de intentos', () => {
 });
 
 describe('arreglos de la revision', () => {
+  it('adoptar al entrar suelta los reclutas que pasan a ser del mismo dueno', async () => {
+    const { slug: maestro } = await conCuenta('kevin@ejemplo.cl');
+    const fuera = new Browser(app);
+    await fuera.call('POST', '/api/brutes', {
+      name: unique('recluta'),
+      gender: 'male',
+      masterSlug: maestro,
+    });
+    expect((await fuera.call('GET', `/api/brutes/${maestro}`)).body.pupils).toBe(1);
+    await fuera.call('POST', '/api/account/login', { email: 'kevin@ejemplo.cl', password: CLAVE });
+    expect((await fuera.call('GET', `/api/brutes/${maestro}`)).body.pupils).toBe(0);
+  });
+
   it('crear cuenta rota la cookie del navegador', async () => {
     const browser = new Browser(app);
     await peleon(browser);
