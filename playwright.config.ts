@@ -31,13 +31,14 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    // Todas las pruebas salen de la misma IP y pasan del limite de 120 por minuto
-    // que tiene un jugador; el resto de limites se quedan como en produccion.
+    // Todas las pruebas salen de la misma IP y pasan de los limites de un jugador
+    // (120 peticiones por minuto, 5 peleones por hora); el resto, como en produccion.
     env: {
       DATABASE_URL,
       PORT: String(PORT),
       NODE_ENV: 'production',
       RATE_LIMIT_PER_MINUTE: '1000',
+      RATE_LIMIT_CREATE_PER_HOUR: '1000',
       // Los correos van a un archivo que la prueba lee (e2e/correos.ts), y sus
       // enlaces apuntan a este servidor.
       MAIL_OUTBOX: BUZON,

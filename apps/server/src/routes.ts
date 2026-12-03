@@ -195,8 +195,13 @@ export function registerRoutes(
     });
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
     const keeperId = await currentKeeperId(request);
-    return { brute: rowToProfile(row), tuyo: keeperId !== null && row.keeperId === keeperId };
+    const tuyo = keeperId !== null && row.keeperId === keeperId;
+    return { brute: rowToProfile(row), tuyo, enCuenta: !tuyo && (await enCuenta(row.keeperId)) };
   });
+
+  const enCuenta = async (keeperId: string | null): Promise<boolean> =>
+    keeperId !== null &&
+    (await prisma.keeper.count({ where: { id: keeperId, email: { not: null } } })) > 0;
 
   app.post('/api/claim', async (request, reply) => {
     const { token } = claimBody.parse(request.body);
@@ -207,15 +212,29 @@ export function registerRoutes(
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
 
     const keeperId = await requireKeeperId(request, reply);
+    if (row.keeperId === keeperId) return { brute: rowToProfile(row), claimUrl: null };
+    // Con cuenta, el peleon se juega entrando en ella: un enlace viejo, guardado o
+    // filtrado, no lo saca de alli.
+    if (await enCuenta(row.keeperId)) {
+      throw new HttpError(409, 'Ese peleón está en una cuenta. Entra en ella para jugarlo.');
+    }
+
+    // El enlace cambia al reclamar: quien tuviera el viejo no puede llevarselo de
+    // vuelta. Condicionado al enlace viejo: con dos a la vez, solo uno lo gasta.
+    const nuevo = newToken();
     await prisma.$transaction(async (tx) => {
-      await tx.brute.update({ where: { id: row.id }, data: { keeperId } });
+      const { count } = await tx.brute.updateMany({
+        where: { id: row.id, claimTokenHash: hashToken(token) },
+        data: { keeperId, claimTokenHash: hashToken(nuevo) },
+      });
+      if (count !== 1) throw new HttpError(404, 'Ese enlace no vale');
       await soltarReclutasPropios(tx, keeperId);
     });
     const updated = await prisma.brute.findUniqueOrThrow({
       where: { id: row.id },
       include: bruteInclude,
     });
-    return { brute: rowToProfile(updated) };
+    return { brute: rowToProfile(updated), claimUrl: `/claim/${nuevo}` };
   });
 
   // --- Consulta publica ---

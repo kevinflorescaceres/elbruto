@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { buildApp, limiteGlobalDesde } from './app.js';
+import { buildApp, limiteDesde } from './app.js';
 
 // Smoke test sin base de datos: comprueba que los plugins se montan.
 it('GET /api/health responde sin tocar la base de datos', async () => {
@@ -12,10 +12,10 @@ it('GET /api/health responde sin tocar la base de datos', async () => {
   await app.close();
 });
 
-it('RATE_LIMIT_PER_MINUTE cambia el limite global; si no es un numero, 120', () => {
-  expect(limiteGlobalDesde('600')).toBe(600);
-  expect(limiteGlobalDesde(undefined)).toBe(120);
-  expect(limiteGlobalDesde('')).toBe(120);
-  expect(limiteGlobalDesde('mucho')).toBe(120);
-  expect(limiteGlobalDesde('0')).toBe(120);
+it('los limites del e2e se leen del entorno; si no es un numero, el de siempre', () => {
+  expect(limiteDesde('600', 120)).toBe(600);
+  expect(limiteDesde(undefined, 120)).toBe(120);
+  expect(limiteDesde('', 5)).toBe(5);
+  expect(limiteDesde('mucho', 120)).toBe(120);
+  expect(limiteDesde('0', 120)).toBe(120);
 });

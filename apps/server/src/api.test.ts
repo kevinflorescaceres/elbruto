@@ -145,6 +145,32 @@ describe('creacion de luchadores', () => {
     expect((await otro.call('GET', '/api/me')).body.brutes).toHaveLength(1);
   });
 
+  it('reclamar cambia el enlace: el viejo deja de valer y el nuevo lo recibe quien reclama', async () => {
+    const { browser, claim } = await newFighter('rotado');
+    const otro = new Browser(app);
+    const res = await otro.call('POST', '/api/claim', { token: claim });
+    expect(res.body.claimUrl).toMatch(/^\/claim\/[\w-]+$/);
+    // Quien tenia el enlace viejo ya no puede llevarselo de vuelta.
+    expect((await browser.call('POST', '/api/claim', { token: claim })).status).toBe(404);
+    const nuevo = res.body.claimUrl.split('/').pop();
+    expect((await browser.call('POST', '/api/claim', { token: nuevo })).status).toBe(200);
+  });
+
+  it('un peleon que esta en una cuenta no sale de ella con su enlace', async () => {
+    const { browser, claim, slug } = await newFighter('guardado');
+    await prisma.keeper.updateMany({
+      where: { brutes: { some: { slug } } },
+      data: { email: 'k@x.cl', passwordHash: 'x' },
+    });
+    const otro = new Browser(app);
+    const vista = await otro.call('GET', `/api/claim/${claim}`);
+    expect(vista.body.enCuenta).toBe(true);
+    const res = await otro.call('POST', '/api/claim', { token: claim });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('Ese peleón está en una cuenta. Entra en ella para jugarlo.');
+    expect((await browser.call('GET', '/api/me')).body.brutes).toHaveLength(1);
+  });
+
   it('abrir el enlace de recuperacion no mueve el luchador: solo lo ensena', async () => {
     const { browser, claim, slug } = await newFighter('quieto');
 
@@ -355,7 +381,10 @@ describe('anti-abuso', () => {
 
     expect((await post(unique('cupo'))).statusCode).toBe(201);
     expect((await post(unique('cupo'))).statusCode).toBe(201);
-    expect((await post(unique('cupo'))).statusCode).toBe(429);
+    const cortado = await post(unique('cupo'));
+    expect(cortado.statusCode).toBe(429);
+    // El jugador lo lee tal cual: en espanol, no el mensaje del plugin.
+    expect(cortado.json().error).toBe('Demasiados intentos seguidos. Espera un rato y vuelve a probar.');
 
     await limited.close();
   });

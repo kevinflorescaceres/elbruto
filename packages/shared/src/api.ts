@@ -120,11 +120,20 @@ export const claimPreviewResponse = z.object({
   brute: bruteProfileSchema,
   /** Ya cuelga de la cookie de este navegador: no hay nada que mover. */
   tuyo: z.boolean(),
+  /** Esta en una cuenta: solo se juega entrando en ella, el enlace no lo saca. */
+  enCuenta: z.boolean(),
 });
 
 // --- POST /api/claim ---
 export const claimBody = z.object({ token: z.string().min(1) });
-export const claimResponse = z.object({ brute: bruteProfileSchema });
+export const claimResponse = z.object({
+  brute: bruteProfileSchema,
+  /**
+   * El enlace cambia al reclamar (el viejo deja de valer) y este es el nuevo, que
+   * se ensena una sola vez. Nulo si el peleon ya era de este navegador.
+   */
+  claimUrl: z.string().nullable(),
+});
 
 // --- GET /api/brutes/:slug/fights ---
 export const fightSummarySchema = z.object({
