@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   anadirPendiente,
+  borrarPendientes,
   leerPendientes,
   marcarGuardado,
   quitarPendiente,
@@ -75,5 +76,14 @@ describe('enlaces pendientes', () => {
     };
     expect(leerPendientes(roto)).toEqual([]);
     expect(anadirPendiente(ana, roto)).toEqual([ana]);
+  });
+
+  it('borrarPendientes vacia la lista', () => {
+    const almacen = memoria();
+    anadirPendiente(ana, almacen);
+    anadirPendiente(leo, almacen);
+    borrarPendientes(almacen);
+    expect(leerPendientes(almacen)).toEqual([]);
+    expect(almacen.getItem('camorra:enlaces-pendientes')).toBeNull();
   });
 });

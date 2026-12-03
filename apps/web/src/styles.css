@@ -2933,3 +2933,48 @@ a.boton {
     }
   }
 }
+
+/* La cuenta (/cuenta y /entrar): etiquetas encima de su campo, en una columna. */
+.formulario-cuenta {
+  display: grid;
+  gap: var(--e-2);
+  max-width: 28rem;
+}
+
+.formulario-cuenta h2 {
+  margin: 0 0 var(--e-1);
+}
+
+.formulario-cuenta label {
+  font-weight: 700;
+  margin-top: var(--e-2);
+}
+
+.formulario-cuenta .fila {
+  margin-top: var(--e-2);
+}
+
+.cuenta-otros {
+  list-style: none;
+  padding: 0;
+  margin: var(--e-4) 0 0;
+  border-top: 1px solid var(--linea);
+  padding-top: var(--e-2);
+}
+
+/* Aviso antes de entrar: los peleones de este navegador se van con la cuenta. */
+.aviso-adopcion {
+  margin: 0;
+  padding: var(--e-2) var(--e-3);
+  border-left: var(--borde) solid var(--acento);
+  background: var(--papel-hondo);
+}
+
+.formulario-cuenta h2:focus {
+  outline: none;
+}
+
+.formulario-cuenta h2:focus-visible {
+  outline: var(--borde) solid var(--acento);
+  outline-offset: 2px;
+}

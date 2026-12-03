@@ -26,6 +26,8 @@ const RUTAS = [
   /^\/b\/[\w-]+(\/(arena|level-up))?$/,
   /^\/fight\/[\w-]+$/,
   /^\/claim\/[\w-]+$/,
+  /^\/cuenta$/,
+  /^\/entrar\/[\w-]+$/,
   /^\/reclutar\/[\w-]+$/,
 ];
 

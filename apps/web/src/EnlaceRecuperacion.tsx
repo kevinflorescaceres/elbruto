@@ -4,8 +4,10 @@
  * de un toque o de una recarga era demasiado facil.
  */
 import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Boton, Tarjeta } from './ui.js';
 import { marcarGuardado, type EnlacePendiente } from './enlacesPendientes.js';
+import { useCuenta } from './hooks.js';
 
 type Aviso = { texto: string; error: boolean } | null;
 
@@ -22,10 +24,13 @@ export function EnlaceRecuperacion({
   // Mientras no se ha guardado, guardarlo es lo principal de la pantalla: "Buscar
   // pelea" espera apagado (BuscarPelea en ui.tsx). Despues, ya no grita.
   const guardado = enlace.guardado === true;
-  const tipo = guardado ? 'secundario' : 'principal';
   const [aviso, setAviso] = useState<Aviso>(null);
   const [confirmando, setConfirmando] = useState(false);
   const texto = useRef<HTMLElement>(null);
+  const { cuenta, sabido } = useCuenta();
+  const conCuenta = cuenta !== null;
+  // Con cuenta, guardarlo es opcional: no compite con «Buscar pelea».
+  const tipo = guardado || conCuenta ? 'secundario' : 'principal';
 
   // Si el portapapeles falla (sin permiso, http), al menos queda seleccionado.
   const seleccionar = (): void => {
@@ -72,10 +77,31 @@ export function EnlaceRecuperacion({
     <Tarjeta hundida>
       <h2 className="enlace-titulo">Guarda este enlace</h2>
       <p className="apagado">
-        Es la única forma de recuperar a <strong>{enlace.nombre}</strong> si cambias de móvil o se
-        borra el navegador. No se vuelve a enseñar
-        {guardado ? '.' : ', así que se guarda antes de la primera pelea.'}
+        {conCuenta ? (
+          <>
+            Por si algún día lo quieres fuera de tu cuenta: con él se recupera a{' '}
+            <strong>{enlace.nombre}</strong> en cualquier navegador. No se vuelve a enseñar.
+          </>
+        ) : (
+          <>
+            Es la única forma de recuperar a <strong>{enlace.nombre}</strong> si cambias de móvil
+            o se borra el navegador. No se vuelve a enseñar
+            {guardado ? '.' : ', así que se guarda antes de la primera pelea.'}
+          </>
+        )}
       </p>
+      {sabido && (
+        <p className="apagado">
+          {cuenta === null ? (
+            <>
+              ¿Juegas en varios dispositivos? <Link to="/cuenta?modo=crear">Crea una cuenta</Link> y no te
+              hará falta.
+            </>
+          ) : (
+            'Ya está en tu cuenta; guárdalo solo si quieres.'
+          )}
+        </p>
+      )}
       <code ref={texto} className="enlace-url">
         {enlace.url}
       </code>

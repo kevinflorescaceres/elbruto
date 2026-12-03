@@ -1,0 +1,57 @@
+/**
+ * El enlace de acceso del correo. No entra al abrirse: los antivirus del correo
+ * abren los enlaces para revisarlos y lo gastarian. Entrar es un boton.
+ */
+import { useMutation } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import { api } from '../api.js';
+import { Boton, Pagina, Tarjeta } from '../ui.js';
+import { AvisoAdopcion, CambiarClave, Fallo, useAlEntrar } from './Cuenta.js';
+
+export function EntrarPage() {
+  const { token = '' } = useParams();
+  const alEntrar = useAlEntrar();
+  const entrar = useMutation({ mutationFn: () => api.useLoginLink(token), onSuccess: alEntrar });
+
+  if (entrar.isSuccess)
+    return (
+      <Pagina cabecera={{ titulo: 'Ya estás dentro' }}>
+        <Tarjeta>
+          <p>
+            Has entrado como <strong>{entrar.data.account?.email}</strong>.
+          </p>
+          <div className="fila">
+            <Link to="/" className="boton principal">
+              Mis peleones
+            </Link>
+          </div>
+        </Tarjeta>
+        <CambiarClave titulo="Pon una contraseña nueva (si quieres)" />
+      </Pagina>
+    );
+
+  return (
+    <Pagina cabecera={{ titulo: 'Entrar en Camorra' }}>
+      <Tarjeta>
+        <p>Con este enlace entras en tu cuenta en este navegador.</p>
+        <AvisoAdopcion />
+        {entrar.error === null ? (
+          <div className="fila">
+            <Boton tipo="principal" onClick={() => entrar.mutate()} disabled={entrar.isPending}>
+              Entrar
+            </Boton>
+          </div>
+        ) : (
+          <>
+            <Fallo error={entrar.error} />
+            <div className="fila">
+              <Link to="/cuenta?modo=enlace" className="boton principal">
+                Pedir otro enlace
+              </Link>
+            </div>
+          </>
+        )}
+      </Tarjeta>
+    </Pagina>
+  );
+}
