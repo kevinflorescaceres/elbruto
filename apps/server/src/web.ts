@@ -21,6 +21,8 @@ const RUTAS = [
   /^\/$/,
   /^\/legal$/,
   /^\/ranking$/,
+  /^\/2v2$/,
+  /^\/2v2\/[\w-]+$/,
   /^\/novedades$/,
   /^\/glosario$/,
   /^\/b\/[\w-]+(\/(arena|level-up))?$/,
@@ -67,6 +69,28 @@ async function metaFor(pathname: string): Promise<Meta> {
       return {
         title: `${fight.bruteA.name} contra ${fight.bruteB.name}`,
         description: `${gana.name} le gano a ${pierde.name}. Mira como fue.`,
+        found: true,
+      };
+    }
+    return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
+  }
+
+  const duo = /^\/2v2\/([\w-]+)$/.exec(pathname);
+  if (duo?.[1] !== undefined) {
+    const fight = await prisma.teamFight.findUnique({
+      where: { id: duo[1] },
+      include: { members: { orderBy: [{ side: 'asc' }, { slot: 'asc' }] } },
+    });
+    if (fight !== null) {
+      const lado = (side: string): string =>
+        fight.members
+          .filter((m) => m.side === side)
+          .map((m) => (m.snapshot as { name?: string }).name ?? '')
+          .join(' y ');
+      const gana = lado(fight.winner);
+      return {
+        title: `${lado('A')} contra ${lado('B')}`,
+        description: `Ganan ${gana}. Mira cómo fue.`,
         found: true,
       };
     }

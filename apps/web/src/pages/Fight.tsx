@@ -10,6 +10,7 @@ import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
 import { EnlacesCombate, FinCombate, resultadoDe, useSlugMio } from '../FinCombate.js';
 import { tieneFrases } from '../fightLines.js';
+import { peleonesDe } from '../combate.js';
 
 // Pixi y GSAP son la mitad del peso del bundle y solo se usan en esta pantalla.
 const cargarPlayer = () => import('../FightPlayer.js');
@@ -123,7 +124,7 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
       <Suspense
         fallback={
           <EscenaCombate
-            nombres={[snapshotA.name, snapshotB.name]}
+            peleones={peleonesDe(replay)}
             pie="Montando la escena…"
             texto={texto}
             conFrases={conFrases}

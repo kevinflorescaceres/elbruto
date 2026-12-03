@@ -20,7 +20,8 @@ import 'pixi.js/unsafe-eval';
  * lo encuentra ya cargado. WebGPU y Canvas siguen aparte: casi nunca se usan.
  */
 export { WebGLRenderer } from 'pixi.js';
-import { aEntero, LIENZO, type FightReplay } from '@camorra/shared';
+import { aEntero, LIENZO } from '@camorra/shared';
+import { peleonesDe, type CualquierCombate } from './combate.js';
 import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
@@ -53,7 +54,7 @@ export function FightPlayer({
   texto,
   conFrases,
 }: {
-  replay: FightReplay;
+  replay: CualquierCombate;
   /** Avisa al acabar (o al saltar al final) y al volver a empezar. */
   alTerminar?: (terminado: boolean) => void;
   /** El combate en texto y si trae frases: pasan tal cual al marco. */
@@ -61,8 +62,8 @@ export function FightPlayer({
   conFrases?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const barraA = useRef<HTMLDivElement>(null);
-  const barraB = useRef<HTMLDivElement>(null);
+  // El relleno de cada barra del marcador, por id de peleon (`A`, `B` o `A0`...`B1`).
+  const barras = useRef<Record<string, HTMLDivElement | null>>({});
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const app = useRef<Application | null>(null);
   // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
@@ -143,16 +144,10 @@ export function FightPlayer({
         vigia.observe(contenedor);
 
         const escena = planFight(replay);
-        const tl = buildTimeline(
-          aplicacion.stage,
-          escena,
-          setPie,
-          {
-            A: barraA.current,
-            B: barraB.current,
-          },
-          { menosMovimiento: sinMovimiento, resolucion: aplicacion.renderer.resolution },
-        );
+        const tl = buildTimeline(aplicacion.stage, escena, setPie, barras.current, {
+          menosMovimiento: sinMovimiento,
+          resolucion: aplicacion.renderer.resolution,
+        });
         // Pausado donde ya ha entrado todo el reparto: en el segundo 0 no hay nadie.
         if (sinMovimiento) tl.pause(finDeLaEntrada(escena));
         // Al acabar solo, el boton seguia diciendo "Pausa" sin nada que pausar.
@@ -216,8 +211,10 @@ export function FightPlayer({
 
   return (
     <EscenaCombate
-      nombres={[replay.snapshotA.name, replay.snapshotB.name]}
-      barras={[barraA, barraB]}
+      peleones={peleonesDe(replay)}
+      barras={(id) => (el) => {
+        barras.current[id] = el;
+      }}
       lienzo={host}
       terminado={terminado}
       texto={texto}

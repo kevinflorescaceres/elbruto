@@ -426,6 +426,105 @@ time {
   white-space: nowrap;
 }
 
+/*
+ * Marcador del 2v2: cada equipo es una columna con sus dos barras apiladas, y la
+ * cabeza de cada peleon asoma por el extremo de fuera de su barra, montada
+ * sobre el borde como una chapa. La barra es mas baja que en el 1v1: son cuatro.
+ */
+.marcador-equipos {
+  align-items: flex-start;
+}
+
+.marcador-equipo {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+
+/*
+ * Apiladas: en la columna, la barra no reparte alto como reparte ancho en el 1v1.
+ * El nombre va pegado a su barra y la separacion entre peleones es mayor: con el
+ * mismo aire arriba y abajo, el nombre parecia el rotulo de la barra siguiente.
+ */
+.marcador-equipo .vida {
+  flex: none;
+  gap: 0;
+}
+
+.vida-fila {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.vida-der .vida-fila {
+  flex-direction: row-reverse;
+}
+
+.vida-con-cabeza .vida-cubeta {
+  height: 1.1rem;
+}
+
+.vida-cabeza {
+  /* Por encima de la barra y montada en su extremo: la tapa un poco. */
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-inline-end: -0.7rem;
+  /* Sobresale por arriba y por abajo sin estirar la fila: el nombre queda pegado. */
+  margin-block: -0.9rem;
+  transition: opacity 0.2s;
+}
+
+.vida-der .vida-cabeza {
+  margin-inline: -0.7rem 0;
+}
+
+/* El nombre arranca donde arranca la barra, no bajo la cabeza. */
+.vida-con-cabeza .vida-nombre {
+  font-size: var(--t-apoyo);
+  padding-inline-start: 2.75rem;
+}
+
+.vida-der.vida-con-cabeza .vida-nombre {
+  padding-inline: 0 2.75rem;
+}
+
+/* --- Pagina del 2v2 --- */
+
+.duo-caras {
+  display: flex;
+  flex: none;
+}
+
+.duo-caras > svg + svg {
+  margin-inline-start: -0.5rem;
+}
+
+.duo-requisito {
+  padding-inline-start: var(--e-4);
+}
+
+/*
+ * Un peleon que aun no puede entrar se ve apagado, pero el motivo es lo que el
+ * jugador tiene que leer: la opacidad de `button:disabled` lo dejaba a 2,6:1. Se
+ * apaga la cara y el nombre, no el texto del motivo.
+ */
+.duo-equipo .tarjeta-boton:disabled {
+  opacity: 1;
+}
+
+.duo-equipo .tarjeta-boton:disabled svg,
+.duo-equipo .tarjeta-boton:disabled .rival-nombre {
+  opacity: 0.5;
+}
+
+.duo-motivo {
+  color: var(--tinta);
+}
+
 /**
  * La ventana del combate va de lado a lado de la pagina, fuera de la columna
  * de contenido. `100vw` con el margen negativo es lo que la saca; el ancho
@@ -602,6 +701,12 @@ time {
 .tarjeta-boton[aria-pressed='true']:hover:not(:disabled) {
   background: var(--papel-hondo);
   border-color: var(--acento);
+  /*
+   * La tinta tambien al pasar por encima: si no, manda el color de
+   * `button:hover`, papel claro sobre papel hondo (1,29:1), y tras elegir con el
+   * raton el nombre de la elegida quedaba ilegible bajo el cursor.
+   */
+  color: var(--tinta);
   /* Elegida es pulsada: baja sobre su canto y se queda abajo. */
   transform: translateY(2px);
   box-shadow:

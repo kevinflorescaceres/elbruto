@@ -121,6 +121,9 @@ function Navegacion({ novedad }: { novedad: boolean }) {
           <NavLink to="/ranking">Ranking</NavLink>
         </li>
         <li>
+          <NavLink to="/2v2">2v2</NavLink>
+        </li>
+        <li>
           <NavLink to="/novedades">
             Novedades
             {novedad && <PuntoNovedad />}

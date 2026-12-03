@@ -20,4 +20,5 @@
   `.impeccable/` es estado local. Impeccable decide la dirección; `ux-reviewer` comprueba en el navegador.
 - **`/dev/combate/:semilla`** (solo con `pnpm dev`, fuera del build): un combate de nivel 10-30 simulado
   en el navegador y pintado con la pantalla de combate de verdad. La base local solo tiene peleones
-  de nivel 1 a puños; es la forma de ver mañas, armas rotas, rótulos y resúmenes sin desplegar.
+  de nivel 1 a puños; es la forma de ver mañas, armas rotas, rótulos y resúmenes sin desplegar. Con `?modo=2v2`, un 2v2
+  de nivel 3-27 (`VistaDuo`), con el marcador de cuatro barras.

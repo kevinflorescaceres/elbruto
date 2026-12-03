@@ -7,7 +7,7 @@
  * `import.meta.env.DEV` no entra en el build de produccion.
  */
 import { useMemo } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import {
   createBrute,
   ENGINE_VERSION,
@@ -15,11 +15,13 @@ import {
   maxHpFor,
   mulberry32,
   simulate,
+  simulateTeams,
   xpForLevel,
   type Brute,
 } from '@camorra/engine';
-import type { FightReplay } from '@camorra/shared';
+import type { DuoReplay, FightReplay } from '@camorra/shared';
 import { VistaCombate } from './Fight.js';
+import { VistaDuo } from './DuoFight.js';
 import { resumenDelCombate } from '../fightLines.js';
 
 const NOMBRES = ['Tuerto', 'Zurda', 'Chirlo', 'Mellada', 'Rengo', 'Bizca', 'Pelón', 'Manca'];
@@ -65,9 +67,60 @@ function combateDePrueba(semilla: number): FightReplay {
   };
 }
 
+/** Lo mismo en 2v2 (`?modo=2v2`): cuatro peleones del mismo nivel, uno con bicho. */
+function duoDePrueba(semilla: number): DuoReplay {
+  const rng = mulberry32(semilla);
+  const nivel = 3 + (semilla % 25);
+  const nombre = (i: number) =>
+    `${NOMBRES[(semilla + i * 3) % NOMBRES.length]} ${APODOS[(semilla + i) % APODOS.length]}`;
+  const [a0, a1, b0, b1] = [0, 1, 2, 3].map((i) => growTo(createBrute(nombre(i)), nivel, rng)) as [
+    Brute,
+    Brute,
+    Brute,
+    Brute,
+  ];
+  const conBicho = { ...a1, pets: semilla % 2 === 0 ? ['mastin'] : a1.pets };
+  const r = simulateTeams([a0, conBicho], [b0, b1], semilla);
+  return {
+    id: `dev-2v2-${semilla}`,
+    createdAt: new Date(0).toISOString(),
+    seed: semilla,
+    engineVersion: ENGINE_VERSION,
+    winner: r.winner,
+    teamA: [perfil(a0), perfil(conBicho)],
+    teamB: [perfil(b0), perfil(b1)],
+    log: r.log,
+  };
+}
+
+function DevDuo({ semilla }: { semilla: number }) {
+  const replay = useMemo(() => duoDePrueba(semilla), [semilla]);
+  return (
+    <VistaDuo
+      key={semilla}
+      replay={replay}
+      extra={
+        <p className="fila apagado">
+          <Link to={`/dev/combate/${semilla - 1}?modo=2v2`}>← Semilla {semilla - 1}</Link>
+          <span>
+            2v2 · semilla {semilla} · nivel {replay.teamA[0].level}
+          </span>
+          <Link to={`/dev/combate/${semilla + 1}?modo=2v2`}>Semilla {semilla + 1} →</Link>
+        </p>
+      }
+    />
+  );
+}
+
 export function DevCombatePage() {
   const { semilla: texto = '1' } = useParams();
+  const [params] = useSearchParams();
   const semilla = Number.isInteger(Number(texto)) ? Number(texto) : 1;
+  if (params.get('modo') === '2v2') return <DevDuo semilla={semilla} />;
+  return <Dev1v1 semilla={semilla} />;
+}
+
+function Dev1v1({ semilla }: { semilla: number }) {
   const replay = useMemo(() => combateDePrueba(semilla), [semilla]);
   const resumen = resumenDelCombate(replay);
 
