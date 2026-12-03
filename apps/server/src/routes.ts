@@ -352,6 +352,10 @@ export function registerRoutes(
 
     // Todo dentro de la transaccion: los limites se comprueban sobre lo que se escribe.
     return prisma.$transaction(async (tx) => {
+      // La fila del atacante, bloqueada hasta el final. Sin esto, peticiones en
+      // paralelo leian todas "quedan peleas" y pasaban todas del limite diario, y
+      // la XP escrita por una pisaba la de otra.
+      await tx.$queryRaw`SELECT 1 FROM "Brute" WHERE "slug" = ${slug} FOR UPDATE`;
       const me = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
       if (me === null) throw new HttpError(404, 'Luchador no encontrado');
       if (me.levelUpChoice !== null) throw new HttpError(409, 'Tienes una mejora pendiente');

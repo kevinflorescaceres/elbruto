@@ -339,6 +339,25 @@ describe('ciclo completo', () => {
     expect(extra.status).toBe(429);
   });
 
+  it('peleas en paralelo no pasan del limite diario ni pierden la cuenta', async () => {
+    const mine = await newFighter('ansioso');
+    const theirs = await newFighter('sufrido');
+    const peleas = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+          opponentSlug: theirs.slug,
+        }),
+      ),
+    );
+    expect(peleas.every((r) => [200, 409, 429].includes(r.status))).toBe(true);
+
+    const row = await prisma.brute.findUniqueOrThrow({ where: { slug: mine.slug } });
+    const hechas = await prisma.fight.count({ where: { bruteAId: row.id } });
+    expect(hechas).toBe(peleas.filter((r) => r.status === 200).length);
+    expect(hechas).toBeLessThanOrEqual(6);
+    expect(row.fightsToday).toBe(hechas);
+  });
+
   it('rechaza oponentes de nivel lejano y a uno mismo', async () => {
     const mine = await newFighter('exigente');
     await prisma.brute.update({ where: { slug: mine.slug }, data: { level: 10 } });
