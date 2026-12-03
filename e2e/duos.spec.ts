@@ -15,7 +15,7 @@ const nombre = (prefijo: string): string => `${prefijo} ${Math.random().toString
 async function pareja(contexto: BrowserContext, prefijo: string): Promise<string[]> {
   const token = randomBytes(32).toString('base64url');
   const keeper = await prisma.keeper.create({
-    data: { tokenHash: createHash('sha256').update(token).digest('hex') },
+    data: { sessions: { create: { tokenHash: createHash('sha256').update(token).digest('hex') } } },
   });
   await contexto.addCookies([{ name: 'camorra', value: token, url: BASE }]);
   const nombres: string[] = [];
