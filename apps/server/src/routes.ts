@@ -36,6 +36,7 @@ import {
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { checkName } from './names.js';
 import { avisarReporte } from './notify.js';
+import { redactarTokens } from './redact.js';
 
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
@@ -457,8 +458,8 @@ export function registerRoutes(
 
   app.post('/api/feedback', strictLimit, async (request, reply) => {
     const parsed = feedbackBody.parse(request.body);
-    // /claim/<token> lleva la llave de recuperacion: no se guarda ni viaja a ntfy.
-    const body = { ...parsed, page: parsed.page.replace(/^\/claim\/[^/?#]+/, '/claim/…') };
+    // /claim/<token> y /entrar/<token> llevan una llave: no se guarda ni viaja a ntfy.
+    const body = { ...parsed, page: redactarTokens(parsed.page) };
     await prisma.feedback.create({
       data: {
         ...body,

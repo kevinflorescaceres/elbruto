@@ -1,8 +1,13 @@
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
 import { registerAccountRoutes } from './account.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
+import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
 import { registerWeb } from './web.js';
 
@@ -46,7 +51,20 @@ export async function buildApp({
   // ciegas es peor, porque cualquiera falsifica X-Forwarded-For; por eso se
   // declara cuantos saltos hay. TRUST_PROXY=1 cubre los tres.
   const options: FastifyServerOptions = {
-    logger: process.env.NODE_ENV !== 'test',
+    logger:
+      process.env.NODE_ENV === 'test'
+        ? false
+        : {
+            serializers: {
+              // Como el de Fastify, pero sin la llave de /claim/<token> ni /entrar/<token>.
+              req: (req: FastifyRequest) => ({
+                method: req.method,
+                url: redactarTokens(req.url),
+                host: req.host,
+                remoteAddress: req.ip,
+              }),
+            },
+          },
     trustProxy: trustProxyFrom(process.env.TRUST_PROXY),
   };
   const app = Fastify(options);

@@ -73,12 +73,17 @@ Juego web multijugador asíncrono. Creas un luchador solo con un nombre y lo man
 
 ---
 
-## 4. Identidad sin login
+## 4. Identidad: anónima, con cuenta opcional
 
 - **Guardián (Keeper):** usuario anónimo. Al entrar por primera vez se crea uno y se guarda su token en una cookie `httpOnly`, `secure`, `sameSite=lax`.
 - Cada luchador pertenece a un guardián. Un navegador puede tener varios luchadores.
 - Al crear un luchador se genera también un **enlace de recuperación** (`/claim/:token`). Se muestra una sola vez con el aviso de guardarlo. Abrirlo en otro navegador asocia el luchador a ese guardián.
 - En la base de datos se guardan solo los **hashes** de los tokens (SHA-256), nunca el valor en claro.
+- **Cuenta opcional** (correo + contraseña): crearla convierte en cuenta al guardián de ese navegador, con sus peleones. La cookie apunta a una `Session`: una cuenta puede estar abierta en varios dispositivos.
+- **Entrar** con contraseña o con un **enlace de acceso** por correo (`/entrar/:token`, 30 minutos, un solo uso, se confirma con un botón). Al entrar, los peleones del guardián anónimo de ese navegador pasan a la cuenta; si había otra cuenta abierta, no se mueve nada.
+- **Cerrar sesión** borra la sesión de ese dispositivo y los enlaces de recuperación guardados en el navegador. **Cambiar la contraseña** cierra las demás sesiones.
+- Con cuenta, pelear no exige haber guardado el enlace de recuperación.
+- Los correos salen por Resend (`RESEND_API_KEY`, `MAIL_FROM`). Sin clave, en desarrollo el enlace va al log y en producción pedirlo responde 503.
 - Páginas públicas: perfil de cualquier luchador (`/b/:name`) y repetición de combates (`/fight/:id`).
 - Acciones de dueño (pelear, subir de nivel) requieren que el guardián de la cookie sea el dueño.
 - Anti-abuso: rate limit por IP en creación de luchadores y en endpoints de escritura (`@fastify/rate-limit`).
@@ -222,6 +227,12 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 | GET    | `/me`                     | cookie  | Guardián actual y sus luchadores (lo crea si no existe)              |
 | POST   | `/brutes`                 | cookie  | Crear luchador `{ name }` → luchador + enlace de recuperación        |
 | POST   | `/claim`                  | cookie  | `{ token }` asocia un luchador al guardián actual                    |
+| POST   | `/account/register`       | cookie  | `{ email, password }` convierte el guardián actual en cuenta         |
+| POST   | `/account/login`          | —       | `{ email, password }` entra y adopta los peleones anónimos           |
+| POST   | `/account/link`           | —       | `{ email }` envía un enlace de acceso (responde `ok` siempre)        |
+| POST   | `/account/link/use`       | —       | `{ token }` entra con el enlace                                      |
+| POST   | `/account/password`       | cuenta  | `{ password }` la cambia y cierra las demás sesiones                 |
+| POST   | `/account/logout`         | cookie  | Cierra la sesión de este dispositivo                                 |
 | GET    | `/brutes/:slug`           | público | Perfil, stats, equipo, récord, **puesto en ranking**                 |
 | GET    | `/brutes/:slug/fights`    | público | Historial paginado                                                   |
 | GET    | `/brutes/:slug/opponents` | dueño   | 6 oponentes sugeridos                                                |

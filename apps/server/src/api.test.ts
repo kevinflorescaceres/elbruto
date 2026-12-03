@@ -670,6 +670,15 @@ describe('reportes de la beta', () => {
     expect(guardado?.page).toBe('/claim/…?x=1');
   });
 
+  it('no guarda el token de un enlace de acceso', async () => {
+    await new Browser(app).call('POST', '/api/feedback', {
+      message: 'El enlace del correo no me deja entrar',
+      page: '/entrar/abc123?x=1',
+    });
+    const [guardado] = await prisma.feedback.findMany();
+    expect(guardado?.page).toBe('/entrar/…?x=1');
+  });
+
   it('rechaza un reporte vacio', async () => {
     const res = await new Browser(app).call('POST', '/api/feedback', { message: ' ', page: '/' });
     expect(res.status).toBe(400);
