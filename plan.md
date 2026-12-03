@@ -227,7 +227,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 | GET    | `/me`                     | cookie  | Guardián actual y sus luchadores (lo crea si no existe)              |
 | POST   | `/brutes`                 | cookie  | Crear luchador `{ name }` → luchador + enlace de recuperación        |
 | POST   | `/claim`                  | cookie  | `{ token }` asocia un luchador al guardián actual                    |
-| POST   | `/account/register`       | cookie  | `{ email, password }` convierte el guardián actual en cuenta         |
+| POST   | `/account/register`       | cookie  | `{ email, password }` manda un enlace de confirmación (202); al abrirlo, el guardián pasa a ser cuenta. Si el correo ya tiene cuenta responde igual y a su dueño le llega un enlace de acceso |
 | POST   | `/account/login`          | —       | `{ email, password }` entra y adopta los peleones anónimos           |
 | POST   | `/account/link`           | —       | `{ email }` envía un enlace de acceso (responde `ok` siempre)        |
 | POST   | `/account/link/use`       | —       | `{ token }` entra con el enlace                                      |

@@ -5,20 +5,22 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
+import type { TipoCorreo } from './mail.js';
+import { hashPassword } from './password.js';
 import { prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
 let app: FastifyInstance;
-/** Lo que habria salido por correo: [destino, url]. */
-let enviados: [string, string][] = [];
+/** Lo que habria salido por correo: [destino, url, tipo]. */
+let enviados: [string, string, TipoCorreo][] = [];
 
 beforeAll(async () => {
   app = await buildApp({
     globalLimit: 100_000,
     createLimit: 100_000,
     authLimit: 100_000,
-    mailer: (to, url) => {
-      enviados.push([to, url]);
+    mailer: (to, url, tipo) => {
+      enviados.push([to, url, tipo]);
       return Promise.resolve();
     },
   });
@@ -42,11 +44,26 @@ async function peleon(browser: Browser, prefix = 'cuenta'): Promise<string> {
   return res.body.brute.slug;
 }
 
+
+/**
+ * Crea la cuenta como lo haria el jugador: pedirla y abrir el enlace de su correo
+ * en el mismo navegador. Luego olvida ese correo, para que los limites de envio
+ * por direccion no se mezclen con lo que prueba cada test.
+ */
+async function confirmar(browser: Browser, email: string, password = CLAVE): Promise<void> {
+  const pide = await browser.call('POST', '/api/account/register', { email, password });
+  expect(pide.status).toBe(202);
+  expect(enviados.at(-1)![2]).toBe('confirmar');
+  const usa = await browser.call('POST', '/api/account/link/use', { token: ultimoToken() });
+  expect(usa.status).toBe(200);
+  enviados = [];
+  await prisma.loginLink.deleteMany();
+}
+
 async function conCuenta(email: string): Promise<{ browser: Browser; slug: string }> {
   const browser = new Browser(app);
   const slug = await peleon(browser);
-  const res = await browser.call('POST', '/api/account/register', { email, password: CLAVE });
-  expect(res.status).toBe(201);
+  await confirmar(browser, email);
   return { browser, slug };
 }
 
@@ -70,15 +87,68 @@ describe('crear cuenta', () => {
     expect((await browser.call('GET', '/api/me')).body.account).toBeNull();
   });
 
-  it('con un correo ya usado da 409', async () => {
+  it('no existe hasta abrir el enlace del correo', async () => {
+    const browser = new Browser(app);
+    const slug = await peleon(browser);
+    const pide = await browser.call('POST', '/api/account/register', {
+      email: 'kevin@ejemplo.cl',
+      password: CLAVE,
+    });
+    expect(pide.status).toBe(202);
+    expect(pide.body).toEqual({ ok: true });
+    expect(enviados).toEqual([['kevin@ejemplo.cl', expect.stringContaining('/entrar/'), 'confirmar']]);
+    expect((await browser.call('GET', '/api/me')).body.account).toBeNull();
+    const antes = await new Browser(app).call('POST', '/api/account/login', {
+      email: 'kevin@ejemplo.cl',
+      password: CLAVE,
+    });
+    expect(antes.status).toBe(401);
+
+    const usa = await browser.call('POST', '/api/account/link/use', { token: ultimoToken() });
+    expect(usa.status).toBe(200);
+    expect(usa.body.account).toEqual({ email: 'kevin@ejemplo.cl' });
+    expect(slugs(usa)).toEqual([slug]);
+  });
+
+  it('con un correo que ya tiene cuenta responde igual y avisa a su dueno', async () => {
     await conCuenta('kevin@ejemplo.cl');
     const otro = new Browser(app);
     const res = await otro.call('POST', '/api/account/register', {
       email: 'KEVIN@ejemplo.cl',
       password: CLAVE,
     });
-    expect(res.status).toBe(409);
-    expect(res.body.error).toBe('Ese correo ya tiene cuenta. Entra con él.');
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ ok: true });
+    expect(enviados).toEqual([
+      ['kevin@ejemplo.cl', expect.stringContaining('/entrar/'), 'ya-tienes-cuenta'],
+    ]);
+    expect((await otro.call('GET', '/api/me')).body.account).toBeNull();
+  });
+
+  it('quien pide la cuenta con un correo ajeno no se queda con ella', async () => {
+    const atacante = new Browser(app);
+    await atacante.call('POST', '/api/account/register', {
+      email: 'victima@ejemplo.cl',
+      password: 'clave-del-atacante',
+    });
+    const suyo = ultimoToken();
+    enviados = [];
+    await prisma.loginLink.updateMany({ data: { createdAt: new Date(Date.now() - 2 * 3600_000) } });
+
+    // La victima crea la suya mas tarde, con su clave, y abre su enlace.
+    const victima = new Browser(app);
+    await peleon(victima);
+    await confirmar(victima, 'victima@ejemplo.cl', 'clave-de-la-victima');
+
+    const entraAtacante = await new Browser(app).call('POST', '/api/account/login', {
+      email: 'victima@ejemplo.cl',
+      password: 'clave-del-atacante',
+    });
+    expect(entraAtacante.status).toBe(401);
+    // Y el enlace que nunca le llego al atacante tampoco vale ya.
+    const tarde = await atacante.call('POST', '/api/account/link/use', { token: suyo });
+    expect(tarde.status).not.toBe(200);
+    expect((await atacante.call('GET', '/api/me')).body.account).toBeNull();
   });
 
   it('si el navegador ya tiene cuenta da 409', async () => {
@@ -142,11 +212,7 @@ describe('entrar', () => {
   });
 
   it('compara el correo normalizado', async () => {
-    const browser = new Browser(app);
-    await browser.call('POST', '/api/account/register', {
-      email: '  Kevin@X.cl ',
-      password: CLAVE,
-    });
+    await confirmar(new Browser(app), '  Kevin@X.cl ');
     const res = await new Browser(app).call('POST', '/api/account/login', {
       email: 'kevin@x.cl',
       password: CLAVE,
@@ -298,7 +364,7 @@ describe('arreglos de la revision', () => {
     const browser = new Browser(app);
     await peleon(browser);
     const antes = browser.cookieActual;
-    await browser.call('POST', '/api/account/register', { email: 'k@x.cl', password: CLAVE });
+    await confirmar(browser, 'k@x.cl');
     expect(browser.cookieActual).toBeDefined();
     expect(browser.cookieActual).not.toBe(antes);
     expect((await browser.call('GET', '/api/me')).body.account).toEqual({ email: 'k@x.cl' });
@@ -310,10 +376,14 @@ describe('arreglos de la revision', () => {
       mailer: () => Promise.reject(new Error('Resend caido')),
     });
     try {
-      await new Browser(roto).call('POST', '/api/account/register', {
-        email: 'k@x.cl',
+      await prisma.keeper.create({
+        data: { email: 'k@x.cl', passwordHash: await hashPassword(CLAVE) },
+      });
+      const crea = await new Browser(roto).call('POST', '/api/account/register', {
+        email: 'otra@x.cl',
         password: CLAVE,
       });
+      expect(crea.status).toBe(202);
       const res = await new Browser(roto).call('POST', '/api/account/link', { email: 'k@x.cl' });
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ ok: true });

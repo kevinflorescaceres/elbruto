@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ultimoEnlace } from './correos.js';
 import { vigilarCSP } from './csp.js';
 
 const aleatorio = (): string => Math.random().toString(36).slice(2, 7);
@@ -27,7 +28,12 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await movil.getByLabel('Correo', { exact: true }).fill(correo);
   await movil.getByLabel('Contraseña', { exact: true }).fill(clave);
   await movil.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(movil).toHaveURL(/\/$/);
+  // No existe hasta abrir el enlace del correo.
+  await expect(movil.getByText(`Te hemos mandado un correo a ${correo}`)).toBeVisible();
+  await movil.goto(await ultimoEnlace(correo, 'confirmar'));
+  await movil.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(movil.getByRole('heading', { name: 'Ya estás dentro' })).toBeVisible();
+  await movil.getByRole('link', { name: 'Mis peleones' }).click();
   await expect(movil.getByRole('link', { name: 'Buscar pelea' })).toBeVisible();
   await expect(movil.getByText('Ya está en tu cuenta; guárdalo solo si quieres.')).toBeVisible();
   // Con cuenta la tarjeta no dice que el enlace sea la unica forma de recuperarlo.
@@ -82,14 +88,11 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
     /De 8 a 128 caracteres/,
   );
 
-  // Un correo con cuenta, al crear: un atajo para entrar con el, sin perder lo escrito.
+  // Un correo que ya tiene cuenta, al crear: la misma respuesta, sin delatarlo.
   await movil.getByLabel('Correo', { exact: true }).fill(correo);
   await movil.getByLabel('Contraseña', { exact: true }).fill(clave);
   await movil.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(movil.getByText('Ese correo ya tiene cuenta. Entra con él.')).toBeVisible();
-  await expect(movil.getByLabel('Correo', { exact: true })).toHaveAttribute('aria-invalid', 'true');
-  await movil.getByRole('button', { name: 'Entrar con ese correo' }).click();
-  await expect(movil.getByRole('heading', { name: 'Entrar', exact: true })).toBeFocused();
-  await expect(movil.getByLabel('Correo', { exact: true })).toHaveValue(correo);
+  await expect(movil.getByText(`Te hemos mandado un correo a ${correo}`)).toBeVisible();
+  await expect(movil.getByText('Ese correo ya tiene cuenta')).toHaveCount(0);
   expect(csp.flat()).toEqual([]);
 });

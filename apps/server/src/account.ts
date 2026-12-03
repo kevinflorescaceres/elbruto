@@ -23,11 +23,45 @@ import {
   requireKeeperId,
   startSession,
 } from './keeper.js';
-import type { Mailer } from './mail.js';
+import type { Mailer, TipoCorreo } from './mail.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { bruteInclude, HttpError } from './routes.js';
 
 export const LOGIN_LINK_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Abrir el enlace de confirmacion: ahora si, el guardian que pidio la cuenta pasa
+ * a tenerla. Quien llegue tarde (el correo ya tiene cuenta, o ese guardian ya es
+ * otra cuenta) no se queda con nada.
+ */
+async function confirmarCuenta(link: {
+  keeperId: string;
+  email: string | null;
+  passwordHash: string | null;
+}): Promise<void> {
+  const { email, passwordHash } = link;
+  if (email === null || passwordHash === null) throw new HttpError(404, 'Ese enlace no vale');
+  const yaTiene = await prisma.keeper.findUnique({ where: { email } });
+  if (yaTiene !== null) throw new HttpError(409, 'Ese correo ya tiene cuenta. Entra con él.');
+  const keeper = await prisma.keeper.findUnique({ where: { id: link.keeperId } });
+  if (keeper === null) throw new HttpError(404, 'Ese enlace no vale');
+  if (keeper.email !== null) throw new HttpError(409, 'Ese navegador ya tiene otra cuenta');
+  try {
+    await prisma.$transaction([
+      prisma.keeper.update({ where: { id: keeper.id }, data: { email, passwordHash } }),
+      // Otras peticiones de cuenta con este correo, de quien fuera, ya no valen.
+      prisma.loginLink.updateMany({
+        where: { email, purpose: 'verify', usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new HttpError(409, 'Ese correo ya tiene cuenta. Entra con él.');
+    }
+    throw error;
+  }
+}
 /** Enlaces por cuenta y hora; ademas, como mucho uno por minuto. */
 const LINKS_PER_HOUR = 5;
 
@@ -102,28 +136,78 @@ export function registerAccountRoutes(
    */
   app.get('/api/me', async (request) => meDe(await currentKeeperId(request)));
 
+  /**
+   * Crea el enlace y lo manda, sin esperar al envio: tardar mas (o fallar) solo
+   * cuando la cuenta existe diria quien tiene cuenta. Como mucho uno por minuto y
+   * LINKS_PER_HOUR por hora a cada direccion, la pida quien la pida: repartir
+   * peticiones entre IPs no llena el buzon de nadie ni se come el cupo de envios.
+   */
+  async function enviarEnlace(
+    request: FastifyRequest,
+    enviar: Mailer,
+    datos: {
+      email: string;
+      keeperId: string;
+      tipo: TipoCorreo;
+      passwordHash?: string;
+    },
+  ): Promise<void> {
+    const base = baseUrl(request);
+    const ahora = Date.now();
+    const recientes = await prisma.loginLink.findMany({
+      where: { email: datos.email, createdAt: { gt: new Date(ahora - 60 * 60 * 1000) } },
+      select: { createdAt: true },
+    });
+    const ultimoMinuto = recientes.some((l) => l.createdAt.getTime() > ahora - 60 * 1000);
+    if (ultimoMinuto || recientes.length >= LINKS_PER_HOUR) return;
+
+    const token = newToken();
+    await prisma.loginLink.create({
+      data: {
+        tokenHash: hashToken(token),
+        keeperId: datos.keeperId,
+        email: datos.email,
+        purpose: datos.tipo === 'confirmar' ? 'verify' : 'login',
+        passwordHash: datos.passwordHash ?? null,
+        expiresAt: new Date(ahora + LOGIN_LINK_TTL_MS),
+      },
+    });
+    enviar(datos.email, new URL(`/entrar/${token}`, base).toString(), datos.tipo).catch(
+      (error: unknown) => {
+        request.log.error({ err: error }, 'No se ha podido enviar el correo');
+      },
+    );
+  }
+
+  /**
+   * La cuenta no existe hasta que se abre el enlace que llega a ese correo: si no,
+   * cualquiera podria crearla con el correo de otro y quedarse con lo que el dueno
+   * metiera despues. Responde igual exista o no ya una cuenta con ese correo; si
+   * existe, a su dueno le llega un enlace para entrar.
+   */
   app.post('/api/account/register', limit, async (request, reply) => {
     const { email, password } = registerBody.parse(request.body);
+    if (mailer === null) throw new HttpError(503, 'Ahora mismo no podemos enviar correos');
     const keeperId = await requireKeeperId(request, reply);
     const keeper = await prisma.keeper.findUniqueOrThrow({ where: { id: keeperId } });
     if (keeper.email !== null) throw new HttpError(409, 'Ya has entrado con una cuenta');
 
-    try {
-      await prisma.keeper.update({
-        where: { id: keeperId },
-        data: { email, passwordHash: await hashPassword(password) },
+    const existente = await prisma.keeper.findUnique({ where: { email } });
+    if (existente !== null) {
+      await enviarEnlace(request, mailer, {
+        email,
+        keeperId: existente.id,
+        tipo: 'ya-tienes-cuenta',
       });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new HttpError(409, 'Ese correo ya tiene cuenta. Entra con él.');
-      }
-      throw error;
+    } else {
+      await enviarEnlace(request, mailer, {
+        email,
+        keeperId,
+        tipo: 'confirmar',
+        passwordHash: await hashPassword(password),
+      });
     }
-    // Token nuevo al pasar a cuenta: una cookie puesta por otro (otro subdominio del
-    // mismo dominio, por ejemplo) no debe quedarse compartiendo la cuenta.
-    await endSession(request, reply);
-    await startSession(reply, keeperId);
-    return reply.code(201).send(await meDe(keeperId));
+    return reply.code(202).send({ ok: true as const });
   });
 
   app.post('/api/account/login', limit, async (request, reply) => {
@@ -137,35 +221,11 @@ export function registerAccountRoutes(
   app.post('/api/account/link', limit, async (request) => {
     const { email } = loginLinkBody.parse(request.body);
     if (mailer === null) throw new HttpError(503, 'Ahora mismo no podemos enviar correos');
-    const base = baseUrl(request);
-
     // Exista o no la cuenta, la respuesta es la misma.
     const keeper = await prisma.keeper.findUnique({ where: { email } });
-    if (keeper === null) return { ok: true as const };
-
-    // Por correo, no solo por IP: que repartir peticiones entre IPs no llene el
-    // buzon de nadie ni se coma el cupo de envios.
-    const ahora = Date.now();
-    const recientes = await prisma.loginLink.findMany({
-      where: { keeperId: keeper.id, createdAt: { gt: new Date(ahora - 60 * 60 * 1000) } },
-      select: { createdAt: true },
-    });
-    const ultimoMinuto = recientes.some((l) => l.createdAt.getTime() > ahora - 60 * 1000);
-    if (ultimoMinuto || recientes.length >= LINKS_PER_HOUR) return { ok: true as const };
-
-    const token = newToken();
-    await prisma.loginLink.create({
-      data: {
-        tokenHash: hashToken(token),
-        keeperId: keeper.id,
-        expiresAt: new Date(Date.now() + LOGIN_LINK_TTL_MS),
-      },
-    });
-    // Sin esperar al envio: tardar mas cuando la cuenta existe (o fallar solo
-    // entonces) diria quien tiene cuenta.
-    mailer(email, new URL(`/entrar/${token}`, base).toString()).catch((error: unknown) => {
-      request.log.error({ err: error }, 'No se ha podido enviar el enlace de acceso');
-    });
+    if (keeper !== null) {
+      await enviarEnlace(request, mailer, { email, keeperId: keeper.id, tipo: 'acceso' });
+    }
     return { ok: true as const };
   });
 
@@ -180,6 +240,7 @@ export function registerAccountRoutes(
       data: { usedAt: new Date() },
     });
     if (count !== 1) throw new HttpError(410, 'Ese enlace ha caducado o ya se usó. Pide otro.');
+    if (link.purpose === 'verify') await confirmarCuenta(link);
     return entrar(request, reply, link.keeperId);
   });
 

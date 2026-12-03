@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { BUZON } from './e2e/correos.js';
 
 // El .env local manda salvo que la shell diga otra cosa (CI no tiene .env).
 const envFile = resolve(import.meta.dirname, '.env');
@@ -37,6 +38,10 @@ export default defineConfig({
       PORT: String(PORT),
       NODE_ENV: 'production',
       RATE_LIMIT_PER_MINUTE: '1000',
+      // Los correos van a un archivo que la prueba lee (e2e/correos.ts), y sus
+      // enlaces apuntan a este servidor.
+      MAIL_OUTBOX: BUZON,
+      PUBLIC_URL: `http://127.0.0.1:${PORT}`,
     },
   },
 });
