@@ -20,8 +20,10 @@ export async function avisarReporte(
   if (url === undefined || url === '') return;
 
   const lineas = [aviso.message, '', `Pagina: ${aviso.page}`];
+  // El contacto no viaja: en ntfy.sh el tema lo lee quien lo sepa, y suele ser un
+  // correo. Se avisa de que existe y se mira en la BD.
   if (aviso.contact !== undefined && aviso.contact !== '')
-    lineas.push(`Contacto: ${aviso.contact}`);
+    lineas.push('Dejó contacto (pnpm admin list-feedback)');
 
   // Las cabeceras solo admiten latin-1: el texto del jugador va en el cuerpo.
   const headers: Record<string, string> = { Title: 'Camorra: reporte de la beta', Tags: 'bug' };
