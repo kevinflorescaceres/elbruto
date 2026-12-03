@@ -16,6 +16,9 @@ model Keeper {
   createdAt DateTime @default(now())
 
   brutes Brute[]
+
+  teamFightsRetados   TeamFight[] @relation("teamFightChallenger")
+  teamFightsRecibidos TeamFight[] @relation("teamFightRival")
 }
 
 model Brute {
@@ -60,10 +63,11 @@ model Brute {
   pupils   Brute[] @relation("pupilos")
 
   levelUpChoice LevelUpChoice?
-  fightsAsA     Fight[]        @relation("fightA")
-  fightsAsB     Fight[]        @relation("fightB")
-  fightsWon     Fight[]        @relation("fightWinner")
+  fightsAsA     Fight[]           @relation("fightA")
+  fightsAsB     Fight[]           @relation("fightB")
+  fightsWon     Fight[]           @relation("fightWinner")
   reports       Report[]
+  teamFights    TeamFightMember[]
 
   @@index([level])
   @@index([isBot, level])
@@ -103,6 +107,50 @@ model Fight {
 
   @@index([bruteAId, createdAt])
   @@index([bruteBId, createdAt])
+}
+
+/// Combate 2v2. Va aparte de Fight a proposito: no sale en la ficha de cada
+/// peleon, sino en el historial de la pagina 2v2 de cada guardian.
+model TeamFight {
+  id String @id @default(cuid())
+
+  /// Quien reto: sus peleones son el lado A.
+  challengerKeeperId String
+  challengerKeeper   Keeper  @relation("teamFightChallenger", fields: [challengerKeeperId], references: [id], onDelete: Cascade)
+  /// El guardian retado. Nulo si el rival era una pareja de bots.
+  rivalKeeperId      String?
+  rivalKeeper        Keeper? @relation("teamFightRival", fields: [rivalKeeperId], references: [id], onDelete: SetNull)
+
+  /// "A" o "B".
+  winner        String
+  seed          Int
+  engineVersion Int
+  log           Json
+
+  createdAt DateTime @default(now())
+
+  members TeamFightMember[]
+
+  @@index([challengerKeeperId, createdAt])
+  @@index([rivalKeeperId, createdAt])
+}
+
+/// Un peleon de un combate 2v2, con su copia al pelear: la repeticion no depende
+/// de su estado actual, ni de que siga existiendo.
+model TeamFightMember {
+  id          String    @id @default(cuid())
+  teamFightId String
+  teamFight   TeamFight @relation(fields: [teamFightId], references: [id], onDelete: Cascade)
+  bruteId     String?
+  brute       Brute?    @relation(fields: [bruteId], references: [id], onDelete: SetNull)
+
+  /// "A" o "B", y el puesto dentro del equipo (0 o 1): su id en el log es A0, B1...
+  side     String
+  slot     Int
+  snapshot Json
+
+  @@unique([teamFightId, side, slot])
+  @@index([bruteId])
 }
 
 /// Denuncia de un luchador (PLAN.md §11).

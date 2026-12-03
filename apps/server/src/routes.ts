@@ -43,7 +43,7 @@ import { avisarReporte } from './notify.js';
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
 
-const bruteInclude = {
+export const bruteInclude = {
   levelUpChoice: true,
   // El recuento de pupilos decide cuantas peleas diarias tiene.
   _count: { select: { pupils: true } },
@@ -78,7 +78,7 @@ async function puestoDe(row: { level: number; wins: number; createdAt: Date }): 
   return porDelante + 1;
 }
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -94,7 +94,7 @@ async function loadBrute(slug: string) {
 }
 
 /** Carga el luchador y exige que la cookie sea la de su duenio. */
-async function loadOwnBrute(request: FastifyRequest, slug: string) {
+export async function loadOwnBrute(request: FastifyRequest, slug: string) {
   const row = await loadBrute(slug);
   const keeperId = await currentKeeperId(request);
   if (keeperId === null || row.keeperId !== keeperId) {
