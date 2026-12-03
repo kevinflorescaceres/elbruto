@@ -60,7 +60,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Feedback", "Report", "Fight", "LevelUpChoice", "Brute", "Keeper" RESTART IDENTITY CASCADE',
+    'TRUNCATE "Feedback", "Report", "Fight", "LevelUpChoice", "Brute", "LoginLink", "Session", "Keeper" RESTART IDENTITY CASCADE',
   );
 });
 

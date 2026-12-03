@@ -68,8 +68,38 @@ type AssertSame<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : nev
 const _optionsMatch: AssertSame<z.infer<typeof levelUpOptionSchema>, LevelUpOption> = true;
 void _optionsMatch;
 
+// --- Cuentas (opcionales) ---
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+
+/** Normalizado: sin espacios y en minusculas, para que el mismo correo sea la misma cuenta. */
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Ese correo no es válido').max(254, 'Ese correo es demasiado largo'));
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`)
+  .max(PASSWORD_MAX, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`);
+
+export const registerBody = z.object({ email: emailSchema, password: passwordSchema });
+export const loginBody = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(PASSWORD_MAX),
+});
+export const loginLinkBody = z.object({ email: emailSchema });
+export const useLoginLinkBody = z.object({ token: z.string().min(1) });
+export const passwordBody = z.object({ password: passwordSchema });
+export const accountSchema = z.object({ email: z.string() });
+
 // --- GET /api/me ---
-export const meSchema = z.object({ brutes: z.array(bruteProfileSchema) });
+export const meSchema = z.object({
+  brutes: z.array(bruteProfileSchema),
+  /** Nulo si este navegador no ha entrado con una cuenta. */
+  account: accountSchema.nullable(),
+});
 
 // --- POST /api/brutes ---
 export const createBruteBody = z.object({

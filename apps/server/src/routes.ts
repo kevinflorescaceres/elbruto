@@ -132,14 +132,14 @@ export function registerRoutes(
    */
   app.get('/api/me', async (request) => {
     const keeperId = await currentKeeperId(request);
-    if (keeperId === null) return { brutes: [] };
+    if (keeperId === null) return { brutes: [], account: null };
 
     const brutes = await prisma.brute.findMany({
       where: { keeperId },
       include: bruteInclude,
       orderBy: { createdAt: 'asc' },
     });
-    return { brutes: brutes.map((row) => rowToProfile(row)) };
+    return { brutes: brutes.map((row) => rowToProfile(row)), account: null };
   });
 
   const strictLimit = { config: { rateLimit: { max: createLimit, timeWindow: '1 hour' } } };
