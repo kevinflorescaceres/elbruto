@@ -21,7 +21,10 @@ export function useIsMine(slug: string): { mio: boolean; sabido: boolean } {
 }
 
 /** La cuenta de este navegador. Mientras /me carga, `sabido` es falso y `cuenta` null. */
-export function useCuenta(): { cuenta: { email: string } | null; sabido: boolean } {
+export function useCuenta(): {
+  cuenta: { email: string; cambiarSinClave: boolean } | null;
+  sabido: boolean;
+} {
   const me = useMe();
   return { cuenta: me.data?.account ?? null, sabido: me.data !== undefined };
 }

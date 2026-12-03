@@ -79,7 +79,7 @@ describe('crear cuenta', () => {
     const { browser, slug } = await conCuenta('kevin@ejemplo.cl');
     const me = await browser.call('GET', '/api/me');
     expect(slugs(me)).toEqual([slug]);
-    expect(me.body.account).toEqual({ email: 'kevin@ejemplo.cl' });
+    expect(me.body.account).toMatchObject({ email: 'kevin@ejemplo.cl' });
   });
 
   it('sin cuenta, /me dice account null', async () => {
@@ -109,7 +109,7 @@ describe('crear cuenta', () => {
 
     const usa = await browser.call('POST', '/api/account/link/use', { token: ultimoToken() });
     expect(usa.status).toBe(200);
-    expect(usa.body.account).toEqual({ email: 'kevin@ejemplo.cl' });
+    expect(usa.body.account).toMatchObject({ email: 'kevin@ejemplo.cl' });
     expect(slugs(usa)).toEqual([slug]);
   });
 
@@ -177,7 +177,7 @@ describe('entrar', () => {
     });
     expect(res.status).toBe(200);
     expect(slugs(res)).toEqual([slug]);
-    expect(res.body.account).toEqual({ email: 'kevin@ejemplo.cl' });
+    expect(res.body.account).toMatchObject({ email: 'kevin@ejemplo.cl' });
 
     const pelea = await movil.call('POST', `/api/brutes/${slug}/fights`, { opponentSlug: rival });
     expect(pelea.status).toBe(200);
@@ -192,9 +192,52 @@ describe('entrar', () => {
     const res = await movil.call('POST', '/api/account/login', {
       email: 'kevin@ejemplo.cl',
       password: CLAVE,
+      adoptar: true,
     });
     expect(slugs(res)).toEqual([slug, anonimo].sort());
     expect(await prisma.keeper.count()).toBe(guardianes - 1);
+  });
+
+  it('sin pedirlo, los peleones del navegador no se van con la cuenta', async () => {
+    // Quien entra con el enlace o la clave de otro no le regala los suyos.
+    const { slug } = await conCuenta('ajena@ejemplo.cl');
+    const movil = new Browser(app);
+    const mio = await peleon(movil, 'mio');
+    const res = await movil.call('POST', '/api/account/login', {
+      email: 'ajena@ejemplo.cl',
+      password: CLAVE,
+    });
+    expect(res.status).toBe(200);
+    expect(slugs(res)).toEqual([slug]);
+    // Sigue en su guardian anonimo: su enlace de recuperacion lo trae de vuelta.
+    const brute = await prisma.brute.findUniqueOrThrow({
+      where: { slug: mio },
+      include: { keeper: true },
+    });
+    expect(brute.keeper?.email).toBeNull();
+  });
+
+  it('antes de abrir un enlace se puede ver a que cuenta entra, sin gastarlo', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    await new Browser(app).call('POST', '/api/account/link', { email: 'kevin@ejemplo.cl' });
+    const token = ultimoToken();
+    const vista = await new Browser(app).call('GET', `/api/account/link/${token}`);
+    expect(vista.status).toBe(200);
+    expect(vista.body).toEqual({ email: 'kevin@ejemplo.cl', crea: false, tuyo: false });
+    expect((await new Browser(app).call('POST', '/api/account/link/use', { token })).status).toBe(
+      200,
+    );
+    expect((await new Browser(app).call('GET', `/api/account/link/${token}`)).status).toBe(410);
+    expect((await new Browser(app).call('GET', '/api/account/link/no-existe')).status).toBe(404);
+    // El de confirmar, abierto en el navegador que pidio la cuenta, es suyo.
+    const pide = new Browser(app);
+    await peleon(pide);
+    await pide.call('POST', '/api/account/register', {
+      email: 'nueva@ejemplo.cl',
+      password: CLAVE,
+    });
+    const suyo = await pide.call('GET', `/api/account/link/${ultimoToken()}`);
+    expect(suyo.body).toEqual({ email: 'nueva@ejemplo.cl', crea: true, tuyo: true });
   });
 
   it('con otra cuenta abierta no mueve los peleones de esa cuenta', async () => {
@@ -311,7 +354,7 @@ describe('cambiar la clave y salir', () => {
     expect(res.status).toBe(200);
 
     expect((await movil.call('GET', '/api/me')).body.account).toBeNull();
-    expect((await browser.call('GET', '/api/me')).body.account).toEqual({
+    expect((await browser.call('GET', '/api/me')).body.account).toMatchObject({
       email: 'kevin@ejemplo.cl',
     });
     const nueva = await new Browser(app).call('POST', '/api/account/login', {
@@ -430,6 +473,57 @@ describe('fuerza bruta contra un correo', () => {
   });
 });
 
+describe('cambiar la contrasena', () => {
+  async function conClave(): Promise<Browser> {
+    await conCuenta('kevin@ejemplo.cl');
+    const browser = new Browser(app);
+    await browser.call('POST', '/api/account/login', {
+      email: 'kevin@ejemplo.cl',
+      password: CLAVE,
+    });
+    return browser;
+  }
+
+  it('entrado con la clave, pide la actual', async () => {
+    const browser = await conClave();
+    expect((await browser.call('GET', '/api/me')).body.account.cambiarSinClave).toBe(false);
+    const sin = await browser.call('POST', '/api/account/password', { password: 'nueva-clave-1' });
+    expect(sin.status).toBe(400);
+    expect(sin.body.error).toBe('Escribe tu contraseña actual');
+    const mala = await browser.call('POST', '/api/account/password', {
+      password: 'nueva-clave-1',
+      actual: 'no-es-esta',
+    });
+    expect(mala.status).toBe(401);
+    expect(mala.body.error).toBe('La contraseña actual no es esa');
+    const buena = await browser.call('POST', '/api/account/password', {
+      password: 'nueva-clave-1',
+      actual: CLAVE,
+    });
+    expect(buena.status).toBe(200);
+  });
+
+  it('recien entrado con un enlace no la pide: asi se recupera una clave olvidada', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    const browser = new Browser(app);
+    await browser.call('POST', '/api/account/link', { email: 'kevin@ejemplo.cl' });
+    await browser.call('POST', '/api/account/link/use', { token: ultimoToken() });
+    expect((await browser.call('GET', '/api/me')).body.account.cambiarSinClave).toBe(true);
+    const res = await browser.call('POST', '/api/account/password', { password: 'nueva-clave-1' });
+    expect(res.status).toBe(200);
+  });
+
+  it('pasados 15 minutos desde el enlace, ya la pide', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    const browser = new Browser(app);
+    await browser.call('POST', '/api/account/link', { email: 'kevin@ejemplo.cl' });
+    await browser.call('POST', '/api/account/link/use', { token: ultimoToken() });
+    await prisma.session.updateMany({ data: { createdAt: new Date(Date.now() - 16 * 60_000) } });
+    const res = await browser.call('POST', '/api/account/password', { password: 'nueva-clave-1' });
+    expect(res.status).toBe(400);
+  });
+});
+
 describe('arreglos de la revision', () => {
   it('adoptar al entrar suelta los reclutas que pasan a ser del mismo dueno', async () => {
     const { slug: maestro } = await conCuenta('kevin@ejemplo.cl');
@@ -440,7 +534,11 @@ describe('arreglos de la revision', () => {
       masterSlug: maestro,
     });
     expect((await fuera.call('GET', `/api/brutes/${maestro}`)).body.pupils).toBe(1);
-    await fuera.call('POST', '/api/account/login', { email: 'kevin@ejemplo.cl', password: CLAVE });
+    await fuera.call('POST', '/api/account/login', {
+      email: 'kevin@ejemplo.cl',
+      password: CLAVE,
+      adoptar: true,
+    });
     expect((await fuera.call('GET', `/api/brutes/${maestro}`)).body.pupils).toBe(0);
   });
 
@@ -451,7 +549,7 @@ describe('arreglos de la revision', () => {
     await confirmar(browser, 'k@x.cl');
     expect(browser.cookieActual).toBeDefined();
     expect(browser.cookieActual).not.toBe(antes);
-    expect((await browser.call('GET', '/api/me')).body.account).toEqual({ email: 'k@x.cl' });
+    expect((await browser.call('GET', '/api/me')).body.account).toMatchObject({ email: 'k@x.cl' });
   });
 
   it('pedir enlace responde ok aunque el correo falle', async () => {
@@ -501,7 +599,11 @@ describe('pendientes de la revision', () => {
     const movil = new Browser(app);
     const anonimo = await peleon(movil, 'doble');
     const entrar = () =>
-      movil.call('POST', '/api/account/login', { email: 'kevin@ejemplo.cl', password: CLAVE });
+      movil.call('POST', '/api/account/login', {
+        email: 'kevin@ejemplo.cl',
+        password: CLAVE,
+        adoptar: true,
+      });
     const [a, b] = await Promise.all([entrar(), entrar()]);
     expect([a.status, b.status]).toEqual([200, 200]);
     const brute = await prisma.brute.findUnique({ where: { slug: anonimo } });

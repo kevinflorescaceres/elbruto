@@ -49,7 +49,7 @@ export function migrarCookieVieja(request: FastifyRequest, reply: FastifyReply):
 }
 
 /** Sesion de la cookie, si existe. */
-async function sessionOf(request: FastifyRequest) {
+export async function sessionOf(request: FastifyRequest) {
   const token = request.cookies[cookieName()];
   if (token === undefined) return null;
   const tokenHash = hashToken(token);
@@ -106,10 +106,13 @@ export async function limpiarCaducados(ahora = Date.now()): Promise<void> {
 }
 
 /** Abre una sesion nueva de ese guardian en este navegador. */
-export async function startSession(reply: FastifyReply, keeperId: string): Promise<void> {
+export async function startSession(reply: FastifyReply, keeperId: string, porEnlace = false) {
   const token = newToken();
-  await prisma.session.create({ data: { tokenHash: hashToken(token), keeperId } });
+  const session = await prisma.session.create({
+    data: { tokenHash: hashToken(token), keeperId, porEnlace },
+  });
   reply.setCookie(cookieName(), token, cookieOptions());
+  return session;
 }
 
 /** Cierra la sesion de este navegador. Sin sesion no hace nada. */

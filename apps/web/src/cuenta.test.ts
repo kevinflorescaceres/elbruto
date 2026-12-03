@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api.js';
-import { avisoAdopcion, mensajeDeError, modoDesdeUrl } from './cuenta.js';
+import { mensajeDeError, modoDesdeUrl, textoAdopcion } from './cuenta.js';
 
 describe('modo de /cuenta desde la URL', () => {
   it('lee crear y enlace, y por defecto entrar', () => {
@@ -35,17 +35,17 @@ const peleon = (name: string) => ({ name }) as { name: string };
 
 describe('aviso de que los peleones del navegador pasan a la cuenta', () => {
   it('nada sin peleones o con cuenta ya abierta', () => {
-    expect(avisoAdopcion(undefined)).toBeNull();
-    expect(avisoAdopcion({ brutes: [], account: null })).toBeNull();
-    expect(avisoAdopcion({ brutes: [peleon('Ana')], account: { email: 'k@x.cl' } })).toBeNull();
+    expect(textoAdopcion(undefined)).toBeNull();
+    expect(textoAdopcion({ brutes: [], account: null })).toBeNull();
+    expect(textoAdopcion({ brutes: [peleon('Ana')], account: { email: 'k@x.cl' } })).toBeNull();
   });
 
   it('nombra al unico y cuenta a varios', () => {
-    expect(avisoAdopcion({ brutes: [peleon('Ana')], account: null })).toBe(
-      'Ana, que está en este navegador, pasará a tu cuenta.',
+    expect(textoAdopcion({ brutes: [peleon('Ana')], account: null })).toBe(
+      'Pasar a Ana, que está en este navegador, a esta cuenta',
     );
-    expect(avisoAdopcion({ brutes: [peleon('Ana'), peleon('Leo')], account: null })).toBe(
-      'Los 2 peleones de este navegador pasarán a tu cuenta.',
+    expect(textoAdopcion({ brutes: [peleon('Ana'), peleon('Leo')], account: null })).toBe(
+      'Pasar a esta cuenta los 2 peleones de este navegador',
     );
   });
 });

@@ -14,22 +14,25 @@ export function modoDesdeUrl(valor: string | null): Modo {
 /** El del servidor ya viene en espanol; el del navegador ("Failed to fetch") no. */
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 429) return 'Demasiados intentos seguidos. Espera un rato y vuelve a probar.';
+    if (error.status === 429)
+      return 'Demasiados intentos seguidos. Espera un rato y vuelve a probar.';
     return error.message;
   }
   return 'No se ha podido contactar con el servidor. Revisa la conexión y vuelve a probar.';
 }
 
 /**
- * Al entrar, los peleones de un navegador sin cuenta pasan a la cuenta. En un
- * movil prestado eso se lleva los del dueno: se dice antes de pulsar.
+ * La casilla para llevar a la cuenta los peleones sin cuenta de este navegador.
+ * Sin marcar por defecto: quien entra con el enlace o la clave de otro (o en un
+ * movil prestado) no debe regalarle los suyos sin darse cuenta.
  */
-export function avisoAdopcion(
+export function textoAdopcion(
   me: { brutes: { name: string }[]; account: { email: string } | null } | undefined,
 ): string | null {
   if (me === undefined || me.account !== null) return null;
   const [unico] = me.brutes;
   if (unico === undefined) return null;
-  if (me.brutes.length === 1) return `${unico.name}, que está en este navegador, pasará a tu cuenta.`;
-  return `Los ${me.brutes.length} peleones de este navegador pasarán a tu cuenta.`;
+  if (me.brutes.length === 1)
+    return `Pasar a ${unico.name}, que está en este navegador, a esta cuenta`;
+  return `Pasar a esta cuenta los ${me.brutes.length} peleones de este navegador`;
 }

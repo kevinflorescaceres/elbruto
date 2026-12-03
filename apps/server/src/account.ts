@@ -5,6 +5,7 @@
  * Esto es identidad, no reglas de juego: por eso vive en el servidor.
  */
 import { Prisma } from '@prisma/client';
+import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   loginBody,
@@ -16,7 +17,7 @@ import {
 import { prisma, rowToProfile } from './db.js';
 import {
   currentKeeperId,
-  currentSessionId,
+  sessionOf,
   endSession,
   hashToken,
   newToken,
@@ -68,7 +69,18 @@ async function confirmarCuenta(link: {
 const LINKS_PER_HOUR = 5;
 
 /** Lo que devuelve /me: los peleones del guardian y su cuenta, si la tiene. */
-async function meDe(keeperId: string | null) {
+/** Tras entrar con un enlace, cuanto tiempo se puede cambiar la clave sin la actual. */
+export const CAMBIO_SIN_CLAVE_MS = 15 * 60 * 1000;
+
+const cambiarSinClave = (session: { porEnlace: boolean; createdAt: Date } | null): boolean =>
+  session !== null &&
+  session.porEnlace &&
+  session.createdAt.getTime() > Date.now() - CAMBIO_SIN_CLAVE_MS;
+
+async function meDe(
+  keeperId: string | null,
+  session: { porEnlace: boolean; createdAt: Date } | null = null,
+) {
   if (keeperId === null) return { brutes: [], account: null };
   const keeper = await prisma.keeper.findUnique({
     where: { id: keeperId },
@@ -77,7 +89,10 @@ async function meDe(keeperId: string | null) {
   if (keeper === null) return { brutes: [], account: null };
   return {
     brutes: keeper.brutes.map((row) => rowToProfile(row)),
-    account: keeper.email === null ? null : { email: keeper.email },
+    account:
+      keeper.email === null
+        ? null
+        : { email: keeper.email, cambiarSinClave: cambiarSinClave(session) },
   };
 }
 
@@ -86,9 +101,16 @@ async function meDe(keeperId: string | null) {
  * anonimo, sus peleones se van con la cuenta y el guardian desaparece; si era de
  * otra cuenta, esa cuenta se queda con lo suyo y aqui solo se cambia de sesion.
  */
-async function entrar(request: FastifyRequest, reply: FastifyReply, keeperId: string) {
+async function entrar(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  keeperId: string,
+  { porEnlace = false, adoptar = false }: { porEnlace?: boolean; adoptar?: boolean } = {},
+) {
   const anterior = await currentKeeperId(request);
-  if (anterior !== null && anterior !== keeperId) {
+  // Sin adoptar, el guardian anonimo se queda como esta: sus peleones vuelven con
+  // su enlace de recuperacion.
+  if (adoptar && anterior !== null && anterior !== keeperId) {
     await prisma.$transaction(async (tx) => {
       // Bloqueado hasta terminar: dos entradas a la vez no adoptan dos veces, y
       // crear un peleon en ese guardian espera en vez de quedarse sin dueno.
@@ -102,8 +124,7 @@ async function entrar(request: FastifyRequest, reply: FastifyReply, keeperId: st
     });
   }
   await endSession(request, reply);
-  await startSession(reply, keeperId);
-  return meDe(keeperId);
+  return meDe(keeperId, await startSession(reply, keeperId, porEnlace));
 }
 
 /**
@@ -137,7 +158,10 @@ export function registerAccountRoutes(
    * (React monta dos veces y salen dos GET sin cookie a la vez). La identidad se
    * crea en la primera ESCRITURA, que es cuando hace falta.
    */
-  app.get('/api/me', async (request) => meDe(await currentKeeperId(request)));
+  app.get('/api/me', async (request) => {
+    const session = await sessionOf(request);
+    return meDe(session?.keeperId ?? null, session);
+  });
 
   /**
    * Crea el enlace y lo manda, sin esperar al envio: tardar mas (o fallar) solo
@@ -214,7 +238,7 @@ export function registerAccountRoutes(
   });
 
   app.post('/api/account/login', limit, async (request, reply) => {
-    const { email, password } = loginBody.parse(request.body);
+    const { email, password, adoptar } = loginBody.parse(request.body);
     if (bloqueado(email)) {
       throw new HttpError(
         429,
@@ -234,7 +258,7 @@ export function registerAccountRoutes(
         data: { passwordHash: await hashPassword(password) },
       });
     }
-    return entrar(request, reply, keeper.id);
+    return entrar(request, reply, keeper.id, { adoptar });
   });
 
   app.post('/api/account/link', limit, async (request) => {
@@ -248,8 +272,26 @@ export function registerAccountRoutes(
     return { ok: true as const };
   });
 
+  app.get('/api/account/link/:token', async (request) => {
+    const actual = await currentKeeperId(request);
+    const { token } = z.object({ token: z.string().min(1) }).parse(request.params);
+    const link = await prisma.loginLink.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { keeper: { select: { email: true } } },
+    });
+    if (link === null) throw new HttpError(404, 'Ese enlace no vale');
+    if (link.usedAt !== null || link.expiresAt <= new Date()) {
+      throw new HttpError(410, 'Ese enlace ha caducado o ya se usó. Pide otro.');
+    }
+    const crea = link.purpose === 'verify';
+    const email = crea ? link.email : link.keeper.email;
+    if (email === null) throw new HttpError(404, 'Ese enlace no vale');
+    // Tuyo: el guardian de este navegador ya es el del enlace, no hay nada que adoptar.
+    return { email, crea, tuyo: actual === link.keeperId };
+  });
+
   app.post('/api/account/link/use', async (request, reply) => {
-    const { token } = useLoginLinkBody.parse(request.body);
+    const { token, adoptar } = useLoginLinkBody.parse(request.body);
     const link = await prisma.loginLink.findUnique({ where: { tokenHash: hashToken(token) } });
     if (link === null) throw new HttpError(404, 'Ese enlace no vale');
 
@@ -260,19 +302,33 @@ export function registerAccountRoutes(
     });
     if (count !== 1) throw new HttpError(410, 'Ese enlace ha caducado o ya se usó. Pide otro.');
     if (link.purpose === 'verify') await confirmarCuenta(link);
-    return entrar(request, reply, link.keeperId);
+    return entrar(request, reply, link.keeperId, { porEnlace: true, adoptar });
   });
 
   app.post('/api/account/password', async (request) => {
-    const { password } = passwordBody.parse(request.body);
-    const keeperId = await currentKeeperId(request);
+    const { password, actual } = passwordBody.parse(request.body);
+    const session = await sessionOf(request);
     const keeper =
-      keeperId === null ? null : await prisma.keeper.findUnique({ where: { id: keeperId } });
+      session === null ? null : await prisma.keeper.findUnique({ where: { id: session.keeperId } });
     if (keeper === null || keeper.email === null) {
       throw new HttpError(401, 'Entra en tu cuenta primero');
     }
+    // Con la sesion abierta en un ordenador ajeno no basta para quedarse la cuenta.
+    // Recien entrado con un enlace del correo no se pide: asi se recupera una
+    // clave olvidada.
+    if (actual === undefined || actual === '') {
+      if (!cambiarSinClave(session)) throw new HttpError(400, 'Escribe tu contraseña actual');
+    } else {
+      if (bloqueado(keeper.email)) {
+        throw new HttpError(429, 'Demasiados intentos. Espera 15 minutos o entra con un enlace.');
+      }
+      if (!(await verifyPassword(actual, keeper.passwordHash ?? (await relleno())))) {
+        registrarFallo(keeper.email);
+        throw new HttpError(401, 'La contraseña actual no es esa');
+      }
+    }
 
-    const sessionId = await currentSessionId(request);
+    const sessionId = session?.id;
     await prisma.$transaction([
       prisma.keeper.update({
         where: { id: keeper.id },

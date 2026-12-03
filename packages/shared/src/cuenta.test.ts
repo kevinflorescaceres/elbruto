@@ -18,8 +18,9 @@ describe('esquemas de cuenta', () => {
 
   it('/me trae la cuenta o null', () => {
     expect(meSchema.parse({ brutes: [], account: null }).account).toBeNull();
-    expect(meSchema.parse({ brutes: [], account: { email: 'k@x.cl' } }).account?.email).toBe(
-      'k@x.cl',
-    );
+    expect(
+      meSchema.parse({ brutes: [], account: { email: 'k@x.cl', cambiarSinClave: false } }).account
+        ?.email,
+    ).toBe('k@x.cl');
   });
 });

@@ -2,16 +2,28 @@
  * El enlace de acceso del correo. No entra al abrirse: los antivirus del correo
  * abren los enlaces para revisarlos y lo gastarian. Entrar es un boton.
  */
-import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
-import { AvisoAdopcion, CambiarClave, Fallo, useAlEntrar } from './Cuenta.js';
+import { CambiarClave, ElegirAdopcion, Fallo, useAlEntrar } from './Cuenta.js';
 
 export function EntrarPage() {
   const { token = '' } = useParams();
   const alEntrar = useAlEntrar();
-  const entrar = useMutation({ mutationFn: () => api.useLoginLink(token), onSuccess: alEntrar });
+  const [adoptar, setAdoptar] = useState(false);
+  // A que cuenta lleva, antes de gastarlo: quien abre un enlace que le han pasado
+  // ve que no es su correo.
+  const vista = useQuery({
+    queryKey: ['enlace', token],
+    queryFn: () => api.loginLinkPreview(token),
+    retry: false,
+  });
+  const entrar = useMutation({
+    mutationFn: () => api.useLoginLink(token, adoptar),
+    onSuccess: alEntrar,
+  });
 
   if (entrar.isSuccess)
     return (
@@ -33,17 +45,31 @@ export function EntrarPage() {
   return (
     <Pagina cabecera={{ titulo: 'Entrar en Camorra' }}>
       <Tarjeta>
-        <p>Con este enlace entras en tu cuenta en este navegador.</p>
-        <AvisoAdopcion />
-        {entrar.error === null ? (
+        {vista.data !== undefined && (
+          <p>
+            {vista.data.crea
+              ? 'Con este enlace creas la cuenta'
+              : 'Con este enlace entras en la cuenta'}{' '}
+            <strong>{vista.data.email}</strong> en este navegador. Si no es tu correo, no sigas.
+          </p>
+        )}
+        {vista.data !== undefined && !vista.data.tuyo && (
+          <ElegirAdopcion adoptar={adoptar} setAdoptar={setAdoptar} />
+        )}
+        {vista.isPending && <p className="apagado">Comprobando el enlace…</p>}
+        {vista.error === null && entrar.error === null ? (
           <div className="fila">
-            <Boton tipo="principal" onClick={() => entrar.mutate()} disabled={entrar.isPending}>
+            <Boton
+              tipo="principal"
+              onClick={() => entrar.mutate()}
+              disabled={entrar.isPending || vista.data === undefined}
+            >
               Entrar
             </Boton>
           </div>
         ) : (
           <>
-            <Fallo error={entrar.error} />
+            <Fallo error={entrar.error ?? vista.error} />
             <div className="fila">
               <Link to="/cuenta?modo=enlace" className="boton principal">
                 Pedir otro enlace
