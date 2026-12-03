@@ -60,6 +60,14 @@ describe('creacion de luchadores', () => {
     ).toBe(400);
   });
 
+  it('el mismo nombre dos veces a la vez da un 201 y un 409, no un 500', async () => {
+    const name = unique('gemelo');
+    const res = await Promise.all(
+      [0, 1].map(() => new Browser(app).call('POST', '/api/brutes', { name, gender: 'male' })),
+    );
+    expect(res.map((r) => r.status).sort()).toEqual([201, 409]);
+  });
+
   it('crear sin sexo da 400 con mensaje en espanol y no crea nada', async () => {
     const browser = new Browser(app);
     const res = await browser.call('POST', '/api/brutes', { name: 'Sin Sexo' });
@@ -441,6 +449,14 @@ describe('metadatos para compartir', () => {
     const res = await app.inject({ method: 'GET', url: '/api/no-existe' });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toHaveProperty('error');
+  });
+});
+
+describe('historial de peleas', () => {
+  it('un cursor que no es una pelea de ese peleon da 400, no 500', async () => {
+    const { slug } = await newFighter('historia');
+    const res = await new Browser(app).call('GET', `/api/brutes/${slug}/fights?cursor=no-existe`);
+    expect(res.status).toBe(400);
   });
 });
 

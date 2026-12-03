@@ -133,9 +133,9 @@ export function registerRoutes(
     const check = checkName(name);
     if (!check.ok) throw new HttpError(400, check.reason);
 
+    const COGIDO = 'Ese nombre ya está cogido. Prueba con otro o añádele un mote.';
     const taken = await prisma.brute.findUnique({ where: { slug: check.slug } });
-    if (taken !== null)
-      throw new HttpError(409, 'Ese nombre ya está cogido. Prueba con otro o añádele un mote.');
+    if (taken !== null) throw new HttpError(409, COGIDO);
 
     const keeperId = await requireKeeperId(request, reply);
     const brute = createBrute(name.trim(), gender);
@@ -149,26 +149,33 @@ export function registerRoutes(
     const masterId =
       maestro !== null && maestro.keeperId !== keeperId && !maestro.isBot ? maestro.id : null;
 
-    const row = await prisma.brute.create({
-      data: {
-        name: brute.name,
-        slug: brute.slug,
-        keeperId,
-        masterId,
-        claimTokenHash: hashToken(claimToken),
-        level: brute.level,
-        xp: brute.xp,
-        endurance: brute.endurance,
-        strength: brute.strength,
-        agility: brute.agility,
-        speed: brute.speed,
-        weapons: brute.weapons,
-        skills: brute.skills,
-        pets: brute.pets,
-        appearance: asJson(brute.appearance),
-      },
-      include: bruteInclude,
-    });
+    // Dos peticiones con el mismo nombre a la vez pasan las dos la comprobacion de
+    // arriba: la unicidad del slug decide, y la que pierde es un 409, no un 500.
+    const row = await prisma.brute
+      .create({
+        data: {
+          name: brute.name,
+          slug: brute.slug,
+          keeperId,
+          masterId,
+          claimTokenHash: hashToken(claimToken),
+          level: brute.level,
+          xp: brute.xp,
+          endurance: brute.endurance,
+          strength: brute.strength,
+          agility: brute.agility,
+          speed: brute.speed,
+          weapons: brute.weapons,
+          skills: brute.skills,
+          pets: brute.pets,
+          appearance: asJson(brute.appearance),
+        },
+        include: bruteInclude,
+      })
+      .catch((error: unknown) => {
+        if ((error as { code?: string }).code === 'P2002') throw new HttpError(409, COGIDO);
+        throw error;
+      });
 
     // Se muestra una sola vez: no hay endpoint para volver a pedirlo.
     return reply.code(201).send({
@@ -257,6 +264,14 @@ export function registerRoutes(
       .parse(request.query);
 
     const row = await loadBrute(slug);
+    // Un cursor que no es una pelea de este peleon haria fallar a Prisma con un 500.
+    if (cursor !== undefined) {
+      const desde = await prisma.fight.findFirst({
+        where: { id: cursor, OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
+        select: { id: true },
+      });
+      if (desde === null) throw new HttpError(400, 'Ese cursor no vale');
+    }
     const fights = await prisma.fight.findMany({
       where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
       include: { bruteA: true, bruteB: true },
