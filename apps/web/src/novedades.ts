@@ -24,6 +24,25 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-03',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto:
+          'Cada peleón viste según su nombre: jubón, chaleco, tirantes, mandil, blusón o remiendos. Cada atuendo tiene su propia silueta y se ve en el combate y en la ficha.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Los peleones de antes pueden estrenar la ropa que les toca o seguir con el jubón. La elección sale en su ficha y se hace una sola vez.',
+      },
+      {
+        tipo: 'arreglo',
+        texto: 'El límite de peleas diarias ya no se puede pasar lanzando varias a la vez.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-02',
     puntos: [
       {
