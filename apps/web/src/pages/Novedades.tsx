@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Pagina, useVolverAPortada } from '../ui.js';
 import { Opinar } from '../Opinar.js';
-import { ETIQUETA, NOVEDADES, formatearFecha, marcarVista } from '../novedades.js';
+import { NOVEDADES, formatearFecha, marcarVista } from '../novedades.js';
+import { PuntosNovedad } from '../NovedadesModal.js';
 
 /** Lo que cambio, de lo mas nuevo a lo mas viejo. Verla apaga el punto de la barra. */
 export function NovedadesPage() {
@@ -11,18 +12,11 @@ export function NovedadesPage() {
   }, []);
 
   return (
-    <Pagina volver={volver} cabecera={{ titulo: 'Novedades' }}>
+    <Pagina volver={volver} cabecera={{ titulo: 'Novedades' }} sinNovedades>
       {NOVEDADES.map((n) => (
         <section key={n.fecha} className="novedad">
           <h2>{formatearFecha(n.fecha)}</h2>
-          <ul className="novedad-puntos">
-            {n.puntos.map((p, i) => (
-              <li key={i}>
-                <span className={`novedad-tipo novedad-${p.tipo}`}>{ETIQUETA[p.tipo]}</span>
-                <span>{p.texto}</span>
-              </li>
-            ))}
-          </ul>
+          <PuntosNovedad novedad={n} />
         </section>
       ))}
       <p className="novedad-reportar">

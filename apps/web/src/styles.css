@@ -3134,9 +3134,9 @@ a.boton {
 }
 
 .ajuste input {
-  width: 22px;
-  height: 22px;
-  margin-top: 2px;
+  width: var(--e-5);
+  height: var(--e-5);
+  margin: 0;
   flex-shrink: 0;
   accent-color: var(--acento);
 }
@@ -3145,4 +3145,54 @@ a.boton {
   display: flex;
   flex-direction: column;
   gap: var(--e-1);
+}
+
+/* Modal de novedades al entrar: una pieza de papel sobre la pagina en penumbra. */
+.novedades-modal {
+  /* El relleno y el borde, dentro: si no, en el movil se sale de la pantalla. */
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 2 * var(--e-4)));
+  max-height: calc(100dvh - 2 * var(--e-4));
+  overflow-y: auto;
+  padding: var(--e-6);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  box-shadow: var(--sombra-pieza-alta);
+}
+
+.novedades-modal::backdrop {
+  background: rgb(36 31 28 / 55%);
+}
+
+.novedades-modal h2 {
+  margin: 0 0 var(--e-1);
+}
+
+/* El titulo recibe el foco al abrir solo para que el lector empiece por arriba. */
+.novedades-modal h2:focus {
+  outline: none;
+}
+
+.novedades-modal .novedad h3 {
+  margin: var(--e-4) 0 var(--e-2);
+}
+
+.novedades-modal .novedad-puntos {
+  margin-bottom: 0;
+}
+
+.novedades-modal-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--e-6);
+}
+
+.novedades-modal-nota {
+  margin: var(--e-4) 0 0;
+  font-size: var(--t-meta);
 }

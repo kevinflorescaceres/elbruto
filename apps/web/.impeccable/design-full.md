@@ -321,6 +321,15 @@ Piezas de madera y papel que se pulsan.
 - **Style:** papel nuevo, borde de tinta de 2 px, esquinas de 3 px, cursor en rojo de vino.
 - **Focus:** el mismo anillo de foco que los botones.
 
+### Modal
+
+- **Novedades al entrar** (`NovedadesModal`): `<dialog>` nativo, papel claro con borde de tinta de 2 px, esquinas de
+  3 px y `--sombra-pieza-alta`, sobre un velo de tinta al 55 %. Ancho máximo 520 px; en el móvil, 16 px de aire a
+  cada lado y scroll propio. Abre arriba, con el foco en el título. Pie: enlace a la izquierda, botón principal a
+  la derecha. Es el único modal: no usarlo para avisos que no sean de lectura.
+- **Opción** (`.opcion`): casilla de `--e-5` en el acento, con título en negrita y explicación apagada debajo;
+  toda la fila es zona de toque (`--toque`).
+
 ### Navigation
 
 - **Barra superior:** madera con borde inferior de tinta, alineada por dentro con la columna de 52rem. La
