@@ -436,9 +436,9 @@ group('apariencia', () => {
   it('dos nombres distintos dan peleones visiblemente distintos', () => {
     const nombres = [
       'Chirlo de la Cava',
-      'Tuerto del Arrabal',
+      'Huaso del Arrabal',
       'Pelon el Jaque',
-      'Mellado de Poniente',
+      'Bravo de Poniente',
     ];
     const firmas = nombres.map((n) => {
       const b = createBrute(n);
@@ -584,7 +584,7 @@ group('expresiones', () => {
     expect(vistas.size).toBe(EXPRESIONES.length);
     for (const e of EXPRESIONES) expect(caras[e].length).toBeGreaterThan(0);
 
-    const peleon = createBrute('Tuerto del Arrabal');
+    const peleon = createBrute('Huaso del Arrabal');
     const look = lookFrom(peleon.appearance, peleon.slug);
     expect(look.parts.head).toEqual([
       ...look.cabeza.debajo,

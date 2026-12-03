@@ -13,7 +13,7 @@ import {
 } from './brute.js';
 import { mulberry32 } from './prng.js';
 
-const NAMES = ['Garbanzo', 'La Tuerta', 'Pericote', 'Zurdo del Arrabal', 'Ñoño'];
+const NAMES = ['Garbanzo', 'La Chata', 'Pericote', 'Zurdo del Arrabal', 'Ñoño'];
 
 describe('createBrute', () => {
   it('es determinista y depende solo del slug', () => {
@@ -49,7 +49,7 @@ describe('createBrute', () => {
   });
 
   it('slugify normaliza acentos, espacios y mayusculas', () => {
-    expect(slugify('  El Ñoño  Tuerto ')).toBe('el-nono-tuerto');
+    expect(slugify('  El Ñoño  Choro ')).toBe('el-nono-choro');
     expect(() => createBrute('!!!')).toThrow();
   });
 });

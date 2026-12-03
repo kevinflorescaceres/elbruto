@@ -51,10 +51,10 @@ describe('creacion de luchadores', () => {
 
   it('rechaza nombres repetidos, mal formados y bloqueados', async () => {
     const browser = new Browser(app);
-    await browser.call('POST', '/api/brutes', { name: 'Chirlo Tuerto', gender: 'male' });
+    await browser.call('POST', '/api/brutes', { name: 'Chirlo Choro', gender: 'male' });
 
     expect(
-      (await browser.call('POST', '/api/brutes', { name: 'chirlo tuerto', gender: 'male' })).status,
+      (await browser.call('POST', '/api/brutes', { name: 'chirlo choro', gender: 'male' })).status,
     ).toBe(409);
     expect(
       (await browser.call('POST', '/api/brutes', { name: 'el puta amo', gender: 'male' })).status,

@@ -9,15 +9,15 @@ import type { Appearance } from './types.js';
  */
 const CARAS: [string, Omit<Appearance, 'clothColor2'>][] = [
   ['Chirlo de la Cava', { body: 1, head: 1, hair: 1, skinColor: 2, hairColor: 4, clothColor: 0 }],
-  ['Tuerto del Arrabal', { body: 1, head: 0, hair: 2, skinColor: 3, hairColor: 5, clothColor: 3 }],
+  ['Huaso del Arrabal', { body: 2, head: 3, hair: 3, skinColor: 0, hairColor: 1, clothColor: 6 }],
   ['Pelón el Jaque', { body: 1, head: 1, hair: 2, skinColor: 1, hairColor: 5, clothColor: 4 }],
-  ['Mellado de Poniente', { body: 0, head: 0, hair: 3, skinColor: 3, hairColor: 4, clothColor: 2 }],
+  ['Bravo de Poniente', { body: 1, head: 1, hair: 1, skinColor: 1, hairColor: 4, clothColor: 7 }],
   ['Zurdo de la Sierpe', { body: 2, head: 2, hair: 3, skinColor: 2, hairColor: 2, clothColor: 1 }],
-  ['Bizco de Santa Cruz', { body: 2, head: 3, hair: 5, skinColor: 1, hairColor: 5, clothColor: 3 }],
-  ['Rengo el Gallo', { body: 2, head: 1, hair: 1, skinColor: 1, hairColor: 2, clothColor: 6 }],
-  ['Manco de la Cava', { body: 2, head: 2, hair: 0, skinColor: 1, hairColor: 1, clothColor: 1 }],
+  ['Lolo de Santa Cruz', { body: 2, head: 3, hair: 2, skinColor: 4, hairColor: 2, clothColor: 5 }],
+  ['Terco el Gallo', { body: 2, head: 0, hair: 5, skinColor: 0, hairColor: 4, clothColor: 5 }],
+  ['Pillo de la Cava', { body: 2, head: 1, hair: 1, skinColor: 1, hairColor: 1, clothColor: 6 }],
   ['Jaque de Poniente', { body: 0, head: 1, hair: 5, skinColor: 4, hairColor: 3, clothColor: 3 }],
-  ['Rufo el Tuerto', { body: 2, head: 3, hair: 1, skinColor: 3, hairColor: 4, clothColor: 5 }],
+  ['Rufo el Choro', { body: 0, head: 3, hair: 1, skinColor: 2, hairColor: 0, clothColor: 7 }],
   ['Caña de la Sierpe', { body: 1, head: 1, hair: 2, skinColor: 3, hairColor: 1, clothColor: 4 }],
   ['Tizón del Arrabal', { body: 1, head: 2, hair: 1, skinColor: 0, hairColor: 3, clothColor: 1 }],
 ];
