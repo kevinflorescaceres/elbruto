@@ -96,7 +96,7 @@ async function loadBrute(slug: string) {
 }
 
 /** Carga el luchador y exige que la cookie sea la de su duenio. */
-async function loadOwnBrute(request: FastifyRequest, slug: string) {
+export async function loadOwnBrute(request: FastifyRequest, slug: string) {
   const row = await loadBrute(slug);
   const keeperId = await currentKeeperId(request);
   if (keeperId === null || row.keeperId !== keeperId) {

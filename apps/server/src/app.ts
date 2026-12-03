@@ -7,6 +7,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { registerAccountRoutes } from './account.js';
+import { registerDuos } from './duos.js';
 import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
@@ -18,6 +19,8 @@ export interface AppOptions {
   globalLimit?: number;
   /** Creaciones de luchador y denuncias por hora y por IP (PLAN.md §4). */
   createLimit?: number;
+  /** Combates 2v2 por minuto y por IP. No es un limite de juego: solo frena scripts. */
+  duoLimit?: number;
   /** Intentos de entrar, crear cuenta o pedir enlace, por hora y por IP. */
   authLimit?: number;
   /** Envio de los enlaces de acceso. Por defecto, segun RESEND_API_KEY; null, sin correo. */
@@ -57,6 +60,7 @@ export function limiteDesde(valor: string | undefined, porDefecto: number): numb
 export async function buildApp({
   globalLimit = limiteDesde(process.env.RATE_LIMIT_PER_MINUTE, 120),
   createLimit = limiteDesde(process.env.RATE_LIMIT_CREATE_PER_HOUR, 5),
+  duoLimit = 10,
   authLimit = 20,
   mailer,
   webDist,
@@ -155,6 +159,7 @@ export async function buildApp({
   });
 
   registerRoutes(app, { createLimit });
+  registerDuos(app, { duoLimit });
   registerAccountRoutes(app, {
     authLimit,
     mailer: mailer === undefined ? mailerFromEnv(app.log) : mailer,
