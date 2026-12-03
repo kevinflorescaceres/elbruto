@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
+import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
 import { prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
@@ -384,7 +385,9 @@ describe('anti-abuso', () => {
     const cortado = await post(unique('cupo'));
     expect(cortado.statusCode).toBe(429);
     // El jugador lo lee tal cual: en espanol, no el mensaje del plugin.
-    expect(cortado.json().error).toBe('Demasiados intentos seguidos. Espera un rato y vuelve a probar.');
+    expect(cortado.json().error).toBe(
+      'Demasiados intentos seguidos. Espera un rato y vuelve a probar.',
+    );
 
     await limited.close();
   });
@@ -727,6 +730,28 @@ describe('moderacion', () => {
     });
     expect(missing.status).toBe(404);
   });
+
+  it('la misma denuncia repetida desde la misma IP cuenta una vez', async () => {
+    const { slug } = await newFighter('denunciado');
+    const denunciar = () =>
+      new Browser(app).call('POST', '/api/reports', { slug, reason: 'Nombre ofensivo' });
+    expect((await denunciar()).status).toBe(201);
+    expect((await denunciar()).status).toBe(201);
+    expect(await prisma.report.count()).toBe(1);
+  });
+
+  it('con demasiadas denuncias en la ultima hora, entre todos, corta', async () => {
+    const { slug } = await newFighter('muchas');
+    const brute = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+    await prisma.report.createMany({
+      data: Array.from({ length: REPORTES_POR_HORA }, (_, i) => ({
+        bruteId: brute.id,
+        reason: `r${i}`,
+      })),
+    });
+    const res = await new Browser(app).call('POST', '/api/reports', { slug, reason: 'Otra más' });
+    expect(res.status).toBe(429);
+  });
 });
 
 describe('reportes de la beta', () => {
@@ -761,6 +786,37 @@ describe('reportes de la beta', () => {
     });
     const [guardado] = await prisma.feedback.findMany();
     expect(guardado?.page).toBe('/entrar/…?x=1');
+  });
+
+  it('tapa los tokens pegados en el mensaje o el contacto', async () => {
+    await new Browser(app).call('POST', '/api/feedback', {
+      message: 'Este enlace no va: https://x.cl/claim/secreto-largo-123',
+      page: '/',
+      contact: 'mira /entrar/otro-secreto-456',
+    });
+    const [guardado] = await prisma.feedback.findMany();
+    expect(guardado?.message).toBe('Este enlace no va: https://x.cl/claim/…');
+    expect(guardado?.contact).toBe('mira /entrar/…');
+  });
+
+  it('el mismo mensaje repetido por el mismo navegador se guarda una vez', async () => {
+    const browser = new Browser(app);
+    const enviar = () =>
+      browser.call('POST', '/api/feedback', { message: 'Se cuelga al pelear', page: '/' });
+    expect((await enviar()).status).toBe(201);
+    expect((await enviar()).status).toBe(201);
+    expect(await prisma.feedback.count()).toBe(1);
+  });
+
+  it('con demasiados reportes en la ultima hora, entre todos, corta', async () => {
+    await prisma.feedback.createMany({
+      data: Array.from({ length: FEEDBACK_POR_HORA }, (_, i) => ({ message: `m${i}`, page: '/' })),
+    });
+    const res = await new Browser(app).call('POST', '/api/feedback', {
+      message: 'Uno mas que no cabe',
+      page: '/',
+    });
+    expect(res.status).toBe(429);
   });
 
   it('rechaza una pagina que no es una ruta de la web', async () => {

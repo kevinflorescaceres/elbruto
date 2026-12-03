@@ -36,7 +36,7 @@ import {
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { checkName } from './names.js';
 import { avisarReporte } from './notify.js';
-import { redactarTokens } from './redact.js';
+import { redactarEnTexto, redactarTokens } from './redact.js';
 import { soltarReclutasPropios } from './reclutas.js';
 
 const slugParams = z.object({ slug: z.string().min(1) });
@@ -105,6 +105,14 @@ async function loadOwnBrute(request: FastifyRequest, slug: string) {
 const parseOptions = (value: unknown): [LevelUpOption, LevelUpOption] =>
   z.tuple([levelUpOptionSchema, levelUpOptionSchema]).parse(value);
 
+/**
+ * Tope de denuncias y de opiniones por hora entre todos los jugadores. Cada una
+ * puede llegar al movil por ntfy y se lee a mano: sin tope, unas cuantas IPs
+ * llenarian la tabla y el movil.
+ */
+export const REPORTES_POR_HORA = 200;
+export const FEEDBACK_POR_HORA = 100;
+
 export function registerRoutes(
   app: FastifyInstance,
   { createLimit }: { createLimit: number },
@@ -126,6 +134,8 @@ export function registerRoutes(
 
   // /api/me vive en account.ts: dice tambien si hay cuenta.
 
+  const HORA_MS = 60 * 60 * 1000;
+  const DIA_MS = 24 * HORA_MS;
   const strictLimit = { config: { rateLimit: { max: createLimit, timeWindow: '1 hour' } } };
 
   app.post('/api/brutes', strictLimit, async (request, reply) => {
@@ -492,6 +502,19 @@ export function registerRoutes(
   app.post('/api/reports', strictLimit, async (request, reply) => {
     const { slug, reason } = reportBody.parse(request.body);
     const row = await loadBrute(slug);
+    const haceUnaHora = new Date(Date.now() - HORA_MS);
+    // Repetir la denuncia no la hace pesar mas: se responde igual y no se guarda.
+    const repetida = await prisma.report.count({
+      where: { bruteId: row.id, ip: request.ip, createdAt: { gt: new Date(Date.now() - DIA_MS) } },
+    });
+    if (repetida > 0) return reply.code(201).send({ ok: true });
+    // El limite por IP no para a quien reparte entre muchas: un tope entre todos.
+    if (
+      (await prisma.report.count({ where: { createdAt: { gt: haceUnaHora } } })) >=
+      REPORTES_POR_HORA
+    ) {
+      throw new HttpError(429, 'Ahora mismo no podemos recibir más denuncias. Prueba más tarde.');
+    }
     await prisma.report.create({ data: { bruteId: row.id, reason, ip: request.ip } });
     return reply.code(201).send({ ok: true });
   });
@@ -500,13 +523,36 @@ export function registerRoutes(
 
   app.post('/api/feedback', strictLimit, async (request, reply) => {
     const parsed = feedbackBody.parse(request.body);
-    // /claim/<token> y /entrar/<token> llevan una llave: no se guarda ni viaja a ntfy.
-    const body = { ...parsed, page: redactarTokens(parsed.page) };
+    // /claim/<token> y /entrar/<token> llevan una llave: no se guarda ni viaja a ntfy,
+    // ni en la pagina ni pegada en el texto.
+    const body = {
+      ...parsed,
+      page: redactarTokens(parsed.page),
+      message: redactarEnTexto(parsed.message),
+      ...(parsed.contact === undefined ? {} : { contact: redactarEnTexto(parsed.contact) }),
+    };
+    const keeperId = await currentKeeperId(request);
+    const haceUnaHora = new Date(Date.now() - HORA_MS);
+    // El mismo mensaje dos veces (doble clic, reintento) se guarda y se avisa una vez.
+    const repetido = await prisma.feedback.count({
+      where: {
+        message: body.message,
+        createdAt: { gt: haceUnaHora },
+        ...(keeperId === null ? { ip: request.ip } : { keeperId }),
+      },
+    });
+    if (repetido > 0) return reply.code(201).send({ ok: true });
+    if (
+      (await prisma.feedback.count({ where: { createdAt: { gt: haceUnaHora } } })) >=
+      FEEDBACK_POR_HORA
+    ) {
+      throw new HttpError(429, 'Ahora mismo no podemos recibir más opiniones. Prueba más tarde.');
+    }
     await prisma.feedback.create({
       data: {
         ...body,
         userAgent: request.headers['user-agent']?.slice(0, 300) ?? null,
-        keeperId: await currentKeeperId(request),
+        keeperId,
         ip: request.ip,
       },
     });
