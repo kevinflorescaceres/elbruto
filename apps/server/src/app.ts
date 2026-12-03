@@ -7,6 +7,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { registerAccountRoutes } from './account.js';
+import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
@@ -81,6 +82,10 @@ export async function buildApp({
   const app = Fastify(options);
 
   await app.register(cookie);
+  app.addHook('onRequest', (request, reply, done) => {
+    migrarCookieVieja(request, reply);
+    done();
+  });
   await app.register(helmet, {
     contentSecurityPolicy: {
       useDefaults: false,
