@@ -9,13 +9,45 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Usuario anonimo. Se identifica por una cookie; solo guardamos el hash del token.
+/// Guardian: anonimo o, con email, una cuenta. Se reconoce por sus sesiones.
 model Keeper {
+  id           String   @id @default(cuid())
+  /// Obsoleto: la cookie de antes de las sesiones. Solo se lee para pasarla a una
+  /// Session (keeper.ts); se borra en la migracion siguiente a la de cuentas.
+  tokenHash    String?  @unique
+  /// Normalizado (trim + minusculas). Nulo mientras sea anonimo.
+  email        String?  @unique
+  /// scrypt$N$r$p$sal$hash. Nulo mientras sea anonimo.
+  passwordHash String?
+  createdAt    DateTime @default(now())
+
+  brutes     Brute[]
+  sessions   Session[]
+  loginLinks LoginLink[]
+}
+
+/// Un navegador con la cookie de un guardian. Solo guardamos el hash del token.
+model Session {
   id        String   @id @default(cuid())
   tokenHash String   @unique
+  keeperId  String
+  keeper    Keeper   @relation(fields: [keeperId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
-  brutes Brute[]
+  @@index([keeperId])
+}
+
+/// Enlace de acceso enviado por correo: un solo uso y caduca.
+model LoginLink {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  keeperId  String
+  keeper    Keeper    @relation(fields: [keeperId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([keeperId])
 }
 
 model Brute {

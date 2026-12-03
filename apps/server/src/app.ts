@@ -1,6 +1,13 @@
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
+import { registerAccountRoutes } from './account.js';
+import { mailerFromEnv, type Mailer } from './mail.js';
+import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
 import { registerWeb } from './web.js';
 
@@ -9,6 +16,10 @@ export interface AppOptions {
   globalLimit?: number;
   /** Creaciones de luchador y denuncias por hora y por IP (PLAN.md §4). */
   createLimit?: number;
+  /** Intentos de entrar, crear cuenta o pedir enlace, por hora y por IP. */
+  authLimit?: number;
+  /** Envio de los enlaces de acceso. Por defecto, segun RESEND_API_KEY; null, sin correo. */
+  mailer?: Mailer | null;
 }
 
 /**
@@ -29,16 +40,40 @@ function trustProxyFrom(valor: string | undefined): FastifyServerOptions['trustP
   return valor;
 }
 
+/**
+ * Limite global por minuto e IP. RATE_LIMIT_PER_MINUTE solo existe para el e2e,
+ * que juega varias partidas seguidas desde una sola IP; en produccion no se pone.
+ */
+export function limiteGlobalDesde(valor: string | undefined): number {
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : 120;
+}
+
 export async function buildApp({
-  globalLimit = 120,
+  globalLimit = limiteGlobalDesde(process.env.RATE_LIMIT_PER_MINUTE),
   createLimit = 5,
+  authLimit = 20,
+  mailer,
 }: AppOptions = {}): Promise<FastifyInstance> {
   // Detras de un proxy (Fly, Railway, Render) todas las peticiones llegan con la
   // IP del proxy: sin esto el rate limit por IP no protege de nada. Confiar a
   // ciegas es peor, porque cualquiera falsifica X-Forwarded-For; por eso se
   // declara cuantos saltos hay. TRUST_PROXY=1 cubre los tres.
   const options: FastifyServerOptions = {
-    logger: process.env.NODE_ENV !== 'test',
+    logger:
+      process.env.NODE_ENV === 'test'
+        ? false
+        : {
+            serializers: {
+              // Como el de Fastify, pero sin la llave de /claim/<token> ni /entrar/<token>.
+              req: (req: FastifyRequest) => ({
+                method: req.method,
+                url: redactarTokens(req.url),
+                host: req.host,
+                remoteAddress: req.ip,
+              }),
+            },
+          },
     trustProxy: trustProxyFrom(process.env.TRUST_PROXY),
   };
   const app = Fastify(options);
@@ -62,6 +97,10 @@ export async function buildApp({
   });
 
   registerRoutes(app, { createLimit });
+  registerAccountRoutes(app, {
+    authLimit,
+    mailer: mailer === undefined ? mailerFromEnv(app.log) : mailer,
+  });
   // En produccion el mismo servidor sirve el frontend; en desarrollo lo hace Vite.
   await registerWeb(app);
   return app;

@@ -110,3 +110,26 @@ export function marcarGuardado(
 export function sinGuardar(slug: string, lista: EnlacePendiente[]): boolean {
   return lista.some((e) => e.slug === slug && e.guardado !== true);
 }
+
+/**
+ * Al cerrar sesion: en un movil prestado, quien lo coja despues no debe
+ * encontrarse los enlaces que se llevan los peleones.
+ */
+export function borrarPendientes(almacen: Almacen | null = almacenPorDefecto()): void {
+  escribir([], almacen);
+}
+
+/**
+ * Si "Buscar pelea" espera a que se guarde el enlace. Con cuenta no hace falta:
+ * el peleon ya no se pierde con el navegador. `cuenta` es `undefined` mientras
+ * /me carga, y entonces el candado sigue: dar por hecha la cuenta dejaria pelear
+ * a un anonimo sin enlace.
+ */
+export function candadoActivo(
+  slug: string,
+  lista: EnlacePendiente[],
+  cuenta: { email: string } | null | undefined,
+): boolean {
+  if (cuenta != null) return false;
+  return sinGuardar(slug, lista);
+}

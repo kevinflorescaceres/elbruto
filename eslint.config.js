@@ -24,7 +24,7 @@ export default tseslint.config(
   // El motor debe ser determinista y sin dependencias (PLAN.md §2 y §12).
   {
     // Los tests navegan respuestas JSON sueltas; tiparlas no aporta nada.
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.ts', 'apps/server/src/testing.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
   {

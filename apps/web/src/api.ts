@@ -78,6 +78,16 @@ export const api = {
 
   fight: (id: string) => call(fightReplaySchema, `/fights/${id}`),
   feedback: (body: FeedbackBody) => call(okResponse, '/feedback', post(body)),
+
+  register: (email: string, password: string) =>
+    call(meSchema, '/account/register', post({ email, password })),
+  login: (email: string, password: string) =>
+    call(meSchema, '/account/login', post({ email, password })),
+  loginLink: (email: string) => call(okResponse, '/account/link', post({ email })),
+  useLoginLink: (token: string) => call(meSchema, '/account/link/use', post({ token })),
+  changePassword: (password: string) =>
+    call(okResponse, '/account/password', post({ password })),
+  logout: () => call(okResponse, '/account/logout', post({})),
   report: (slug: string, reason: string) =>
     fetch('/api/reports', {
       method: 'POST',

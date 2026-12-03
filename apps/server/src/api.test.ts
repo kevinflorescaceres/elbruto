@@ -4,45 +4,20 @@
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { FastifyInstance, InjectOptions } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
 import { prisma } from './db.js';
+import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
 let app: FastifyInstance;
-
-/** Un "navegador": conserva su cookie entre peticiones. */
-class Browser {
-  private cookie: string | undefined;
-
-  async call(
-    method: 'GET' | 'POST',
-    url: string,
-    payload?: object,
-  ): Promise<{ status: number; body: any }> {
-    const options: InjectOptions = {
-      method,
-      url,
-      headers: this.cookie === undefined ? {} : { cookie: this.cookie },
-    };
-    if (payload !== undefined) options.payload = payload;
-
-    const res = await app.inject(options);
-    const setCookie = res.headers['set-cookie'];
-    const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;
-    if (raw !== undefined) this.cookie = raw.split(';')[0];
-    return { status: res.statusCode, body: res.body === '' ? null : res.json() };
-  }
-}
-
-const unique = (prefix: string): string => `${prefix}${Math.random().toString(36).slice(2, 8)}`;
 
 /** Crea un luchador en su propio navegador. */
 async function newFighter(
   prefix: string,
 ): Promise<{ browser: Browser; slug: string; claim: string }> {
-  const browser = new Browser();
+  const browser = new Browser(app);
   const res = await browser.call('POST', '/api/brutes', { name: unique(prefix), gender: 'male' });
   expect(res.status).toBe(201);
   return { browser, slug: res.body.brute.slug, claim: res.body.claimUrl.split('/').pop() };
@@ -59,9 +34,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe(
-    'TRUNCATE "Feedback", "Report", "Fight", "LevelUpChoice", "Brute", "Keeper" RESTART IDENTITY CASCADE',
-  );
+  await prisma.$executeRawUnsafe(TRUNCATE_ALL);
 });
 
 describe('creacion de luchadores', () => {
@@ -76,7 +49,7 @@ describe('creacion de luchadores', () => {
   });
 
   it('rechaza nombres repetidos, mal formados y bloqueados', async () => {
-    const browser = new Browser();
+    const browser = new Browser(app);
     await browser.call('POST', '/api/brutes', { name: 'Chirlo Tuerto', gender: 'male' });
 
     expect(
@@ -88,7 +61,7 @@ describe('creacion de luchadores', () => {
   });
 
   it('crear sin sexo da 400 con mensaje en espanol y no crea nada', async () => {
-    const browser = new Browser();
+    const browser = new Browser(app);
     const res = await browser.call('POST', '/api/brutes', { name: 'Sin Sexo' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Elige si es hombre o mujer.');
@@ -96,7 +69,7 @@ describe('creacion de luchadores', () => {
   });
 
   it.each(['otro', '', 3])('un sexo que no existe (%j) da 400', async (gender) => {
-    const res = await new Browser().call('POST', '/api/brutes', {
+    const res = await new Browser(app).call('POST', '/api/brutes', {
       name: 'Sexo Raro',
       gender,
     });
@@ -105,7 +78,7 @@ describe('creacion de luchadores', () => {
   });
 
   it('crear una luchadora la guarda y la devuelve como mujer', async () => {
-    const browser = new Browser();
+    const browser = new Browser(app);
     const res = await browser.call('POST', '/api/brutes', {
       name: 'Rosca la Brava',
       gender: 'female',
@@ -118,7 +91,7 @@ describe('creacion de luchadores', () => {
   });
 
   it('fija el limite de longitud en NAME_MIN y NAME_MAX', async () => {
-    const browser = new Browser();
+    const browser = new Browser(app);
     const largo = 'x'.repeat(NAME_MAX);
 
     // Justo por debajo y justo por encima fallan; los extremos validos pasan.
@@ -146,7 +119,7 @@ describe('creacion de luchadores', () => {
     const { slug } = await newFighter('publico');
     const rival = await newFighter('rival');
 
-    const otro = new Browser();
+    const otro = new Browser(app);
     expect((await otro.call('GET', `/api/brutes/${slug}`)).status).toBe(200);
     expect((await otro.call('GET', `/api/brutes/${slug}/opponents`)).status).toBe(403);
     expect(
@@ -157,7 +130,7 @@ describe('creacion de luchadores', () => {
   it('el enlace de recuperacion mueve el luchador a otro navegador', async () => {
     const { claim, slug } = await newFighter('perdido');
 
-    const otro = new Browser();
+    const otro = new Browser(app);
     const res = await otro.call('POST', '/api/claim', { token: claim });
     expect(res.status).toBe(200);
     expect(res.body.brute.slug).toBe(slug);
@@ -167,7 +140,7 @@ describe('creacion de luchadores', () => {
   it('abrir el enlace de recuperacion no mueve el luchador: solo lo ensena', async () => {
     const { browser, claim, slug } = await newFighter('quieto');
 
-    const otro = new Browser();
+    const otro = new Browser(app);
     const vista = await otro.call('GET', `/api/claim/${claim}`);
     expect(vista.status).toBe(200);
     expect(vista.body.brute.slug).toBe(slug);
@@ -283,14 +256,14 @@ describe('ciclo completo', () => {
     expect(applied.body.brute.pendingLevelUp).toBe(false);
 
     // La repeticion es publica y trae todo lo necesario para animarla.
-    const replay = await new Browser().call('GET', `/api/fights/${lastFightId}`);
+    const replay = await new Browser(app).call('GET', `/api/fights/${lastFightId}`);
     expect(replay.status).toBe(200);
     expect(replay.body.log[0].type).toBe('start');
     expect(replay.body.log.at(-1).type).toBe('end');
     expect(['A', 'B']).toContain(replay.body.winner);
     expect(replay.body.snapshotA.slug).toBe(mine.slug);
 
-    const history = await new Browser().call('GET', `/api/brutes/${mine.slug}/fights`);
+    const history = await new Browser(app).call('GET', `/api/brutes/${mine.slug}/fights`);
     expect(history.body.fights.length).toBeGreaterThan(0);
     expect(history.body.fights[0].opponent.slug).toBe(theirs.slug);
   });
@@ -302,8 +275,8 @@ describe('ciclo completo', () => {
     const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
       opponentSlug: theirs.slug,
     });
-    const a = (await new Browser().call('GET', `/api/brutes/${mine.slug}`)).body;
-    const b = (await new Browser().call('GET', `/api/brutes/${theirs.slug}`)).body;
+    const a = (await new Browser(app).call('GET', `/api/brutes/${mine.slug}`)).body;
+    const b = (await new Browser(app).call('GET', `/api/brutes/${theirs.slug}`)).body;
 
     expect(a.wins + a.losses).toBe(1);
     expect(b.wins + b.losses).toBe(1);
@@ -332,7 +305,7 @@ describe('ciclo completo', () => {
     }
     expect(fights).toBe(6);
 
-    const profile = (await new Browser().call('GET', `/api/brutes/${mine.slug}`)).body;
+    const profile = (await new Browser(app).call('GET', `/api/brutes/${mine.slug}`)).body;
     expect(profile.fightsLeftToday).toBe(0);
 
     const extra = await fight();
@@ -463,7 +436,7 @@ describe('metadatos para compartir', () => {
   it('ningun nombre aceptado puede llevar HTML', async () => {
     // El nombre acaba dentro de content="..." en la cabecera. La primera defensa
     // es el patron: si algun dia se amplia, este test cae y avisa.
-    const browser = new Browser();
+    const browser = new Browser(app);
     for (const peligroso of ['ma"><script x', 'uno<b>dos', 'tres & cuatro', "cinco'seis"]) {
       const res = await browser.call('POST', '/api/brutes', { name: peligroso, gender: 'male' });
       expect(res.status).toBe(400);
@@ -500,7 +473,7 @@ describe('razones para volver', () => {
       },
     });
 
-    const res = await new Browser().call('GET', '/api/ranking');
+    const res = await new Browser(app).call('GET', '/api/ranking');
     expect(res.status).toBe(200);
 
     const slugs = res.body.brutes.map((b: any) => b.slug);
@@ -512,7 +485,7 @@ describe('razones para volver', () => {
 
   it('la ficha trae el puesto y cuando vuelven las peleas', async () => {
     const mine = await newFighter('puesto');
-    const perfil = (await new Browser().call('GET', `/api/brutes/${mine.slug}`)).body;
+    const perfil = (await new Browser(app).call('GET', `/api/brutes/${mine.slug}`)).body;
 
     expect(perfil.rank).toBeGreaterThan(0);
     // La proxima medianoche esta siempre por delante y dentro de 24 horas.
@@ -525,12 +498,12 @@ describe('razones para volver', () => {
     // Tres empatados: el ranking los ordena por antiguedad, y la ficha tambien.
     const empatados = [];
     for (const n of ['a', 'b', 'c']) empatados.push(await newFighter(`empate-${n}`));
-    const lista = (await new Browser().call('GET', '/api/ranking?limit=100')).body.brutes as {
+    const lista = (await new Browser(app).call('GET', '/api/ranking?limit=100')).body.brutes as {
       slug: string;
       rank: number;
     }[];
     for (const { slug } of empatados) {
-      const ficha = (await new Browser().call('GET', `/api/brutes/${slug}`)).body;
+      const ficha = (await new Browser(app).call('GET', `/api/brutes/${slug}`)).body;
       expect(ficha.rank).toBe(lista.find((b) => b.slug === slug)?.rank);
     }
   });
@@ -538,7 +511,7 @@ describe('razones para volver', () => {
   it('listar peleones no cuela el indice del array como puesto', async () => {
     // brutes.map(rowToProfile) pasaba el indice al segundo parametro y el
     // primero salia con puesto 0, que el esquema rechaza y tumba la portada.
-    const browser = new Browser();
+    const browser = new Browser(app);
     await browser.call('POST', '/api/brutes', { name: 'Primero del Cupo', gender: 'male' });
     await browser.call('POST', '/api/brutes', { name: 'Segundo del Cupo', gender: 'male' });
 
@@ -562,7 +535,7 @@ describe('razones para volver', () => {
         appearance: { body: 0, head: 0, hair: 0, skinColor: 0, hairColor: 0, clothColor: 0 },
       },
     });
-    const perfil = (await new Browser().call('GET', '/api/brutes/bot-sin-puesto')).body;
+    const perfil = (await new Browser(app).call('GET', '/api/brutes/bot-sin-puesto')).body;
     expect(perfil.rank).toBeNull();
   });
 });
@@ -570,12 +543,12 @@ describe('razones para volver', () => {
 describe('pupilos', () => {
   it('reclutar da al maestro una pelea diaria mas', async () => {
     const maestro = await newFighter('maestro');
-    const antes = (await new Browser().call('GET', `/api/brutes/${maestro.slug}`)).body;
+    const antes = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
     expect(antes.pupils).toBe(0);
     expect(antes.fightsLeftToday).toBe(6);
 
     // Otro navegador: otro duenio.
-    const recluta = new Browser();
+    const recluta = new Browser(app);
     const creado = await recluta.call('POST', '/api/brutes', {
       name: unique('recluta'),
       gender: 'male',
@@ -584,7 +557,7 @@ describe('pupilos', () => {
     expect(creado.status).toBe(201);
     expect(creado.body.brute.master.slug).toBe(maestro.slug);
 
-    const despues = (await new Browser().call('GET', `/api/brutes/${maestro.slug}`)).body;
+    const despues = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
     expect(despues.pupils).toBe(1);
     expect(despues.fightsLeftToday).toBe(7);
   });
@@ -601,7 +574,7 @@ describe('pupilos', () => {
     expect(otro.status).toBe(201);
     expect(otro.body.brute.master).toBeNull();
 
-    const perfil = (await new Browser().call('GET', `/api/brutes/${slug}`)).body;
+    const perfil = (await new Browser(app).call('GET', `/api/brutes/${slug}`)).body;
     expect(perfil.pupils).toBe(0);
     expect(perfil.fightsLeftToday).toBe(6);
   });
@@ -610,13 +583,13 @@ describe('pupilos', () => {
     const maestro = await newFighter('popular');
     // Ocho reclutas, pero el tope son seis peleas extra.
     for (let i = 0; i < 8; i++) {
-      await new Browser().call('POST', '/api/brutes', {
+      await new Browser(app).call('POST', '/api/brutes', {
         name: unique(`seguidor${i}`),
         gender: 'male',
         masterSlug: maestro.slug,
       });
     }
-    const perfil = (await new Browser().call('GET', `/api/brutes/${maestro.slug}`)).body;
+    const perfil = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
     expect(perfil.pupils).toBe(8);
     expect(perfil.fightsLeftToday).toBe(12);
 
@@ -633,7 +606,7 @@ describe('pupilos', () => {
         appearance: { body: 0, head: 0, hair: 0, skinColor: 0, hairColor: 0, clothColor: 0 },
       },
     });
-    const conBot = await new Browser().call('POST', '/api/brutes', {
+    const conBot = await new Browser(app).call('POST', '/api/brutes', {
       name: unique('inocente'),
       gender: 'male',
       masterSlug: 'bot-reclutador',
@@ -644,7 +617,7 @@ describe('pupilos', () => {
   it('las peleas extra se pueden usar de verdad', async () => {
     const maestro = await newFighter('currante');
     const rival = await newFighter('sufrido');
-    await new Browser().call('POST', '/api/brutes', {
+    await new Browser(app).call('POST', '/api/brutes', {
       name: unique('apoyo'),
       gender: 'male',
       masterSlug: maestro.slug,
@@ -677,7 +650,7 @@ describe('pupilos', () => {
 describe('moderacion', () => {
   it('acepta denuncias sobre un luchador existente', async () => {
     const { slug } = await newFighter('denunciado');
-    const browser = new Browser();
+    const browser = new Browser(app);
 
     const ok = await browser.call('POST', '/api/reports', { slug, reason: 'Nombre de una marca' });
     expect(ok.status).toBe(201);
@@ -708,7 +681,7 @@ describe('reportes de la beta', () => {
   });
 
   it('no guarda el token de recuperacion de la URL', async () => {
-    await new Browser().call('POST', '/api/feedback', {
+    await new Browser(app).call('POST', '/api/feedback', {
       message: 'No me deja recuperar',
       page: '/claim/secreto123?x=1',
     });
@@ -716,8 +689,17 @@ describe('reportes de la beta', () => {
     expect(guardado?.page).toBe('/claim/…?x=1');
   });
 
+  it('no guarda el token de un enlace de acceso', async () => {
+    await new Browser(app).call('POST', '/api/feedback', {
+      message: 'El enlace del correo no me deja entrar',
+      page: '/entrar/abc123?x=1',
+    });
+    const [guardado] = await prisma.feedback.findMany();
+    expect(guardado?.page).toBe('/entrar/…?x=1');
+  });
+
   it('rechaza un reporte vacio', async () => {
-    const res = await new Browser().call('POST', '/api/feedback', { message: ' ', page: '/' });
+    const res = await new Browser(app).call('POST', '/api/feedback', { message: ' ', page: '/' });
     expect(res.status).toBe(400);
   });
 });

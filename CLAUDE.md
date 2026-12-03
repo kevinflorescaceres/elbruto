@@ -89,6 +89,10 @@ tabla `Feedback` y avisa al movil por ntfy si existe `NTFY_URL` (secreto, leido 
 `~/.config/camorra/ntfy-url`; el tema de ntfy.sh lo lee cualquiera que lo sepa). Sin la
 variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-feedback`.
 
+**Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de
+`~/.config/camorra/resend-api-key`; `MAIL_FROM` en `deploy.yml`, y su dominio debe estar verificado en Resend).
+Sin la clave, en produccion pedir un enlace responde 503; entrar con contrasena va igual. Detalle en `plan.md` §4.
+
 **El rate limit vive en memoria del proceso** y se reinicia en cada deploy. Con una sola
 maquina basta; con varias, haria falta un almacen compartido.
 
