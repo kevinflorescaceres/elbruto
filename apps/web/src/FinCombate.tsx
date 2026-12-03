@@ -54,6 +54,9 @@ export function useSlugMio(replay: FightReplay, reciente: ResultadoReciente | nu
  * raya propia, casi tan pesado como "Buscar pelea", y "Ver a X" iba suelto
  * debajo de todo.
  */
+/** Lo que se comparte: la ruta del combate, no lo que haya en la barra. */
+export const enlaceDelCombate = (origen: string, id: string): string => `${origen}/fight/${id}`;
+
 export function EnlacesCombate({
   replay,
   slugMio,
@@ -67,7 +70,7 @@ export function EnlacesCombate({
   return (
     <div className="fila enlaces-combate">
       <CompartirEnlace
-        url={window.location.href}
+        url={enlaceDelCombate(window.location.origin, replay.id)}
         titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
         dondeCopiar="de la barra de direcciones"
         textos={{ compartir: 'Compartir el combate', copiar: 'Copiar el enlace del combate' }}

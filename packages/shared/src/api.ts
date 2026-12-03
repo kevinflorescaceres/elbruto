@@ -70,8 +70,60 @@ type AssertSame<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : nev
 const _optionsMatch: AssertSame<z.infer<typeof levelUpOptionSchema>, LevelUpOption> = true;
 void _optionsMatch;
 
+// --- Cuentas (opcionales) ---
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+
+/** Normalizado: sin espacios y en minusculas, para que el mismo correo sea la misma cuenta. */
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Ese correo no es válido').max(254, 'Ese correo es demasiado largo'));
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`)
+  .max(PASSWORD_MAX, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`);
+
+export const registerBody = z.object({ email: emailSchema, password: passwordSchema });
+/**
+ * Los peleones sin cuenta de este navegador se van con la cuenta solo si se pide:
+ * quien entra con el enlace o la clave de otro no debe regalarle los suyos.
+ */
+const adoptar = z.boolean().optional();
+export const loginBody = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(PASSWORD_MAX),
+  adoptar,
+});
+export const loginLinkBody = z.object({ email: emailSchema });
+export const useLoginLinkBody = z.object({ token: z.string().min(1), adoptar });
+/** GET /api/account/link/:token: a que cuenta lleva el enlace, antes de gastarlo. */
+export const loginLinkPreview = z.object({
+  email: z.string(),
+  /** Es el de confirmar una cuenta nueva, no el de entrar en una que existe. */
+  crea: z.boolean(),
+  /** El guardian de este navegador ya es el del enlace: no hay peleones que pasar. */
+  tuyo: z.boolean(),
+});
+export const passwordBody = z.object({
+  password: passwordSchema,
+  /** La actual. Sobra solo recien entrado con un enlace del correo. */
+  actual: z.string().max(PASSWORD_MAX).optional(),
+});
+export const accountSchema = z.object({
+  email: z.string(),
+  /** Recien entrado con un enlace: puede cambiar la clave sin escribir la actual. */
+  cambiarSinClave: z.boolean(),
+});
+
 // --- GET /api/me ---
-export const meSchema = z.object({ brutes: z.array(bruteProfileSchema) });
+export const meSchema = z.object({
+  brutes: z.array(bruteProfileSchema),
+  /** Nulo si este navegador no ha entrado con una cuenta. */
+  account: accountSchema.nullable(),
+});
 
 // --- POST /api/brutes ---
 export const createBruteBody = z.object({
@@ -92,11 +144,20 @@ export const claimPreviewResponse = z.object({
   brute: bruteProfileSchema,
   /** Ya cuelga de la cookie de este navegador: no hay nada que mover. */
   tuyo: z.boolean(),
+  /** Esta en una cuenta: solo se juega entrando en ella, el enlace no lo saca. */
+  enCuenta: z.boolean(),
 });
 
 // --- POST /api/claim ---
 export const claimBody = z.object({ token: z.string().min(1) });
-export const claimResponse = z.object({ brute: bruteProfileSchema });
+export const claimResponse = z.object({
+  brute: bruteProfileSchema,
+  /**
+   * El enlace cambia al reclamar (el viejo deja de valer) y este es el nuevo, que
+   * se ensena una sola vez. Nulo si el peleon ya era de este navegador.
+   */
+  claimUrl: z.string().nullable(),
+});
 
 // --- GET /api/brutes/:slug/fights ---
 export const fightSummarySchema = z.object({
@@ -176,7 +237,14 @@ export const feedbackBody = z.object({
     .min(5, 'Cuéntanos un poco más qué ha pasado')
     .max(2000, 'El texto es demasiado largo: máximo 2000 caracteres'),
   /** La ruta donde estaba el jugador al reportar, para reproducirlo. */
-  page: z.string().max(300),
+  /**
+   * Ruta de la web donde se pulso, nunca una URL entera: el aviso de ntfy la
+   * convierte en enlace, y una URL de fuera seria un enlace de phishing.
+   */
+  page: z
+    .string()
+    .max(300)
+    .regex(/^\/(?![/\\])/, 'La página debe ser una ruta de la web'),
   /** "390x844": la mitad de los fallos de maqueta son de un ancho concreto. */
   viewport: z.string().max(20).optional(),
   /** Opcional: un correo o usuario para responderle. */

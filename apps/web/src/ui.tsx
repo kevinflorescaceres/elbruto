@@ -5,8 +5,8 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { useMe, usePendientes } from './hooks.js';
-import { sinGuardar } from './enlacesPendientes.js';
+import { useCuenta, useMe, usePendientes } from './hooks.js';
+import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
 import { IconoMenu } from './iconos.js';
 import { hayNovedad, leerVista } from './novedades.js';
@@ -44,6 +44,13 @@ function EnlaceTuyo() {
       {brutes.length === 0 ? 'Haz el tuyo' : 'Mis peleones'}
     </NavLink>
   );
+}
+
+/** «Entrar» sin cuenta y «Cuenta» con ella. Nada mientras /me carga. */
+function EnlaceCuenta() {
+  const { cuenta, sabido } = useCuenta();
+  if (!sabido) return null;
+  return <NavLink to="/cuenta">{cuenta === null ? 'Entrar' : 'Cuenta'}</NavLink>;
 }
 
 /**
@@ -122,6 +129,9 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         {/* En escritorio el glosario va en el pie: la barra se guarda para lo que se juega. */}
         <li className="solo-menu">
           <NavLink to="/glosario">Glosario</NavLink>
+        </li>
+        <li>
+          <EnlaceCuenta />
         </li>
       </ul>
     </nav>
@@ -405,12 +415,13 @@ export function Barra({ de, entre, etiqueta }: { de: number; entre: number; etiq
 
 /**
  * "Buscar pelea", con sus dos candados: sin peleas hoy, apagado; y con el enlace
- * de recuperacion sin guardar, apagado y diciendo por que. Perder el peleon es
+ * de recuperacion sin guardar (y sin cuenta), apagado y diciendo por que. Perder el peleon es
  * lo unico que no tiene arreglo, asi que se guarda antes de la primera pelea.
  */
 export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) {
   const pendientes = usePendientes();
-  if (sinGuardar(slug, pendientes)) {
+  const me = useMe();
+  if (candadoActivo(slug, pendientes, me.data?.account)) {
     return (
       <span className="buscar-bloqueado">
         <Boton tipo="principal" disabled>

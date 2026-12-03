@@ -73,12 +73,17 @@ Juego web multijugador asíncrono. Creas un luchador solo con un nombre y lo man
 
 ---
 
-## 4. Identidad sin login
+## 4. Identidad: anónima, con cuenta opcional
 
-- **Guardián (Keeper):** usuario anónimo. Al entrar por primera vez se crea uno y se guarda su token en una cookie `httpOnly`, `secure`, `sameSite=lax`.
+- **Guardián (Keeper):** usuario anónimo. Al entrar por primera vez se crea uno y se guarda su token en una cookie `httpOnly`, `secure`, `sameSite=lax`. En producción se llama `__Host-camorra` (sin `Domain`: ningún subdominio puede pisarla); las de antes, `camorra`, se pasan solas al nombre nuevo.
 - Cada luchador pertenece a un guardián. Un navegador puede tener varios luchadores.
-- Al crear un luchador se genera también un **enlace de recuperación** (`/claim/:token`). Se muestra una sola vez con el aviso de guardarlo. Abrirlo en otro navegador asocia el luchador a ese guardián.
+- Al crear un luchador se genera también un **enlace de recuperación** (`/claim/:token`). Se muestra una sola vez con el aviso de guardarlo. Abrirlo enseña el luchador; traerlo es un botón. Al traerlo, el enlace cambia (el viejo deja de valer) y el nuevo se enseña una vez. Un luchador que está en una cuenta no sale de ella con su enlace. La página saca el token de la barra al abrirse (`/claim`, `/entrar`).
 - En la base de datos se guardan solo los **hashes** de los tokens (SHA-256), nunca el valor en claro.
+- **Cuenta opcional** (correo + contraseña): crearla manda un enlace de confirmación al correo, y al abrirlo el guardián que la pidió pasa a ser cuenta, con sus peleones. Hasta entonces la cuenta no existe. La cookie apunta a una `Session`: una cuenta puede estar abierta en varios dispositivos.
+- **Entrar** con contraseña o con un **enlace de acceso** por correo (`/entrar/:token`, 30 minutos, un solo uso, se confirma con un botón). Antes de entrar con un enlace se ve a qué correo lleva. Los peleones del guardián anónimo de ese navegador pasan a la cuenta **solo si se marca** la casilla; si no, se quedan en su guardián y vuelven con su enlace de recuperación.
+- **Cerrar sesión** borra la sesión de ese dispositivo y los enlaces de recuperación guardados en el navegador. **Cambiar la contraseña** pide la actual (salvo en los 15 minutos tras entrar con un enlace, que es como se recupera una olvidada) y cierra las demás sesiones. Tras 10 contraseñas malas, ese correo no admite contraseña durante 15 minutos (en memoria, por correo exista o no la cuenta). Como mucho 5 enlaces vivos por dirección y uno por minuto.
+- Con cuenta, pelear no exige haber guardado el enlace de recuperación.
+- Los correos salen por Resend (`RESEND_API_KEY`, `MAIL_FROM`). Sin clave, en desarrollo el enlace va al log y en producción pedirlo responde 503.
 - Páginas públicas: perfil de cualquier luchador (`/b/:name`) y repetición de combates (`/fight/:id`).
 - Acciones de dueño (pelear, subir de nivel) requieren que el guardián de la cookie sea el dueño.
 - Anti-abuso: rate limit por IP en creación de luchadores y en endpoints de escritura (`@fastify/rate-limit`).
@@ -222,6 +227,13 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 | GET    | `/me`                     | cookie  | Guardián actual y sus luchadores (lo crea si no existe)              |
 | POST   | `/brutes`                 | cookie  | Crear luchador `{ name }` → luchador + enlace de recuperación        |
 | POST   | `/claim`                  | cookie  | `{ token }` asocia un luchador al guardián actual                    |
+| POST   | `/account/register`       | cookie  | `{ email, password }` manda un enlace de confirmación (202); al abrirlo, el guardián pasa a ser cuenta. Si el correo ya tiene cuenta responde igual y a su dueño le llega un enlace de acceso |
+| POST   | `/account/login`          | —       | `{ email, password, adoptar? }` entra; con `adoptar`, se lleva los peleones anónimos |
+| POST   | `/account/link`           | —       | `{ email }` envía un enlace de acceso (responde `ok` siempre)        |
+| GET    | `/account/link/:token`    | —       | A qué correo lleva el enlace, sin gastarlo                           |
+| POST   | `/account/link/use`       | —       | `{ token, adoptar? }` entra con el enlace                            |
+| POST   | `/account/password`       | cuenta  | `{ password, actual? }` la cambia y cierra las demás sesiones        |
+| POST   | `/account/logout`         | cookie  | Cierra la sesión de este dispositivo                                 |
 | GET    | `/brutes/:slug`           | público | Perfil, stats, equipo, récord, **puesto en ranking**                 |
 | GET    | `/brutes/:slug/fights`    | público | Historial paginado                                                   |
 | GET    | `/brutes/:slug/opponents` | dueño   | 6 oponentes sugeridos                                                |

@@ -8,6 +8,7 @@ import {
   type FeedbackBody,
   bruteProfileSchema,
   claimResponse,
+  loginLinkPreview,
   claimPreviewResponse,
   createBruteResponse,
   fightListSchema,
@@ -78,6 +79,19 @@ export const api = {
 
   fight: (id: string) => call(fightReplaySchema, `/fights/${id}`),
   feedback: (body: FeedbackBody) => call(okResponse, '/feedback', post(body)),
+
+  register: (email: string, password: string) =>
+    call(okResponse, '/account/register', post({ email, password })),
+  login: (email: string, password: string, adoptar: boolean) =>
+    call(meSchema, '/account/login', post({ email, password, adoptar })),
+  loginLink: (email: string) => call(okResponse, '/account/link', post({ email })),
+  loginLinkPreview: (token: string) =>
+    call(loginLinkPreview, `/account/link/${encodeURIComponent(token)}`),
+  useLoginLink: (token: string, adoptar: boolean) =>
+    call(meSchema, '/account/link/use', post({ token, adoptar })),
+  changePassword: (password: string, actual?: string) =>
+    call(okResponse, '/account/password', post({ password, actual })),
+  logout: () => call(okResponse, '/account/logout', post({})),
   report: (slug: string, reason: string) =>
     fetch('/api/reports', {
       method: 'POST',

@@ -12,13 +12,14 @@
     "prisma": "prisma"
   },
   "dependencies": {
+    "@camorra/engine": "workspace:*",
+    "@camorra/shared": "workspace:*",
     "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.0",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@camorra/engine": "workspace:*",
-    "@camorra/shared": "workspace:*",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
   },
