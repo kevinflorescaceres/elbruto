@@ -65,8 +65,8 @@ async function confirmarCuenta(link: {
     throw error;
   }
 }
-/** Enlaces por cuenta y hora; ademas, como mucho uno por minuto. */
-const LINKS_PER_HOUR = 5;
+/** Enlaces vivos (sin usar ni caducar) por direccion; ademas, como mucho uno por minuto. */
+const LINKS_VIVOS = 5;
 
 /** Lo que devuelve /me: los peleones del guardian y su cuenta, si la tiene. */
 /** Tras entrar con un enlace, cuanto tiempo se puede cambiar la clave sin la actual. */
@@ -166,7 +166,7 @@ export function registerAccountRoutes(
   /**
    * Crea el enlace y lo manda, sin esperar al envio: tardar mas (o fallar) solo
    * cuando la cuenta existe diria quien tiene cuenta. Como mucho uno por minuto y
-   * LINKS_PER_HOUR por hora a cada direccion, la pida quien la pida: repartir
+   * LINKS_VIVOS a la vez a cada direccion, la pida quien la pida: repartir
    * peticiones entre IPs no llena el buzon de nadie ni se come el cupo de envios.
    */
   async function enviarEnlace(
@@ -181,12 +181,16 @@ export function registerAccountRoutes(
   ): Promise<void> {
     const base = baseUrl(request);
     const ahora = Date.now();
-    const recientes = await prisma.loginLink.findMany({
-      where: { email: datos.email, createdAt: { gt: new Date(ahora - 60 * 60 * 1000) } },
+    // Cuenta los vivos (sin usar ni caducar), no los de la ultima hora: quien pide
+    // enlaces a nombre de otro solo consigue que a su buzon lleguen enlaces que
+    // valen, y en cuanto caducan se pueden pedir mas. Con un tope por hora, se
+    // quedaria sin poder entrar media hora de cada hora.
+    const vivos = await prisma.loginLink.findMany({
+      where: { email: datos.email, usedAt: null, expiresAt: { gt: new Date(ahora) } },
       select: { createdAt: true },
     });
-    const ultimoMinuto = recientes.some((l) => l.createdAt.getTime() > ahora - 60 * 1000);
-    if (ultimoMinuto || recientes.length >= LINKS_PER_HOUR) return;
+    const ultimoMinuto = vivos.some((l) => l.createdAt.getTime() > ahora - 60 * 1000);
+    if (ultimoMinuto || vivos.length >= LINKS_VIVOS) return;
 
     const token = newToken();
     await prisma.loginLink.create({

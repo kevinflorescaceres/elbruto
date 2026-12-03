@@ -583,6 +583,23 @@ describe('arreglos de la revision', () => {
     expect(enviados).toHaveLength(1);
   });
 
+  it('quien agota los enlaces de otro no le deja sin entrar: al caducar, se mandan mas', async () => {
+    await conCuenta('kevin@ejemplo.cl');
+    const pedir = async () => {
+      // Fuera del minuto de espera entre uno y otro.
+      await prisma.loginLink.updateMany({
+        data: { createdAt: new Date(Date.now() - 2 * 60_000) },
+      });
+      return new Browser(app).call('POST', '/api/account/link', { email: 'kevin@ejemplo.cl' });
+    };
+    for (let i = 0; i < 6; i++) await pedir();
+    expect(enviados).toHaveLength(5);
+    // Los cinco caducan: el dueno puede pedir uno y le llega.
+    await prisma.loginLink.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+    await pedir();
+    expect(enviados).toHaveLength(6);
+  });
+
   it('cambiar la clave invalida los enlaces pendientes', async () => {
     const { browser } = await conCuenta('kevin@ejemplo.cl');
     await new Browser(app).call('POST', '/api/account/link', { email: 'kevin@ejemplo.cl' });
