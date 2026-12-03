@@ -30,6 +30,13 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL, PORT: String(PORT), NODE_ENV: 'production' },
+    // Todas las pruebas salen de la misma IP y pasan del limite de 120 por minuto
+    // que tiene un jugador; el resto de limites se quedan como en produccion.
+    env: {
+      DATABASE_URL,
+      PORT: String(PORT),
+      NODE_ENV: 'production',
+      RATE_LIMIT_PER_MINUTE: '1000',
+    },
   },
 });

@@ -40,8 +40,17 @@ function trustProxyFrom(valor: string | undefined): FastifyServerOptions['trustP
   return valor;
 }
 
+/**
+ * Limite global por minuto e IP. RATE_LIMIT_PER_MINUTE solo existe para el e2e,
+ * que juega varias partidas seguidas desde una sola IP; en produccion no se pone.
+ */
+export function limiteGlobalDesde(valor: string | undefined): number {
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : 120;
+}
+
 export async function buildApp({
-  globalLimit = 120,
+  globalLimit = limiteGlobalDesde(process.env.RATE_LIMIT_PER_MINUTE),
   createLimit = 5,
   authLimit = 20,
   mailer,
