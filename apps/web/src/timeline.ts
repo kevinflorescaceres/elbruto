@@ -993,6 +993,12 @@ function addMove(
       }
       // La barra de un bicho caido ya no dice nada: vacia y encima de un cuerpo patas arriba.
       if (view.barra !== null) tl.to(view.barra, { alpha: 0, duration: duration * 0.5 }, at);
+      // En el marcador del 2v2 la cabeza del caido se apaga: el otro sigue peleando
+      // y hay que ver de un vistazo quien queda en pie.
+      {
+        const cabeza = view.hpDom?.closest('.vida')?.querySelector('.vida-cabeza');
+        if (cabeza != null) tl.to(cabeza, { opacity: 0.4, duration: duration * 0.5 }, at);
+      }
       // El cuerpo llega al suelo al 78% de la muerte (ver `poses.ts`): ahi tiembla.
       if (!menosMovimiento && view.rig !== null) temblor(tl, mundo, at + duration * 0.78, 10);
       break;
@@ -1058,10 +1064,7 @@ export function ajustarResolucion(tl: gsap.core.Timeline, resolucion: number): v
 }
 
 /** Las barras del marcador, que vive en el DOM y no en el lienzo. */
-export interface Marcador {
-  A: HTMLElement | null;
-  B: HTMLElement | null;
-}
+export type Marcador = Readonly<Record<string, HTMLElement | null | undefined>>;
 
 /**
  * La camara del arranque: cuanto se acerca y a que punto. El punto esta entre
@@ -1140,7 +1143,8 @@ export function buildTimeline(
   const porHondo = [...scene.actors].sort((a, b) => a.home.y - b.home.y);
   for (const [i, actor] of porHondo.entries()) {
     const view = drawActor(actor);
-    if (actor.id === 'A' || actor.id === 'B') view.hpDom = marcador[actor.id];
+    // Cada peleon tiene su barra en el marcador: en 1v1 son `A` y `B`; en 2v2, `A0`...`B1`.
+    if (!actor.isPet) view.hpDom = marcador[actor.id] ?? null;
     view.root.alpha = 0;
     view.root.zIndex = i + 1;
     actores.addChild(view.root);

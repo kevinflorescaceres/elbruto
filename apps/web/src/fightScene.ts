@@ -22,6 +22,7 @@ import { ESCALA_ACTOR, SIZE } from './escala.js';
 import { victoriaDe, type AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
 import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
+import { unirNombres } from './combate.js';
 
 export interface Actor {
   id: string;
@@ -382,20 +383,39 @@ const SOLAPE = 0.3;
 const PASO_HONDO = 0.03;
 /** La y de los pies del primer bicho, el de mas al frente. */
 const FRENTE = 0.9;
+/**
+ * En 2v2, el segundo de cada equipo espera un poco detras del primero y mas al
+ * fondo (mas arriba): asi se ve entero por encima de los bichos, que van al
+ * frente. 0,075 son 108 px: el de atras de A queda en 432, dentro de la franja
+ * que deja ver el movil (desde 326, ver `ZONA_SEGURA`).
+ */
+const SEGUNDO_ATRAS = 0.075;
+const SEGUNDO_ARRIBA = 0.07;
 
 /**
  * Coloca a cada bando: A mira a la derecha, B a la izquierda. Los bichos van en
  * fila detras del suyo: `fila` son los de ese bando ya ordenados (ver
  * `filaDeBichos`) y `puesto` el sitio de este en ella.
  */
-function placeActor(side: 'A' | 'B', fila: readonly string[] | null, puesto = 0): Actor['home'] {
+function placeActor(
+  side: 'A' | 'B',
+  fila: readonly string[] | null,
+  puesto = 0,
+  /** El puesto del peleon en su equipo: 0 delante, 1 detras (solo en 2v2). */
+  enEquipo = 0,
+): Actor['home'] {
   const facing = side === 'A' ? 1 : -1;
   // Centrados y a 360 px uno de otro: en 1440 eso es 540 y 900. La separacion
   // la manda el recorte de movil, que solo deja ver la franja central: un
   // cuerpo tendido mide casi 200 px y tiene que caber entero.
   const bruteX = side === 'A' ? 0.375 : 0.625;
   // La y es la del SUELO: el rig cuelga hacia arriba desde los pies.
-  if (fila === null) return { x: bruteX, y: 0.85 };
+  if (fila === null) {
+    return {
+      x: bruteX - facing * SEGUNDO_ATRAS * enEquipo,
+      y: 0.85 - SEGUNDO_ARRIBA * enEquipo,
+    };
+  }
 
   // El primero arranca en la espalda del peleon con el hocico; cada uno de los
   // siguientes, detras del anterior, rabo con hocico y montado en SOLAPE.
@@ -451,10 +471,35 @@ function attackAnim(weaponId: string, serie = 0): AnimName {
 }
 
 /** Solo se necesita la apariencia de los snapshots, no la ficha entera. */
-export type Replayable = Pick<FightReplay, 'log' | 'winner' | 'seed'> & {
-  snapshotA: { appearance: Appearance; slug: string };
-  snapshotB: { appearance: Appearance; slug: string };
-};
+interface Snap {
+  appearance: Appearance;
+  slug: string;
+}
+
+/** Un 1v1 trae un snapshot por lado; un 2v2, dos por lado, por puesto (A0, A1...). */
+export type Replayable = Pick<FightReplay, 'log' | 'winner' | 'seed'> &
+  (
+    | { snapshotA: Snap; snapshotB: Snap }
+    | { teamA: readonly [Snap, Snap]; teamB: readonly [Snap, Snap] }
+  );
+
+/**
+ * El dueno de un id: el propio peleon, o el de un bicho (`A0-pet-1` es de `A0`).
+ * En 1v1 el id es el lado; en 2v2, el lado y el puesto.
+ */
+export function puestoDe(id: string): { side: 'A' | 'B'; puesto: number } {
+  const dueno = id.split('-pet-')[0] ?? id;
+  return { side: dueno.charAt(0) === 'B' ? 'B' : 'A', puesto: Number(dueno.slice(1)) || 0 };
+}
+
+function snapDe(replay: Replayable, id: string): Snap {
+  const { side, puesto } = puestoDe(id);
+  if ('teamA' in replay) {
+    const equipo = side === 'A' ? replay.teamA : replay.teamB;
+    return equipo[puesto] ?? equipo[0];
+  }
+  return side === 'A' ? replay.snapshotA : replay.snapshotB;
+}
 
 export function planFight(replay: Replayable): Scene {
   const actors: Actor[] = [];
@@ -501,6 +546,8 @@ export function planFight(replay: Replayable): Scene {
   // El puesto que ya tiene cada bicho en su fila: dos iguales no caen en el mismo.
   const puestos: Record<'A' | 'B', Set<number>> = { A: new Set(), B: new Set() };
   const crudos: Crudo[] = [];
+  /** Quien ya cayo: en 2v2 el ganador puede haber perdido a su companero. */
+  const caidos = new Set<string>();
   let eventoPrevio: FightEvent | null = null;
   // La serie de golpes en curso: de quien es, con que arma, cuantos golpes
   // lleva dados (desde 0) y cuantos impactos ha tenido el ultimo ataque. La
@@ -547,7 +594,10 @@ export function planFight(replay: Replayable): Scene {
         const puesto = fila.findIndex((id, i) => id === petId && !puestos[event.side].has(i));
         puestos[event.side].add(puesto);
         const home =
-          petId === null ? placeActor(event.side, null) : placeActor(event.side, fila, puesto);
+          petId === null
+            ? placeActor(event.side, null, 0, puestoDe(event.id).puesto)
+            : placeActor(event.side, fila, puesto);
+        const snap = snapDe(replay, event.id);
         const actor: Actor = {
           id: event.id,
           name: event.name,
@@ -555,10 +605,8 @@ export function planFight(replay: Replayable): Scene {
           isPet: event.isPet,
           maxHp: event.maxHp,
           weapon: event.weapon,
-          appearance: event.isPet
-            ? null
-            : (event.side === 'A' ? replay.snapshotA : replay.snapshotB).appearance,
-          slug: (event.side === 'A' ? replay.snapshotA : replay.snapshotB).slug,
+          appearance: event.isPet ? null : snap.appearance,
+          slug: snap.slug,
           petId,
           home,
           facing: event.side === 'A' ? 1 : -1,
@@ -800,6 +848,7 @@ export function planFight(replay: Replayable): Scene {
         break;
 
       case 'death':
+        caidos.add(event.id);
         push(event, [
           { kind: 'pose', id: event.id, anim: 'death' },
           { kind: 'fall', id: event.id },
@@ -808,16 +857,29 @@ export function planFight(replay: Replayable): Scene {
         break;
 
       case 'end': {
-        const ganador = byId.get(event.winner)?.name ?? event.winner;
+        // Los peleones del lado ganador. En 1v1 es uno; en 2v2 el cartel nombra a
+        // los dos, aunque uno haya caido, y solo celebra el que sigue en pie.
+        const equipo = actors.filter((a) => a.side === event.winner && !a.isPet);
+        const enPie = equipo.filter((a) => !caidos.has(a.id));
+        const nombres = equipo.map((a) => a.name);
+        const cartel =
+          nombres.length > 1
+            ? `Ganan ${unirNombres(nombres)}`
+            : `Gana ${nombres[0] ?? event.winner}`;
         // La risa va con la caida del otro, no con el cartel: esperar al cierre
         // dejaba al ganador con cara de nada casi un segundo justo en el remate.
-        const risa: Move = { kind: 'face', id: event.winner, cara: 'alegria', queda: true };
+        const risas: Move[] = enPie.map((a) => ({
+          kind: 'face',
+          id: a.id,
+          cara: 'alegria',
+          queda: true,
+        }));
         const caida = [...crudos].reverse().find((c) => c.type === 'death');
-        if (caida !== undefined) caida.moves.push(risa);
+        if (caida !== undefined) caida.moves.push(...risas);
         push(event, [
-          { kind: 'pose', id: event.winner, anim: victoriaDe(replay.seed) },
-          ...(caida === undefined ? [risa] : []),
-          { kind: 'announce', text: `Gana ${ganador}`, grande: false, queda: true },
+          ...enPie.map((a): Move => ({ kind: 'pose', id: a.id, anim: victoriaDe(replay.seed) })),
+          ...(caida === undefined ? risas : []),
+          { kind: 'announce', text: cartel, grande: false, queda: true },
         ]);
         break;
       }

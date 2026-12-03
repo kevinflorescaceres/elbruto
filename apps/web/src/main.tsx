@@ -14,6 +14,8 @@ import { LegalPage } from './pages/Legal.js';
 import { RankingPage } from './pages/Ranking.js';
 import { NovedadesPage } from './pages/Novedades.js';
 import { GlosarioPage } from './pages/Glosario.js';
+import { DuosPage } from './pages/Duos.js';
+import { DuoFightPage } from './pages/DuoFight.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import './styles.css';
 
@@ -55,6 +57,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/claim/:token" element={<ClaimPage />} />
             <Route path="/reclutar/:slug" element={<Home />} />
             <Route path="/ranking" element={<RankingPage />} />
+            <Route path="/2v2" element={<DuosPage />} />
+            <Route path="/2v2/:id" element={<DuoFightPage />} />
             <Route path="/novedades" element={<NovedadesPage />} />
             <Route path="/glosario" element={<GlosarioPage />} />
             <Route path="/legal" element={<LegalPage />} />

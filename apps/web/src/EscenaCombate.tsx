@@ -7,6 +7,8 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import type { Frase, Pie } from './fightScene.js';
 import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir, IconoTexto } from './iconos.js';
+import { CabezaRetrato } from './art/Fighter.js';
+import type { Peleon } from './combate.js';
 
 /**
  * Marcador en HTML, no dentro del lienzo. En pantalla estrecha el lienzo se
@@ -21,7 +23,7 @@ function Vida({
 }: {
   nombre: string;
   lado: 'izq' | 'der';
-  barra?: Ref<HTMLDivElement>;
+  barra?: Ref<HTMLDivElement> | undefined;
 }) {
   return (
     <div className={`vida vida-${lado}`}>
@@ -29,6 +31,75 @@ function Vida({
         <div className="vida-relleno" ref={barra} />
       </div>
       <span className="vida-nombre">{nombre}</span>
+    </div>
+  );
+}
+
+/**
+ * La barra del 2v2: con dos por lado, el nombre solo no basta para saber de
+ * quien es cada una de un vistazo. La cabeza, a tres cuartos como pelea, asoma
+ * por el extremo de fuera, mirando hacia dentro, como en el lienzo.
+ */
+function VidaConCabeza({
+  peleon,
+  lado,
+  barra,
+}: {
+  peleon: Peleon;
+  lado: 'izq' | 'der';
+  barra?: Ref<HTMLDivElement> | undefined;
+}) {
+  return (
+    <div className={`vida vida-${lado} vida-con-cabeza`}>
+      <div className="vida-fila">
+        <span className="vida-cabeza">
+          <CabezaRetrato
+            appearance={peleon.appearance}
+            slug={peleon.slug}
+            espejo={lado === 'der'}
+            size={54}
+          />
+        </span>
+        <div className="vida-cubeta">
+          <div className="vida-relleno" ref={barra} />
+        </div>
+      </div>
+      <span className="vida-nombre">{peleon.name}</span>
+    </div>
+  );
+}
+
+function Marcador({
+  peleones,
+  barra,
+}: {
+  peleones: readonly Peleon[];
+  barra?: ((id: string) => Ref<HTMLDivElement>) | undefined;
+}) {
+  const de = (side: 'A' | 'B') => peleones.filter((p) => p.side === side);
+  const [a, b] = [de('A'), de('B')];
+  if (a.length <= 1 && b.length <= 1) {
+    return (
+      <div className="marcador">
+        <Vida nombre={a[0]?.name ?? ''} lado="izq" barra={a[0] && barra?.(a[0].id)} />
+        <Vida nombre={b[0]?.name ?? ''} lado="der" barra={b[0] && barra?.(b[0].id)} />
+      </div>
+    );
+  }
+  return (
+    <div className="marcador marcador-equipos">
+      {(
+        [
+          ['izq', a],
+          ['der', b],
+        ] as const
+      ).map(([lado, equipo]) => (
+        <div key={lado} className={`marcador-equipo marcador-equipo-${lado}`}>
+          {equipo.map((p) => (
+            <VidaConCabeza key={p.id} peleon={p} lado={lado} barra={barra?.(p.id)} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -43,7 +114,7 @@ export interface Controles {
 }
 
 export function EscenaCombate({
-  nombres,
+  peleones,
   pie,
   frases,
   narracion,
@@ -56,7 +127,8 @@ export function EscenaCombate({
   textoAbierto = false,
   conFrases = true,
 }: {
-  nombres: [string, string];
+  /** En 1v1, uno por lado; en 2v2, dos, y el marcador lleva sus cabezas. */
+  peleones: readonly Peleon[];
   /** Lo que se ve bajo el lienzo. */
   pie: string;
   /**
@@ -68,7 +140,8 @@ export function EscenaCombate({
   narracion?: Pie | null;
   /** Sin controles, los botones salen apagados: la escena aun no esta. */
   controles?: Controles;
-  barras?: [Ref<HTMLDivElement>, Ref<HTMLDivElement>];
+  /** El relleno de la barra de cada peleon, por su id en el log. */
+  barras?: (id: string) => Ref<HTMLDivElement>;
   lienzo?: Ref<HTMLDivElement>;
   aviso?: ReactNode;
   /** Acabado: en la barra solo queda volver a verlo. */
@@ -108,10 +181,7 @@ export function EscenaCombate({
     );
   return (
     <div>
-      <div className="marcador">
-        <Vida nombre={nombres[0]} lado="izq" barra={barras?.[0]} />
-        <Vida nombre={nombres[1]} lado="der" barra={barras?.[1]} />
-      </div>
+      <Marcador peleones={peleones} barra={barras} />
 
       <div ref={lienzo} className="lienzo-combate" />
 

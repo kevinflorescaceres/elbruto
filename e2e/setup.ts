@@ -6,7 +6,7 @@ import { prisma } from '../apps/server/src/db.js';
  */
 export default async function limpiar(): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Report", "Fight", "LevelUpChoice", "Brute", "Keeper" RESTART IDENTITY CASCADE',
+    'TRUNCATE "TeamFightMember", "TeamFight", "Report", "Fight", "LevelUpChoice", "Brute", "Keeper" RESTART IDENTITY CASCADE',
   );
   await prisma.$disconnect();
 }

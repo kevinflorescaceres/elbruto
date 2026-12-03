@@ -11,6 +11,7 @@ import {
   colorOf,
   GROSOR,
   lookFrom,
+  pasoDeGiro,
   PUNO,
   TRAZO,
   weaponShapes,
@@ -20,6 +21,7 @@ import {
   type PartName,
   type Shape,
   type ArmaVista,
+  type CabezaPorCapas,
 } from './parts.js';
 import { REST } from './poses.js';
 
@@ -55,12 +57,15 @@ function Cabeza({
   look,
   expresion,
   ritmo,
+  cabeza = look.cabeza,
 }: {
   look: Look;
   expresion: Expresion;
   ritmo: React.CSSProperties;
+  /** Por defecto la de frente; el retrato del marcador pasa la de tres cuartos. */
+  cabeza?: CabezaPorCapas;
 }) {
-  const { debajo, caras, encima } = look.cabeza;
+  const { debajo, caras, encima } = cabeza;
   return (
     <>
       <Piezas shapes={debajo} colors={look.colors} />
@@ -174,6 +179,41 @@ export function Fighter({ appearance, slug, weapon, height = 150, expresion = 'n
       style={{ display: 'block', overflow: 'visible' }}
     >
       {render('hips')}
+    </svg>
+  );
+}
+
+/**
+ * Solo la cabeza, a tres cuartos (el giro del combate), para el marcador del
+ * 2v2. Mira a la derecha; `espejo` la vuelve hacia la izquierda, para el lado B.
+ * Las mismas capas que el cuerpo entero: no hay rutas propias que mantener.
+ */
+export function CabezaRetrato({
+  appearance,
+  slug,
+  espejo = false,
+  expresion = 'neutral',
+  size = 40,
+}: {
+  appearance: Appearance;
+  slug: string;
+  espejo?: boolean;
+  expresion?: Expresion;
+  size?: number;
+}) {
+  const look = lookFrom(appearance, slug);
+  const cabeza = look.cabezas[pasoDeGiro(0.5)] ?? look.cabeza;
+  return (
+    <svg
+      viewBox="-30 -62 60 66"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{ display: 'block', overflow: 'visible' }}
+    >
+      <g transform={espejo ? 'scale(-1 1)' : undefined}>
+        <Cabeza look={look} expresion={expresion} ritmo={ritmoDeParpadeo(slug)} cabeza={cabeza} />
+      </g>
     </svg>
   );
 }

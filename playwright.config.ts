@@ -30,6 +30,8 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL, PORT: String(PORT), NODE_ENV: 'production' },
+    // Un solo cliente (127.0.0.1) para todas las pruebas: el tope global por IP de
+    // produccion se agotaba a mitad de la tanda y devolvia 429 hasta en el CSS.
+    env: { DATABASE_URL, PORT: String(PORT), NODE_ENV: 'production', GLOBAL_RATE_LIMIT: '2000' },
   },
 });

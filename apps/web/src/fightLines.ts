@@ -9,6 +9,8 @@ export interface Step {
   text: string;
   hpA: number;
   hpB: number;
+  /** La vida de cada peleon (sin bichos), primero los de A: en 2v2 son cuatro. */
+  vidas: number[];
 }
 
 /** Las mascotas pelean con un arma sintetica `pet:<id>` que no esta en el catalogo. */
@@ -146,6 +148,10 @@ export function buildSteps(replay: Pick<FightReplay, 'log'>): Step[] {
   const hp = new Map<string, number>();
   const steps: Step[] = [];
   let previo: FightEvent | null = null;
+  // Los peleones, primero los de A: `A0` va antes que `B0` aunque salgan intercalados.
+  const peleones = (replay.log as FightEvent[])
+    .flatMap((e) => (e.type === 'spawn' && !e.isPet ? [e.id] : []))
+    .sort();
 
   for (const event of replay.log as FightEvent[]) {
     if (event.type === 'spawn') {
@@ -158,7 +164,12 @@ export function buildSteps(replay: Pick<FightReplay, 'log'>): Step[] {
     const text = describe(event, (id) => names.get(id) ?? id, { previo });
     if (cuentaComoPrevio(event)) previo = event;
     if (text !== null) {
-      steps.push({ text, hpA: hp.get('A') ?? 0, hpB: hp.get('B') ?? 0 });
+      steps.push({
+        text,
+        hpA: hp.get('A') ?? 0,
+        hpB: hp.get('B') ?? 0,
+        vidas: peleones.map((id) => hp.get(id) ?? 0),
+      });
     }
   }
   return steps;

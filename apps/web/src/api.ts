@@ -10,6 +10,12 @@ import {
   claimResponse,
   claimPreviewResponse,
   createBruteResponse,
+  duoListSchema,
+  duoMeSchema,
+  duoReplaySchema,
+  duoRivalsSchema,
+  startDuoResponse,
+  type DuoRivalRef,
   fightListSchema,
   fightReplaySchema,
   levelUpResponse,
@@ -77,6 +83,18 @@ export const api = {
     call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
 
   fight: (id: string) => call(fightReplaySchema, `/fights/${id}`),
+
+  duoMe: () => call(duoMeSchema, '/2v2/me'),
+  duoRivals: (team: readonly [string, string]) =>
+    call(duoRivalsSchema, `/2v2/rivals?team=${team.map(encodeURIComponent).join(',')}`),
+  startDuo: (team: readonly [string, string], rival: DuoRivalRef) =>
+    call(startDuoResponse, '/2v2', post({ team, rival })),
+  duoHistory: (cursor?: string) =>
+    call(
+      duoListSchema,
+      `/2v2${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`,
+    ),
+  duo: (id: string) => call(duoReplaySchema, `/2v2/${id}`),
   feedback: (body: FeedbackBody) => call(okResponse, '/feedback', post(body)),
   report: (slug: string, reason: string) =>
     fetch('/api/reports', {
