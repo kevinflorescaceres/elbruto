@@ -326,6 +326,23 @@ export function formatearFecha(iso: string): string {
 export const hayNovedad = (vista: string | null): boolean =>
   NOVEDADES[0] !== undefined && vista !== NOVEDADES[0].fecha;
 
+/** Como mucho, las que caben en el modal de entrada; el resto, en /novedades. */
+const MAX_EN_MODAL = 3;
+
+/**
+ * Lo que el modal de entrada ensena. Quien llega por primera vez ve solo la ultima
+ * entrada (en que anda el juego), no todo el historial. Las fechas son ISO, asi
+ * que compararlas como cadenas las ordena.
+ */
+export function novedadesSinVer(
+  vista: string | null,
+  todas: readonly Novedad[] = NOVEDADES,
+): { entradas: Novedad[]; hayMas: boolean } {
+  if (vista === null) return { entradas: todas.slice(0, 1), hayMas: false };
+  const nuevas = todas.filter((n) => n.fecha > vista);
+  return { entradas: nuevas.slice(0, MAX_EN_MODAL), hayMas: nuevas.length > MAX_EN_MODAL };
+}
+
 const CLAVE = 'camorra:novedades-vista';
 
 type Almacen = Pick<Storage, 'getItem' | 'setItem'>;

@@ -6,6 +6,8 @@ import {
   hayNovedad,
   leerVista,
   marcarVista,
+  novedadesSinVer,
+  type Novedad,
 } from './novedades.js';
 
 function memoria() {
@@ -73,5 +75,32 @@ describe('novedades', () => {
         ],
       }),
     ).toBe('## 28 de noviembre de 2026\n\n- **Nuevo:** A.\n- **Arreglo:** B.\n');
+  });
+});
+
+describe('novedades sin ver', () => {
+  const N = (fecha: string): Novedad => ({ fecha, puntos: [{ tipo: 'nuevo', texto: 'x' }] });
+  const todas = ['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01'].map(N);
+
+  it('primera visita: solo la ultima', () => {
+    expect(novedadesSinVer(null, todas)).toEqual({ entradas: [todas[0]], hayMas: false });
+  });
+
+  it('vista al dia: nada', () => {
+    expect(novedadesSinVer('2026-12-05', todas)).toEqual({ entradas: [], hayMas: false });
+  });
+
+  it('vuelve tras dos entradas: esas dos', () => {
+    expect(novedadesSinVer('2026-12-03', todas)).toEqual({
+      entradas: todas.slice(0, 2),
+      hayMas: false,
+    });
+  });
+
+  it('vuelve tras mucho: tres y hayMas', () => {
+    expect(novedadesSinVer('2026-11-01', todas)).toEqual({
+      entradas: todas.slice(0, 3),
+      hayMas: true,
+    });
   });
 });
