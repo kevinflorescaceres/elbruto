@@ -10,7 +10,7 @@ import { createBrute, growTo } from './brute.js';
 import { PETS, SKILLS, WEAPONS } from './catalog.js';
 import { mulberry32, randInt } from './prng.js';
 import { frenteAPuntos, medir, porCategoria } from './sensacion.js';
-import { simulate } from './simulate.js';
+import { simulate, simulateTeams } from './simulate.js';
 import type { Brute } from './types.js';
 
 const FIGHTS = Number(process.argv[2] ?? 10_000);
@@ -115,6 +115,32 @@ for (const id of elecciones[0]?.keys() ?? []) {
     `  ${(names.get(id) ?? id).padEnd(28)}${tasas.map((t) => `${t.toFixed(1)}%`.padStart(8)).join('')}${marca}`,
   );
 }
+
+// --- 2v2: el lado A no debe tener ventaja y el tope de turnos debe sobrar ---
+const FIGHTS_2V2 = Math.min(FIGHTS, 4000);
+let turnos2v2 = 0;
+let tope2v2 = 0;
+let ganaA2v2 = 0;
+for (let i = 0; i < FIGHTS_2V2; i++) {
+  // Nivel 3 en adelante, el minimo para entrar al 2v2.
+  const level = FIXED_LEVEL ?? randInt(rng, 3, MAX_LEVEL);
+  const uno = (n: string): Brute => growTo(createBrute(`bal2-${i}-${n}`), level, rng);
+  const result = simulateTeams(
+    [uno('a0'), uno('a1')],
+    [uno('b0'), uno('b1')],
+    randInt(rng, 0, 2 ** 30),
+  );
+  turnos2v2 += result.turns;
+  if (result.turns >= 500) tope2v2 += 1;
+  if (result.winner === 'A') ganaA2v2 += 1;
+}
+const tasaA2v2 = (ganaA2v2 / FIGHTS_2V2) * 100;
+console.log(`\n2v2, ${FIGHTS_2V2} combates:\n`);
+console.log(`  turnos medios      ${(turnos2v2 / FIGHTS_2V2).toFixed(1)}`);
+console.log(`  tope de 500 turnos ${((tope2v2 / FIGHTS_2V2) * 100).toFixed(2)}%`);
+console.log(
+  `  victorias lado A   ${tasaA2v2.toFixed(1)}%${tasaA2v2 > 65 || tasaA2v2 < 35 ? '  <-- fuera de [35, 65]' : ''}`,
+);
 
 const worst = rows.filter((r) => r.rate > 60);
 console.log(

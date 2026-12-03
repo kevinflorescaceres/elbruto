@@ -44,6 +44,12 @@ paths:
   combate y lo dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando.
   Trago Largo solo se bebe por debajo de la mitad de vida, y Desjarrete es un golpe que además
   hace perder el turno al rival (y lo desarma si lleva arma).
+- **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos
+  `A0-pet-0`. El objetivo se sortea entre los rivales vivos (los dos peleones pesan 5, los bichos 1),
+  Desjarrete barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.
+  Acaba cuando caen los dos peleones de un lado; los bichos de un caido siguen. Al tope de turnos gana
+  el lado con mas vida sumada. `simulate.dorado.test.ts` fija la huella del 1v1: si cambia, han
+  cambiado las reglas y sube `ENGINE_VERSION`.
 
 **Desviaciones del documento, medidas:** la esquiva es `17 + agilidad*3` y no `10 + agilidad*2`
 (con base 10 los fallos se quedaban en 12,6% y el objetivo es 20-35%; el ×3 es para que un
