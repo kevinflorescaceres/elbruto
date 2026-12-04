@@ -98,7 +98,18 @@ export type Move =
    * El arma sale volando de la mano y se queda en el suelo (desarme). `rota`:
    * salta en dos trozos, que caen y se apagan.
    */
-  | { kind: 'toss'; id: string; weapon: string; rota?: boolean }
+  | {
+      kind: 'toss';
+      id: string;
+      weapon: string;
+      rota?: boolean;
+      /**
+       * Solo en las rotas: de donde sale el azar de los trozos. Sale del combate
+       * (su semilla y cuantas roturas lleva), asi que la misma pelea se ve igual
+       * cada vez y dos roturas no repiten el mismo dibujo.
+       */
+      semilla?: number;
+    }
   /**
    * El contacto de un golpe sobre `id`: chispa del lado por el que llega (el
    * que mira al rival) y temblor segun el dano. `parada` es un golpe que choca
@@ -568,6 +579,9 @@ export function planFight(replay: Replayable): Scene {
     ultimoGolpe = null;
   };
 
+  let roturas = 0;
+  const semillaRota = (): number => (replay.seed * 31 + ++roturas) >>> 0;
+
   const push = (event: FightEvent, moves: Move[]): void => {
     const weight = WEIGHT[event.type];
     if (moves.length === 0 && weight === 0) return;
@@ -842,7 +856,13 @@ export function planFight(replay: Replayable): Scene {
           // Sin el move `weapon`: su salto de escala, en pleno golpe, parecia un
           // tropiezo. `toss` ya deja la mano vacia.
           contacto.moves.push(
-            { kind: 'toss', id: event.id, weapon: event.weapon, rota: true },
+            {
+              kind: 'toss',
+              id: event.id,
+              weapon: event.weapon,
+              rota: true,
+              semilla: semillaRota(),
+            },
             { kind: 'float', id: event.id, text: '¡Crac!', color: COLOR.dano },
           );
           // El beat se queda por su leyenda y su pausa: quien la rompio mira lo
@@ -850,7 +870,13 @@ export function planFight(replay: Replayable): Scene {
           push(event, [{ kind: 'face', id: event.id, cara: 'dolor' }]);
         } else {
           push(event, [
-            { kind: 'toss', id: event.id, weapon: event.weapon, rota: true },
+            {
+              kind: 'toss',
+              id: event.id,
+              weapon: event.weapon,
+              rota: true,
+              semilla: semillaRota(),
+            },
             mano,
             { kind: 'float', id: event.id, text: '¡Crac!', color: COLOR.dano },
           ]);

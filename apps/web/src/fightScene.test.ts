@@ -318,7 +318,9 @@ group('planFight', () => {
 
     const rota = escena('rota', 'banqueta');
     expect(rota).toContainEqual({ kind: 'weapon', id: 'A', weapon: 'punos' });
-    expect(rota).toContainEqual({ kind: 'toss', id: 'A', weapon: 'banqueta', rota: true });
+    expect(rota).toContainEqual(
+      expect.objectContaining({ kind: 'toss', id: 'A', weapon: 'banqueta', rota: true }),
+    );
     const agotada = escena('agotada', 'cuchillos');
     expect(agotada).toContainEqual({ kind: 'weapon', id: 'A', weapon: 'punos' });
     expect(agotada.some((m) => m.kind === 'toss')).toBe(false);
@@ -372,12 +374,9 @@ group('planFight', () => {
     for (const [nombre, contacto] of casos) {
       const todos = beats(contacto);
       const enContacto = todos.find((b) => b.moves.some((m) => m.kind === 'impact'));
-      expect(enContacto?.moves, nombre).toContainEqual({
-        kind: 'toss',
-        id: 'A',
-        weapon: 'banqueta',
-        rota: true,
-      });
+      expect(enContacto?.moves, nombre).toContainEqual(
+        expect.objectContaining({ kind: 'toss', id: 'A', weapon: 'banqueta', rota: true }),
+      );
       expect(
         enContacto?.moves.some((m) => m.kind === 'float' && m.text === '¡Crac!'),
         nombre,
@@ -386,6 +385,23 @@ group('planFight', () => {
       const rotura = [...todos].reverse().find((b) => b.pie?.narracion.at(-1)?.includes('rompe'));
       expect(rotura?.moves, nombre).toEqual([{ kind: 'face', id: 'A', cara: 'dolor' }]);
     }
+  });
+
+  // Los trozos varian de una rotura a otra, pero la misma pelea se ve igual.
+  it('cada rotura lleva su semilla, y la misma pelea repite las mismas', () => {
+    const semillas = (seed: number) =>
+      planFight({ ...fight(seed), seed })
+        .beats.flatMap((b) => b.moves)
+        .flatMap((m) => (m.kind === 'toss' && m.rota === true ? [m.semilla] : []));
+    let vistas = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const una = semillas(seed);
+      expect(semillas(seed)).toEqual(una);
+      expect(new Set(una).size).toBe(una.length);
+      for (const s of una) expect(typeof s).toBe('number');
+      vistas += una.length;
+    }
+    expect(vistas).toBeGreaterThan(0);
   });
 
   // El rig se monta con `actor.weapon` antes del primer fotograma: si el plan lo

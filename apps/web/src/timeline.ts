@@ -6,6 +6,7 @@
  */
 import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
+import { mulberry32 } from '@camorra/engine';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { cajaMascota, MANO, type PartName } from './art/parts.js';
 import { animacion, type AnimName, type Variante } from './art/poses.js';
@@ -879,37 +880,64 @@ function addMove(
       const vuelo = duration * 2.2;
       // Sin rig (un bicho) no hay arma que pintar: nunca la lleva.
       if (colores === undefined) break;
-      // Sube y cae: el pico a un tercio del vuelo.
+      // Un tiro parabolico de verdad: de lado avanza a ritmo constante y gira
+      // igual, y de alto sube frenando y cae acelerando (`power2` son esas dos
+      // mitades de la parabola). Antes `x` frenaba en la cima con la altura y
+      // el vuelo se leia como una V. La subida dura lo que pide la gravedad:
+      // con la caida mas larga que la subida, sale de la raiz de su proporcion.
       const vuela = (
         pieza: Container,
         desdeX: number,
         x: number,
         alto: number,
         giro: number,
-      ): void => {
+        // Cuanto mas al fondo cae (positivo) o mas cerca (negativo): asi los
+        // trozos se reparten por el suelo en vez de caer en fila.
+        fondo = 0,
+        // Botes contra el suelo al caer. Devuelve cuando se queda quieta.
+        botes = 0,
+      ): number => {
+        const y = suelo - arriba(fondo);
         if (menosMovimiento) {
-          tl.set(pieza, { alpha: 1, x, y: suelo, rotation: giro }, at);
-          return;
+          tl.set(pieza, { alpha: 1, x, y, rotation: giro }, at);
+          return at;
         }
-        const pico = vuelo * 0.35;
+        const cima = manoY - arriba(alto);
+        const sube = vuelo / (1 + Math.sqrt((y - cima) / (manoY - cima)));
         fromTo(
           tl,
           pieza,
-          { alpha: 1, x: desdeX, y: manoY, rotation: 0 },
-          {
-            x: (desdeX + x) / 2,
-            y: manoY - arriba(alto),
-            rotation: giro * 0.4,
-            duration: pico,
-            ease: 'power2.out',
-          },
+          { alpha: 1, x: desdeX, rotation: 0 },
+          { x, rotation: giro, duration: vuelo, ease: 'none' },
           at,
         );
-        tl.to(
-          pieza,
-          { x, y: suelo, rotation: giro, duration: vuelo - pico, ease: 'power2.in' },
-          at + pico,
-        );
+        fromTo(tl, pieza, { y: manoY }, { y: cima, duration: sube, ease: 'power2.out' }, at);
+        tl.to(pieza, { y, duration: vuelo - sube, ease: 'power2.in' }, at + sube);
+
+        // Cada bote es otra parabola, mas baja: sube un 28% de lo que cayo y
+        // cada uno siguiente un 30% del anterior. Su tiempo sale de su altura,
+        // con la misma gravedad, y el suelo le roba avance y giro en cada uno.
+        const caida = y - cima;
+        const bajada = vuelo - sube;
+        let t = at + vuelo;
+        let px = x;
+        let pg = giro;
+        let vx = (x - desdeX) / vuelo;
+        let vg = giro / vuelo;
+        let h = caida * 0.28;
+        for (let b = 0; b < botes; b++) {
+          vx *= 0.45;
+          vg *= 0.4;
+          const dura = 2 * bajada * Math.sqrt(h / caida);
+          px += vx * dura;
+          pg += vg * dura;
+          tl.to(pieza, { x: px, rotation: pg, duration: dura, ease: 'none' }, t);
+          tl.to(pieza, { y: y - h, duration: dura / 2, ease: 'power2.out' }, t);
+          tl.to(pieza, { y, duration: dura / 2, ease: 'power2.in' }, t + dura / 2);
+          t += dura;
+          h *= 0.3;
+        }
+        return t;
       };
       if (move.rota !== true) {
         // Desarmado: el arma entera da una vuelta y se queda tumbada en el
@@ -921,20 +949,34 @@ function addMove(
         vuela(arma, sitio.x, sitio.x + atras * 80, 24, atras * (Math.PI * 2 + 0.3));
         break;
       }
-      // Rota: los tres trozos salen juntos, como estaban, y se separan: el del
-      // puno hacia atras, el de la punta hacia el rival y el del medio salta
-      // mas alto y cae casi en el sitio. Caen y se apagan.
+      // Rota: los tres trozos salen juntos, como estaban, y revientan en
+      // abanico: el del puno hacia atras y al fondo, la punta hacia el rival y
+      // hacia delante, y el del medio salta alto y cae a un lado. Al llegar al
+      // suelo botan dos o tres veces, y se apagan. Cada rotura varia distancia,
+      // altura, giro, donde cae y los botes con un azar que sale del combate
+      // (`semilla`): la misma pelea se ve igual cada vez.
+      const azar = mulberry32(move.semilla ?? 0);
+      const entre = (min: number, max: number): number => min + (max - min) * azar();
       makeArmaRota(move.weapon, colores).forEach(({ trozo, desde }, i) => {
         trozo.alpha = 0;
         trozo.scale.x *= sitio.facing;
         mundo.addChild(trozo);
-        const hacia = desde < 0 ? atras : desde > 0 ? sitio.facing : 0;
-        const lejos = desde < 0 ? 75 : 45;
-        const x = sitio.x + (hacia === 0 ? atras * 20 : hacia * lejos);
-        const giro = (hacia === 0 ? atras : hacia) * (Math.PI * (hacia === 0 ? 1 : 1.5) + 0.4);
+        const tramo =
+          desde < 0
+            ? { x: atras * 95, alto: 70, fondo: 12, vueltas: 1.5 }
+            : desde > 0
+              ? { x: sitio.facing * 110, alto: 55, fondo: -10, vueltas: 2 }
+              : { x: sitio.facing * 25, alto: 90, fondo: 24, vueltas: 1 };
+        const lejos = tramo.x * entre(0.8, 1.2);
+        const alto = tramo.alto * entre(0.8, 1.2);
+        const vueltas = tramo.vueltas + entre(-0.5, 0.5);
+        const fondo = tramo.fondo + entre(-6, 6);
+        const botes = azar() < 0.5 ? 2 : 3;
+        const hacia = lejos < 0 ? -1 : 1;
+        const giro = hacia * (Math.PI * vueltas + 0.4);
         const desdeX = sitio.x + desde * ESCALA_ACTOR * sitio.facing;
-        vuela(trozo, desdeX, x, hacia === 0 ? 46 : desde < 0 ? 34 : 26, giro);
-        tl.to(trozo, { alpha: 0, duration: 0.3 }, at + vuelo + 0.8 + i * 0.1);
+        const quieto = vuela(trozo, desdeX, sitio.x + lejos, alto, giro, fondo, botes);
+        tl.to(trozo, { alpha: 0, duration: 0.3 }, quieto + 0.5 + i * 0.1);
       });
       break;
     }
