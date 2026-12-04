@@ -324,6 +324,70 @@ group('planFight', () => {
     expect(agotada.some((m) => m.kind === 'toss')).toBe(false);
   });
 
+  // Antes los trozos tenian beat propio, despues del golpe: el arma se partia en
+  // la mano con el brazo ya de vuelta, no contra el rival.
+  it('el arma se rompe en el contacto: los trozos van en el beat del golpe o la parada', () => {
+    const beats = (contacto: FightEvent[]) =>
+      planFight({
+        winner: 'A',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          {
+            type: 'spawn',
+            id: 'A',
+            name: 'A',
+            side: 'A',
+            isPet: false,
+            hp: 10,
+            maxHp: 10,
+            weapon: 'banqueta',
+          },
+          {
+            type: 'spawn',
+            id: 'B',
+            name: 'B',
+            side: 'B',
+            isPet: false,
+            hp: 10,
+            maxHp: 10,
+            weapon: 'punos',
+          },
+          { type: 'turn', id: 'A' },
+          { type: 'attack', id: 'A', target: 'B', weapon: 'banqueta' },
+          ...contacto,
+          { type: 'weaponLost', id: 'A', weapon: 'banqueta', reason: 'rota' },
+        ],
+      }).beats;
+    const golpe: FightEvent[] = [
+      { type: 'hit', id: 'A', target: 'B' },
+      { type: 'damage', id: 'B', amount: 3, hp: 7 },
+    ];
+    const casos: [string, FightEvent[]][] = [
+      ['golpe', golpe],
+      ['golpe y maña', [...golpe, { type: 'skill', id: 'B', skill: 'resuello' }]],
+      ['parada', [{ type: 'block', id: 'B' }]],
+    ];
+    for (const [nombre, contacto] of casos) {
+      const todos = beats(contacto);
+      const enContacto = todos.find((b) => b.moves.some((m) => m.kind === 'impact'));
+      expect(enContacto?.moves, nombre).toContainEqual({
+        kind: 'toss',
+        id: 'A',
+        weapon: 'banqueta',
+        rota: true,
+      });
+      expect(
+        enContacto?.moves.some((m) => m.kind === 'float' && m.text === '¡Crac!'),
+        nombre,
+      ).toBe(true);
+      // El beat de la rotura se queda por su leyenda y su pausa, sin trozos.
+      const rotura = [...todos].reverse().find((b) => b.pie?.narracion.at(-1)?.includes('rompe'));
+      expect(rotura?.moves, nombre).toEqual([{ kind: 'face', id: 'A', cara: 'dolor' }]);
+    }
+  });
+
   // El rig se monta con `actor.weapon` antes del primer fotograma: si el plan lo
   // pisa con el arma del final, quien la rompe sale con las manos vacias.
   it('cada actor empieza con el arma con la que aparece, aunque la pierda o saque otra', () => {

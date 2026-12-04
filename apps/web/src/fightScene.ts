@@ -819,9 +819,35 @@ export function planFight(replay: Replayable): Scene {
         const enVuelo = lanzada.get(event.id);
         const contra = enVuelo?.weapon === event.weapon ? enVuelo.target : null;
         const mano: Move = { kind: 'weapon', id: event.id, weapon: 'punos' };
-        if (event.reason === 'agotada') push(event, [mano]);
-        else if (contra !== null) {
+        if (event.reason === 'agotada') {
+          push(event, [mano]);
+          break;
+        }
+        if (contra !== null) {
           push(event, [mano, { kind: 'float', id: contra, text: '¡Crac!', color: COLOR.dano }]);
+          break;
+        }
+        // Se parte contra el rival: los trozos saltan en el beat del contacto,
+        // donde ya caen el dano y la parada. En un beat propio, el arma se partia
+        // en la mano con el brazo ya de vuelta. Entre el contacto y la rotura
+        // solo puede haber el dano (si no se fundio) y las manas del golpeado.
+        let contacto: Crudo | undefined;
+        for (let i = crudos.length - 1; i >= 0; i--) {
+          const previo = crudos[i];
+          if (previo?.type === 'damage' || previo?.type === 'skill') continue;
+          if (previo?.type === 'hit' || previo?.type === 'block') contacto = previo;
+          break;
+        }
+        if (contacto !== undefined) {
+          // Sin el move `weapon`: su salto de escala, en pleno golpe, parecia un
+          // tropiezo. `toss` ya deja la mano vacia.
+          contacto.moves.push(
+            { kind: 'toss', id: event.id, weapon: event.weapon, rota: true },
+            { kind: 'float', id: event.id, text: '¡Crac!', color: COLOR.dano },
+          );
+          // El beat se queda por su leyenda y su pausa: quien la rompio mira lo
+          // que le queda en la mano.
+          push(event, [{ kind: 'face', id: event.id, cara: 'dolor' }]);
         } else {
           push(event, [
             { kind: 'toss', id: event.id, weapon: event.weapon, rota: true },
