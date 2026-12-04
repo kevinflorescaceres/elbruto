@@ -24,6 +24,41 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-04',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto:
+          'Peleas 2v2: en «2v2» juntas a dos de tus peleones de nivel 3 o más y retas a una pareja de vuestro nivel. No tienen límite diario ni dan experiencia, y llevan su propio historial.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Cuentas: en «Entrar» puedes crear una con tu correo y una contraseña, y jugar los mismos peleones en el móvil y en el ordenador. La cuenta queda creada al abrir el enlace que te llega al correo.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Si olvidas la contraseña, pide un enlace para entrar: llega a tu correo y vale 30 minutos y una sola vez.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Al entrar en tu cuenta desde otro navegador, eliges si los peleones que tenías ahí se van con ella. Si no, siguen fuera y vuelven con su enlace de recuperación.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Con cuenta ya no hace falta guardar el enlace de recuperación de cada peleón. Y ese enlace cambia cada vez que se usa: el viejo deja de valer.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Tus peleones ya no pueden pelear entre ellos, y un recluta tuyo ya no da peleas extra a su maestro si los dos son tuyos.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-03',
     puntos: [
       {
