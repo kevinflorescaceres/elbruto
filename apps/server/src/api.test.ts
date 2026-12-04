@@ -1112,3 +1112,81 @@ describe('atuendos', () => {
     expect(res.body.brute.appearance.outfit).toBe(f.nuevo);
   });
 });
+
+describe('rachas', () => {
+  const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
+
+  async function pelear(f: { browser: Browser; slug: string }, contra: string) {
+    return f.browser.call('POST', `/api/brutes/${f.slug}/fights`, { opponentSlug: contra });
+  }
+
+  it('tres victorias seguidas dejan la racha en 3 y la del rival en -3', async () => {
+    const yo = await newFighter('racha');
+    const rival = await newFighter('cae');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
+
+    for (let i = 0; i < 3; i++) expect((await pelear(yo, rival.slug)).status).toBe(200);
+
+    const a = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    const b = await prisma.brute.findUniqueOrThrow({ where: { slug: rival.slug } });
+    expect([a.racha, a.mejorRacha, b.racha]).toEqual([3, 3, -3]);
+
+    const ab = await prisma.rachaRival.findUniqueOrThrow({
+      where: { desdeId_contraId: { desdeId: a.id, contraId: b.id } },
+    });
+    const ba = await prisma.rachaRival.findUniqueOrThrow({
+      where: { desdeId_contraId: { desdeId: b.id, contraId: a.id } },
+    });
+    expect([ab.racha, ba.racha]).toEqual([3, -3]);
+
+    const tercera = await prisma.fight.findFirstOrThrow({
+      where: { bruteAId: a.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect([tercera.rachaAntesA, tercera.rachaAntesB, tercera.rivalAntesAB]).toEqual([2, -2, 2]);
+  });
+
+  it('ganar a un gigante suma matagigantes', async () => {
+    const yo = await newFighter('matagigante');
+    const gigante = await newFighter('gigante');
+    const normal = await newFighter('normal');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { ...fuerte, level: 3 } });
+    await prisma.brute.update({ where: { slug: gigante.slug }, data: { level: 5 } });
+    await prisma.brute.update({ where: { slug: normal.slug }, data: { level: 3 } });
+
+    expect((await pelear(yo, gigante.slug)).status).toBe(200);
+    expect((await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } })).matagigantes).toBe(
+      1,
+    );
+
+    // Subir de nivel con la XP deja una mejora pendiente que bloquea; se limpia.
+    await prisma.levelUpChoice.deleteMany();
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { level: 3 } });
+    expect((await pelear(yo, normal.slug)).status).toBe(200);
+    const row = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    expect([row.matagigantes, row.mejorMatagigantes]).toEqual([1, 1]);
+  });
+
+  it('dos peleones que se atacan a la vez no se bloquean', async () => {
+    const a = await newFighter('cruza');
+    const b = await newFighter('cruzb');
+    const [ra, rb] = await Promise.all([pelear(a, b.slug), pelear(b, a.slug)]);
+    expect([ra.status, rb.status]).toEqual([200, 200]);
+
+    const filaA = await prisma.brute.findUniqueOrThrow({ where: { slug: a.slug } });
+    const filaB = await prisma.brute.findUniqueOrThrow({ where: { slug: b.slug } });
+    const peleas = await prisma.fight.findMany({ orderBy: { createdAt: 'asc' } });
+    expect(peleas).toHaveLength(2);
+    // Cada racha es la de reproducir las dos peleas en orden.
+    let rachaA = 0;
+    let rachaB = 0;
+    for (const p of peleas) {
+      const gana = p.winnerId;
+      const gA = gana === filaA.id;
+      const gB = gana === filaB.id;
+      rachaA = gA ? (rachaA > 0 ? rachaA + 1 : 1) : rachaA < 0 ? rachaA - 1 : -1;
+      rachaB = gB ? (rachaB > 0 ? rachaB + 1 : 1) : rachaB < 0 ? rachaB - 1 : -1;
+    }
+    expect([filaA.racha, filaB.racha]).toEqual([rachaA, rachaB]);
+  });
+});
