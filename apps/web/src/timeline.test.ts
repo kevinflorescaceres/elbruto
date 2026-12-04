@@ -74,7 +74,7 @@ vi.mock('./pixiScene.js', async (original) => {
       return c;
     },
     makeArmaRota: () =>
-      [-10, 10].map((desde) => {
+      [-10, 0, 10].map((desde) => {
         const trozo = new Container();
         piezas.push(trozo);
         return { trozo, desde };

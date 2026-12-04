@@ -933,17 +933,19 @@ function addMove(
         vuela(arma, sitio.x, sitio.x + atras * 80, 24, atras * (Math.PI * 2 + 0.3));
         break;
       }
-      // Rota: los dos trozos salen juntos, como estaban, y se separan: el del
-      // puno hacia atras y el de la punta hacia el rival. Caen y se apagan.
+      // Rota: los tres trozos salen juntos, como estaban, y se separan: el del
+      // puno hacia atras, el de la punta hacia el rival y el del medio salta
+      // mas alto y cae casi en el sitio. Caen y se apagan.
       makeArmaRota(move.weapon, colores).forEach(({ trozo, desde }, i) => {
         trozo.alpha = 0;
         trozo.scale.x *= sitio.facing;
         mundo.addChild(trozo);
-        const delPuno = desde < 0;
-        const x = sitio.x + (delPuno ? atras * 75 : sitio.facing * 45);
-        const giro = (delPuno ? atras : sitio.facing) * (Math.PI * 1.5 + 0.4);
+        const hacia = desde < 0 ? atras : desde > 0 ? sitio.facing : 0;
+        const lejos = desde < 0 ? 75 : 45;
+        const x = sitio.x + (hacia === 0 ? atras * 20 : hacia * lejos);
+        const giro = (hacia === 0 ? atras : hacia) * (Math.PI * (hacia === 0 ? 1 : 1.5) + 0.4);
         const desdeX = sitio.x + desde * ESCALA_ACTOR * sitio.facing;
-        vuela(trozo, desdeX, x, delPuno ? 34 : 26, giro);
+        vuela(trozo, desdeX, x, hacia === 0 ? 46 : desde < 0 ? 34 : 26, giro);
         tl.to(trozo, { alpha: 0, duration: 0.3 }, at + vuelo + 0.8 + i * 0.1);
       });
       break;
