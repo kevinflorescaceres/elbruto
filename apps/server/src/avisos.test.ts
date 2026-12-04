@@ -1,0 +1,166 @@
+/** Aviso de las peleas 1v1 que otros empezaron contra mis peleones mientras no estaba. */
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { avisoPeleasSchema } from '@camorra/shared';
+import { buildApp } from './app.js';
+import { prisma } from './db.js';
+import { Browser, TRUNCATE_ALL, unique } from './testing.js';
+
+let app: FastifyInstance;
+
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+async function luchador(browser: Browser): Promise<string> {
+  const res = await browser.call('POST', '/api/brutes', { name: unique('p'), gender: 'male' });
+  expect(res.status).toBe(201);
+  return res.body.brute.slug;
+}
+
+/** Un jugador en su navegador, con un peleon. */
+async function jugador(): Promise<{ browser: Browser; slug: string }> {
+  const browser = new Browser(app);
+  return { browser, slug: await luchador(browser) };
+}
+
+async function atacar(atacante: { browser: Browser; slug: string }, rival: string) {
+  const res = await atacante.browser.call('POST', `/api/brutes/${atacante.slug}/fights`, {
+    opponentSlug: rival,
+  });
+  expect(res.status).toBe(200);
+  return res.body.fightId as string;
+}
+
+async function aviso(browser: Browser) {
+  const res = await browser.call('GET', '/api/avisos/peleas');
+  expect(res.status).toBe(200);
+  return avisoPeleasSchema.parse(res.body);
+}
+
+const haceDias = (dias: number) => new Date(Date.now() - dias * DIA_MS);
+
+beforeAll(async () => {
+  app = await buildApp({ globalLimit: 100_000, createLimit: 100_000 });
+});
+
+afterAll(async () => {
+  await app.close();
+  await prisma.$disconnect();
+});
+
+beforeEach(async () => {
+  await prisma.$executeRawUnsafe(TRUNCATE_ALL);
+});
+
+describe('GET /api/avisos/peleas', () => {
+  it('sin cookie: lista vacia y no crea guardian', async () => {
+    expect(await aviso(new Browser(app))).toEqual({ peleas: [], total: 0, hasta: null });
+    expect(await prisma.keeper.count()).toBe(0);
+  });
+
+  it('solo las peleas donde me atacaron', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const recibida = await atacar(a, b.slug);
+    await atacar(b, a.slug);
+
+    const res = await aviso(b.browser);
+    expect(res.total).toBe(1);
+    expect(res.peleas).toHaveLength(1);
+    const [pelea] = res.peleas;
+    const fight = await prisma.fight.findUniqueOrThrow({
+      where: { id: recibida },
+      include: { bruteB: true },
+    });
+    expect(pelea).toMatchObject({ id: recibida, mio: { slug: b.slug }, rival: { slug: a.slug } });
+    expect(pelea?.gane).toBe(fight.winnerId === fight.bruteB.id);
+    expect(res.hasta).toBe(fight.createdAt.toISOString());
+  });
+
+  it('no cuenta peleas entre luchadores propios', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const id = await atacar(a, b.slug);
+    const otroDeB = await prisma.brute.findUniqueOrThrow({
+      where: { slug: await luchador(b.browser) },
+    });
+    await prisma.fight.update({ where: { id }, data: { bruteAId: otroDeB.id } });
+
+    expect((await aviso(b.browser)).total).toBe(0);
+  });
+
+  it('cuenta la pelea si el atacante no tiene guardian', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    await atacar(a, b.slug);
+    await prisma.brute.update({ where: { slug: a.slug }, data: { keeperId: null } });
+
+    expect((await aviso(b.browser)).total).toBe(1);
+  });
+
+  it('primera vez: solo los ultimos 7 dias', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const vieja = await atacar(a, b.slug);
+    const nueva = await atacar(a, b.slug);
+    await prisma.fight.update({ where: { id: vieja }, data: { createdAt: haceDias(8) } });
+    await prisma.fight.update({ where: { id: nueva }, data: { createdAt: haceDias(1) } });
+
+    const res = await aviso(b.browser);
+    expect(res.peleas.map((p) => p.id)).toEqual([nueva]);
+  });
+
+  it('limite de 5 y total', async () => {
+    const b = await jugador();
+    for (let i = 0; i < 7; i++) await atacar(await jugador(), b.slug);
+
+    const res = await aviso(b.browser);
+    expect(res.peleas).toHaveLength(5);
+    expect(res.total).toBe(7);
+    const fechas = res.peleas.map((p) => p.createdAt);
+    expect(fechas).toEqual([...fechas].sort().reverse());
+    expect(res.hasta).toBe(fechas[0]);
+  });
+});
+
+describe('POST /api/avisos/peleas/vistas', () => {
+  it('corta, no retrocede y respeta hasta', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const primera = await atacar(a, b.slug);
+    await atacar(a, b.slug);
+    await prisma.fight.update({ where: { id: primera }, data: { createdAt: haceDias(2) } });
+
+    const antes = await aviso(b.browser);
+    expect(antes.total).toBe(2);
+    const vistas = await b.browser.call('POST', '/api/avisos/peleas/vistas', {
+      hasta: antes.hasta,
+    });
+    expect(vistas.status).toBe(200);
+    expect(vistas.body).toEqual({ ok: true });
+    expect((await aviso(b.browser)).total).toBe(0);
+
+    // Una que llega despues de abrir el aviso no queda tapada por el corte.
+    await atacar(a, b.slug);
+    expect((await aviso(b.browser)).total).toBe(1);
+
+    // Un corte mas antiguo no hace volver lo ya visto.
+    await b.browser.call('POST', '/api/avisos/peleas/vistas', {
+      hasta: haceDias(3).toISOString(),
+    });
+    expect((await aviso(b.browser)).total).toBe(1);
+  });
+
+  it('sin cookie: ok y no crea guardian', async () => {
+    const res = await new Browser(app).call('POST', '/api/avisos/peleas/vistas', {
+      hasta: new Date().toISOString(),
+    });
+    expect(res.status).toBe(200);
+    expect(await prisma.keeper.count()).toBe(0);
+  });
+
+  it('con un cuerpo malo: 400', async () => {
+    const b = await jugador();
+    const res = await b.browser.call('POST', '/api/avisos/peleas/vistas', { hasta: 'ayer' });
+    expect(res.status).toBe(400);
+  });
+});
