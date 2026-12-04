@@ -44,6 +44,10 @@ env:
     PUBLIC_URL: https://camorra.florescaceres.cl
     # Remitente de los enlaces de acceso. Su dominio tiene que estar verificado en Resend.
     MAIL_FROM: "Camorra <no-reply@florescaceres.cl>"
+    # Solo por Cloudflare: lo que no llega a kamal-proxy desde un borde de TRUST_PROXY recibe
+    # 403 (menos /api/health, el healthcheck). No va en el firewall porque el VPS lo comparten
+    # apps que no pasan por Cloudflare. Para volver a la nube gris, quitar esto antes.
+    EXIGIR_PROXY: "true"
     # De quien se cree X-Forwarded-For: kamal-proxy (red Docker) y los bordes de Cloudflare.
     # No es un numero de saltos: con "2", quien llegara directo a la IP del VPS falsificaria su
     # IP con una cabecera. Con rangos, la cadena se lee hasta la primera IP que no es de un

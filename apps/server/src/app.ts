@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -49,6 +50,30 @@ function trustProxyFrom(valor: string | undefined): FastifyServerOptions['trustP
 }
 
 /**
+ * Los rangos de TRUST_PROXY, para preguntar si una IP es de un proxy de confianza.
+ * Null si TRUST_PROXY no es una lista de rangos (sin proxy, o un numero de saltos).
+ */
+export function rangosDeConfianza(valor: string | undefined): BlockList | null {
+  if (valor === undefined || !/[.:]/.test(valor)) return null;
+  const lista = new BlockList();
+  for (const trozo of valor.split(',')) {
+    const [ip = '', prefijo] = trozo.trim().split('/');
+    const familia = isIP(ip) === 6 ? 'ipv6' : 'ipv4';
+    if (prefijo === undefined) lista.addAddress(ip, familia);
+    else lista.addSubnet(ip, Number(prefijo), familia);
+  }
+  return lista;
+}
+
+/** Si la IP esta en los rangos, con o sin el prefijo ::ffff: de IPv4 en IPv6. */
+function dentro(rangos: BlockList, ip: string): boolean {
+  const limpia = ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : ip;
+  const familia = isIP(limpia);
+  if (familia === 0) return false;
+  return rangos.check(limpia, familia === 6 ? 'ipv6' : 'ipv4');
+}
+
+/**
  * Un limite leido del entorno. RATE_LIMIT_PER_MINUTE y RATE_LIMIT_CREATE_PER_HOUR
  * solo existen para el e2e, que juega varias partidas seguidas desde una sola IP;
  * en produccion no se ponen.
@@ -88,6 +113,29 @@ export async function buildApp({
     trustProxy: trustProxyFrom(process.env.TRUST_PROXY),
   };
   const app = Fastify(options);
+
+  /*
+   * Solo por Cloudflare (EXIGIR_PROXY=true, en deploy.yml). Quien va directo a la
+   * IP del VPS se saltaba el WAF y la proteccion DDoS de Cloudflare. No se cierra
+   * en el firewall: el VPS lo comparten otras apps que no van por Cloudflare, y
+   * los puertos que publica Docker se saltan ufw. kamal-proxy anade a
+   * X-Forwarded-For quien le hablo: por Cloudflare es un borde, que esta en
+   * TRUST_PROXY; directo, el que llama. `request.ips` va del mas cercano al mas
+   * lejano y se corta en el primero que no es de confianza, asi que `ips[1]` es
+   * ese salto. El healthcheck de kamal-proxy llega sin cabecera y queda fuera.
+   */
+  const rangos =
+    process.env.EXIGIR_PROXY === 'true' ? rangosDeConfianza(process.env.TRUST_PROXY) : null;
+  if (rangos !== null) {
+    app.addHook('onRequest', (request, reply, done) => {
+      const salto = request.ips?.[1];
+      if (request.url === '/api/health' || (salto !== undefined && dentro(rangos, salto))) {
+        done();
+        return;
+      }
+      reply.code(403).send({ error: 'Entra por https://camorra.florescaceres.cl' });
+    });
+  }
 
   await app.register(cookie);
   app.addHook('onRequest', (request, reply, done) => {
