@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FightReplay } from '@camorra/shared';
-import { lineasDeRachas } from './rachas.js';
+import { lineasDeRachas, selloDeRacha } from './rachas.js';
 
 interface Opts {
   gana?: 'A' | 'B';
@@ -96,5 +96,19 @@ describe('lineasDeRachas', () => {
     expect(textos(normal, 'a')).toEqual([]);
     const perdida = replay({ gana: 'B', nivelB: 7, matagigantesAntesA: 5 });
     expect(textos(perdida, 'a')).toEqual([]);
+  });
+});
+
+describe('selloDeRacha', () => {
+  it('no hay sello por debajo de 3, en negativas ni sin dato', () => {
+    expect(selloDeRacha(2)).toBeNull();
+    expect(selloDeRacha(-5)).toBeNull();
+    expect(selloDeRacha(null)).toBeNull();
+  });
+
+  it('el escalon sube en 3, 5 y 10', () => {
+    expect(selloDeRacha(3)).toEqual({ escalon: 1, etiqueta: 'Racha de 3 victorias' });
+    expect(selloDeRacha(5)).toEqual({ escalon: 2, etiqueta: 'Racha de 5 victorias' });
+    expect(selloDeRacha(10)).toEqual({ escalon: 3, etiqueta: 'Racha de 10 victorias' });
   });
 });

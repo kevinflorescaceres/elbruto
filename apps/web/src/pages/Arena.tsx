@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { esGigante } from '@camorra/engine';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX } from '@camorra/shared';
+import { SelloRacha } from '../SelloRacha.js';
 import { Link, useNavigate, useParams } from 'react-router';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
@@ -119,7 +120,10 @@ export function ArenaPage() {
                 height={92}
               />
               <div className="rival-datos">
-                <strong className="rival-nombre">{rival.name}</strong>
+                <strong className="rival-nombre">
+                  {rival.name}
+                  <SelloRacha racha={rival.racha} />
+                </strong>
                 {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
                   <span className="marca-gigante">
                     Gigante · +{rival.level - yo.data.level} niveles

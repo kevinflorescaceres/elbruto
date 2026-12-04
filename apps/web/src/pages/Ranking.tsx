@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useMe } from '../hooks.js';
+import { SelloRacha } from '../SelloRacha.js';
 import { segun } from '../genero.js';
 import { Boton, Pagina, record, useVolverAPortada } from '../ui.js';
 
@@ -12,6 +13,7 @@ interface Fila {
   level: number;
   wins: number;
   losses: number;
+  racha?: number | null;
 }
 
 /** Nivel y récord apilados: es lo que permite pasar de cuatro columnas a tres. */
@@ -31,7 +33,10 @@ function FilaRanking({ fila, mia }: { fila: Fila; mia: boolean }) {
       <span className="rk-puesto">
         {fila.rank <= 3 ? <span className="cartel">{fila.rank}</span> : fila.rank}
       </span>
-      <span className="rk-nombre">{fila.name}</span>
+      <span className="rk-nombre">
+        {fila.name}
+        <SelloRacha racha={fila.racha ?? null} />
+      </span>
       <Marcador fila={fila} />
     </Link>
   );

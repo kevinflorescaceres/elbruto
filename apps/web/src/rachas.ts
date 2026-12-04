@@ -3,7 +3,14 @@
  * como racha, como se suma, que es un gigante) son del motor. El replay trae lo
  * que valian las rachas antes de la pelea y aqui se calcula como quedan.
  */
-import { esGigante, rachaVisible, siguienteMatagigantes, siguienteRacha } from '@camorra/engine';
+import {
+  esGigante,
+  escalonRacha,
+  RACHA_VISIBLE,
+  rachaVisible,
+  siguienteMatagigantes,
+  siguienteRacha,
+} from '@camorra/engine';
 import type { FightReplay } from '@camorra/shared';
 
 export interface LineaRacha {
@@ -31,10 +38,10 @@ export function lineasDeRachas(replay: FightReplay, slugMio: string | undefined)
   if (gano && rachaVisible(despues)) {
     lineas.push({ texto: `Llevas ${despues} seguidas.`, tono: 'logro' });
   }
-  if (!gano && antes >= 3) {
+  if (!gano && antes >= RACHA_VISIBLE) {
     lineas.push({ texto: `Se cortó tu racha de ${antes}.`, tono: 'apagado' });
   }
-  if (gano && !rivalEsBot && antesRival >= 3) {
+  if (gano && !rivalEsBot && antesRival >= RACHA_VISIBLE) {
     lineas.push({ texto: `Le cortaste una racha de ${antesRival}.`, tono: 'logro' });
   }
   if (!rivalEsBot) {
@@ -49,9 +56,19 @@ export function lineasDeRachas(replay: FightReplay, slugMio: string | undefined)
   }
   if (gano && esGigante(mio.level, rival.level)) {
     const gigantes = siguienteMatagigantes(gigantesAntes, mio.level, rival.level, gano);
-    if (gigantes >= 3) {
+    if (gigantes >= RACHA_VISIBLE) {
       lineas.push({ texto: `${gigantes} gigantes tumbados seguidos.`, tono: 'logro' });
     }
   }
   return lineas;
+}
+
+/** El sello de racha de un peleon: nada por debajo de RACHA_VISIBLE, en negativas o sin dato. */
+export function selloDeRacha(
+  racha: number | null,
+): { escalon: 1 | 2 | 3; etiqueta: string } | null {
+  if (racha === null) return null;
+  const escalon = escalonRacha(racha);
+  if (escalon === 0) return null;
+  return { escalon, etiqueta: `Racha de ${racha} victorias` };
 }

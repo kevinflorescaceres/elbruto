@@ -1,7 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { getPet, getSkill, getWeapon, puedeAtacar, type Gender } from '@camorra/engine';
+import {
+  getPet,
+  getSkill,
+  getWeapon,
+  puedeAtacar,
+  RACHA_VISIBLE,
+  type Gender,
+} from '@camorra/engine';
+import { SelloRacha } from '../SelloRacha.js';
+import { selloDeRacha } from '../rachas.js';
 import { segun } from '../genero.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
@@ -206,6 +215,8 @@ export function BrutePage() {
 
             <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
 
+            <RachasFicha b={b} />
+
             <dl className="equipo">
               <dt>Armas</dt>
               <dd>
@@ -397,5 +408,80 @@ function Equipo({
         </li>
       ))}
     </ul>
+  );
+}
+
+function ListaRachas({
+  titulo,
+  filas,
+}: {
+  titulo: string;
+  filas: { name: string; slug: string; racha: number }[];
+}) {
+  if (filas.length === 0) return null;
+  return (
+    <>
+      <dt>{titulo}</dt>
+      <dd>
+        <ul>
+          {filas.map((f) => (
+            <li key={f.slug}>
+              <Link to={`/b/${f.slug}`}>{f.name}</Link>{' '}
+              <span className="apagado">({Math.abs(f.racha)} seguidas)</span>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </>
+  );
+}
+
+/** Racha actual, mejores marcas y con quién hay cuentas pendientes. Nada para bots. */
+function RachasFicha({ b }: { b: BruteProfile }) {
+  const r = b.rachas;
+  const perdiendo = b.racha !== null && b.racha <= -RACHA_VISIBLE;
+  const hayAlgo =
+    perdiendo ||
+    selloDeRacha(b.racha) !== null ||
+    (r !== null &&
+      (r.mejorRacha >= RACHA_VISIBLE ||
+        r.matagigantes >= RACHA_VISIBLE ||
+        r.mejorMatagigantes >= RACHA_VISIBLE ||
+        r.domina.length > 0 ||
+        r.bestiaNegra.length > 0));
+  if (!hayAlgo) return null;
+  return (
+    <div className="ficha-rachas">
+      <p>
+        <SelloRacha racha={b.racha} />
+        {perdiendo && b.racha !== null && (
+          <span className="apagado">{-b.racha} derrotas seguidas</span>
+        )}
+      </p>
+      {r !== null && (
+        <dl className="equipo">
+          {r.mejorRacha >= RACHA_VISIBLE && (
+            <>
+              <dt>Mejor racha</dt>
+              <dd>{r.mejorRacha} victorias seguidas</dd>
+            </>
+          )}
+          {r.matagigantes >= RACHA_VISIBLE && (
+            <>
+              <dt>Matagigantes</dt>
+              <dd>{r.matagigantes} gigantes tumbados seguidos</dd>
+            </>
+          )}
+          {r.mejorMatagigantes >= RACHA_VISIBLE && (
+            <>
+              <dt>Mejor matagigantes</dt>
+              <dd>{r.mejorMatagigantes}</dd>
+            </>
+          )}
+          <ListaRachas titulo="Domina a" filas={r.domina} />
+          <ListaRachas titulo="Bestia negra" filas={r.bestiaNegra} />
+        </dl>
+      )}
+    </div>
   );
 }
