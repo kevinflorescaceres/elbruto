@@ -196,8 +196,22 @@ export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 
 // --- GET /api/brutes/:slug/opponents ---
 export const opponentsSchema = z.object({ opponents: z.array(bruteProfileSchema) });
-/** `?solo=bots`: la pestana de bots de la arena. Sin parametro, la lista de siempre. */
-export const opponentsQuery = z.object({ solo: z.literal('bots').optional() });
+/** Rivales por tanda en la arena, contando el hueco del gigante. */
+export const ARENA_RIVALES = 6;
+/** Tope de rivales ya vistos que se pueden excluir: unas veinte tandas. */
+export const EXCLUIR_MAX = 120;
+/**
+ * `?solo=bots`: la pestana de bots de la arena. Sin parametro, la lista de siempre.
+ * `?excluir=a,b,c`: slugs ya vistos; pide otra tanda sin repetirlos y sin gigante.
+ */
+export const opponentsQuery = z.object({
+  solo: z.literal('bots').optional(),
+  excluir: z
+    .string()
+    .optional()
+    .transform((s) => (s === undefined ? [] : s.split(',').filter((x) => x !== '')))
+    .pipe(z.array(z.string()).max(EXCLUIR_MAX)),
+});
 
 // --- POST /api/brutes/:slug/fights ---
 export const startFightBody = z.object({ opponentSlug: z.string().min(1) });

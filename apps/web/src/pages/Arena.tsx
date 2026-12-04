@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { esGigante } from '@camorra/engine';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ARENA_RIVALES, EXCLUIR_MAX } from '@camorra/shared';
 import { Link, useNavigate, useParams } from 'react-router';
 import { armaVisible, Fighter } from '../art/Fighter.js';
-import { Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
+import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute } from '../hooks.js';
 import { api, ApiError } from '../api.js';
 
@@ -16,13 +17,22 @@ export function ArenaPage() {
   const [elegido, setElegido] = useState<string | null>(null);
   // La lista de siempre o solo bots, para entrenar. Pelear con un bot cuenta igual.
   const [soloBots, setSoloBots] = useState(false);
-  const opponents = useQuery({
+  // Cada pagina es una tanda al azar; "Mostrar mas" pide otra excluyendo a los
+  // ya vistos. Una tanda corta quiere decir que no queda nadie mas de tu nivel.
+  const opponents = useInfiniteQuery({
     queryKey: ['opponents', slug, soloBots],
-    queryFn: () => api.opponents(slug, soloBots),
+    queryFn: ({ pageParam }) => api.opponents(slug, soloBots, pageParam),
+    initialPageParam: [] as string[],
+    getNextPageParam: (ultima, _paginas, vistos) => {
+      if (ultima.opponents.length < ARENA_RIVALES) return undefined;
+      const siguientes = [...vistos, ...ultima.opponents.map((r) => r.slug)];
+      return siguientes.length > EXCLUIR_MAX ? undefined : siguientes;
+    },
     // Cada visita a la arena debe traer una tanda nueva.
     staleTime: 0,
     gcTime: 0,
   });
+  const rivales = opponents.data?.pages.flatMap((p) => p.opponents) ?? [];
 
   const fight = useMutation({
     mutationFn: (opponentSlug: string) => api.startFight(slug, opponentSlug),
@@ -89,12 +99,12 @@ export function ArenaPage() {
       )}
 
       {opponents.isPending && <p className="apagado">Buscando…</p>}
-      {opponents.data?.opponents.length === 0 && (
+      {opponents.data !== undefined && rivales.length === 0 && (
         <p className="apagado">Nadie de tu nivel por aquí.</p>
       )}
       {yo.data !== undefined && <TusCifras brute={yo.data} />}
       <div className="rejilla">
-        {opponents.data?.opponents.map((rival) => (
+        {rivales.map((rival) => (
           <TarjetaBoton
             key={rival.slug}
             disabled={fight.isPending}
@@ -129,11 +139,26 @@ export function ArenaPage() {
           </TarjetaBoton>
         ))}
       </div>
+      {opponents.hasNextPage && (
+        <div className="mas-rivales">
+          <Boton
+            disabled={opponents.isFetchingNextPage}
+            onClick={() => void opponents.fetchNextPage()}
+          >
+            {opponents.isFetchingNextPage ? 'Buscando…' : 'Mostrar más'}
+          </Boton>
+        </div>
+      )}
+      {!opponents.hasNextPage && (opponents.data?.pages.length ?? 0) > 1 && (
+        <p className="apagado mas-rivales">
+          {soloBots ? 'No hay más bots de tu nivel.' : 'No hay nadie más de tu nivel.'}
+        </p>
+      )}
       {elegido !== null && (
         <Confirmar disabled={fight.isPending} onClick={() => fight.mutate(elegido)}>
           {fight.isPending
             ? 'Peleando…'
-            : `Pelear contra ${opponents.data?.opponents.find((r) => r.slug === elegido)?.name ?? ''}`}
+            : `Pelear contra ${rivales.find((r) => r.slug === elegido)?.name ?? ''}`}
         </Confirmar>
       )}
     </Pagina>

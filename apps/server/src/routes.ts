@@ -21,6 +21,7 @@ import {
   type LevelUpOption,
 } from '@camorra/engine';
 import {
+  ARENA_RIVALES,
   claimBody,
   createBruteBody,
   feedbackBody,
@@ -112,9 +113,6 @@ export async function loadOwnBrute(request: FastifyRequest, slug: string) {
 
 const parseOptions = (value: unknown): [LevelUpOption, LevelUpOption] =>
   z.tuple([levelUpOptionSchema, levelUpOptionSchema]).parse(value);
-
-/** Tarjetas de la arena, contando el hueco del gigante. */
-const ARENA_RIVALES = 6;
 
 /**
  * Tope de denuncias y de opiniones por hora entre todos los jugadores. Cada una
@@ -357,7 +355,7 @@ export function registerRoutes(
 
   app.get('/api/brutes/:slug/opponents', async (request) => {
     const { slug } = slugParams.parse(request.params);
-    const { solo } = opponentsQuery.parse(request.query);
+    const { solo, excluir } = opponentsQuery.parse(request.query);
     const row = await loadOwnBrute(request, slug);
 
     // ponytail: ORDER BY random() escanea los candidatos; con muchos luchadores
@@ -371,17 +369,23 @@ export function registerRoutes(
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND "isBot" = true
+        AND slug <> ALL(${excluir}::text[])
       ORDER BY random() LIMIT ${limite}`
         : prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND id <> ${row.id}
         AND ("keeperId" IS NULL OR "keeperId" <> ${row.keeperId ?? ''})
+        AND slug <> ALL(${excluir}::text[])
       ORDER BY "isBot" ASC, random() LIMIT ${limite}`;
 
     // El ultimo hueco es para un gigante, si lo hay: un riesgo que se elige, no
-    // algo que llene la arena. Sin gigante, seis rivales de tu nivel.
-    const gigante = await buscar(row.level + GIGANTE_DESDE, row.level + NIVELES_ARRIBA, 1);
+    // algo que llene la arena. Sin gigante, seis rivales de tu nivel. Las tandas
+    // de "Mostrar mas" (con `excluir`) no traen gigante: uno por visita basta.
+    const otraTanda = excluir.length > 0;
+    const gigante = otraTanda
+      ? []
+      : await buscar(row.level + GIGANTE_DESDE, row.level + NIVELES_ARRIBA, 1);
     const normales = await buscar(
       row.level - NIVELES_ABAJO,
       row.level + GIGANTE_DESDE - 1,
