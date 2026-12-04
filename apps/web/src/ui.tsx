@@ -3,7 +3,7 @@
  * dejen de resolver cada hueco con un `style={{}}` suelto: todo lo visual sale
  * de los tokens y de aqui.
  */
-import { useEffect, useId, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
@@ -11,6 +11,7 @@ import { Opinar } from './Opinar.js';
 import { IconoMenu } from './iconos.js';
 import { hayNovedad, leerVista } from './novedades.js';
 import { NovedadesModal } from './NovedadesModal.js';
+import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
 
 /** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. */
 function useNovedadSinLeer(): boolean {
@@ -164,15 +165,15 @@ export function Pagina({
   volver,
   cabecera,
   pegada,
-  sinNovedades,
+  sinAvisos,
 }: {
   children: ReactNode;
   volver?: { a: string; texto: string };
   cabecera?: Cabecera;
   /** Sin aire entre el cartel y lo primero: el marcador del combate se le une. */
   pegada?: boolean;
-  /** Sin el modal de novedades al entrar: el combate y la propia /novedades. */
-  sinNovedades?: boolean;
+  /** Sin los avisos al entrar (peleas recibidas y novedades): el combate y la propia /novedades. */
+  sinAvisos?: boolean;
 }) {
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
@@ -188,9 +189,13 @@ export function Pagina({
   // Cerrar el modal marca la novedad como vista: se repinta para apagar el punto.
   const [, repintar] = useReducer((n: number) => n + 1, 0);
   const novedad = useNovedadSinLeer();
+  // En fila: primero las peleas recibidas y, cuando ese aviso termina, las novedades.
+  const [avisoListo, setAvisoListo] = useState(avisoPeleasTerminado);
+  const alTerminarAviso = useCallback(() => setAvisoListo(true), []);
   return (
     <>
-      {sinNovedades !== true && <NovedadesModal alCerrar={repintar} />}
+      {sinAvisos !== true && !avisoListo && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
+      {sinAvisos !== true && avisoListo && <NovedadesModal alCerrar={repintar} />}
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
