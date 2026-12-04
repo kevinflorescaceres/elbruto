@@ -25,7 +25,7 @@ export function siguienteRacha(racha: number, gano: boolean): number {
   return racha < 0 ? racha - 1 : -1;
 }
 
-/** 0 below 3, then 1, 2, 3 for >=3, >=5, >=10. Negative streaks give 0. */
+/** 0 por debajo de 3, luego 1, 2, 3 desde 3, 5 y 10. Las rachas negativas dan 0. */
 export function escalonRacha(racha: number): 0 | 1 | 2 | 3 {
   if (racha >= ESCALONES_RACHA[2]) return 3;
   if (racha >= ESCALONES_RACHA[1]) return 2;
