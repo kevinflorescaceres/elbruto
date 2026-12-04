@@ -72,8 +72,32 @@ describe('recalcularRachas', () => {
       expect(res.status).toBe(200);
     }
 
+    // Un gigante (3 niveles por encima, debil) para ejercitar matagigantes.
+    await prisma.brute.create({
+      data: {
+        name: 'gigante',
+        slug: 'gigante',
+        isBot: true,
+        level: 4,
+        endurance: 1,
+        strength: 1,
+        agility: 1,
+        speed: 1,
+        appearance: { body: 0, head: 0, hair: 0, skinColor: 0, hairColor: 0, clothColor: 0 },
+      },
+    });
+    let peleasGigante = 0;
+    for (let i = 0; i < 4; i++) {
+      const res = await b.browser.call('POST', `/api/brutes/${b.slug}/fights`, {
+        opponentSlug: 'gigante',
+      });
+      expect(res.status).toBe(200);
+      peleasGigante++;
+      if (res.body.won) break;
+    }
+
     const esperado = await estado();
-    expect(esperado.rivales.length).toBe(6);
+    expect(esperado.peleones.some((p) => p.mejorMatagigantes > 0)).toBe(true);
 
     await prisma.brute.updateMany({
       data: { racha: 0, mejorRacha: 0, matagigantes: 0, mejorMatagigantes: 0 },
@@ -89,9 +113,9 @@ describe('recalcularRachas', () => {
       },
     });
 
-    expect(await recalcularRachas()).toEqual({ peleas: 5, peleones: 3 });
+    expect(await recalcularRachas()).toEqual({ peleas: 5 + peleasGigante, peleones: 4 });
     expect(await estado()).toEqual(esperado);
-    expect(await recalcularRachas()).toEqual({ peleas: 5, peleones: 3 });
+    expect(await recalcularRachas()).toEqual({ peleas: 5 + peleasGigante, peleones: 4 });
     expect(await estado()).toEqual(esperado);
   });
 });

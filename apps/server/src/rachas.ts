@@ -20,6 +20,9 @@ function nivelDe(snapshot: unknown): number {
 export async function recalcularRachas(): Promise<{ peleas: number; peleones: number }> {
   return prisma.$transaction(
     async (tx) => {
+      // Brute primero: una pelea en vivo bloquea filas de Brute y luego inserta en Fight,
+      // asi que tomar Fight antes podria dejar a las dos esperandose (deadlock).
+      await tx.$executeRaw`LOCK TABLE "Brute" IN EXCLUSIVE MODE`;
       // Ninguna pelea en vivo puede colarse mientras se recalcula.
       await tx.$executeRaw`LOCK TABLE "Fight" IN SHARE ROW EXCLUSIVE MODE`;
 
