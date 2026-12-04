@@ -313,6 +313,60 @@ describe('ciclo completo', () => {
     expect(res.body.opponents.every((o: any) => o.isBot)).toBe(true);
   });
 
+  it('otra tanda no repite a nadie ni trae gigante', async () => {
+    const mine = await newFighter('curioso');
+    for (let i = 0; i < 14; i++) await crearBot(`bot-llano-${i}`, 1);
+    await crearBot('bot-gigante', 3);
+
+    const primera = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    const vistos: string[] = primera.body.opponents.map((o: any) => o.slug);
+    const otra = await mine.browser.call(
+      'GET',
+      `/api/brutes/${mine.slug}/opponents?excluir=${vistos.join(',')}`,
+    );
+    expect(otra.status).toBe(200);
+    expect(otra.body.opponents).toHaveLength(6);
+    const nuevos: string[] = otra.body.opponents.map((o: any) => o.slug);
+    expect(nuevos.filter((s) => vistos.includes(s))).toEqual([]);
+    expect(otra.body.opponents.some((o: any) => o.level >= 3)).toBe(false);
+  });
+
+  it('cuando no queda nadie, la tanda viene vacia', async () => {
+    const mine = await newFighter('agotado');
+    const bots = [];
+    for (let i = 0; i < 4; i++) bots.push(await crearBot(`bot-llano-${i}`, 1));
+
+    const res = await mine.browser.call(
+      'GET',
+      `/api/brutes/${mine.slug}/opponents?excluir=${bots.join(',')}`,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.opponents).toEqual([]);
+  });
+
+  it('otra tanda de bots sigue siendo solo bots', async () => {
+    const mine = await newFighter('sparring');
+    for (let i = 0; i < 3; i++) await newFighter(`gente${i}`);
+    const bots = [];
+    for (let i = 0; i < 8; i++) bots.push(await crearBot(`bot-llano-${i}`, 1));
+
+    const res = await mine.browser.call(
+      'GET',
+      `/api/brutes/${mine.slug}/opponents?solo=bots&excluir=${bots.slice(0, 6).join(',')}`,
+    );
+    expect(res.body.opponents.map((o: any) => o.slug).sort()).toEqual(bots.slice(6).sort());
+  });
+
+  it('demasiados excluidos es 400', async () => {
+    const mine = await newFighter('pesado');
+    const muchos = Array.from({ length: 121 }, (_, i) => `x${i}`).join(',');
+    const res = await mine.browser.call(
+      'GET',
+      `/api/brutes/${mine.slug}/opponents?excluir=${muchos}`,
+    );
+    expect(res.status).toBe(400);
+  });
+
   it('solo con otro valor es 400', async () => {
     const mine = await newFighter('raro');
     const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=gente`);

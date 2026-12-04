@@ -74,8 +74,14 @@ export const api = {
 
   brute: (slug: string) => call(bruteProfileSchema, `/brutes/${slug}`),
   fights: (slug: string) => call(fightListSchema, `/brutes/${slug}/fights`),
-  opponents: (slug: string, soloBots = false) =>
-    call(opponentsSchema, `/brutes/${slug}/opponents${soloBots ? '?solo=bots' : ''}`),
+  /** `excluir`: los ya vistos, para pedir otra tanda sin repetirlos. */
+  opponents: (slug: string, soloBots = false, excluir: string[] = []) => {
+    const query = new URLSearchParams();
+    if (soloBots) query.set('solo', 'bots');
+    if (excluir.length > 0) query.set('excluir', excluir.join(','));
+    const qs = query.toString();
+    return call(opponentsSchema, `/brutes/${slug}/opponents${qs === '' ? '' : `?${qs}`}`);
+  },
   startFight: (slug: string, opponentSlug: string) =>
     call(startFightResponse, `/brutes/${slug}/fights`, post({ opponentSlug })),
 
