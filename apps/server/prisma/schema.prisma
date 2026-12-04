@@ -12,9 +12,6 @@ datasource db {
 /// Guardian: anonimo o, con email, una cuenta. Se reconoce por sus sesiones.
 model Keeper {
   id           String   @id @default(cuid())
-  /// Obsoleto: la cookie de antes de las sesiones. Solo se lee para pasarla a una
-  /// Session (keeper.ts); se borra en la migracion siguiente a la de cuentas.
-  tokenHash    String?  @unique
   /// Normalizado (trim + minusculas). Nulo mientras sea anonimo.
   email        String?  @unique
   /// scrypt$N$r$p$sal$hash. Nulo mientras sea anonimo.
