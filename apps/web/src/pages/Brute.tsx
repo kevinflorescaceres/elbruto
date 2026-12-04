@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { getPet, getSkill, getWeapon, type Gender } from '@camorra/engine';
+import { getPet, getSkill, getWeapon, puedeAtacar, type Gender } from '@camorra/engine';
 import { segun } from '../genero.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
@@ -71,7 +71,8 @@ function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
 
 /**
  * Desafiar a un peleon ajeno. El endpoint ya lo admitia: solo exige que el
- * rival exista y este a un nivel de distancia. Lo que faltaba era la forma de
+ * rival exista y que se le pueda atacar (de un nivel menos a tres mas, ver
+ * `puedeAtacar`). Lo que faltaba era la forma de
  * decirlo desde la interfaz, que es lo unico que ataba a pelear contra los seis
  * del sorteo.
  */
@@ -80,9 +81,9 @@ function Desafio({ rival }: { rival: BruteProfile }) {
   const queryClient = useQueryClient();
   const me = useMe();
 
-  // Solo valen los mios que esten a un nivel de distancia.
+  // Solo valen los mios que puedan atacarle: el mio primero, el rival despues.
   const candidatos = (me.data?.brutes ?? [])
-    .filter((b) => Math.abs(b.level - rival.level) <= 1)
+    .filter((b) => puedeAtacar(b.level, rival.level))
     .sort((a, b) => b.level - a.level);
 
   const desafiar = useMutation({
@@ -108,8 +109,8 @@ function Desafio({ rival }: { rival: BruteProfile }) {
     return (
       <Tarjeta hundida>
         <p className="apagado">
-          Ninguno de tus peleones está a su altura: solo se pelea contra gente de un nivel de
-          distancia, y {rival.name} va por el {rival.level}.
+          Ninguno de tus peleones puede desafiar a {rival.name}: se pelea contra gente de hasta un
+          nivel menos o tres más, y va por el {rival.level}.
         </p>
       </Tarjeta>
     );

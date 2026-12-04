@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { esGigante } from '@camorra/engine';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { armaVisible, Fighter } from '../art/Fighter.js';
@@ -58,8 +59,8 @@ export function ArenaPage() {
       cabecera={{
         titulo: 'Elige rival',
         bajada: soloBots
-          ? 'Bots de tu nivel, para entrenar. Cuenta como cualquier pelea.'
-          : 'Gente de tu nivel, más o menos. Elige y ya no hay vuelta atrás.',
+          ? 'Bots de tu nivel y, si hay, uno gigante, para entrenar. Cuenta como cualquier pelea.'
+          : 'Gente de tu nivel y, si hay, un gigante. Elige y ya no hay vuelta atrás.',
       }}
     >
       <div className="pestanas" role="group" aria-label="Contra quién pelear">
@@ -109,6 +110,11 @@ export function ArenaPage() {
               />
               <div className="rival-datos">
                 <strong className="rival-nombre">{rival.name}</strong>
+                {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
+                  <span className="marca-gigante">
+                    Gigante · +{rival.level - yo.data.level} niveles
+                  </span>
+                )}
                 <span className="apagado">
                   Nivel {rival.level} · {rival.maxHp} de vida
                 </span>
