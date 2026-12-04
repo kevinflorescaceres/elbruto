@@ -29,6 +29,11 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-05',
     puntos: [
       {
+        tipo: 'nuevo',
+        texto:
+          'Rachas: con tres victorias seguidas o más, tu peleón luce un sello en la ficha, el ranking y la arena. La ficha cuenta también su mejor racha, a quién domina («Domina a»), su «Bestia negra» y los gigantes que lleva tumbados seguidos (matagigantes). Al final de cada combate te decimos cómo van.',
+      },
+      {
         tipo: 'cambio',
         texto:
           'El cascote ahora se llama camote: un trozo de cuneta, gris, como los que se tiran en Chile.',
