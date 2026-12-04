@@ -3148,6 +3148,10 @@ a.boton {
   gap: var(--e-1);
 }
 
+.opcion + .opcion {
+  margin-top: var(--e-4);
+}
+
 /* Modal de novedades al entrar: una pieza de papel sobre la pagina en penumbra. */
 .novedades-modal {
   /* El relleno y el borde, dentro: si no, en el movil se sale de la pantalla. */
