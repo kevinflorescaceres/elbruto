@@ -31,6 +31,29 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'nuevo',
         texto:
+          '«Mientras no estabas»: al entrar te contamos las peleas que otros jugadores empezaron contra tus peleones. Se apaga con «No volver a mostrar» o en Opciones.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Opciones, en el pie de cada página: por ahora, si quieres ver al entrar las novedades y el aviso de peleas.',
+      },
+      {
+        tipo: 'nuevo',
+        texto: 'Las novedades que no has visto salen en una ventana al entrar.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'En la arena, la pestaña «Bots» para pelear solo contra bots, que ahora tienen nombres chilenos.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'En el historial de cada peleón se ve si atacó o defendió.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
           'Peleas 2v2: en «2v2» juntas a dos de tus peleones de nivel 3 o más y retas a una pareja de vuestro nivel. No tienen límite diario ni dan experiencia, y llevan su propio historial.',
       },
       {
