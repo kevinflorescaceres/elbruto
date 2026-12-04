@@ -26,6 +26,16 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-05',
+    puntos: [
+      {
+        tipo: 'cambio',
+        texto:
+          'El cascote ahora se llama camote: un trozo de cuneta, gris, como los que se tiran en Chile.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-04',
     puntos: [
       {
