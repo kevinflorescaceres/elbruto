@@ -11,7 +11,11 @@ import {
   chooseOutfit,
   createBrute,
   ENGINE_VERSION,
+  GIGANTE_DESDE,
+  NIVELES_ABAJO,
+  NIVELES_ARRIBA,
   outfitPending,
+  puedeAtacar,
   rollLevelUpOptions,
   simulate,
   type LevelUpOption,
@@ -108,6 +112,9 @@ export async function loadOwnBrute(request: FastifyRequest, slug: string) {
 
 const parseOptions = (value: unknown): [LevelUpOption, LevelUpOption] =>
   z.tuple([levelUpOptionSchema, levelUpOptionSchema]).parse(value);
+
+/** Tarjetas de la arena, contando el hueco del gigante. */
+const ARENA_RIVALES = 6;
 
 /**
  * Tope de denuncias y de opiniones por hora entre todos los jugadores. Cada una
@@ -358,19 +365,29 @@ export function registerRoutes(
     // Primero la gente, luego bots para rellenar: el juego es pelear con otros
     // jugadores y los bots estan para que nunca falte rival. Con `solo=bots`,
     // solo bots: es la pestana para entrenar.
-    const opponents =
+    const buscar = (desde: number, hasta: number, limite: number) =>
       solo === 'bots'
-        ? await prisma.$queryRaw<{ id: string }[]>`
+        ? prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
-      WHERE level BETWEEN ${row.level - 1} AND ${row.level + 1}
+      WHERE level BETWEEN ${desde} AND ${hasta}
         AND "isBot" = true
-      ORDER BY random() LIMIT 6`
-        : await prisma.$queryRaw<{ id: string }[]>`
+      ORDER BY random() LIMIT ${limite}`
+        : prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
-      WHERE level BETWEEN ${row.level - 1} AND ${row.level + 1}
+      WHERE level BETWEEN ${desde} AND ${hasta}
         AND id <> ${row.id}
         AND ("keeperId" IS NULL OR "keeperId" <> ${row.keeperId ?? ''})
-      ORDER BY "isBot" ASC, random() LIMIT 6`;
+      ORDER BY "isBot" ASC, random() LIMIT ${limite}`;
+
+    // El ultimo hueco es para un gigante, si lo hay: un riesgo que se elige, no
+    // algo que llene la arena. Sin gigante, seis rivales de tu nivel.
+    const gigante = await buscar(row.level + GIGANTE_DESDE, row.level + NIVELES_ARRIBA, 1);
+    const normales = await buscar(
+      row.level - NIVELES_ABAJO,
+      row.level + GIGANTE_DESDE - 1,
+      ARENA_RIVALES - gigante.length,
+    );
+    const opponents = [...normales, ...gigante];
 
     const rows = await prisma.brute.findMany({
       where: { id: { in: opponents.map((o) => o.id) } },
@@ -412,7 +429,7 @@ export function registerRoutes(
       if (rival.keeperId !== null && rival.keeperId === me.keeperId) {
         throw new HttpError(400, 'No puedes pelear contra tus propios peleones');
       }
-      if (Math.abs(rival.level - me.level) > 1) {
+      if (!puedeAtacar(me.level, rival.level)) {
         throw new HttpError(400, 'Ese oponente no es de tu nivel');
       }
 

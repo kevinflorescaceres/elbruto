@@ -24,6 +24,24 @@ async function newFighter(
   return { browser, slug: res.body.brute.slug, claim: res.body.claimUrl.split('/').pop() };
 }
 
+/** Un bot del nivel pedido; devuelve su slug. */
+async function crearBot(slug: string, level: number): Promise<string> {
+  await prisma.brute.create({
+    data: {
+      name: slug,
+      slug,
+      isBot: true,
+      level,
+      endurance: 3,
+      strength: 3,
+      agility: 3,
+      speed: 3,
+      appearance: { body: 0, head: 0, hair: 0, skinColor: 0, hairColor: 0, clothColor: 0 },
+    },
+  });
+  return slug;
+}
+
 beforeAll(async () => {
   // Los tests comparten IP: los limites reales se prueban aparte, mas abajo.
   app = await buildApp({ globalLimit: 100_000, createLimit: 100_000 });
@@ -251,6 +269,50 @@ describe('ciclo completo', () => {
     expect(normal.body.opponents.some((o: any) => o.isBot)).toBe(false);
   });
 
+  it('la arena reserva el ultimo hueco a un gigante', async () => {
+    const mine = await newFighter('pequeno');
+    for (let i = 0; i < 8; i++) await crearBot(`bot-llano-${i}`, 1);
+    const gigante = await crearBot('bot-gigante', 3);
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    expect(res.status).toBe(200);
+    expect(res.body.opponents).toHaveLength(6);
+    expect(res.body.opponents[5].slug).toBe(gigante);
+    expect(res.body.opponents.slice(0, 5).every((o: any) => o.level <= 2)).toBe(true);
+  });
+
+  it('el hueco gigante prefiere gente', async () => {
+    const mine = await newFighter('chico');
+    await crearBot('bot-gigante', 3);
+    const humano = await newFighter('gigantona');
+    await prisma.brute.update({ where: { slug: humano.slug }, data: { level: 3 } });
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    expect(res.body.opponents.at(-1).slug).toBe(humano.slug);
+  });
+
+  it('sin gigantes la arena son seis normales', async () => {
+    const mine = await newFighter('llano');
+    for (let i = 0; i < 8; i++) await crearBot(`bot-llano-${i}`, 1);
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    expect(res.body.opponents).toHaveLength(6);
+    expect(res.body.opponents.some((o: any) => o.level >= 3)).toBe(false);
+  });
+
+  it('solo=bots tambien trae su gigante', async () => {
+    const mine = await newFighter('entrena');
+    for (let i = 0; i < 6; i++) await crearBot(`bot-llano-${i}`, 1);
+    const gigante = await crearBot('bot-gigante', 4);
+    const humano = await newFighter('humana');
+    await prisma.brute.update({ where: { slug: humano.slug }, data: { level: 3 } });
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=bots`);
+    expect(res.body.opponents).toHaveLength(6);
+    expect(res.body.opponents.at(-1).slug).toBe(gigante);
+    expect(res.body.opponents.every((o: any) => o.isBot)).toBe(true);
+  });
+
   it('solo con otro valor es 400', async () => {
     const mine = await newFighter('raro');
     const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=gente`);
@@ -413,6 +475,34 @@ describe('ciclo completo', () => {
     expect(hechas).toBe(peleas.filter((r) => r.status === 200).length);
     expect(hechas).toBeLessThanOrEqual(6);
     expect(row.fightsToday).toBe(hechas);
+  });
+
+  it('se puede atacar hasta tres niveles arriba', async () => {
+    const mine = await newFighter('osado');
+    const grande = await newFighter('grandote');
+    await prisma.brute.update({ where: { slug: grande.slug }, data: { level: 4 } });
+
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: grande.slug,
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('no se puede atacar cuatro arriba ni dos abajo', async () => {
+    const mine = await newFighter('medido');
+    const rival = await newFighter('fuera');
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { level: 5 } });
+    const arriba = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: rival.slug,
+    });
+    expect(arriba.status).toBe(400);
+
+    await prisma.brute.update({ where: { slug: mine.slug }, data: { level: 5 } });
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { level: 3 } });
+    const abajo = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: rival.slug,
+    });
+    expect(abajo.status).toBe(400);
   });
 
   it('rechaza oponentes de nivel lejano y a uno mismo', async () => {
@@ -947,7 +1037,9 @@ describe('atuendos', () => {
     expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.pendingOutfit).toBe(true);
 
     // Solo su dueno.
-    const ajeno = await new Browser(app).call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
+    const ajeno = await new Browser(app).call('POST', `/api/brutes/${f.slug}/outfit`, {
+      keep: 'new',
+    });
     expect(ajeno.status).toBe(403);
 
     const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'old' });

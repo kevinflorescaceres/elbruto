@@ -76,6 +76,16 @@ describe('GET /api/avisos/peleas', () => {
     expect(res.hasta).toBe(fight.createdAt.toISOString());
   });
 
+  it('el defensor tres niveles arriba ve la pelea en su aviso', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    await prisma.brute.update({ where: { slug: b.slug }, data: { level: 4 } });
+    const recibida = await atacar(a, b.slug);
+
+    const res = await aviso(b.browser);
+    expect(res.peleas.map((p) => p.id)).toEqual([recibida]);
+  });
+
   it('no cuenta peleas entre luchadores propios', async () => {
     const a = await jugador();
     const b = await jugador();
