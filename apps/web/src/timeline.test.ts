@@ -63,11 +63,6 @@ vi.mock('./pixiScene.js', async (original) => {
     },
     makeImpacto: vacio,
     makeRing: vacio,
-    makeProjectile: () => {
-      const c = new Container();
-      piezas.push(c);
-      return c;
-    },
     makeArmaSuelta: () => {
       const c = new Container();
       piezas.push(c);

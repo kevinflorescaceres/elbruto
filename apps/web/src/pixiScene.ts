@@ -388,9 +388,6 @@ export function makeImpacto(parada: boolean): Graphics {
 export const makeRing = (color: number): Graphics =>
   new Graphics().circle(0, 0, 30).stroke({ width: 3, color });
 
-export const makeProjectile = (): Graphics =>
-  new Graphics().circle(0, 0, 7).fill(PALETA.metal).stroke({ width: 2, color: TRAZO });
-
 /**
  * Un arma de mano lanzada: su dibujo, al tamano del de la mano y girando sobre
  * su centro. Los colores son los del peleon, aunque el arma solo usa madera y

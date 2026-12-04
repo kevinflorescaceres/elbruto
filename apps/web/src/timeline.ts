@@ -30,7 +30,6 @@ import {
   makeAnicos,
   makeArmaSuelta,
   makeArmaRota,
-  makeProjectile,
   makeRing,
   SIZE,
   SUELO,
@@ -772,27 +771,28 @@ function addMove(
       const colores = view.rig?.colors;
       const queda = move.queda === true && colores !== undefined;
       const revienta = move.revienta === true && colores !== undefined;
-      // Lo que tiene dibujo propio vuela con el: el arma de mano y la vasija.
-      const bala =
-        (queda || revienta) && colores !== undefined
-          ? makeArmaSuelta(move.weapon, colores)
-          : makeProjectile();
+      // Vuela el dibujo de lo que se lanza, sea arma de mano, vasija o municion:
+      // antes la municion (cuchillos, cascotes) volaba como una bola gris.
+      // Sin rig no hay colores con que pintarla, pero los bichos no lanzan.
+      const suelta = at + duration * SUELTA_DEL_TIRO;
+      if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
+      if (colores === undefined) break;
+      const hacia = suyo.x >= sitio.x ? 1 : -1;
+      const bala = makeArmaSuelta(move.weapon, colores);
+      bala.scale.x *= hacia;
       bala.alpha = 0;
       mundo.addChild(bala);
       // Sale de la mano al soltarla (la pose `throw` suelta a mitad) y llega al
       // acabar el beat: el siguiente es el impacto, la parada o la esquiva.
-      const suelta = at + duration * SUELTA_DEL_TIRO;
       const vuelo = duration - duration * SUELTA_DEL_TIRO;
-      if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
       // A la altura de quien lo recibe: un bicho es bajo, y apuntando al pecho de
       // un peleon el tiro le pasaba por encima (la chispa ya lo hace asi).
       const destinoY =
         target.actor.home.y * SIZE.height -
         (target.rig === null ? medidaDe(target).alto * 0.5 : arriba(70));
-      const hacia = suyo.x >= sitio.x ? 1 : -1;
-      // El arma de mano da dos vueltas enteras y llega con el filo por delante;
-      // la vasija voltea despacio, que pesa y va llena.
-      const giro = queda ? hacia * Math.PI * 4 : revienta ? hacia * Math.PI * 1.5 : 8;
+      // Lo lanzado da dos vueltas enteras y llega con el filo por delante; la
+      // vasija voltea despacio, que pesa y va llena.
+      const giro = revienta ? hacia * Math.PI * 1.5 : hacia * Math.PI * 4;
       fromTo(
         tl,
         bala,
@@ -855,7 +855,7 @@ function addMove(
         {
           x: sueloX,
           y: destinoY + arriba(55),
-          rotation: 13,
+          rotation: giro + hacia * 2.4,
           duration: vuelo * 0.6,
           ease: 'power1.in',
         },
@@ -877,20 +877,8 @@ function addMove(
       // El beat dura lo que el golpe, y a esa velocidad el vuelo no se leia:
       // solo la salida y el aterrizaje. Sigue volando por encima del siguiente.
       const vuelo = duration * 2.2;
-      if (colores === undefined) {
-        const perdida = makeProjectile();
-        perdida.alpha = 0;
-        mundo.addChild(perdida);
-        fromTo(
-          tl,
-          perdida,
-          { alpha: 1, x: sitio.x, y: manoY },
-          { x: sitio.x + atras * 80, y: suelo, duration: vuelo, ease: 'power1.in' },
-          at,
-        );
-        tl.to(perdida, { alpha: 0, duration: 0.12 }, at + vuelo);
-        break;
-      }
+      // Sin rig (un bicho) no hay arma que pintar: nunca la lleva.
+      if (colores === undefined) break;
       // Sube y cae: el pico a un tercio del vuelo.
       const vuela = (
         pieza: Container,
