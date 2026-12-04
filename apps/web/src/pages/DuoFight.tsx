@@ -30,7 +30,7 @@ export function DuoFightPage() {
 
   if (duo.isPending)
     return (
-      <Pagina sinNovedades>
+      <Pagina sinAvisos>
         <p className="apagado">Cargando…</p>
       </Pagina>
     );
@@ -49,7 +49,7 @@ export function DuoFightPage() {
       </div>
     );
     return (
-      <Pagina sinNovedades>
+      <Pagina sinAvisos>
         {noExiste ? (
           <NadieAqui titulo="Ese combate no existe">{volver}</NadieAqui>
         ) : (
@@ -101,7 +101,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
 
   return (
     <Pagina
-      sinNovedades
+      sinAvisos
       volver={{ a: '/2v2', texto: '2v2' }}
       cabecera={{
         titulo,

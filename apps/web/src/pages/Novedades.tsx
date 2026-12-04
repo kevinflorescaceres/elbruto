@@ -12,7 +12,7 @@ export function NovedadesPage() {
   }, []);
 
   return (
-    <Pagina volver={volver} cabecera={{ titulo: 'Novedades' }} sinNovedades>
+    <Pagina volver={volver} cabecera={{ titulo: 'Novedades' }} sinAvisos>
       {NOVEDADES.map((n) => (
         <section key={n.fecha} className="novedad">
           <h2>{formatearFecha(n.fecha)}</h2>

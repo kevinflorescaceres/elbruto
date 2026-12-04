@@ -1,6 +1,6 @@
 /**
  * Al entrar, las novedades que este navegador no ha visto (`novedadesSinVer`).
- * Vive en `Pagina`: lo apagan el combate y /novedades con `sinNovedades`, y el
+ * Vive en `Pagina`: lo apagan el combate y /novedades con `sinAvisos`, y el
  * jugador desde /opciones. Cerrarlo de cualquier forma las da por vistas.
  */
 import { useEffect, useRef, useState } from 'react';

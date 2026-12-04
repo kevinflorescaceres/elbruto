@@ -28,7 +28,7 @@ export function FightPage() {
 
   if (fight.isPending)
     return (
-      <Pagina sinNovedades>
+      <Pagina sinAvisos>
         <p className="apagado">Cargando…</p>
       </Pagina>
     );
@@ -49,7 +49,7 @@ export function FightPage() {
       </div>
     );
     return (
-      <Pagina sinNovedades>
+      <Pagina sinAvisos>
         {noExiste ? (
           <NadieAqui titulo="Ese combate no existe">{volver}</NadieAqui>
         ) : (
@@ -108,7 +108,7 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
 
   return (
     <Pagina
-      sinNovedades
+      sinAvisos
       volver={{ a: `/b/${snapshotA.slug}`, texto: snapshotA.name }}
       cabecera={{
         titulo,

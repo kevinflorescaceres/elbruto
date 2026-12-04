@@ -8,13 +8,19 @@ import { almacenPorDefecto, type Almacen } from './almacen.js';
 export interface Opciones {
   /** Abrir el modal de novedades al entrar si hay alguna sin ver. */
   novedadesAlEntrar: boolean;
+  /** Abrir el aviso de las peleas que otros empezaron contra mis peleones. */
+  peleasAlEntrar: boolean;
 }
 
-export const OPCIONES_POR_DEFECTO: Opciones = { novedadesAlEntrar: true };
+export const OPCIONES_POR_DEFECTO: Opciones = { novedadesAlEntrar: true, peleasAlEntrar: true };
 
 const CLAVE = 'camorra:opciones';
 
-const esquema = z.object({ novedadesAlEntrar: z.boolean() });
+// Cada campo con su valor por defecto: lo guardado antes de una opcion nueva sigue valiendo.
+const esquema = z.object({
+  novedadesAlEntrar: z.boolean().default(true),
+  peleasAlEntrar: z.boolean().default(true),
+});
 
 export function leerOpciones(almacen: Almacen | null = almacenPorDefecto()): Opciones {
   try {

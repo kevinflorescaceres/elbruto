@@ -33,6 +33,23 @@ export function OpcionesPage() {
             </span>
           </span>
         </label>
+        <label className="opcion">
+          <input
+            type="checkbox"
+            checked={opciones.peleasAlEntrar}
+            onChange={(e) => {
+              const nuevas = { ...opciones, peleasAlEntrar: e.target.checked };
+              setOpciones(nuevas);
+              guardarOpciones(nuevas);
+            }}
+          />
+          <span>
+            <strong>Avisarme de las peleas que tuve mientras no estaba</strong>
+            <span className="apagado">
+              Si otros jugadores atacaron a tus luchadores, te lo contamos en una ventana al entrar.
+            </span>
+          </span>
+        </label>
       </div>
     </Pagina>
   );

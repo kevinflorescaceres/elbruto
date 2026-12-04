@@ -20,15 +20,23 @@ const roto = {
 };
 
 describe('opciones', () => {
-  it('sin nada guardado, las de por defecto: novedades al entrar', () => {
-    expect(leerOpciones(memoria())).toEqual({ novedadesAlEntrar: true });
-    expect(OPCIONES_POR_DEFECTO).toEqual({ novedadesAlEntrar: true });
+  it('sin nada guardado, las de por defecto: novedades y peleas al entrar', () => {
+    const todas = { novedadesAlEntrar: true, peleasAlEntrar: true };
+    expect(leerOpciones(memoria())).toEqual(todas);
+    expect(OPCIONES_POR_DEFECTO).toEqual(todas);
   });
 
   it('guardar y leer', () => {
     const m = memoria();
-    guardarOpciones({ novedadesAlEntrar: false }, m);
-    expect(leerOpciones(m)).toEqual({ novedadesAlEntrar: false });
+    guardarOpciones({ novedadesAlEntrar: false, peleasAlEntrar: false }, m);
+    expect(leerOpciones(m)).toEqual({ novedadesAlEntrar: false, peleasAlEntrar: false });
+  });
+
+  it('un valor guardado antes de peleasAlEntrar se conserva', () => {
+    expect(leerOpciones(memoria('{"novedadesAlEntrar":false}'))).toEqual({
+      novedadesAlEntrar: false,
+      peleasAlEntrar: true,
+    });
   });
 
   it('JSON roto o de otra forma: las de por defecto', () => {
@@ -40,7 +48,7 @@ describe('opciones', () => {
   it('sin almacen, o con uno que lanza, no se rompe nada', () => {
     expect(leerOpciones(null)).toEqual(OPCIONES_POR_DEFECTO);
     expect(leerOpciones(roto)).toEqual(OPCIONES_POR_DEFECTO);
-    expect(() => guardarOpciones({ novedadesAlEntrar: false }, roto)).not.toThrow();
-    expect(() => guardarOpciones({ novedadesAlEntrar: false }, null)).not.toThrow();
+    expect(() => guardarOpciones(OPCIONES_POR_DEFECTO, roto)).not.toThrow();
+    expect(() => guardarOpciones(OPCIONES_POR_DEFECTO, null)).not.toThrow();
   });
 });

@@ -11,12 +11,14 @@ datasource db {
 
 /// Guardian: anonimo o, con email, una cuenta. Se reconoce por sus sesiones.
 model Keeper {
-  id           String   @id @default(cuid())
+  id                String    @id @default(cuid())
   /// Normalizado (trim + minusculas). Nulo mientras sea anonimo.
-  email        String?  @unique
+  email             String?   @unique
   /// scrypt$N$r$p$sal$hash. Nulo mientras sea anonimo.
-  passwordHash String?
-  createdAt    DateTime @default(now())
+  passwordHash      String?
+  createdAt         DateTime  @default(now())
+  /// Hasta aqui vio el aviso de peleas recibidas. Nulo: nunca lo ha visto.
+  peleasVistasHasta DateTime?
 
   brutes     Brute[]
   sessions   Session[]

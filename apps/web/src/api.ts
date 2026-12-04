@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import type { Gender } from '@camorra/engine';
 import {
   type FeedbackBody,
+  avisoPeleasSchema,
   bruteProfileSchema,
   claimResponse,
   loginLinkPreview,
@@ -77,6 +78,9 @@ export const api = {
     call(opponentsSchema, `/brutes/${slug}/opponents${soloBots ? '?solo=bots' : ''}`),
   startFight: (slug: string, opponentSlug: string) =>
     call(startFightResponse, `/brutes/${slug}/fights`, post({ opponentSlug })),
+
+  avisoPeleas: () => call(avisoPeleasSchema, '/avisos/peleas'),
+  marcarPeleasVistas: (hasta: string) => call(okResponse, '/avisos/peleas/vistas', post({ hasta })),
 
   levelUp: (slug: string) => call(levelUpSchema, `/brutes/${slug}/level-up`),
   chooseLevelUp: (slug: string, choiceIndex: 0 | 1) =>

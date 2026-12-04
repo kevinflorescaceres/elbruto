@@ -165,11 +165,34 @@ export const fightSummarySchema = z.object({
   createdAt: z.string(),
   opponent: z.object({ name: z.string(), slug: z.string(), level: z.number().int() }),
   won: z.boolean(),
+  /** Si este peleon fue el que ataco (lado A) o el que defendio. */
+  atacaste: z.boolean(),
 });
 export const fightListSchema = z.object({
   fights: z.array(fightSummarySchema),
   nextCursor: z.string().nullable(),
 });
+
+// --- GET /api/avisos/peleas ---
+/** Una pelea 1v1 que otro jugador empezo contra uno de mis peleones. */
+export const peleaRecibidaSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  mio: z.object({ name: z.string(), slug: z.string() }),
+  rival: z.object({ name: z.string(), slug: z.string(), level: z.number().int() }),
+  gane: z.boolean(),
+});
+export const avisoPeleasSchema = z.object({
+  /** Las mas recientes primero, como mucho AVISO_MAX. */
+  peleas: z.array(peleaRecibidaSchema),
+  /** Todas las que hay sin ver. */
+  total: z.number().int().nonnegative(),
+  /** createdAt de la mas reciente: se devuelve tal cual al marcarlas vistas. */
+  hasta: z.string().nullable(),
+});
+
+// --- POST /api/avisos/peleas/vistas ---
+export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 
 // --- GET /api/brutes/:slug/opponents ---
 export const opponentsSchema = z.object({ opponents: z.array(bruteProfileSchema) });
@@ -259,3 +282,5 @@ export type FeedbackBody = z.input<typeof feedbackBody>;
 export type BruteProfile = z.infer<typeof bruteProfileSchema>;
 export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;
+export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
+export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;

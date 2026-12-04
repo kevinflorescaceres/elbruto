@@ -889,7 +889,8 @@ th {
   }
 }
 
-.historial time {
+.historial time,
+.historial-rol {
   color: var(--apagado);
   font-size: var(--t-meta);
 }
@@ -3147,8 +3148,13 @@ a.boton {
   gap: var(--e-1);
 }
 
-/* Modal de novedades al entrar: una pieza de papel sobre la pagina en penumbra. */
-.novedades-modal {
+.opcion + .opcion {
+  margin-top: var(--e-4);
+}
+
+/* Modales al entrar (peleas recibidas y novedades): una pieza de papel sobre la pagina en penumbra. */
+.novedades-modal,
+.aviso-modal {
   /* El relleno y el borde, dentro: si no, en el movil se sale de la pantalla. */
   box-sizing: border-box;
   width: min(520px, calc(100% - 2 * var(--e-4)));
@@ -3162,16 +3168,19 @@ a.boton {
   box-shadow: var(--sombra-pieza-alta);
 }
 
-.novedades-modal::backdrop {
+.novedades-modal::backdrop,
+.aviso-modal::backdrop {
   background: rgb(36 31 28 / 55%);
 }
 
-.novedades-modal h2 {
+.novedades-modal h2,
+.aviso-modal h2 {
   margin: 0 0 var(--e-1);
 }
 
 /* El titulo recibe el foco al abrir solo para que el lector empiece por arriba. */
-.novedades-modal h2:focus {
+.novedades-modal h2:focus,
+.aviso-modal h2:focus {
   outline: none;
 }
 
@@ -3183,7 +3192,8 @@ a.boton {
   margin-bottom: 0;
 }
 
-.novedades-modal-pie {
+.novedades-modal-pie,
+.aviso-modal-pie {
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-4);
@@ -3192,7 +3202,17 @@ a.boton {
   margin-top: var(--e-6);
 }
 
-.novedades-modal-nota {
+.novedades-modal-nota,
+.aviso-modal-nota {
   margin: var(--e-4) 0 0;
   font-size: var(--t-meta);
+}
+
+/* El aviso de peleas reutiliza el historial de la ficha. */
+.aviso-modal .historial {
+  margin-top: var(--e-4);
+}
+
+.aviso-modal-resto {
+  margin: var(--e-3) 0 0;
 }
