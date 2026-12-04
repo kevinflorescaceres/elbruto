@@ -6,6 +6,7 @@
  */
 import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
+import { mulberry32 } from '@camorra/engine';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { cajaMascota, MANO, type PartName } from './art/parts.js';
 import { animacion, type AnimName, type Variante } from './art/poses.js';
@@ -30,7 +31,6 @@ import {
   makeAnicos,
   makeArmaSuelta,
   makeArmaRota,
-  makeProjectile,
   makeRing,
   SIZE,
   SUELO,
@@ -772,27 +772,28 @@ function addMove(
       const colores = view.rig?.colors;
       const queda = move.queda === true && colores !== undefined;
       const revienta = move.revienta === true && colores !== undefined;
-      // Lo que tiene dibujo propio vuela con el: el arma de mano y la vasija.
-      const bala =
-        (queda || revienta) && colores !== undefined
-          ? makeArmaSuelta(move.weapon, colores)
-          : makeProjectile();
+      // Vuela el dibujo de lo que se lanza, sea arma de mano, vasija o municion:
+      // antes la municion (cuchillos, camotes) volaba como una bola gris.
+      // Sin rig no hay colores con que pintarla, pero los bichos no lanzan.
+      const suelta = at + duration * SUELTA_DEL_TIRO;
+      if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
+      if (colores === undefined) break;
+      const hacia = suyo.x >= sitio.x ? 1 : -1;
+      const bala = makeArmaSuelta(move.weapon, colores);
+      bala.scale.x *= hacia;
       bala.alpha = 0;
       mundo.addChild(bala);
       // Sale de la mano al soltarla (la pose `throw` suelta a mitad) y llega al
       // acabar el beat: el siguiente es el impacto, la parada o la esquiva.
-      const suelta = at + duration * SUELTA_DEL_TIRO;
       const vuelo = duration - duration * SUELTA_DEL_TIRO;
-      if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
       // A la altura de quien lo recibe: un bicho es bajo, y apuntando al pecho de
       // un peleon el tiro le pasaba por encima (la chispa ya lo hace asi).
       const destinoY =
         target.actor.home.y * SIZE.height -
         (target.rig === null ? medidaDe(target).alto * 0.5 : arriba(70));
-      const hacia = suyo.x >= sitio.x ? 1 : -1;
-      // El arma de mano da dos vueltas enteras y llega con el filo por delante;
-      // la vasija voltea despacio, que pesa y va llena.
-      const giro = queda ? hacia * Math.PI * 4 : revienta ? hacia * Math.PI * 1.5 : 8;
+      // Lo lanzado da dos vueltas enteras y llega con el filo por delante; la
+      // vasija voltea despacio, que pesa y va llena.
+      const giro = revienta ? hacia * Math.PI * 1.5 : hacia * Math.PI * 4;
       fromTo(
         tl,
         bala,
@@ -855,7 +856,7 @@ function addMove(
         {
           x: sueloX,
           y: destinoY + arriba(55),
-          rotation: 13,
+          rotation: giro + hacia * 2.4,
           duration: vuelo * 0.6,
           ease: 'power1.in',
         },
@@ -877,51 +878,66 @@ function addMove(
       // El beat dura lo que el golpe, y a esa velocidad el vuelo no se leia:
       // solo la salida y el aterrizaje. Sigue volando por encima del siguiente.
       const vuelo = duration * 2.2;
-      if (colores === undefined) {
-        const perdida = makeProjectile();
-        perdida.alpha = 0;
-        mundo.addChild(perdida);
-        fromTo(
-          tl,
-          perdida,
-          { alpha: 1, x: sitio.x, y: manoY },
-          { x: sitio.x + atras * 80, y: suelo, duration: vuelo, ease: 'power1.in' },
-          at,
-        );
-        tl.to(perdida, { alpha: 0, duration: 0.12 }, at + vuelo);
-        break;
-      }
-      // Sube y cae: el pico a un tercio del vuelo.
+      // Sin rig (un bicho) no hay arma que pintar: nunca la lleva.
+      if (colores === undefined) break;
+      // Un tiro parabolico de verdad: de lado avanza a ritmo constante y gira
+      // igual, y de alto sube frenando y cae acelerando (`power2` son esas dos
+      // mitades de la parabola). Antes `x` frenaba en la cima con la altura y
+      // el vuelo se leia como una V. La subida dura lo que pide la gravedad:
+      // con la caida mas larga que la subida, sale de la raiz de su proporcion.
       const vuela = (
         pieza: Container,
         desdeX: number,
         x: number,
         alto: number,
         giro: number,
-      ): void => {
+        // Cuanto mas al fondo cae (positivo) o mas cerca (negativo): asi los
+        // trozos se reparten por el suelo en vez de caer en fila.
+        fondo = 0,
+        // Botes contra el suelo al caer. Devuelve cuando se queda quieta.
+        botes = 0,
+      ): number => {
+        const y = suelo - arriba(fondo);
         if (menosMovimiento) {
-          tl.set(pieza, { alpha: 1, x, y: suelo, rotation: giro }, at);
-          return;
+          tl.set(pieza, { alpha: 1, x, y, rotation: giro }, at);
+          return at;
         }
-        const pico = vuelo * 0.35;
+        const cima = manoY - arriba(alto);
+        const sube = vuelo / (1 + Math.sqrt((y - cima) / (manoY - cima)));
         fromTo(
           tl,
           pieza,
-          { alpha: 1, x: desdeX, y: manoY, rotation: 0 },
-          {
-            x: (desdeX + x) / 2,
-            y: manoY - arriba(alto),
-            rotation: giro * 0.4,
-            duration: pico,
-            ease: 'power2.out',
-          },
+          { alpha: 1, x: desdeX, rotation: 0 },
+          { x, rotation: giro, duration: vuelo, ease: 'none' },
           at,
         );
-        tl.to(
-          pieza,
-          { x, y: suelo, rotation: giro, duration: vuelo - pico, ease: 'power2.in' },
-          at + pico,
-        );
+        fromTo(tl, pieza, { y: manoY }, { y: cima, duration: sube, ease: 'power2.out' }, at);
+        tl.to(pieza, { y, duration: vuelo - sube, ease: 'power2.in' }, at + sube);
+
+        // Cada bote es otra parabola, mas baja: sube un 28% de lo que cayo y
+        // cada uno siguiente un 30% del anterior. Su tiempo sale de su altura,
+        // con la misma gravedad, y el suelo le roba avance y giro en cada uno.
+        const caida = y - cima;
+        const bajada = vuelo - sube;
+        let t = at + vuelo;
+        let px = x;
+        let pg = giro;
+        let vx = (x - desdeX) / vuelo;
+        let vg = giro / vuelo;
+        let h = caida * 0.28;
+        for (let b = 0; b < botes; b++) {
+          vx *= 0.45;
+          vg *= 0.4;
+          const dura = 2 * bajada * Math.sqrt(h / caida);
+          px += vx * dura;
+          pg += vg * dura;
+          tl.to(pieza, { x: px, rotation: pg, duration: dura, ease: 'none' }, t);
+          tl.to(pieza, { y: y - h, duration: dura / 2, ease: 'power2.out' }, t);
+          tl.to(pieza, { y, duration: dura / 2, ease: 'power2.in' }, t + dura / 2);
+          t += dura;
+          h *= 0.3;
+        }
+        return t;
       };
       if (move.rota !== true) {
         // Desarmado: el arma entera da una vuelta y se queda tumbada en el
@@ -933,18 +949,34 @@ function addMove(
         vuela(arma, sitio.x, sitio.x + atras * 80, 24, atras * (Math.PI * 2 + 0.3));
         break;
       }
-      // Rota: los dos trozos salen juntos, como estaban, y se separan: el del
-      // puno hacia atras y el de la punta hacia el rival. Caen y se apagan.
+      // Rota: los tres trozos salen juntos, como estaban, y revientan en
+      // abanico: el del puno hacia atras y al fondo, la punta hacia el rival y
+      // hacia delante, y el del medio salta alto y cae a un lado. Al llegar al
+      // suelo botan dos o tres veces, y se apagan. Cada rotura varia distancia,
+      // altura, giro, donde cae y los botes con un azar que sale del combate
+      // (`semilla`): la misma pelea se ve igual cada vez.
+      const azar = mulberry32(move.semilla ?? 0);
+      const entre = (min: number, max: number): number => min + (max - min) * azar();
       makeArmaRota(move.weapon, colores).forEach(({ trozo, desde }, i) => {
         trozo.alpha = 0;
         trozo.scale.x *= sitio.facing;
         mundo.addChild(trozo);
-        const delPuno = desde < 0;
-        const x = sitio.x + (delPuno ? atras * 75 : sitio.facing * 45);
-        const giro = (delPuno ? atras : sitio.facing) * (Math.PI * 1.5 + 0.4);
+        const tramo =
+          desde < 0
+            ? { x: atras * 95, alto: 70, fondo: 12, vueltas: 1.5 }
+            : desde > 0
+              ? { x: sitio.facing * 110, alto: 55, fondo: -10, vueltas: 2 }
+              : { x: sitio.facing * 25, alto: 90, fondo: 24, vueltas: 1 };
+        const lejos = tramo.x * entre(0.8, 1.2);
+        const alto = tramo.alto * entre(0.8, 1.2);
+        const vueltas = tramo.vueltas + entre(-0.5, 0.5);
+        const fondo = tramo.fondo + entre(-6, 6);
+        const botes = azar() < 0.5 ? 2 : 3;
+        const hacia = lejos < 0 ? -1 : 1;
+        const giro = hacia * (Math.PI * vueltas + 0.4);
         const desdeX = sitio.x + desde * ESCALA_ACTOR * sitio.facing;
-        vuela(trozo, desdeX, x, delPuno ? 34 : 26, giro);
-        tl.to(trozo, { alpha: 0, duration: 0.3 }, at + vuelo + 0.8 + i * 0.1);
+        const quieto = vuela(trozo, desdeX, sitio.x + lejos, alto, giro, fondo, botes);
+        tl.to(trozo, { alpha: 0, duration: 0.3 }, quieto + 0.5 + i * 0.1);
       });
       break;
     }

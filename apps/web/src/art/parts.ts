@@ -45,6 +45,8 @@ export type Tinte =
   | 'trapo'
   | 'lengua'
   | 'barro'
+  | 'cemento'
+  | 'cementoHondo'
   | 'vino'
   | 'agua'
   | 'pelajeClaro'
@@ -93,6 +95,10 @@ export const PALETA = {
   // Las vasijas que se hacen anicos: barro cocido, y lo que llevan dentro, que
   // salpica al reventar.
   barro: '#b0643c',
+  // El camote: un trozo de cuneta. Gris calido, mas claro que el metal y que
+  // el pelaje del mastin para no confundirse con ninguno.
+  cemento: '#a8a399',
+  cementoHondo: '#7f7a71',
   vino: '#6b1f2e',
   agua: '#9cc0cc',
   // Pelajes de las mascotas. Cada una el suyo, y los tres lejos de la madera
@@ -1844,10 +1850,10 @@ const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
     { d: 'M 28.5 -4.6 L 31.1 -4.6 L 31.1 4.6 L 28.5 4.6 Z', fill: 'metal' },
     { d: 'M 21.5 -1 L 23.3 -1 L 23.3 0.8 L 21.5 0.8 Z', fill: 'oscuro' },
   ],
-  // Cascote: medio ladrillo roto, con un pegote de argamasa y una grieta.
+  // Camote (id `cascote`): un trozo de cuneta, con la cara gastada mas oscura y una grieta.
   cascote: [
-    { d: 'M 3 -7 L 17 -8 L 18.5 -2 L 15.5 1 L 17.5 7 L 3 7.5 L 1 0 Z', fill: 'barro' },
-    { d: 'M 3 -7 L 10 -7.5 L 8 -4.4 L 3.8 -4.6 Z', fill: 'trapo' },
+    { d: 'M 3 -7 L 17 -8 L 18.5 -2 L 15.5 1 L 17.5 7 L 3 7.5 L 1 0 Z', fill: 'cemento' },
+    { d: 'M 3 -7 L 10 -7.5 L 8 -4.4 L 3.8 -4.6 Z', fill: 'cementoHondo' },
     { d: 'M 11 -6 L 13 -1.5 L 11.2 3', fill: 'oscuro', trazo: 1 },
   ],
   // Cuchillos de tiro: hoja de doble filo, sin cruz, y el mango encordado.
