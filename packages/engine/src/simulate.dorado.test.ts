@@ -7,9 +7,9 @@ import type { Brute } from './types.js';
 /**
  * Huella del 1v1. El motor de equipos comparte el nucleo con `simulate`, y el 1v1
  * debe seguir dando logs identicos: si cambia, cambian las reglas y sube ENGINE_VERSION.
- * El valor se saco del motor 7 antes de anadir los equipos.
+ * El valor se saco del motor 8 (la patada de Desjarrete); el 7 era '90e5351b'.
  */
-const HUELLA_MOTOR_7 = '90e5351b';
+const HUELLA_MOTOR_8 = 'fe7a59ff';
 
 /** FNV-1a de 32 bits: basta para notar cualquier cambio en un log. */
 function fnv1a(texto: string, h = 0x811c9dc5): number {
@@ -30,7 +30,7 @@ function peleon(nombre: string, nivel: number, seed: number, conBichos: boolean)
 }
 
 describe('simulate 1v1', () => {
-  it('da los mismos logs que el motor 7', () => {
+  it('da los mismos logs que el motor 8', () => {
     let hash = 0x811c9dc5;
     for (let seed = 0; seed < 600; seed++) {
       const nivel = (seed % 30) + 1;
@@ -38,6 +38,6 @@ describe('simulate 1v1', () => {
       const b = peleon(`dorado-${seed}-b`, nivel, seed * 2 + 1, seed % 4 === 0);
       hash = fnv1a(JSON.stringify(simulate(a, b, seed * 97 + 13)), hash);
     }
-    expect(hash.toString(16)).toBe(HUELLA_MOTOR_7);
+    expect(hash.toString(16)).toBe(HUELLA_MOTOR_8);
   });
 });

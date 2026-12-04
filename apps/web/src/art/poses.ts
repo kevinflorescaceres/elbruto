@@ -66,9 +66,15 @@ export interface Animation {
    * despues del choque no para nada.
    */
   adelanto?: number;
-  /** El brazo que pega. Sin el, el de delante, que es el que lleva el arma. */
-  brazo?: 'armFront' | 'armBack';
+  /**
+   * Lo que pega. Sin el, el brazo de delante, que es el que lleva el arma. La
+   * patada de Desjarrete pega con la pierna de delante.
+   */
+  brazo?: Pegador;
 }
+
+/** El miembro que da el golpe. */
+export type Pegador = 'armFront' | 'armBack' | 'legFront';
 
 export type AnimName =
   | 'idle'
@@ -78,6 +84,7 @@ export type AnimName =
   | 'attackLarga'
   | 'attackArrojadiza'
   | 'attackCruzado'
+  | 'attackPatada'
   | 'hit'
   | 'evade'
   | 'block'
@@ -510,6 +517,69 @@ const CRUDAS: Record<AnimName, Animation> = {
           forearmFront: { rot: 0, muneca: 0 },
           torso: { rot: 0, giro: 0 },
           hips: { x: 0 },
+        },
+      },
+    ],
+  }),
+
+  /*
+   * La patada de Desjarrete (motor 8): una barrida baja a las corvas del rival.
+   * El arma sigue en la mano y los brazos en guardia; pega la pierna de delante.
+   * Recoge la pierna atras, la suelta de golpe hacia delante y abajo, con el
+   * torso echado atras para compensar (rot negativa: la positiva va hacia el
+   * rival), y se congela en el contacto como los demas.
+   */
+  attackPatada: conGuardia({
+    contacto: 0.45,
+    brazo: 'legFront',
+    frames: [
+      {
+        t: 0,
+        parts: {
+          legFront: { rot: 0 },
+          legBack: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
+          hips: { x: 0, y: 0 },
+        },
+      },
+      {
+        t: 0.32,
+        ease: 'power2.out',
+        parts: {
+          legFront: { rot: 0.4 },
+          legBack: { rot: -0.05 },
+          torso: { rot: 0.06, giro: 0.5 },
+          hips: { x: -4, y: 1 },
+        },
+      },
+      {
+        t: 0.45,
+        ease: 'power4.in',
+        parts: {
+          legFront: { rot: -1.1 },
+          legBack: { rot: 0.2 },
+          torso: { rot: -0.2, giro: 0.5 },
+          hips: { x: 10, y: -2 },
+        },
+      },
+      {
+        t: 0.6,
+        ease: 'none',
+        parts: {
+          legFront: { rot: -1.05 },
+          legBack: { rot: 0.2 },
+          torso: { rot: -0.19, giro: 0.5 },
+          hips: { x: 10, y: -2 },
+        },
+      },
+      {
+        t: 1,
+        ease: 'power2.inOut',
+        parts: {
+          legFront: { rot: 0 },
+          legBack: { rot: 0 },
+          torso: { rot: 0, giro: 0 },
+          hips: { x: 0, y: 0 },
         },
       },
     ],
@@ -1155,8 +1225,9 @@ export const ANIMATIONS = Object.fromEntries(
  */
 const BAJADA = 0.4;
 
-/** El rebote contra la guardia, del brazo que pega. */
-function rebote(brazo: 'armFront' | 'armBack'): Partial<Record<PartName, Pose>> {
+/** El rebote contra la guardia, del brazo (o la pierna) que pega. */
+function rebote(brazo: Pegador): Partial<Record<PartName, Pose>> {
+  if (brazo === 'legFront') return { legFront: { rot: 0.5 }, torso: { rot: 0.1 }, hips: { x: -6 } };
   const antebrazo = brazo === 'armFront' ? 'forearmFront' : 'forearmBack';
   return {
     [brazo]: { rot: 0.5 },

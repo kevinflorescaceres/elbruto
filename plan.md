@@ -185,7 +185,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 - **Mano Zurda:** 15% de bloquear un impacto.
 - **Revire:** 20% de contraatacar **tras encajar un golpe** (no tras esquivar).
 
-**Activas (una vez por combate):** Trago Largo (cura 50%), Zurriagazo (siguiente golpe x2), Desjarrete (quita turno al rival, lo desarma y pega un golpe).
+**Activas (una vez por combate):** Trago Largo (cura 50%), Zurriagazo (siguiente golpe x2), Desjarrete (quita turno al rival, lo desarma y le da una patada).
 
 **Gestión de armas:**
 
