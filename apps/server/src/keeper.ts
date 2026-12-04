@@ -52,19 +52,8 @@ export function migrarCookieVieja(request: FastifyRequest, reply: FastifyReply):
 export async function sessionOf(request: FastifyRequest) {
   const token = request.cookies[cookieName()];
   if (token === undefined) return null;
-  const tokenHash = hashToken(token);
-  const session = await prisma.session.findUnique({ where: { tokenHash } });
-  if (session !== null) return session;
-
-  // Cookie de un guardian de antes de las sesiones: la migracion las copio, pero el
-  // contenedor viejo pudo crear alguna mientras arrancaba el nuevo. Se pasa ahora.
-  const viejo = await prisma.keeper.findUnique({ where: { tokenHash } });
-  if (viejo === null) return null;
-  return prisma.session.upsert({
-    where: { tokenHash },
-    create: { tokenHash, keeperId: viejo.id },
-    update: {},
-  });
+  // Solo una sesion viva abre algo: una borrada (cambio de clave, salir) no vuelve.
+  return prisma.session.findUnique({ where: { tokenHash: hashToken(token) } });
 }
 
 /** Guardian de la cookie, si existe. No crea nada: las paginas publicas no deben. */

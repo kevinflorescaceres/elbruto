@@ -1,4 +1,4 @@
-/** Sesiones: el paso desde la cookie de guardian antigua y la limpieza de caducados. */
+/** Sesiones: las borradas no vuelven, la cookie __Host- y la limpieza de caducados. */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from './db.js';
 import { buildApp } from './app.js';
@@ -16,12 +16,15 @@ beforeEach(async () => {
   await prisma.$executeRawUnsafe(TRUNCATE_ALL);
 });
 
-describe('cookies de antes de las sesiones', () => {
-  it('un guardian creado por el codigo viejo (solo tokenHash) se reconoce y gana sesion', async () => {
-    const keeper = await prisma.keeper.create({ data: { tokenHash: hashToken('viejo') } });
-    const res = await app.inject({ url: '/api/me', headers: { cookie: 'camorra=viejo' } });
+describe('sesiones borradas', () => {
+  it('una cookie cuya sesion ya no existe no abre nada ni crea sesion', async () => {
+    const keeper = await prisma.keeper.create({
+      data: { sessions: { create: { tokenHash: hashToken('cerrada') } } },
+    });
+    await prisma.session.deleteMany({ where: { keeperId: keeper.id } });
+    const res = await app.inject({ url: '/api/me', headers: { cookie: 'camorra=cerrada' } });
     expect(res.statusCode).toBe(200);
-    expect(await prisma.session.count({ where: { keeperId: keeper.id } })).toBe(1);
+    expect(await prisma.session.count()).toBe(0);
   });
 });
 
