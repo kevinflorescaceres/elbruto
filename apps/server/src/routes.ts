@@ -322,6 +322,7 @@ export function registerRoutes(
           createdAt: fight.createdAt.toISOString(),
           opponent: { name: opponent.name, slug: opponent.slug, level: opponent.level },
           won: fight.winnerId === row.id,
+          atacaste: fight.bruteAId === row.id,
         };
       }),
       nextCursor: fights.length > limit ? (page.at(-1)?.id ?? null) : null,

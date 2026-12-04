@@ -889,7 +889,8 @@ th {
   }
 }
 
-.historial time {
+.historial time,
+.historial-rol {
   color: var(--apagado);
   font-size: var(--t-meta);
 }

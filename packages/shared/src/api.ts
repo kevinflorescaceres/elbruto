@@ -165,6 +165,8 @@ export const fightSummarySchema = z.object({
   createdAt: z.string(),
   opponent: z.object({ name: z.string(), slug: z.string(), level: z.number().int() }),
   won: z.boolean(),
+  /** Si este peleon fue el que ataco (lado A) o el que defendio. */
+  atacaste: z.boolean(),
 });
 export const fightListSchema = z.object({
   fights: z.array(fightSummarySchema),

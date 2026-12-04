@@ -352,6 +352,7 @@ export function BrutePage() {
                   contra {fight.opponent.name}{' '}
                   <span className="apagado">(nivel {fight.opponent.level})</span>
                 </span>
+                <span className="historial-rol">{fight.atacaste ? 'Atacó' : 'Defendió'}</span>
                 <time dateTime={fight.createdAt}>{cuando(fight.createdAt)}</time>
               </Link>
             </li>

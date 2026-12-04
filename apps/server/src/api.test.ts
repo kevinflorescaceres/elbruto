@@ -338,6 +338,20 @@ describe('ciclo completo', () => {
     expect(history.body.fights[0].opponent.slug).toBe(theirs.slug);
   });
 
+  it('el historial dice quien ataco', async () => {
+    const mine = await newFighter('atacante');
+    const theirs = await newFighter('defensor');
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: theirs.slug,
+    });
+    expect(res.status).toBe(200);
+
+    const mio = await new Browser(app).call('GET', `/api/brutes/${mine.slug}/fights`);
+    const suyo = await new Browser(app).call('GET', `/api/brutes/${theirs.slug}/fights`);
+    expect(mio.body.fights[0].atacaste).toBe(true);
+    expect(suyo.body.fights[0].atacaste).toBe(false);
+  });
+
   it('el record se apunta a los dos luchadores', async () => {
     const mine = await newFighter('marcador');
     const theirs = await newFighter('contrario');
