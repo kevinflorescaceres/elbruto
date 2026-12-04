@@ -139,7 +139,7 @@ Valores de `interval` **actuales en `catalog.ts`** (ajustados por balance, disti
 | Banqueta de Taberna   | pesada      | 132      |
 | Tranca de Portón      | pesada      | 150      |
 | Hachuela              | media       | 80       |
-| Cascote               | arrojadiza  | 64       |
+| Camote                | arrojadiza  | 64       |
 | Botija de Vino        | arrojadiza  | 76       |
 | Garrafa de Greda      | arrojadiza  | 90       |
 | Cuchillos de Tiro     | arrojadiza  | 56       |
@@ -175,7 +175,7 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 | Banqueta de Taberna   | 22   | pesada      | 110           |
 | Tranca de Portón      | 22   | pesada      | 130           |
 | Hachuela              | 9    | media       | 80            |
-| Cascote               | 10   | arrojadiza  | 110           |
+| Camote                | 10   | arrojadiza  | 110           |
 | Botija de Vino        | 24   | arrojadiza  | 110           |
 | Garrafa de Greda      | 28   | arrojadiza  | 110           |
 | Cuchillos de Tiro     | 8    | arrojadiza  | 100           |
@@ -206,7 +206,7 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 - **Qué arma se empuña** _(motor 7)_: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
-- **Arrojadizas con stock (motor 6):** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Cascote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
+- **Arrojadizas con stock (motor 6):** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Camote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
 - **Rotura (motor 6):** cada arma de mano tiene `breakChance` (0–100), que se tira en **cada impacto que conecta**; un bloqueo cuenta como impacto y una esquiva no. Si se rompe a mitad de combo, el combo se corta ahí. Evento `weaponLost` con `reason: 'rota'`. Si el golpe tumba al rival, no se tira.
 
   | Arma | breakChance |

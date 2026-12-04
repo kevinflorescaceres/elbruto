@@ -353,7 +353,7 @@ Objetivo: luchador rival peso 5, cada mascota viva peso 1.
 | `chuzo`       | Chuzo de Sereno     | larga      | 13   | 102       | 1         | 4     | 95         | 4       | no         |
 | `banqueta`    | Banqueta de Taberna | pesada     | 18   | 132       | −3        | 0     | 110        | 2       | no         |
 | `tranca`      | Tranca de Portón    | pesada     | 22   | 150       | −6        | 0     | 130        | 2       | no         |
-| `cascote`     | Cascote             | arrojadiza | 8    | 64        | 3         | 0     | 70         | 3       | sí         |
+| `cascote`     | Camote              | arrojadiza | 8    | 64        | 3         | 0     | 70         | 3       | sí         |
 | `botija`      | Botija de Vino      | arrojadiza | 10   | 76        | 1         | 0     | 70         | 3       | sí         |
 
 `punos` no se ofrece al subir de nivel: es el arma por defecto.
@@ -400,7 +400,7 @@ El coste se descuenta de la resistencia del dueño, con suelo en 0, antes de cal
 10.000 combates, niveles 1-30. Turnos medios 24,2. Tope de 500 turnos: 0,00%.
 Sesgo de iniciativa: lado A 50,6%.
 
-Victorias por elemento, de mayor a menor: **Mano Zurda 53,2%** … **Cascote 45,6%**.
+Victorias por elemento, de mayor a menor: **Mano Zurda 53,2%** … **Camote 45,6%**.
 Todo dentro de [40, 60]. Por categoría de arma, cara a cara con ambos armados:
 media 53,2%, pesada 50,8%, arrojadiza 50,6%, larga 49,2%, rápida 46,1%.
 

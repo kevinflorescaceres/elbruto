@@ -84,7 +84,7 @@ export function describe(
             `desarma a ${nameOf(event.target)}: ${weaponName(event.weapon)} al suelo.`,
           );
     case 'weaponLost':
-      // "Se queda sin" concuerda con Cascote y con Cuchillos de Tiro por igual.
+      // "Se queda sin" concuerda con Camote y con Cuchillos de Tiro por igual.
       if (event.reason === 'agotada') {
         return quien(event.id, `se queda sin ${weaponName(event.weapon)}.`);
       }

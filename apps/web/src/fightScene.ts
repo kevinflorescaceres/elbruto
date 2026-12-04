@@ -784,7 +784,7 @@ export function planFight(replay: Replayable): Scene {
       }
 
       // La mano se vacia al soltar, no al empezar a echar el brazo atras. Un
-      // cascote al que le quedan tiros sigue en la mano: hay otro. El ultimo lo
+      // camote al que le quedan tiros sigue en la mano: hay otro. El ultimo lo
       // quita el `weaponLost` que le sigue.
       case 'throwWeapon': {
         const arma = getWeapon(event.weapon);

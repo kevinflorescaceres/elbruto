@@ -70,8 +70,8 @@ group('describe', () => {
     expect(describe(rota, nameOf, { corto: true })).toBe('Banqueta de Taberna se hace añicos.');
     expect(describe(agotada, nameOf)).toBe('Pepa se queda sin Cuchillos de Tiro.');
     expect(describe(agotada, nameOf, { corto: true })).toBe('Se queda sin Cuchillos de Tiro.');
-    // Cascote es singular: "se le acaban Cascote" no concordaba.
-    expect(describe({ ...agotada, weapon: 'cascote' }, nameOf)).toBe('Pepa se queda sin Cascote.');
+    // Camote es singular: "se le acaban Camote" no concordaba.
+    expect(describe({ ...agotada, weapon: 'cascote' }, nameOf)).toBe('Pepa se queda sin Camote.');
   });
 
   it('un lanzamiento se cuenta una vez, no como lanzamiento y luego ataque', () => {
@@ -81,27 +81,27 @@ group('describe', () => {
   it('el contraataque y su golpe son una sola frase', () => {
     expect(describe(contra, nameOf)).toBeNull();
     expect(describe(ataque('B', 'A'), nameOf, { previo: contra })).toBe(
-      'Pepa responde a Rufo con Cascote.',
+      'Pepa responde a Rufo con Camote.',
     );
     expect(describe(ataque('B', 'A'), nameOf, { previo: contra, corto: true })).toBe(
-      'Responde con Cascote.',
+      'Responde con Camote.',
     );
   });
 
   it('la forma corta no nombra a ningun peleon (la frase sale de su lado), pero si a un bicho', () => {
-    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Ataca con Cascote.');
-    expect(describe(lanza, nameOf, { corto: true })).toBe('Lanza Cascote.');
+    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Ataca con Camote.');
+    expect(describe(lanza, nameOf, { corto: true })).toBe('Lanza Camote.');
     expect(describe(ataque('A', 'B-pet-0'), nameOf, { corto: true })).toBe(
-      'Ataca a Chucho con Cascote.',
+      'Ataca a Chucho con Camote.',
     );
     expect(describe(ataque('B-pet-0', 'A'), nameOf, { corto: true })).toBe(
-      'Chucho ataca con Cascote.',
+      'Chucho ataca con Camote.',
     );
   });
 
   it('la forma larga sigue nombrando a todos: es la del combate en texto', () => {
-    expect(describe(ataque('A', 'B'), nameOf)).toBe('Rufo ataca a Pepa con Cascote.');
-    expect(describe(lanza, nameOf)).toBe('Rufo le tira Cascote a Pepa.');
+    expect(describe(ataque('A', 'B'), nameOf)).toBe('Rufo ataca a Pepa con Camote.');
+    expect(describe(lanza, nameOf)).toBe('Rufo le tira Camote a Pepa.');
   });
 
   it('la transcripcion no repite ninguna accion', () => {

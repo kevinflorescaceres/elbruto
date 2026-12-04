@@ -190,8 +190,9 @@ export const WEAPONS: readonly Weapon[] = [
   // Arrojadizas: solo se lanzan, traen un numero de tiros por combate (`stock`) y
   // el dano va con la mana. Las de un tiro revientan contra el rival.
   {
+    // El nombre cambio (era Cascote); el id no, que esta guardado en peleones y combates.
     id: 'cascote',
-    name: 'Cascote',
+    name: 'Camote',
     category: 'arrojadiza',
     damage: 10,
     accuracyBonus: 3,

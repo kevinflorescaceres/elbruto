@@ -772,7 +772,7 @@ function addMove(
       const queda = move.queda === true && colores !== undefined;
       const revienta = move.revienta === true && colores !== undefined;
       // Vuela el dibujo de lo que se lanza, sea arma de mano, vasija o municion:
-      // antes la municion (cuchillos, cascotes) volaba como una bola gris.
+      // antes la municion (cuchillos, camotes) volaba como una bola gris.
       // Sin rig no hay colores con que pintarla, pero los bichos no lanzan.
       const suelta = at + duration * SUELTA_DEL_TIRO;
       if (move.vacia === true) cambiarArma(tl, escena, id, 'punos', suelta);
