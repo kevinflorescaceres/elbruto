@@ -253,16 +253,22 @@ A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparo
 | ------------ | ------------------------------------------- |
 | Trago Largo  | Cura 50% de la vida perdida (`heal: 50`).   |
 | Zurriagazo   | El siguiente golpe pega x2 (`power: 2`).    |
-| Desjarrete   | **Quita el turno al rival, lo desarma y pega un golpe** (`disarm` + daño + salto de turno). Ver `simulate.ts:479-495`. |
+| Desjarrete   | **Quita el turno al rival, lo desarma y le da una patada** (`disarm` + daño a puños + salto de turno). Ver §4.10. |
 
 ### 4.10 Desarme (Desjarrete)
 
 La habilidad **Desjarrete** (activa) hace tres cosas en un solo uso:
 1. El rival pierde su próximo turno (se salta su acción en la cola de iniciativa).
 2. El arma del rival cae y queda inutilizable (evento `disarm`).
-3. El usuario ejecuta un golpe inmediato con su arma actual.
+3. El usuario le da una patada a las corvas (motor 8): un solo impacto, sin combo, con los números
+   de los puños (daño, escalado de fuerza, precisión). El arma que lleve sigue en la mano y no se
+   desgasta ni se rompe con la patada. Se puede esquivar, parar y contraatacar como cualquier golpe.
 
-Ver `simulate.ts:479-495`.
+Hasta el motor 7 el golpe era con el arma en mano, con su combo y su rotura. En el log no cambia
+nada: `skill`, `disarm` si el rival iba armado, `move` y un `attack` con `weapon: 'punos'`; el
+cliente lo anima como patada (`attackPatada`) porque sigue al `skill` de Desjarrete.
+
+Ver el caso `'disarm'` de `useSkill` en `simulate.ts`.
 
 ---
 
@@ -308,7 +314,7 @@ Tests nuevos en `packages/engine`:
 - Simulando 10.000 combates nivel 1: ninguna categoría de arma supera 60% de victorias, y ninguna baja de 40%.
 - El orden de primer golpe se reparte cerca del 50/50 entre los dos lados a lo largo de muchas semillas.
 - Las pasivas de disparo se arman/gastan correctamente (Cuero Curtido una vez, Resuello al cruzar umbral, Pies Ligeros tras esquiva, Brazo de Fragua primer golpe, Revire tras encajar).
-- Desjarrete quita turno, desarma y pega en la misma acción.
+- Desjarrete quita turno, desarma y da una patada (a puños, un impacto) en la misma acción.
 
 Test del cliente:
 

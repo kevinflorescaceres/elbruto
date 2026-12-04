@@ -44,6 +44,8 @@ paths:
   combate y lo dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando.
   Trago Largo solo se bebe por debajo de la mitad de vida, y Desjarrete es un golpe que además
   hace perder el turno al rival (y lo desarma si lleva arma).
+- **Desjarrete es una patada** (motor 8): un impacto a puños, sin combo, con `suelto` en
+  `resolveAttack`. El arma de quien patea sigue en la mano y no se gasta.
 - **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos
   `A0-pet-0`. El objetivo se sortea entre los rivales vivos (los dos peleones pesan 5, los bichos 1),
   Desjarrete barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.

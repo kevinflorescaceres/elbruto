@@ -28,7 +28,9 @@ import type {
 // contra el rival) y las armas de mano pueden romperse en cada impacto.
 // 7: un lanzamiento no encadena combos (cada tiro es un solo impacto) y llega
 // la Hachuela, la primera arma de mano que se lanza: pega x1.25 y queda en el suelo.
-export const ENGINE_VERSION = 7;
+// 8: el golpe de Desjarrete es una patada: pega con los punos, un solo impacto,
+// y el arma de quien patea ni se gasta ni se rompe.
+export const ENGINE_VERSION = 8;
 
 const MAX_TURNS = 500;
 
@@ -324,6 +326,8 @@ interface AttackOptions {
   multiplier: number;
   /** Va por el aire: sin acercarse y sin combo. */
   lanzado?: boolean;
+  /** Un golpe suelto que no encadena (la patada de Desjarrete), pero que si se acerca. */
+  suelto?: boolean;
 }
 
 function resolveAttack(
@@ -331,7 +335,7 @@ function resolveAttack(
   attacker: Combatant,
   defender: Combatant,
   weapon: Weapon,
-  { allowCounter, multiplier, lanzado = false }: AttackOptions,
+  { allowCounter, multiplier, lanzado = false, suelto = false }: AttackOptions,
 ): void {
   // Las armas cortas obligan a acercarse: el cliente lo anima. Lo que se lanza
   // llega solo.
@@ -383,9 +387,10 @@ function resolveAttack(
   // anterior, y cada uno se tira contra la misma probabilidad. Un tiro es un
   // impacto: una botija que revienta no pega tres veces, y los impactos de mas
   // no gastaban tiro. Con la agilidad de quien lanza, encadenaban al tope.
-  const combo = lanzado
-    ? 0
-    : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
+  const combo =
+    lanzado || suelto
+      ? 0
+      : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
   const varied = Math.floor((base * randInt(state.rng, 80, 120)) / 100);
   // Un golpe pesado pasa por encima del acolchado: la dureza no lo amortigua.
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
@@ -574,10 +579,10 @@ function useSkill(state: State, actor: Combatant): void {
       attack(state, actor, skill.effect.multiplier);
       break;
     case 'disarm': {
-      // Desjarrete: un tajo a las corvas. El rival pierde su siguiente turno, si
+      // Desjarrete: una patada a las corvas. El rival pierde su siguiente turno, si
       // lleva arma la suelta, y encaja el golpe. Antes solo desarmaba, y contra quien iba a
       // punos (todo el nivel 1, y medio nivel 3) era una mana muerta.
-      // En 2v2 el tajo va a uno de los dos al azar, como cualquier ataque. Con un
+      // En 2v2 la patada va a uno de los dos al azar, como cualquier ataque. Con un
       // solo rival no se tira nada: el 1v1 no gasta azar de mas.
       const rivales = peleonesVivos(state, otroLado(actor.side));
       const target =
@@ -588,7 +593,7 @@ function useSkill(state: State, actor: Combatant): void {
             )
           : rivales[0];
       if (target === undefined) break;
-      // El tajo es un golpe: sin el, gastar el turno para quitarle uno al rival
+      // La patada es un golpe: sin ella, gastar el turno para quitarle uno al rival
       // dejaba el tempo igual.
       target.next += delayOf(target);
       if (target.weapon.id !== FISTS.id) {
@@ -597,7 +602,14 @@ function useSkill(state: State, actor: Combatant): void {
         target.weapon = FISTS;
         state.log.push({ type: 'disarm', id: actor.id, target: target.id, weapon: lost.id });
       }
-      resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier: 1 });
+      // Una patada a las corvas (motor 8): pega con los numeros de los punos y el
+      // arma sigue en la mano, sin desgastarse. Antes pegaba con el arma, que podia
+      // romperse en el golpe. Un solo impacto: es una patada, no una tanda.
+      resolveAttack(state, actor, target, FISTS, {
+        allowCounter: true,
+        multiplier: 1,
+        suelto: true,
+      });
       break;
     }
     default:

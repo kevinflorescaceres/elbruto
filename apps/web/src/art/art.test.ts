@@ -69,11 +69,12 @@ const esVictoria = (name: AnimName): boolean => (VICTORIAS as readonly string[])
 group('animaciones', () => {
   const nombres = Object.keys(ANIMATIONS) as AnimName[];
 
-  it('estan las 12 que pide el plan, mas el cruzado del uno-dos', () => {
+  it('estan las 12 que pide el plan, mas el cruzado del uno-dos y la patada de Desjarrete', () => {
     expect(nombres).toEqual([
       'idle',
       'walk',
       'attackRapida',
+      'attackPatada',
       'attackPesada',
       'attackLarga',
       'attackArrojadiza',
