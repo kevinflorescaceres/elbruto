@@ -4,6 +4,7 @@
  */
 import { FISTS, getSkill, getWeapon, type FightEvent } from '@camorra/engine';
 import type { FightReplay } from '@camorra/shared';
+import { unirNombres } from './combate.js';
 
 export interface Step {
   text: string;
@@ -294,12 +295,16 @@ export function resumenDelCombate(
    * dice "Ganaste" o "Perdiste", y la frase es donde sale el otro.
    */
   { sinGanadorDelante = false }: { sinGanadorDelante?: boolean } = {},
-): { momento: Momento | 'generica'; texto: string } | null {
+): { momento: Momento | MomentoDuo | 'generica'; texto: string } | null {
   const log = replay.log as FightEvent[];
   const fin = log.at(-1);
   if (fin?.type !== 'end') return null;
   const W = fin.winner;
   const L = W === 'A' ? 'B' : 'A';
+  // En 2v2 los peleones son `A0`, `A1`...: el ganador es un lado, no un peleon.
+  if (log.some((e) => e.type === 'spawn' && e.id === `${W}0`)) {
+    return resumenDuo(log, replay.seed, W, fin.turns, sinGanadorDelante);
+  }
 
   const nombres = new Map<string, string>();
   let maxW = 0;
@@ -387,4 +392,186 @@ export function resumenDelCombate(
   const familia = elegir(familias, replay.seed, 2) ?? GENERICAS.punos;
   const redaccion = elegir(familia, replay.seed, 3);
   return redaccion === undefined ? null : { momento: 'generica', texto: pulir(redaccion(datos)) };
+}
+
+/**
+ * Lo mismo para el 2v2, en una frase de pareja. Los momentos van del mas raro
+ * al mas comun, medidos en 2.000 combates 2v2: bicho 13%, aguante 22%, corto y
+ * largo (p10 y p90 de los turnos) 10% cada uno, se quedo solo 36%, desarme 33%,
+ * trago 38%. «Sin bajas» (64%) no es momento: junto con «se quedo solo» cubre
+ * todos los combates y no dejaria salir nada mas, asi que se alterna con el
+ * remate como generica. Sin adjetivos con genero: «solo», «ninguno» o «los dos»
+ * no valen para una pareja de peleonas.
+ */
+type DatosDuo = {
+  /** Los dos ganadores, ya unidos: "Rufo y Pepa". */
+  G: string;
+  /** Quien protagoniza el momento. */
+  X: string;
+  /** Su rival en el momento (a quien desarmo). */
+  V: string;
+  /** El que quedo en pie y el que cayo, en «se quedo solo». */
+  S: string;
+  C: string;
+  n: number;
+  a: string;
+  b: string;
+  /** El dueno del bicho que remato. */
+  d: string;
+};
+type RedaccionDuo = (d: DatosDuo) => string;
+
+const MOMENTOS_DUO = {
+  bichoDuo: [
+    (d) => `El remate lo dio ${d.b}, el bicho de ${d.d}.`,
+    (d) => `La puntilla la puso ${d.b}.`,
+    (d) => `${d.d} puso la pelea y ${d.b}, el remate.`,
+  ],
+  aguanteDuo: [
+    (d) => `Con 1 de vida, ${d.X} decidió que aún no tocaba caer.`,
+    (d) => `${d.X} aguantó de pie con 1 de vida.`,
+  ],
+  cortoDuo: [
+    (d) => `En ${d.n} turnos estaba hecho.`,
+    (d) => `Rápido y sin discusión: ${d.n} turnos.`,
+  ],
+  largoDuo: [
+    (d) => `${d.n} turnos de tira y afloja.`,
+    (d) => `Ganó la pareja que más aguantó: ${d.n} turnos.`,
+  ],
+  solo: [
+    (d) => `Sin ${d.C}, ${d.S} lo cerró por su cuenta.`,
+    (d) => `Cayó ${d.C}, pero ${d.S} terminó el trabajo.`,
+    (d) => `${d.S} acabó la pelea por su cuenta.`,
+  ],
+  desarmeDuo: [
+    (d) => `${d.X} le quitó ${d.a} a ${d.V}.`,
+    (d) => `Sin ${d.a}, a ${d.V} le quedaron los puños.`,
+  ],
+  tragoDuo: [
+    (d) => `Un trago largo y ${d.X} volvió con ganas.`,
+    (d) => `${d.X} echó un trago a tiempo y siguió.`,
+  ],
+} satisfies Record<string, RedaccionDuo[]>;
+
+const GENERICAS_DUO = {
+  arma: [
+    (d) => `El remate lo dio ${d.X}, con ${d.a}.`,
+    (d) => `${d.X} cerró la cuenta con ${d.a}.`,
+  ],
+  punos: [(d) => `El remate lo dio ${d.X}, a puño limpio.`, (d) => `${d.X} remató a puño limpio.`],
+  sinBajas: [(d) => `${d.G} acabaron la pelea en pie.`, (d) => `${d.G} terminaron sin una baja.`],
+} satisfies Record<string, RedaccionDuo[]>;
+
+export type MomentoDuo = keyof typeof MOMENTOS_DUO;
+
+/** Turnos de un 2v2 corto o largo: el p10 y el p90 de 2.000 combates. */
+const DUO_CORTO = 28;
+const DUO_LARGO = 74;
+
+function resumenDuo(
+  log: FightEvent[],
+  seed: number,
+  W: 'A' | 'B',
+  turnos: number,
+  sinGanadorDelante: boolean,
+): { momento: MomentoDuo | 'generica'; texto: string } | null {
+  const nombres = new Map<string, string>();
+  for (const e of log) if (e.type === 'spawn') nombres.set(e.id, e.name);
+  const nombre = (id: string): string => nombres.get(id) ?? '';
+  const ganadores = [`${W}0`, `${W}1`];
+  const esGanador = (id: string): boolean => ganadores.includes(id);
+
+  const caidos = new Set<string>();
+  let ultimo: { id: string; weapon: string } | null = null;
+  let aguanta: string | null = null;
+  let bebe: string | null = null;
+  let desarme: { id: string; target: string; weapon: string } | null = null;
+  for (const e of log) {
+    if (e.type === 'death' && esGanador(e.id)) caidos.add(e.id);
+    if (e.type === 'attack' || e.type === 'throwWeapon') ultimo = { id: e.id, weapon: e.weapon };
+    if (e.type === 'skill' && esGanador(e.id) && efectoDe(e.skill) === 'lastStand')
+      aguanta ??= e.id;
+    if (e.type === 'heal' && esGanador(e.id)) bebe ??= e.id;
+    if (e.type === 'disarm' && esGanador(e.id)) desarme ??= e;
+  }
+
+  // El remate: de un peleon ganador, o de un bicho suyo (`A0-pet-0`).
+  const dueno = ultimo?.id.split('-pet-')[0] ?? '';
+  const remataBicho = ultimo !== null && ultimo.id.includes('-pet-') && esGanador(dueno);
+  const rematador = ultimo !== null && esGanador(ultimo.id) ? ultimo : null;
+  const armaFinal =
+    rematador !== null && rematador.weapon !== FISTS.id ? armaSegura(rematador.weapon) : null;
+  const enPie = ganadores.filter((id) => !caidos.has(id));
+  const caido = ganadores.find((id) => caidos.has(id));
+
+  const base: DatosDuo = {
+    G: unirNombres(ganadores.map(nombre)),
+    X: '',
+    V: '',
+    S: '',
+    C: '',
+    n: turnos,
+    a: '',
+    b: '',
+    d: '',
+  };
+  const con = (extra: Partial<DatosDuo>): DatosDuo => ({ ...base, ...extra });
+
+  const candidatos: [MomentoDuo, DatosDuo | null][] = [
+    [
+      'bichoDuo',
+      remataBicho && ultimo !== null ? con({ b: nombre(ultimo.id), d: nombre(dueno) }) : null,
+    ],
+    ['aguanteDuo', aguanta !== null ? con({ X: nombre(aguanta) }) : null],
+    ['cortoDuo', turnos <= DUO_CORTO ? base : null],
+    ['largoDuo', turnos >= DUO_LARGO ? base : null],
+    [
+      'solo',
+      enPie.length === 1 && caido !== undefined
+        ? con({ S: nombre(enPie[0] ?? ''), C: nombre(caido) })
+        : null,
+    ],
+    [
+      'desarmeDuo',
+      desarme !== null
+        ? con({
+            X: nombre(desarme.id),
+            V: nombre(desarme.target),
+            a: armaSegura(desarme.weapon) ?? '',
+          })
+        : null,
+    ],
+    ['tragoDuo', bebe !== null ? con({ X: nombre(bebe) }) : null],
+  ];
+
+  // Bajo "Ganan Rufo y Pepa" no se repiten los dos nombres al principio.
+  const delante = `${base.G} `;
+  const pulir = (texto: string): string =>
+    sinGanadorDelante && texto.startsWith(delante)
+      ? texto.charAt(delante.length).toUpperCase() + texto.slice(delante.length + 1)
+      : texto;
+  // Un dato vacio (un arma que el catalogo ya no tiene, un nombre que falta)
+  // deja huecos en la frase: ese momento no se cuenta.
+  const completa = (texto: string): boolean => !/\s\s|\s[.,]|^\s/.test(texto);
+
+  for (const [momento, datos] of candidatos) {
+    if (datos === null) continue;
+    const redaccion = elegir(MOMENTOS_DUO[momento], seed, 1);
+    if (redaccion === undefined) continue;
+    const texto = redaccion(datos);
+    if (completa(texto)) return { momento, texto: pulir(texto) };
+  }
+
+  const familias: RedaccionDuo[][] = [
+    ...(rematador !== null ? [armaFinal !== null ? GENERICAS_DUO.arma : GENERICAS_DUO.punos] : []),
+    ...(caidos.size === 0 ? [GENERICAS_DUO.sinBajas] : []),
+  ];
+  const familia = elegir(familias, seed, 2);
+  const redaccion = familia === undefined ? undefined : elegir(familia, seed, 3);
+  if (redaccion === undefined) return null;
+  const texto = redaccion(
+    con({ X: rematador !== null ? nombre(rematador.id) : '', a: armaFinal ?? '' }),
+  );
+  return { momento: 'generica', texto: pulir(texto) };
 }

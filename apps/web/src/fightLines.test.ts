@@ -1,6 +1,19 @@
 import { describe as group, expect, it } from 'vitest';
-import { createBrute, growTo, mulberry32, simulate, type FightEvent } from '@camorra/engine';
-import { buildSteps, describe, resumenDelCombate, type Momento } from './fightLines.js';
+import {
+  createBrute,
+  growTo,
+  mulberry32,
+  simulate,
+  simulateTeams,
+  type FightEvent,
+} from '@camorra/engine';
+import {
+  buildSteps,
+  describe,
+  resumenDelCombate,
+  type Momento,
+  type MomentoDuo,
+} from './fightLines.js';
 
 const replay = (seed: number) => {
   const rng = mulberry32(seed);
@@ -138,7 +151,7 @@ group('resumenDelCombate', () => {
   };
 
   it('todo combate tiene su frase: entera, estable y en dos lineas de la tarjeta del movil', () => {
-    const vistos = new Set<Momento | 'generica'>();
+    const vistos = new Set<Momento | MomentoDuo | 'generica'>();
     for (let seed = 1; seed <= 600; seed++) {
       const replay = combate(seed);
       const resumen = resumenDelCombate(replay);
@@ -265,5 +278,102 @@ group('resumenDelCombate', () => {
 
   it('un combate a medias o sin final no inventa nada', () => {
     expect(resumenDelCombate({ log: [{ type: 'start', seed: 1 }], seed: 1 })).toBeNull();
+  });
+});
+
+group('resumenDelCombate en 2v2', () => {
+  /** Cuatro peleones del mismo nivel, nombres de 20 letras y un bicho de vez en cuando. */
+  const duo = (seed: number) => {
+    const rng = mulberry32(seed);
+    const level = (seed % 27) + 3;
+    const letra = (n: number) => String.fromCharCode(97 + (n % 26));
+    const uno = (base: string, n: number) => {
+      const b = growTo(createBrute(`${base}${letra(seed * n)}`), level, rng);
+      return seed % 3 === 0 && n === 1 ? { ...b, pets: ['chucho'] } : b;
+    };
+    const semilla = seed * 7 + 1;
+    return {
+      ...simulateTeams(
+        [uno('Bartolome de Ventas', 1), uno('Bartolome de Puert', 2)],
+        [uno('Chirlo de la Cavaaa', 3), uno('Chirlo de la Ermit', 5)],
+        semilla,
+      ),
+      seed: semilla,
+    };
+  };
+
+  it('todo 2v2 tiene su frase: entera, estable y en dos lineas de la tarjeta del movil', () => {
+    const vistos = new Set<Momento | MomentoDuo | 'generica'>();
+    for (let seed = 1; seed <= 600; seed++) {
+      const replay = duo(seed);
+      const resumen = resumenDelCombate(replay);
+      expect(resumen, `semilla ${seed}`).not.toBeNull();
+      if (resumen === null) continue;
+      vistos.add(resumen.momento);
+      expect(resumenDelCombate(replay)).toEqual(resumen);
+      expect(resumen.texto).toMatch(/^[A-ZÁÉÍÓÚÑ0-9¡].*\.$/);
+      expect(resumen.texto).not.toMatch(/undefined|null|NaN|\s\s|\s[.,;:]/);
+      // Ni ids del log: en 2v2 son A0, B1, A0-pet-0...
+      expect(resumen.texto).not.toMatch(/\b[AB][01]\b|-pet-/);
+      expect(resumen.texto.length, resumen.texto).toBeLessThanOrEqual(76);
+    }
+    for (const m of [
+      'bichoDuo',
+      'aguanteDuo',
+      'cortoDuo',
+      'largoDuo',
+      'solo',
+      'desarmeDuo',
+      'tragoDuo',
+      'generica',
+    ] as const) {
+      expect(vistos).toContain(m);
+    }
+  });
+
+  it('quien se queda en pie cierra la pelea por su cuenta', () => {
+    const spawn = (id: string, name: string): FightEvent => ({
+      type: 'spawn',
+      id,
+      name,
+      side: id[0] === 'A' ? 'A' : 'B',
+      isPet: false,
+      hp: 50,
+      maxHp: 50,
+      weapon: 'punos',
+    });
+    const log: FightEvent[] = [
+      { type: 'start', seed: 3 },
+      spawn('A0', 'Rufo'),
+      spawn('A1', 'Pepa'),
+      spawn('B0', 'Tila'),
+      spawn('B1', 'Chumbo'),
+      { type: 'death', id: 'A0' },
+      { type: 'attack', id: 'A1', target: 'B1', weapon: 'punos' },
+      { type: 'death', id: 'B0' },
+      { type: 'death', id: 'B1' },
+      { type: 'end', winner: 'A', turns: 40 },
+    ];
+    for (let seed = 0; seed < 6; seed++) {
+      const resumen = resumenDelCombate({ log, seed });
+      expect(resumen?.momento).toBe('solo');
+      expect(resumen?.texto).toContain('Pepa');
+      expect(resumen?.texto).not.toMatch(/Tila|Chumbo/);
+    }
+  });
+
+  it('bajo "Ganan X y Y" la frase no repite a la pareja al principio', () => {
+    let quitados = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const replay = duo(seed);
+      const conNombre = resumenDelCombate(replay);
+      const sinNombre = resumenDelCombate(replay, { sinGanadorDelante: true });
+      if (conNombre === null || sinNombre === null) continue;
+      if (conNombre.texto === sinNombre.texto) continue;
+      quitados++;
+      expect(sinNombre.texto).toMatch(/^[A-ZÁÉÍÓÚÑ]/);
+      expect(conNombre.texto.toLowerCase().endsWith(sinNombre.texto.toLowerCase())).toBe(true);
+    }
+    expect(quitados).toBeGreaterThan(0);
   });
 });

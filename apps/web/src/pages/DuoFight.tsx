@@ -15,7 +15,7 @@ import { NadieAqui } from '../Escenario.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
-import { tieneFrases } from '../fightLines.js';
+import { resumenDelCombate, tieneFrases } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
 
 const cargarPlayer = () => import('../FightPlayer.js');
@@ -98,6 +98,8 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   const titulo = tituloDe(replay);
   const texto = <FightLog replay={replay} />;
   const conFrases = tieneFrases(replay.log);
+  // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
+  const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
   return (
     <Pagina
@@ -142,6 +144,8 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
                   ? 'Ganasteis'
                   : 'Perdisteis'}
             </h2>
+            {/* Lo que decidio el combate, como en el 1v1 (`FinCombate`). */}
+            {resumen !== null && <p className="fin-cronica">{resumen.texto}</p>}
           </div>
           {miLado !== undefined && (
             <div className="fila fin-acciones">
