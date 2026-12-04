@@ -5,11 +5,13 @@
  *   pnpm admin list-feedback
  *   pnpm admin rename <slug> <nombre nuevo>
  *   pnpm admin delete <slug>
+ *   pnpm admin recalcular-rachas
  */
 import { createBrute } from '@camorra/engine';
 import { appearanceSchema } from '@camorra/shared';
 import { asJson, prisma } from './db.js';
 import { checkName } from './names.js';
+import { recalcularRachas } from './rachas.js';
 import { paraTerminal as t } from './terminal.js';
 
 const [command, ...args] = process.argv.slice(2);
@@ -33,7 +35,9 @@ async function main(): Promise<void> {
       const reportes = await prisma.feedback.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
       for (const r of reportes) {
         const contacto = r.contact === null ? '' : `  (${t(r.contact)})`;
-        console.log(`${r.createdAt.toISOString()}  ${t(r.page)}  ${t(r.viewport ?? '')}${contacto}`);
+        console.log(
+          `${r.createdAt.toISOString()}  ${t(r.page)}  ${t(r.viewport ?? '')}${contacto}`,
+        );
         console.log(`  ${t(r.message).replaceAll('\n', '\n  ')}\n`);
       }
       console.log(`${reportes.length} reportes`);
@@ -73,9 +77,15 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'recalcular-rachas': {
+      const { peleas, peleones } = await recalcularRachas();
+      console.log(`rachas recalculadas: ${peleas} peleas, ${peleones} peleones`);
+      break;
+    }
+
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug>',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | recalcular-rachas',
       );
       process.exitCode = 1;
   }
