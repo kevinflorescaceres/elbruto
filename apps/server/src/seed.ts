@@ -7,43 +7,65 @@
  * oponentes se quedan congelados en las reglas del dia que se sembraron, y el
  * juego se descalibra sin que se note.
  *
+ * Los nombres salen de `botNames.ts`. Los bots de antes llevaban el nivel al
+ * final del nombre: se renombran en sitio (mismo id, mismas peleas) la primera
+ * vez que corre esta version. `--en-seco` lista los cambios sin escribir.
+ *
  * Cada bot se genera con su propia semilla derivada del slug, asi que el
  * resultado no depende del orden del bucle. Crecen con `growBot`: en cada nivel
  * se quedan con la mejor de las dos mejoras, como haria un jugador. Con `growTo`
  * (a cara o cruz) quien elegia con cabeza les ganaba el 60-70%.
  */
-import { botGender, createBrute, growBot, slugify, hashString, mulberry32 } from '@camorra/engine';
+import { pathToFileURL } from 'node:url';
+import { botGender, createBrute, growBot, hashString, mulberry32, slugify } from '@camorra/engine';
+import { nameSchema } from '@camorra/shared';
+import { BOT_NIVEL_MAX, BOTS_POR_NIVEL, elegirNombreBot, esSlugBotAntiguo } from './botNames.js';
 import { asJson, prisma } from './db.js';
+import { checkName } from './names.js';
 
-const PER_LEVEL = 8;
-const MAX_LEVEL = 30;
+export interface ResultadoSeed {
+  creados: number;
+  renombrados: number;
+  actualizados: number;
+  cambios: { de: string; a: string }[];
+}
 
-/** Nombres de taberna, mismo tono que el catalogo. Todos originales. */
-const NOMBRES = ['Tuerto', 'Zurdo', 'Manco', 'Chirlo', 'Bizco', 'Rengo', 'Mellado', 'Pelon'];
-const APODOS = [
-  'del Arrabal',
-  'de la Cava',
-  'el Rufo',
-  'de Poniente',
-  'el Jaque',
-  'de Santa Cruz',
-  'el Gallo',
-  'de la Sierpe',
-];
+const valido = (name: string): boolean => nameSchema.safeParse(name).success && checkName(name).ok;
 
-async function main(): Promise<void> {
-  let creados = 0;
-  let actualizados = 0;
+export async function sembrarBots(
+  opciones: { niveles?: number; enSeco?: boolean } = {},
+): Promise<ResultadoSeed> {
+  const niveles = opciones.niveles ?? BOT_NIVEL_MAX;
+  const enSeco = opciones.enSeco ?? false;
+  const resultado: ResultadoSeed = { creados: 0, renombrados: 0, actualizados: 0, cambios: [] };
 
-  for (let level = 1; level <= MAX_LEVEL; level++) {
-    for (let i = 0; i < PER_LEVEL; i++) {
-      const name = `${NOMBRES[i % NOMBRES.length]} ${APODOS[(i + level) % APODOS.length]} ${level}`;
-      const base = createBrute(name, botGender(slugify(name)));
+  // Los jugadores se quedan con su nombre: un bot nunca les quita el slug.
+  const jugadores = await prisma.brute.findMany({
+    where: { isBot: false },
+    select: { slug: true },
+  });
+  const ocupados = new Set(jugadores.map((j) => j.slug));
+
+  for (let level = 1; level <= niveles; level++) {
+    const botsDelNivel = await prisma.brute.findMany({
+      where: { isBot: true, level },
+      select: { id: true, slug: true, name: true },
+      orderBy: { slug: 'asc' },
+    });
+    const antiguos = botsDelNivel.filter((b) => esSlugBotAntiguo(b.slug, level));
+    const porSlug = new Map(botsDelNivel.map((b) => [b.slug, b]));
+
+    for (let i = 0; i < BOTS_POR_NIVEL; i++) {
+      const k = (level - 1) * BOTS_POR_NIVEL + i;
+      const name = elegirNombreBot(k, (s) => ocupados.has(s), valido);
+      const slug = slugify(name);
+      ocupados.add(slug);
+
+      const base = createBrute(name, botGender(slug));
       // growBot y no growTo: eligen la mejora como un jugador, no a cara o cruz.
       const brute = growBot(base, level, mulberry32(hashString(`bot:${base.slug}`)));
 
-      // El nombre, el slug y la apariencia no cambian nunca: son del nombre.
-      // Lo que se recalcula es todo lo que depende de las reglas del motor.
+      // Lo que se recalcula siempre es todo lo que depende de las reglas del motor.
       const reglas = {
         level: brute.level,
         xp: brute.xp,
@@ -55,31 +77,44 @@ async function main(): Promise<void> {
         skills: brute.skills,
         pets: brute.pets,
       };
+      const identidad = {
+        name: brute.name,
+        slug: brute.slug,
+        appearance: asJson(brute.appearance),
+      };
 
-      const existente = await prisma.brute.findUnique({ where: { slug: brute.slug } });
-      if (existente === null) {
-        await prisma.brute.create({
-          data: {
-            ...reglas,
-            name: brute.name,
-            slug: brute.slug,
-            isBot: true,
-            appearance: asJson(brute.appearance),
-          },
-        });
-        creados += 1;
-      } else if (existente.isBot) {
-        await prisma.brute.update({ where: { slug: brute.slug }, data: reglas });
-        actualizados += 1;
+      const mismo = porSlug.get(slug);
+      // El siguiente viejo sin usar, no antiguos.shift(): si una corrida anterior se
+      // corto a medias, ya no quedan 8 y el indice dejaria viejos sin renombrar.
+      const viejo = mismo === undefined ? antiguos.shift() : undefined;
+
+      if (mismo !== undefined) {
+        resultado.actualizados += 1;
+        if (!enSeco) await prisma.brute.update({ where: { id: mismo.id }, data: reglas });
+      } else if (viejo !== undefined) {
+        resultado.renombrados += 1;
+        resultado.cambios.push({ de: viejo.name, a: name });
+        if (!enSeco) {
+          await prisma.brute.update({ where: { id: viejo.id }, data: { ...reglas, ...identidad } });
+        }
+      } else {
+        resultado.creados += 1;
+        resultado.cambios.push({ de: '(nuevo)', a: name });
+        if (!enSeco) await prisma.brute.create({ data: { ...reglas, ...identidad, isBot: true } });
       }
     }
   }
 
-  console.log(
-    `bots: ${creados} creados, ${actualizados} puestos al dia ` +
-      `(${PER_LEVEL} por nivel, niveles 1-${MAX_LEVEL})`,
-  );
+  return resultado;
 }
 
-await main();
-await prisma.$disconnect();
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const enSeco = process.argv.includes('--en-seco');
+  const r = await sembrarBots({ enSeco });
+  if (enSeco) for (const c of r.cambios) console.log(`${c.de} -> ${c.a}`);
+  console.log(
+    `bots${enSeco ? ' (en seco)' : ''}: ${r.creados} creados, ${r.renombrados} renombrados, ` +
+      `${r.actualizados} puestos al dia (${BOTS_POR_NIVEL} por nivel, niveles 1-${BOT_NIVEL_MAX})`,
+  );
+  await prisma.$disconnect();
+}
