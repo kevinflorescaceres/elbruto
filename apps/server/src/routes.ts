@@ -22,6 +22,7 @@ import {
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  opponentsQuery,
   outfitBody,
   reportBody,
   startFightBody,
@@ -348,13 +349,22 @@ export function registerRoutes(
 
   app.get('/api/brutes/:slug/opponents', async (request) => {
     const { slug } = slugParams.parse(request.params);
+    const { solo } = opponentsQuery.parse(request.query);
     const row = await loadOwnBrute(request, slug);
 
     // ponytail: ORDER BY random() escanea los candidatos; con muchos luchadores
     // por nivel, cambiar a un salto por offset aleatorio.
     // Primero la gente, luego bots para rellenar: el juego es pelear con otros
-    // jugadores y los bots estan para que nunca falte rival.
-    const opponents = await prisma.$queryRaw<{ id: string }[]>`
+    // jugadores y los bots estan para que nunca falte rival. Con `solo=bots`,
+    // solo bots: es la pestana para entrenar.
+    const opponents =
+      solo === 'bots'
+        ? await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Brute"
+      WHERE level BETWEEN ${row.level - 1} AND ${row.level + 1}
+        AND "isBot" = true
+      ORDER BY random() LIMIT 6`
+        : await prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${row.level - 1} AND ${row.level + 1}
         AND id <> ${row.id}

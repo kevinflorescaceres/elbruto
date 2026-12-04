@@ -173,6 +173,8 @@ export const fightListSchema = z.object({
 
 // --- GET /api/brutes/:slug/opponents ---
 export const opponentsSchema = z.object({ opponents: z.array(bruteProfileSchema) });
+/** `?solo=bots`: la pestana de bots de la arena. Sin parametro, la lista de siempre. */
+export const opponentsQuery = z.object({ solo: z.literal('bots').optional() });
 
 // --- POST /api/brutes/:slug/fights ---
 export const startFightBody = z.object({ opponentSlug: z.string().min(1) });
