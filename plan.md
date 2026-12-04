@@ -153,7 +153,8 @@ Fight
 
 ### Oponentes
 
-- Mostrar 6 luchadores de nivel `level ± 1`, al azar, excluyendo los propios.
+- Mostrar 6 luchadores al azar, excluyendo los propios: 5 de nivel `level ± 1` y un **gigante** (`level + 2` a `level + 3`) en el último hueco, si lo hay; si no, el sexto también es de `± 1`. Gente antes que bots en cada grupo. _(Ampliado el 2026-12-04, ver `docs/superpowers/specs/2026-12-04-rachas-design.md`.)_
+- Se puede atacar de `level - 1` a `level + 3` (`puedeAtacar` en `packages/engine/src/emparejamiento.ts`). Solo se abre hacia arriba: nadie pega a quien va dos niveles por detrás.
 - Si no hay suficientes, completar con bots (`isBot = true`) del script de seed, niveles 1 a 30.
 - **El seed es correctivo, no solo idempotente:** al cambiar las reglas del motor hay que volver a correrlo, o los bots se quedan congelados en las reglas del día que se sembraron y el juego se descalibra sin que se note.
 
