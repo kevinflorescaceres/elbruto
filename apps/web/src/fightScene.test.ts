@@ -387,6 +387,72 @@ group('planFight', () => {
     }
   });
 
+  // Brazo de Fragua y Pies Ligeros se anuncian entre el golpe y el impacto. Con
+  // beat propio, el impacto llegaba tarde: el golpe (o el proyectil) ya habia
+  // llegado y el rival lo acusaba un tercio de segundo despues.
+  it('la mana del golpe no retrasa el impacto: se anuncia en el mismo golpe', () => {
+    const spawn = (id: 'A' | 'B', weapon: string): FightEvent => ({
+      type: 'spawn',
+      id,
+      name: id,
+      side: id,
+      isPet: false,
+      hp: 50,
+      maxHp: 50,
+      weapon,
+    });
+    const casos: [string, FightEvent[]][] = [
+      ['de cerca', [{ type: 'attack', id: 'A', target: 'B', weapon: 'punos' }]],
+      [
+        'lanzado',
+        [
+          { type: 'throwWeapon', id: 'A', target: 'B', weapon: 'cascote' },
+          { type: 'attack', id: 'A', target: 'B', weapon: 'cascote' },
+        ],
+      ],
+    ];
+    for (const [nombre, golpe] of casos) {
+      const { beats } = planFight({
+        winner: 'A',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          spawn('A', golpe.length > 1 ? 'cascote' : 'punos'),
+          spawn('B', 'punos'),
+          { type: 'turn', id: 'A' },
+          ...golpe,
+          { type: 'skill', id: 'A', skill: 'brazo-de-fragua' },
+          { type: 'hit', id: 'A', target: 'B' },
+          { type: 'damage', id: 'B', amount: 9, hp: 41 },
+        ],
+      });
+      const i = beats.findIndex((b) =>
+        b.moves.some(
+          (m) => m.kind === 'projectile' || (m.kind === 'pose' && m.anim.startsWith('attack')),
+        ),
+      );
+      const golpeBeat = beats[i];
+      expect(golpeBeat?.moves, nombre).toContainEqual(
+        expect.objectContaining({ kind: 'float', id: 'A', text: '¡Brazo de Fragua!' }),
+      );
+      expect(
+        beats[i + 1]?.moves.some((m) => m.kind === 'impact'),
+        nombre,
+      ).toBe(true);
+      // La frase de la mana sigue en la narracion y en la linea visible.
+      const pie = beats[i + 1]?.pie;
+      expect(
+        pie?.narracion.some((f) => f.includes('primer golpe')),
+        nombre,
+      ).toBe(true);
+      expect(
+        pie?.linea.some((l) => l.texto.includes('primer golpe')),
+        nombre,
+      ).toBe(true);
+    }
+  });
+
   // Los trozos varian de una rotura a otra, pero la misma pelea se ve igual.
   it('cada rotura lleva su semilla, y la misma pelea repite las mismas', () => {
     const semillas = (seed: number) =>

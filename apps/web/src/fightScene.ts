@@ -187,6 +187,8 @@ interface Crudo {
   caption: string | null;
   /** La forma corta, para la linea visible. */
   linea: Frase | null;
+  /** Lo que se le sumo de otro evento que va en la linea (una mana del golpe). */
+  lineaExtra?: Frase;
   moves: Move[];
 }
 
@@ -285,6 +287,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
       if (crudo.caption !== null) {
         narracion.push(crudo.caption);
         if (EN_LA_LINEA.has(crudo.type) && crudo.linea !== null) linea.push(crudo.linea);
+        if (crudo.lineaExtra !== undefined) linea.push(crudo.lineaExtra);
         pie = {
           linea: linea.length > 0 ? [...linea] : esCierre ? lineaAnterior : [],
           narracion: [...narracion],
@@ -582,19 +585,19 @@ export function planFight(replay: Replayable): Scene {
   let roturas = 0;
   const semillaRota = (): number => (replay.seed * 31 + ++roturas) >>> 0;
 
-  const push = (event: FightEvent, moves: Move[]): void => {
-    const weight = WEIGHT[event.type];
-    if (moves.length === 0 && weight === 0) return;
+  const textos = (event: FightEvent): Pick<Crudo, 'caption' | 'linea'> => {
     const names = (id: string): string => byId.get(id)?.name ?? id;
     const corta = describe(event, names, { previo: eventoPrevio, corto: true });
     const lado = 'id' in event && typeof event.id === 'string' ? event.id.charAt(0) : '';
-    crudos.push({
-      type: event.type,
-      weight,
+    return {
       caption: describe(event, names, { previo: eventoPrevio }),
       linea: corta !== null && (lado === 'A' || lado === 'B') ? { texto: corta, lado } : null,
-      moves,
-    });
+    };
+  };
+  const push = (event: FightEvent, moves: Move[]): void => {
+    const weight = WEIGHT[event.type];
+    if (moves.length === 0 && weight === 0) return;
+    crudos.push({ type: event.type, weight, ...textos(event), moves });
   };
 
   for (const event of replay.log as FightEvent[]) {
@@ -886,8 +889,8 @@ export function planFight(replay: Replayable): Scene {
 
       // El nombre de la maña flota sobre quien la usa: las de disparo (Resuello,
       // Cuero Curtido...) no tienen otro gesto propio, y sin letrero pasaban.
-      case 'skill':
-        push(event, [
+      case 'skill': {
+        const moves: Move[] = [
           { kind: 'ring', id: event.id, color: COLOR.maña },
           { kind: 'flash', id: event.id, color: COLOR.maña },
           {
@@ -896,8 +899,27 @@ export function planFight(replay: Replayable): Scene {
             text: `¡${getSkill(event.skill).name}!`,
             color: COLOR.maña,
           },
-        ]);
+        ];
+        // Brazo de Fragua y Pies Ligeros llegan entre el golpe y el impacto. Con
+        // beat propio retrasaban el impacto: el golpe o el proyectil ya habian
+        // llegado y el rival lo acusaba despues. Se anuncian en el mismo golpe,
+        // mientras se echa el brazo o vuela lo lanzado, y sin peso propio.
+        const previo = crudos.at(-1);
+        const delGolpe =
+          (previo?.type === 'attack' || previo?.type === 'throwWeapon') &&
+          previo.moves.some((m) => m.kind === 'pose' && m.id === event.id);
+        if (previo !== undefined && delGolpe) {
+          const { caption, linea } = textos(event);
+          previo.moves.push(...moves);
+          if (caption !== null) {
+            previo.caption = previo.caption === null ? caption : `${previo.caption} ${caption}`;
+          }
+          if (linea !== null) previo.lineaExtra = linea;
+          break;
+        }
+        push(event, moves);
         break;
+      }
 
       case 'death':
         caidos.add(event.id);
