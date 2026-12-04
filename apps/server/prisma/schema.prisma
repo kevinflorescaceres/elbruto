@@ -112,6 +112,8 @@ model Brute {
   @@index([level])
   @@index([isBot, level])
   @@index([masterId])
+  /// Los peleones de un guardian: la portada, la cuenta y el aviso de peleas buscan por aqui.
+  @@index([keeperId])
 }
 
 /// Las 2 opciones pendientes. Mientras exista, el luchador no puede pelear.

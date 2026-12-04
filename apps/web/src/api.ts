@@ -43,14 +43,25 @@ async function call<T extends z.ZodType>(
   schema: T,
   path: string,
   init?: { method: 'POST'; body: unknown },
+  { timeoutMs }: { timeoutMs?: number } = {},
 ): Promise<z.infer<T>> {
-  const response = await fetch(`/api${path}`, {
-    method: init?.method ?? 'GET',
-    headers: { 'content-type': 'application/json' },
-    ...(init === undefined ? {} : { body: JSON.stringify(init.body) }),
-  });
-
-  const body: unknown = await response.json().catch(() => null);
+  // Un `setTimeout` y no `AbortSignal.timeout`: se limpia al contestar y los
+  // tests pueden adelantar el reloj. Cubre tambien la lectura del cuerpo.
+  const corte = timeoutMs === undefined ? null : new AbortController();
+  const reloj = corte === null ? null : setTimeout(() => corte.abort(), timeoutMs);
+  let response: Response;
+  let body: unknown;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: init?.method ?? 'GET',
+      headers: { 'content-type': 'application/json' },
+      ...(init === undefined ? {} : { body: JSON.stringify(init.body) }),
+      ...(corte === null ? {} : { signal: corte.signal }),
+    });
+    body = await response.json().catch(() => null);
+  } finally {
+    if (reloj !== null) clearTimeout(reloj);
+  }
   if (!response.ok) {
     const message =
       typeof body === 'object' && body !== null && 'error' in body
@@ -62,6 +73,14 @@ async function call<T extends z.ZodType>(
 }
 
 const post = (body: unknown) => ({ method: 'POST', body }) as const;
+
+/**
+ * Lo que espera el aviso de peleas antes de rendirse. Va delante de las
+ * novedades en la fila de `Pagina`: con la red colgada, sin tope, la fila se
+ * quedaba esperando y las novedades no salian nunca. Rendido, el aviso espera a
+ * la proxima visita.
+ */
+export const AVISO_TIMEOUT_MS = 5000;
 
 export const api = {
   me: () => call(meSchema, '/me'),
@@ -85,7 +104,8 @@ export const api = {
   startFight: (slug: string, opponentSlug: string) =>
     call(startFightResponse, `/brutes/${slug}/fights`, post({ opponentSlug })),
 
-  avisoPeleas: () => call(avisoPeleasSchema, '/avisos/peleas'),
+  avisoPeleas: () =>
+    call(avisoPeleasSchema, '/avisos/peleas', undefined, { timeoutMs: AVISO_TIMEOUT_MS }),
   marcarPeleasVistas: (hasta: string) => call(okResponse, '/avisos/peleas/vistas', post({ hasta })),
 
   levelUp: (slug: string) => call(levelUpSchema, `/brutes/${slug}/level-up`),
