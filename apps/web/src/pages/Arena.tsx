@@ -120,10 +120,8 @@ export function ArenaPage() {
                 height={92}
               />
               <div className="rival-datos">
-                <strong className="rival-nombre">
-                  {rival.name}
-                  <SelloRacha racha={rival.racha} />
-                </strong>
+                <strong className="rival-nombre">{rival.name}</strong>
+                <SelloRacha racha={rival.racha} />
                 {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
                   <span className="marca-gigante">
                     Gigante · +{rival.level - yo.data.level} niveles

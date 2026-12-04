@@ -436,52 +436,63 @@ function ListaRachas({
   );
 }
 
-/** Racha actual, mejores marcas y con quién hay cuentas pendientes. Nada para bots. */
+/**
+ * Racha actual, mejores marcas y con quien hay cuentas pendientes. Nada para bots.
+ * Una fila por dato; la mejor marca solo si supera a la actual.
+ */
 function RachasFicha({ b }: { b: BruteProfile }) {
   const r = b.rachas;
+  if (r === null) return null;
+  const ganando = selloDeRacha(b.racha) !== null;
   const perdiendo = b.racha !== null && b.racha <= -RACHA_VISIBLE;
+  const actual = b.racha ?? 0;
+  const mejorRacha = r.mejorRacha >= RACHA_VISIBLE && r.mejorRacha > actual;
+  const matagigantes = r.matagigantes >= RACHA_VISIBLE;
+  const mejorMatagigantes =
+    r.mejorMatagigantes >= RACHA_VISIBLE && r.mejorMatagigantes > r.matagigantes;
   const hayAlgo =
+    ganando ||
     perdiendo ||
-    selloDeRacha(b.racha) !== null ||
-    (r !== null &&
-      (r.mejorRacha >= RACHA_VISIBLE ||
-        r.matagigantes >= RACHA_VISIBLE ||
-        r.mejorMatagigantes >= RACHA_VISIBLE ||
-        r.domina.length > 0 ||
-        r.bestiaNegra.length > 0));
+    mejorRacha ||
+    matagigantes ||
+    mejorMatagigantes ||
+    r.domina.length > 0 ||
+    r.bestiaNegra.length > 0;
   if (!hayAlgo) return null;
   return (
-    <div className="ficha-rachas">
-      <p>
-        <SelloRacha racha={b.racha} />
-        {perdiendo && b.racha !== null && (
-          <span className="apagado">{-b.racha} derrotas seguidas</span>
-        )}
-      </p>
-      {r !== null && (
-        <dl className="equipo">
-          {r.mejorRacha >= RACHA_VISIBLE && (
-            <>
-              <dt>Mejor racha</dt>
-              <dd>{r.mejorRacha} victorias seguidas</dd>
-            </>
-          )}
-          {r.matagigantes >= RACHA_VISIBLE && (
-            <>
-              <dt>Matagigantes</dt>
-              <dd>{r.matagigantes} gigantes tumbados seguidos</dd>
-            </>
-          )}
-          {r.mejorMatagigantes >= RACHA_VISIBLE && (
-            <>
-              <dt>Mejor matagigantes</dt>
-              <dd>{r.mejorMatagigantes}</dd>
-            </>
-          )}
-          <ListaRachas titulo="Domina a" filas={r.domina} />
-          <ListaRachas titulo="Bestia negra" filas={r.bestiaNegra} />
-        </dl>
+    <dl className="equipo ficha-rachas">
+      {(ganando || perdiendo) && (
+        <>
+          <dt>Racha</dt>
+          <dd>
+            {ganando ? (
+              <SelloRacha racha={b.racha} />
+            ) : (
+              <span className="apagado">{-actual} derrotas seguidas</span>
+            )}
+          </dd>
+        </>
       )}
-    </div>
+      {mejorRacha && (
+        <>
+          <dt>Mejor racha</dt>
+          <dd>{r.mejorRacha} victorias seguidas</dd>
+        </>
+      )}
+      {matagigantes && (
+        <>
+          <dt>Matagigantes</dt>
+          <dd>{r.matagigantes} gigantes tumbados seguidos</dd>
+        </>
+      )}
+      {mejorMatagigantes && (
+        <>
+          <dt>Mejor matagigantes</dt>
+          <dd>{r.mejorMatagigantes} gigantes tumbados seguidos</dd>
+        </>
+      )}
+      <ListaRachas titulo="Domina a" filas={r.domina} />
+      <ListaRachas titulo="Bestia negra" filas={r.bestiaNegra} />
+    </dl>
   );
 }

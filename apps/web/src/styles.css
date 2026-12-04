@@ -2290,19 +2290,24 @@ main:has(.confirmar) + .pie,
   font-weight: 700;
 }
 
+/*
+ * El sello de racha: «5 seguidas». Oro y madera porque es algo ganado (The Cartel
+ * Rule), nunca verde: el verde es de «Ganó». Tres escalones (3, 5 y 10) que se van
+ * llenando de oro hasta ser un cartel. Las rachas de derrotas no llevan sello.
+ */
 .sello-racha {
   display: inline-block;
-  min-width: 1.6em;
-  margin-left: var(--e-1);
-  padding: 0 var(--e-1);
+  margin-left: var(--e-2);
+  padding: 0 var(--e-2);
   border: var(--borde) solid var(--madera);
   border-radius: var(--radio);
-  background: color-mix(in srgb, var(--oro) 40%, var(--papel-claro));
+  background: color-mix(in srgb, var(--oro) 35%, var(--papel-claro));
   color: var(--madera);
-  font-size: 0.8em;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-meta);
   font-weight: 700;
-  line-height: 1.5;
-  text-align: center;
+  line-height: 1.4;
+  white-space: nowrap;
   vertical-align: middle;
 }
 
@@ -2311,12 +2316,23 @@ main:has(.confirmar) + .pie,
 }
 
 .sello-racha[data-escalon='3'] {
+  border-color: var(--tinta);
   background: var(--madera);
   color: var(--oro);
 }
 
+/* En la ficha va solo en su fila; en la arena, bajo el nombre como la marca de gigante. */
+.ficha-rachas .sello-racha {
+  margin-left: 0;
+}
+
+.rival-datos > .sello-racha {
+  align-self: flex-start;
+  margin: 0 0 var(--e-1);
+}
+
 .ficha-rachas {
-  margin: var(--e-2) 0 0;
+  margin: var(--e-4) 0;
 }
 
 .ficha-rachas ul {
@@ -2614,6 +2630,27 @@ main:has(.confirmar) + .pie,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * Con sello, el que se corta es el nombre, nunca el sello. En el movil el sello baja
+ * debajo del nombre: la fila ya tiene dos lineas por el marcador apilado.
+ */
+.rk-con-sello {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.rk-nombre-texto {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rk-con-sello .sello-racha {
+  margin-left: 0;
 }
 
 .rk-marcador {
@@ -3030,6 +3067,16 @@ a.boton {
 
   .rk-marcador {
     display: contents;
+  }
+
+  .rk-con-sello {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--e-2);
+  }
+
+  .rk-con-sello .sello-racha {
+    flex: none;
   }
 
   .rk-nivel,

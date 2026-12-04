@@ -33,8 +33,8 @@ function FilaRanking({ fila, mia }: { fila: Fila; mia: boolean }) {
       <span className="rk-puesto">
         {fila.rank <= 3 ? <span className="cartel">{fila.rank}</span> : fila.rank}
       </span>
-      <span className="rk-nombre">
-        {fila.name}
+      <span className="rk-nombre rk-con-sello">
+        <span className="rk-nombre-texto">{fila.name}</span>
         <SelloRacha racha={fila.racha ?? null} />
       </span>
       <Marcador fila={fila} />
