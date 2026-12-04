@@ -7,13 +7,14 @@ import type { Brute } from './types.js';
 /**
  * Huella del 1v1. El motor de equipos comparte el nucleo con `simulate`, y el 1v1
  * debe seguir dando logs identicos: si cambia, cambian las reglas y sube ENGINE_VERSION.
- * El valor se saca del motor 8; cambia con cada paso del motor 8 mientras no se publique.
+ * El valor se saca del motor 8 (con la patada de Desjarrete); cambia con cada paso
+ * del motor 8 mientras no se publique.
  *
  * Los peleones salen de `growTo`, asi que tambien cambia si cambian las opciones
  * de subir de nivel, sin que cambie el combate (paso con el motor 7 al dejar de
  * ofrecer bichos que no se pueden pagar).
  */
-const HUELLA_MOTOR_8 = '7b93243';
+const HUELLA_MOTOR_8 = '8e6860dc';
 
 /** FNV-1a de 32 bits: basta para notar cualquier cambio en un log. */
 function fnv1a(texto: string, h = 0x811c9dc5): number {

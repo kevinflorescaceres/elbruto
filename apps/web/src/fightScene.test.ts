@@ -284,6 +284,59 @@ group('planFight', () => {
     expect(animados.size).toBe(17);
   }, 30_000);
 
+  it('el golpe de Desjarrete es una patada, y en las repeticiones de antes, el arma', () => {
+    // Motor 8: tras la mana, un `attack` a punos aunque la mano siga con la chaira.
+    const golpeDe = (arma: string) => {
+      const scene = planFight({
+        winner: 'A',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          {
+            type: 'spawn',
+            id: 'A',
+            name: 'A',
+            side: 'A',
+            isPet: false,
+            hp: 30,
+            maxHp: 30,
+            weapon: 'chaira',
+          },
+          {
+            type: 'spawn',
+            id: 'B',
+            name: 'B',
+            side: 'B',
+            isPet: false,
+            hp: 30,
+            maxHp: 30,
+            weapon: 'chaira',
+          },
+          { type: 'turn', id: 'A' },
+          { type: 'skill', id: 'A', skill: 'desjarrete' },
+          { type: 'disarm', id: 'A', target: 'B', weapon: 'chaira' },
+          { type: 'move', id: 'A', target: 'B' },
+          { type: 'attack', id: 'A', target: 'B', weapon: arma },
+          { type: 'hit', id: 'A', target: 'B' },
+          { type: 'damage', id: 'B', amount: 5, hp: 25 },
+          { type: 'turn', id: 'A' },
+          { type: 'attack', id: 'A', target: 'B', weapon: 'chaira' },
+          { type: 'hit', id: 'A', target: 'B' },
+          { type: 'damage', id: 'B', amount: 5, hp: 20 },
+        ],
+      });
+      return scene.beats
+        .flatMap((b) => b.moves)
+        .filter((m): m is Extract<Move, { kind: 'pose' }> => m.kind === 'pose')
+        .filter((m) => m.id === 'A' && m.anim.startsWith('attack'))
+        .map((m) => m.anim);
+    };
+    // El siguiente golpe ya es con la chaira: la patada es solo la de la mana.
+    expect(golpeDe('punos')).toEqual(['attackPatada', 'attackRapida']);
+    expect(golpeDe('chaira')).toEqual(['attackRapida', 'attackRapida']);
+  });
+
   it('weaponLost deja al peleon a punos, y si se rompe saltan los trozos', () => {
     const escena = (reason: 'rota' | 'agotada', weapon: string) =>
       planFight({

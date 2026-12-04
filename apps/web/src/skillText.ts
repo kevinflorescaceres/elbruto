@@ -32,7 +32,7 @@ export function describeSkill(skill: Skill): string {
     case 'power':
       return `Un golpe con ${effect.multiplier === 2 ? 'el doble' : `×${effect.multiplier}`} de daño, una vez por pelea.`;
     case 'disarm':
-      return 'Un tajo a las piernas, una vez por pelea: el rival pierde su siguiente turno y suelta el arma.';
+      return 'Una patada a las corvas, una vez por pelea: el rival pierde su siguiente turno y suelta el arma.';
   }
 }
 

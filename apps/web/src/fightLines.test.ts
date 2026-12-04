@@ -91,6 +91,17 @@ group('describe', () => {
     expect(describe(ataque('A', 'B'), nameOf, { previo: lanza })).toBeNull();
   });
 
+  it('la patada de Desjarrete es una frase, no la mana y luego un ataque a punos', () => {
+    const mana: FightEvent = { type: 'skill', id: 'A', skill: 'desjarrete' };
+    const quita: FightEvent = { type: 'disarm', id: 'A', target: 'B', weapon: 'chaira' };
+    const patada: FightEvent = { type: 'attack', id: 'A', target: 'B', weapon: 'punos' };
+    expect(describe(mana, nameOf)).toBe('Rufo le barre las piernas de una patada.');
+    expect(describe(patada, nameOf, { previo: mana })).toBeNull();
+    expect(describe(patada, nameOf, { previo: quita })).toBeNull();
+    // Hasta el motor 7 pegaba con el arma: ese golpe si se cuenta.
+    expect(describe({ ...patada, weapon: 'chaira' }, nameOf, { previo: quita })).not.toBeNull();
+  });
+
   it('el contraataque y su golpe son una sola frase', () => {
     expect(describe(contra, nameOf)).toBeNull();
     expect(describe(ataque('B', 'A'), nameOf, { previo: contra })).toBe(

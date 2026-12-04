@@ -9,6 +9,7 @@
  * escala y el guion no sabe nada de pixeles.
  */
 import {
+  FISTS,
   getPet,
   getSkill,
   getWeapon,
@@ -580,6 +581,9 @@ export function planFight(replay: Replayable): Scene {
   // lleva dados (desde 0) y cuantos impactos ha tenido el ultimo ataque. La
   // cortan el cambio de turno y el golpe de otro: un contraataque abre la suya.
   let serie = { id: '', arma: 'punos', golpes: 0, impactos: 0 };
+  // Quien acaba de tirar de Desjarrete: su siguiente golpe es la patada (motor 8).
+  // Solo si el log lo trae a punos; hasta el motor 7 el golpe iba con el arma.
+  const patea = new Set<string>();
   const golpe = (id: string, arma: string): number => {
     serie =
       serie.id === id
@@ -671,6 +675,7 @@ export function planFight(replay: Replayable): Scene {
       case 'attack': {
         rematar();
         const n = golpe(event.id, event.weapon);
+        const patada = patea.delete(event.id) && event.weapon === FISTS.id;
         if (esDelTiro(event.id, event.weapon)) break;
         tiro = null;
         push(event, [
@@ -678,7 +683,7 @@ export function planFight(replay: Replayable): Scene {
           {
             kind: 'pose',
             id: event.id,
-            anim: attackAnim(event.weapon, n),
+            anim: patada ? 'attackPatada' : attackAnim(event.weapon, n),
             arma: event.weapon,
             ...(n > 0 && { encadena: true }),
           },
@@ -903,6 +908,7 @@ export function planFight(replay: Replayable): Scene {
       // El nombre de la maña flota sobre quien la usa: las de disparo (Resuello,
       // Cuero Curtido...) no tienen otro gesto propio, y sin letrero pasaban.
       case 'skill': {
+        if (getSkill(event.skill).effect.kind === 'disarm') patea.add(event.id);
         const moves: Move[] = [
           { kind: 'ring', id: event.id, color: COLOR.maña },
           { kind: 'flash', id: event.id, color: COLOR.maña },

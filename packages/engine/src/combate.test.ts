@@ -193,7 +193,7 @@ group('manas de disparo (motor 5)', () => {
     expect(vistos).toBeGreaterThan(0);
   });
 
-  it('Desjarrete sirve contra quien va a punos: el tajo golpea igual', () => {
+  it('Desjarrete sirve contra quien va a punos: la patada golpea igual', () => {
     let aPunos = 0;
     for (const { log } of conMana('desjarrete')) {
       for (const i of disparos(log, 'desjarrete')) {
@@ -203,5 +203,29 @@ group('manas de disparo (motor 5)', () => {
       }
     }
     expect(aPunos).toBeGreaterThan(0);
+  });
+
+  it('Desjarrete es una patada: un solo impacto a punos, y el arma en mano ni se gasta', () => {
+    let armados = 0;
+    for (const { log } of conMana('desjarrete')) {
+      for (const i of disparos(log, 'desjarrete')) {
+        const resto = log.slice(i + 1);
+        const golpe = resto.findIndex((e) => e.type === 'attack');
+        expect(resto[golpe]).toMatchObject({ type: 'attack', id: 'A', weapon: 'punos' });
+        // Hasta el siguiente ataque de quien sea, o el final: como mucho un impacto de A.
+        const tras = resto.slice(golpe + 1);
+        const fin = tras.findIndex((e) => e.type === 'attack' || e.type === 'counter');
+        const tramo = fin === -1 ? tras : tras.slice(0, fin);
+        expect(tramo.filter((e) => e.type === 'hit' && e.id === 'A').length).toBeLessThanOrEqual(1);
+        expect(tramo.some((e) => e.type === 'weaponLost' && e.id === 'A')).toBe(false);
+        // Con que se pegaba antes de la mana: si era un arma, la patada no la suelta.
+        const antes = log
+          .slice(0, i)
+          .filter((e) => e.type === 'attack' && e.id === 'A')
+          .at(-1);
+        if (antes?.type === 'attack' && antes.weapon !== 'punos') armados++;
+      }
+    }
+    expect(armados).toBeGreaterThan(0);
   });
 });
