@@ -2278,6 +2278,21 @@ main:has(.confirmar) + .pie,
   margin: 0;
 }
 
+.fin-rachas {
+  list-style: none;
+  margin: var(--e-2) 0 0;
+  padding: 0;
+}
+
+.fin-racha-logro {
+  color: var(--acento);
+}
+
+.aviso-racha {
+  margin: 0;
+  padding: 0 var(--e-3) var(--e-2);
+}
+
 .fin-nivel {
   color: var(--acento);
 }
