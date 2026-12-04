@@ -51,10 +51,10 @@ describe('creacion de luchadores', () => {
 
   it('rechaza nombres repetidos, mal formados y bloqueados', async () => {
     const browser = new Browser(app);
-    await browser.call('POST', '/api/brutes', { name: 'Chirlo Tuerto', gender: 'male' });
+    await browser.call('POST', '/api/brutes', { name: 'Chirlo Choro', gender: 'male' });
 
     expect(
-      (await browser.call('POST', '/api/brutes', { name: 'chirlo tuerto', gender: 'male' })).status,
+      (await browser.call('POST', '/api/brutes', { name: 'chirlo choro', gender: 'male' })).status,
     ).toBe(409);
     expect(
       (await browser.call('POST', '/api/brutes', { name: 'el puta amo', gender: 'male' })).status,
@@ -220,6 +220,41 @@ describe('ciclo completo', () => {
       expect(donde, `${humano.slug} no aparece`).toBeGreaterThanOrEqual(0);
       if (primerBot >= 0) expect(donde).toBeLessThan(primerBot);
     }
+  });
+
+  it('solo=bots devuelve solo bots aunque haya jugadores', async () => {
+    const mine = await newFighter('cazabots');
+    for (let i = 0; i < 6; i++) await newFighter(`humano${i}`);
+    for (let i = 0; i < 3; i++) {
+      await prisma.brute.create({
+        data: {
+          name: `Bot Sparring ${i}`,
+          slug: `bot-sparring-${i}`,
+          isBot: true,
+          level: 1,
+          endurance: 3,
+          strength: 3,
+          agility: 3,
+          speed: 3,
+          appearance: { body: 0, head: 0, hair: 0, skinColor: 0, hairColor: 0, clothColor: 0 },
+        },
+      });
+    }
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=bots`);
+    expect(res.status).toBe(200);
+    expect(res.body.opponents).toHaveLength(3);
+    expect(res.body.opponents.every((o: any) => o.isBot)).toBe(true);
+
+    // Sin el parametro, la lista de siempre: los seis humanos llenan los seis huecos.
+    const normal = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    expect(normal.body.opponents.some((o: any) => o.isBot)).toBe(false);
+  });
+
+  it('solo con otro valor es 400', async () => {
+    const mine = await newFighter('raro');
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=gente`);
+    expect(res.status).toBe(400);
   });
 
   it('se puede desafiar a alguien que no salio en la arena', async () => {

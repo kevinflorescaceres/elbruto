@@ -24,7 +24,7 @@ import { VistaCombate } from './Fight.js';
 import { VistaDuo } from './DuoFight.js';
 import { resumenDelCombate } from '../fightLines.js';
 
-const NOMBRES = ['Tuerto', 'Zurda', 'Chirlo', 'Mellada', 'Rengo', 'Bizca', 'Pelón', 'Manca'];
+const NOMBRES = ['Huaso', 'Zurda', 'Chirlo', 'Brava', 'Terco', 'Lola', 'Pelón', 'Pilla'];
 const APODOS = ['del Arrabal', 'de la Cava', 'de Poniente', 'del Puerto', 'la Brava', 'el Rufo'];
 
 /** La ficha que pide la pantalla, con lo que no importa aqui a cero. */

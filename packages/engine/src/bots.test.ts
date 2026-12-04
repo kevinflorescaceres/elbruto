@@ -9,9 +9,9 @@ const bot = (name: string, level: number) =>
 
 describe('growBot', () => {
   it('llega al nivel pedido y es determinista', () => {
-    const a = bot('Tuerto de la Cava 7', 7);
+    const a = bot('Pillo de la Cava 7', 7);
     expect(a.level).toBe(7);
-    expect(bot('Tuerto de la Cava 7', 7)).toEqual(a);
+    expect(bot('Pillo de la Cava 7', 7)).toEqual(a);
   });
 
   it('a nivel 1 no toca nada: es el peleon recien creado', () => {

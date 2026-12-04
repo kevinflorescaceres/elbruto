@@ -13,9 +13,11 @@ export function ArenaPage() {
   const yo = useBrute(slug);
   // Tocar una tarjeta la elige; pelear es otro gesto (Confirmar).
   const [elegido, setElegido] = useState<string | null>(null);
+  // La lista de siempre o solo bots, para entrenar. Pelear con un bot cuenta igual.
+  const [soloBots, setSoloBots] = useState(false);
   const opponents = useQuery({
-    queryKey: ['opponents', slug],
-    queryFn: () => api.opponents(slug),
+    queryKey: ['opponents', slug, soloBots],
+    queryFn: () => api.opponents(slug, soloBots),
     // Cada visita a la arena debe traer una tanda nueva.
     staleTime: 0,
     gcTime: 0,
@@ -55,9 +57,30 @@ export function ArenaPage() {
       volver={{ a: `/b/${slug}`, texto: 'Volver a la ficha' }}
       cabecera={{
         titulo: 'Elige rival',
-        bajada: 'Gente de tu nivel, más o menos. Elige y ya no hay vuelta atrás.',
+        bajada: soloBots
+          ? 'Bots de tu nivel, para entrenar. Cuenta como cualquier pelea.'
+          : 'Gente de tu nivel, más o menos. Elige y ya no hay vuelta atrás.',
       }}
     >
+      <div className="pestanas" role="group" aria-label="Contra quién pelear">
+        {[
+          { bots: false, texto: 'Rivales' },
+          { bots: true, texto: 'Bots' },
+        ].map((p) => (
+          <button
+            key={p.texto}
+            type="button"
+            className="boton"
+            aria-pressed={soloBots === p.bots}
+            onClick={() => {
+              setSoloBots(p.bots);
+              setElegido(null);
+            }}
+          >
+            {p.texto}
+          </button>
+        ))}
+      </div>
       {fight.error && (
         <p className="error">
           {fight.error instanceof ApiError ? fight.error.message : 'No se ha podido pelear'}
@@ -65,6 +88,9 @@ export function ArenaPage() {
       )}
 
       {opponents.isPending && <p className="apagado">Buscando…</p>}
+      {opponents.data?.opponents.length === 0 && (
+        <p className="apagado">Nadie de tu nivel por aquí.</p>
+      )}
       {yo.data !== undefined && <TusCifras brute={yo.data} />}
       <div className="rejilla">
         {opponents.data?.opponents.map((rival) => (

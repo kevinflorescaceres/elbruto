@@ -3108,3 +3108,17 @@ a.boton {
   outline: var(--borde) solid var(--acento);
   outline-offset: 2px;
 }
+
+/* Arena: la lista de siempre o solo bots. Es un filtro (aria-pressed), no pestanas con
+   paneles. El activo, en acento como un boton principal. */
+.pestanas {
+  display: flex;
+  gap: var(--e-2);
+  margin-bottom: var(--e-4);
+}
+
+.pestanas .boton[aria-pressed='true'],
+.pestanas .boton[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--acento);
+  color: var(--papel-claro);
+}

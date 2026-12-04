@@ -174,15 +174,15 @@ const salida = process.argv[2] ?? '.';
 // 1. Variedad: doce nombres distintos, tal como salen del hash.
 const nombres = [
   'Chirlo de la Cava',
-  'Tuerto del Arrabal',
+  'Huaso del Arrabal',
   'Pelon el Jaque',
-  'Mellado de Poniente',
+  'Bravo de Poniente',
   'Zurdo de la Sierpe',
-  'Bizco de Santa Cruz',
-  'Rengo el Gallo',
-  'Manco de la Cava',
+  'Lolo de Santa Cruz',
+  'Terco el Gallo',
+  'Pillo de la Cava',
   'Jaque de Poniente',
-  'Rufo el Tuerto',
+  'Rufo el Choro',
   'Cana de la Sierpe',
   'Tizon del Arrabal',
 ];
@@ -662,8 +662,8 @@ const og = (): string => {
     'esfuerzo',
   );
   const der = figure(
-    'Tuerto del Arrabal',
-    momento(OG_DER.anim, OG_DER.frame, 'Tuerto del Arrabal', OG_DER.arma.id),
+    'Huaso del Arrabal',
+    momento(OG_DER.anim, OG_DER.frame, 'Huaso del Arrabal', OG_DER.arma.id),
     OG_DER.arma,
     'dolor',
   );

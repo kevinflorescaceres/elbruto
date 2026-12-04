@@ -73,7 +73,8 @@ export const api = {
 
   brute: (slug: string) => call(bruteProfileSchema, `/brutes/${slug}`),
   fights: (slug: string) => call(fightListSchema, `/brutes/${slug}/fights`),
-  opponents: (slug: string) => call(opponentsSchema, `/brutes/${slug}/opponents`),
+  opponents: (slug: string, soloBots = false) =>
+    call(opponentsSchema, `/brutes/${slug}/opponents${soloBots ? '?solo=bots' : ''}`),
   startFight: (slug: string, opponentSlug: string) =>
     call(startFightResponse, `/brutes/${slug}/fights`, post({ opponentSlug })),
 
