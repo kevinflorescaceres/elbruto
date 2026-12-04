@@ -41,6 +41,8 @@ function perfil(b: Brute): FightReplay['snapshotA'] {
     pendingOutfit: false,
     nextResetAt: new Date(0).toISOString(),
     rank: null,
+    racha: null,
+    rachas: null,
     pupils: 0,
     master: null,
   };
@@ -63,6 +65,9 @@ function combateDePrueba(semilla: number): FightReplay {
     winner: r.winner,
     snapshotA: perfil(a),
     snapshotB: perfil(b),
+    rachas: { antesA: 0, antesB: 0, matagigantesAntesA: 0, matagigantesAntesB: 0, rivalAntesAB: 0 },
+    botA: true,
+    botB: true,
     log: r.log,
   };
 }

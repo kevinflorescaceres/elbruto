@@ -2,7 +2,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, type Brute as BruteRow } from '@prisma/client';
 import { combatStats, maxHpFor, outfitPending, xpForLevel, type Brute } from '@camorra/engine';
-import { appearanceSchema, type BruteProfile } from '@camorra/shared';
+import { appearanceSchema, type BruteProfile, type DetalleRachas } from '@camorra/shared';
 
 const connectionString =
   process.env.DATABASE_URL ?? 'postgresql://camorra:camorra@localhost:5432/camorra';
@@ -83,6 +83,8 @@ export function toProfile(
     fightsLeftToday: number;
     pendingLevelUp: boolean;
     rank?: number | null;
+    racha: number | null;
+    rachas: DetalleRachas | null;
     pupils: number;
     master: { name: string; slug: string } | null;
   },
@@ -124,7 +126,7 @@ export function rowToProfile(
    * Objeto y no un numero suelto a proposito: `brutes.map(rowToProfile)` pasaba
    * el indice del array aqui y el primer peleon salia con el puesto 0.
    */
-  opciones: { rank?: number } = {},
+  opciones: { rank?: number; rachas?: DetalleRachas } = {},
 ): BruteProfile {
   const pupils = row._count?.pupils ?? 0;
   return toProfile(toEngineBrute(row), {
@@ -134,6 +136,8 @@ export function rowToProfile(
     fightsLeftToday: fightsLeftToday(row, pupils),
     pendingLevelUp: row.levelUpChoice != null,
     rank: opciones.rank ?? null,
+    racha: row.isBot ? null : row.racha,
+    rachas: opciones.rachas ?? null,
     pupils,
     master: row.master ?? null,
   });
@@ -148,6 +152,8 @@ export const snapshotToProfile = (brute: Brute): BruteProfile =>
     fightsLeftToday: 0,
     pendingLevelUp: false,
     rank: null,
+    racha: null,
+    rachas: null,
     pupils: 0,
     master: null,
   });

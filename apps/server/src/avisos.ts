@@ -5,6 +5,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { peleasVistasBody, type AvisoPeleas } from '@camorra/shared';
+import { RACHA_VISIBLE } from '@camorra/engine';
 import { prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 
@@ -48,6 +49,10 @@ export function registerAvisos(app: FastifyInstance): void {
         mio: { name: fight.bruteB.name, slug: fight.bruteB.slug },
         rival: { name: fight.bruteA.name, slug: fight.bruteA.slug, level: fight.bruteA.level },
         gane: fight.winnerId === fight.bruteBId,
+        rachaCortada:
+          fight.winnerId !== fight.bruteBId && fight.rachaAntesB >= RACHA_VISIBLE
+            ? fight.rachaAntesB
+            : null,
       })),
       total,
       hasta: fights[0]?.createdAt.toISOString() ?? null,

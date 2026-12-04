@@ -10,6 +10,7 @@ import {
   addXp,
   applyLevelUpOption,
   chooseOutfit,
+  RACHA_VISIBLE,
   createBrute,
   ENGINE_VERSION,
   GIGANTE_DESDE,
@@ -94,6 +95,37 @@ export class HttpError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Las rachas con detalle de la ficha: contra quien gana o pierde seguido (solo personas). */
+async function detalleRachas(row: {
+  id: string;
+  mejorRacha: number;
+  matagigantes: number;
+  mejorMatagigantes: number;
+}) {
+  const contra = (racha: Prisma.IntFilter, orden: 'asc' | 'desc') =>
+    prisma.rachaRival
+      .findMany({
+        where: { desdeId: row.id, racha, contra: { isBot: false } },
+        orderBy: { racha: orden },
+        take: 5,
+        include: { contra: { select: { name: true, slug: true } } },
+      })
+      .then((filas) =>
+        filas.map((f) => ({ name: f.contra.name, slug: f.contra.slug, racha: f.racha })),
+      );
+  const [domina, bestiaNegra] = await Promise.all([
+    contra({ gte: RACHA_VISIBLE }, 'desc'),
+    contra({ lte: -RACHA_VISIBLE }, 'asc'),
+  ]);
+  return {
+    mejorRacha: row.mejorRacha,
+    matagigantes: row.matagigantes,
+    mejorMatagigantes: row.mejorMatagigantes,
+    domina,
+    bestiaNegra,
+  };
 }
 
 async function loadBrute(slug: string) {
@@ -262,8 +294,10 @@ export function registerRoutes(
   app.get('/api/brutes/:slug', async (request) => {
     const { slug } = slugParams.parse(request.params);
     const row = await loadBrute(slug);
-    // Los bots no compiten en el ranking, asi que no tienen puesto.
-    return rowToProfile(row, row.isBot ? {} : { rank: await puestoDe(row) });
+    // Los bots no compiten en el ranking ni llevan rachas: sin puesto ni detalle.
+    if (row.isBot) return rowToProfile(row);
+    const [rank, rachas] = await Promise.all([puestoDe(row), detalleRachas(row)]);
+    return rowToProfile(row, { rank, rachas });
   });
 
   app.get('/api/ranking', async (request) => {
@@ -288,6 +322,7 @@ export function registerRoutes(
         level: row.level,
         wins: row.wins,
         losses: row.losses,
+        racha: row.racha >= RACHA_VISIBLE ? row.racha : null,
       })),
       total,
     };
@@ -337,7 +372,10 @@ export function registerRoutes(
 
   app.get('/api/fights/:id', async (request) => {
     const { id } = idParams.parse(request.params);
-    const fight = await prisma.fight.findUnique({ where: { id } });
+    const fight = await prisma.fight.findUnique({
+      where: { id },
+      include: { bruteA: { select: { isBot: true } }, bruteB: { select: { isBot: true } } },
+    });
     if (fight === null) throw new HttpError(404, 'Combate no encontrado');
 
     return {
@@ -348,6 +386,15 @@ export function registerRoutes(
       winner: fight.winnerId === fight.bruteAId ? 'A' : 'B',
       snapshotA: snapshotToProfile(toEngineBrute(fight.snapshotA as never)),
       snapshotB: snapshotToProfile(toEngineBrute(fight.snapshotB as never)),
+      rachas: {
+        antesA: fight.rachaAntesA,
+        antesB: fight.rachaAntesB,
+        matagigantesAntesA: fight.matagigantesAntesA,
+        matagigantesAntesB: fight.matagigantesAntesB,
+        rivalAntesAB: fight.rivalAntesAB,
+      },
+      botA: fight.bruteA.isBot,
+      botB: fight.bruteB.isBot,
       log: fight.log,
     };
   });

@@ -1189,4 +1189,80 @@ describe('rachas', () => {
     }
     expect([filaA.racha, filaB.racha]).toEqual([rachaA, rachaB]);
   });
+
+  it('la ficha lista a quien domina y a la bestia negra, sin bots', async () => {
+    const yo = await newFighter('ficha');
+    const persona = await newFighter('persona');
+    const bot = await crearBot(unique('bot'), 1);
+    const row = await prisma.brute.update({
+      where: { slug: yo.slug },
+      data: { racha: 3, mejorRacha: 4, matagigantes: 1, mejorMatagigantes: 2 },
+    });
+    const otra = await prisma.brute.findUniqueOrThrow({ where: { slug: persona.slug } });
+    const botRow = await prisma.brute.findUniqueOrThrow({ where: { slug: bot } });
+    await prisma.rachaRival.createMany({
+      data: [
+        { desdeId: row.id, contraId: otra.id, racha: 3 },
+        { desdeId: row.id, contraId: botRow.id, racha: 4 },
+      ],
+    });
+
+    const res = await yo.browser.call('GET', `/api/brutes/${yo.slug}`);
+    expect(res.status).toBe(200);
+    expect(res.body.racha).toBe(3);
+    expect(res.body.rachas).toEqual({
+      mejorRacha: 4,
+      matagigantes: 1,
+      mejorMatagigantes: 2,
+      domina: [{ name: otra.name, slug: otra.slug, racha: 3 }],
+      bestiaNegra: [],
+    });
+  });
+
+  it('la ficha de un bot no lleva rachas', async () => {
+    const bot = await crearBot(unique('bot'), 1);
+    const res = await new Browser(app).call('GET', `/api/brutes/${bot}`);
+    expect(res.status).toBe(200);
+    expect([res.body.racha, res.body.rachas]).toEqual([null, null]);
+  });
+
+  it('el ranking solo muestra las rachas de victorias visibles', async () => {
+    const buena = await newFighter('rbuena');
+    const mala = await newFighter('rmala');
+    await prisma.brute.update({ where: { slug: buena.slug }, data: { racha: 3 } });
+    await prisma.brute.update({ where: { slug: mala.slug }, data: { racha: -3 } });
+
+    const res = await new Browser(app).call('GET', '/api/ranking');
+    const por = new Map<string, number | null>(
+      res.body.brutes.map((b: { slug: string; racha: number | null }) => [b.slug, b.racha]),
+    );
+    expect(por.get(buena.slug)).toBe(3);
+    expect(por.get(mala.slug)).toBeNull();
+  });
+
+  it('la repeticion devuelve las rachas de antes y si son bots', async () => {
+    const a = await newFighter('repa');
+    const b = await newFighter('repb');
+    const res = await pelear(a, b.slug);
+    expect(res.status).toBe(200);
+    await prisma.fight.update({
+      where: { id: res.body.fightId },
+      data: {
+        rachaAntesA: 2,
+        rachaAntesB: -4,
+        matagigantesAntesA: 1,
+        matagigantesAntesB: 0,
+        rivalAntesAB: 2,
+      },
+    });
+    const rep = await new Browser(app).call('GET', `/api/fights/${res.body.fightId}`);
+    expect(rep.body.rachas).toEqual({
+      antesA: 2,
+      antesB: -4,
+      matagigantesAntesA: 1,
+      matagigantesAntesB: 0,
+      rivalAntesAB: 2,
+    });
+    expect([rep.body.botA, rep.body.botB]).toEqual([false, false]);
+  });
 });

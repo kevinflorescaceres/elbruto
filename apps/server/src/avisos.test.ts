@@ -76,6 +76,23 @@ describe('GET /api/avisos/peleas', () => {
     expect(res.hasta).toBe(fight.createdAt.toISOString());
   });
 
+  it('avisa de la racha que le cortaron al defensor', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const id = await atacar(a, b.slug);
+    const fight = await prisma.fight.findUniqueOrThrow({ where: { id } });
+    const dePerdida = (antes: number) =>
+      prisma.fight.update({
+        where: { id },
+        data: { winnerId: fight.bruteAId, rachaAntesB: antes },
+      });
+
+    await dePerdida(4);
+    expect((await aviso(b.browser)).peleas[0]?.rachaCortada).toBe(4);
+    await dePerdida(2);
+    expect((await aviso(b.browser)).peleas[0]?.rachaCortada).toBeNull();
+  });
+
   it('el defensor tres niveles arriba ve la pelea en su aviso', async () => {
     const a = await jugador();
     const b = await jugador();

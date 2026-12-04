@@ -27,6 +27,22 @@ export const statsSchema = z.object({
   speed: z.number().int(),
 });
 
+export const rachaContraSchema = z.object({
+  name: z.string(),
+  slug: z.string(),
+  racha: z.number().int(),
+});
+/** Rachas con detalle: solo en la ficha de un peleon que no es bot. */
+export const detalleRachasSchema = z.object({
+  mejorRacha: z.number().int().nonnegative(),
+  matagigantes: z.number().int().nonnegative(),
+  mejorMatagigantes: z.number().int().nonnegative(),
+  /** A quienes les gana seguido, de mayor a menor racha. */
+  domina: z.array(rachaContraSchema),
+  /** Quienes le ganan seguido, de la peor racha a la menos mala. */
+  bestiaNegra: z.array(rachaContraSchema),
+});
+
 /** Ficha publica de un luchador. */
 export const bruteProfileSchema = statsSchema.extend({
   name: z.string(),
@@ -50,6 +66,10 @@ export const bruteProfileSchema = statsSchema.extend({
   nextResetAt: z.string(),
   /** Puesto en el ranking. Nulo si no se ha calculado para esta respuesta. */
   rank: z.number().int().positive().nullable(),
+  /** Victorias (+) o derrotas (-) seguidas. Nulo en los bots. */
+  racha: z.number().int().nullable(),
+  /** Detalle de rachas; solo lo llena GET /api/brutes/:slug, y no para bots. */
+  rachas: detalleRachasSchema.nullable(),
   /** Cuantos ha reclutado. Cada uno le da una pelea diaria mas. */
   pupils: z.number().int().nonnegative(),
   /** Quien lo recluto a el, si alguien lo hizo. */
@@ -181,6 +201,8 @@ export const peleaRecibidaSchema = z.object({
   mio: z.object({ name: z.string(), slug: z.string() }),
   rival: z.object({ name: z.string(), slug: z.string(), level: z.number().int() }),
   gane: z.boolean(),
+  /** La racha de victorias que el defensor traia y esta derrota le cortó. */
+  rachaCortada: z.number().int().positive().nullable(),
 });
 export const avisoPeleasSchema = z.object({
   /** Las mas recientes primero, como mucho AVISO_MAX. */
@@ -244,6 +266,16 @@ export const fightReplaySchema = z.object({
   winner: z.enum(['A', 'B']),
   snapshotA: bruteProfileSchema,
   snapshotB: bruteProfileSchema,
+  /** Lo que valian las rachas justo antes de esta pelea. */
+  rachas: z.object({
+    antesA: z.number().int(),
+    antesB: z.number().int(),
+    matagigantesAntesA: z.number().int(),
+    matagigantesAntesB: z.number().int(),
+    rivalAntesAB: z.number().int(),
+  }),
+  botA: z.boolean(),
+  botB: z.boolean(),
   log: z.array(fightEventSchema),
 });
 
@@ -257,6 +289,8 @@ export const rankingSchema = z.object({
       level: z.number().int().positive(),
       wins: z.number().int().nonnegative(),
       losses: z.number().int().nonnegative(),
+      /** Solo desde RACHA_VISIBLE victorias seguidas. */
+      racha: z.number().int().positive().nullable(),
     }),
   ),
   total: z.number().int().nonnegative(),
@@ -293,6 +327,7 @@ export const feedbackBody = z.object({
 export const okResponse = z.object({ ok: z.literal(true) });
 export type FeedbackBody = z.input<typeof feedbackBody>;
 
+export type DetalleRachas = z.infer<typeof detalleRachasSchema>;
 export type BruteProfile = z.infer<typeof bruteProfileSchema>;
 export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;
