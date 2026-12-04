@@ -26,7 +26,9 @@ describe('avisarReporte', () => {
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('https://ntfy.sh/tema');
     expect(init.body).toContain('El combate se congela');
-    expect(init.body).toContain('Contacto: yo@ejemplo.cl');
+    // El tema de ntfy.sh lo lee quien lo sepa: el contacto se queda en la BD.
+    expect(init.body).not.toContain('yo@ejemplo.cl');
+    expect(init.body).toContain('Dejó contacto (pnpm admin list-feedback)');
     expect(init.headers.Click).toBe('https://camorra.example/fight/abc');
   });
 

@@ -442,7 +442,7 @@ Objetivos de sensación (`combate.md` §3), todos en rango:
   (`--t-meta` 14 … `--t-h1` 34, `--t-cartel` fluido de 34 a 56), espaciado en múltiplos de 4
   (`--e-1` … `--e-16`) y las dos familias (`--letra-titulo`, `--letra-cuerpo`).
 - **Tipografía**: Alegreya (700, 800) para títulos, cifras y botones; Alegreya Sans (400, 500,
-  700) para el resto. Cuerpo a 17 px. Se cargan de Google Fonts con `display=swap`.
+  700) para el resto. Cuerpo a 17 px. Se sirven desde Camorra con `@fontsource` (`display: swap`), sin pedirlas a Google.
 - **`style={{`**: solo quedan los anchos que salen de datos (barras de vida y experiencia).
 
 ### Componentes

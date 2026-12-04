@@ -25,7 +25,22 @@ export default defineConfig({
   timeout: 60_000,
   // Comparten base de datos y limite de peleas diarias: en serie.
   workers: 1,
-  use: { baseURL: `http://127.0.0.1:${PORT}` },
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    // El modal de novedades sale al entrar y tapa la pagina: apagado salvo en
+    // novedades.spec.ts, que lo prueba. Vale tambien para browser.newContext().
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://127.0.0.1:${PORT}`,
+          localStorage: [
+            { name: 'camorra:opciones', value: JSON.stringify({ novedadesAlEntrar: false }) },
+          ],
+        },
+      ],
+    },
+  },
   webServer: {
     command: 'pnpm --filter @camorra/web build && pnpm --filter @camorra/server start',
     url: `http://127.0.0.1:${PORT}/api/health`,

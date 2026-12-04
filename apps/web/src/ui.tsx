@@ -3,13 +3,14 @@
  * dejen de resolver cada hueco con un `style={{}}` suelto: todo lo visual sale
  * de los tokens y de aqui.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
 import { IconoMenu } from './iconos.js';
 import { hayNovedad, leerVista } from './novedades.js';
+import { NovedadesModal } from './NovedadesModal.js';
 
 /** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. */
 function useNovedadSinLeer(): boolean {
@@ -163,12 +164,15 @@ export function Pagina({
   volver,
   cabecera,
   pegada,
+  sinNovedades,
 }: {
   children: ReactNode;
   volver?: { a: string; texto: string };
   cabecera?: Cabecera;
   /** Sin aire entre el cartel y lo primero: el marcador del combate se le une. */
   pegada?: boolean;
+  /** Sin el modal de novedades al entrar: el combate y la propia /novedades. */
+  sinNovedades?: boolean;
 }) {
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
@@ -181,9 +185,12 @@ export function Pagina({
       <Link to={volver.a}>← {volver.texto}</Link>
     </p>
   );
+  // Cerrar el modal marca la novedad como vista: se repinta para apagar el punto.
+  const [, repintar] = useReducer((n: number) => n + 1, 0);
   const novedad = useNovedadSinLeer();
   return (
     <>
+      {sinNovedades !== true && <NovedadesModal alCerrar={repintar} />}
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
@@ -230,6 +237,7 @@ export function Pagina({
       </div>
       <footer className="pie">
         <NavLink to="/glosario">Glosario de armas, mañas y bichos</NavLink>
+        <NavLink to="/opciones">Opciones</NavLink>
         <NavLink to="/legal">Condiciones y privacidad</NavLink>
       </footer>
     </>

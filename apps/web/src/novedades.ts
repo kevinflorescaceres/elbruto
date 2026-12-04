@@ -8,6 +8,8 @@
  *
  * Puro salvo el almacen, que se inyecta para poder probarlo.
  */
+import { almacenPorDefecto, type Almacen } from './almacen.js';
+
 export type TipoNovedad = 'nuevo' | 'cambio' | 'arreglo';
 
 export interface Novedad {
@@ -326,18 +328,24 @@ export function formatearFecha(iso: string): string {
 export const hayNovedad = (vista: string | null): boolean =>
   NOVEDADES[0] !== undefined && vista !== NOVEDADES[0].fecha;
 
-const CLAVE = 'camorra:novedades-vista';
+/** Como mucho, las que caben en el modal de entrada; el resto, en /novedades. */
+const MAX_EN_MODAL = 3;
 
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
-
-/** El almacen puede no existir o lanzar (modo privado, cookies bloqueadas). */
-function almacenPorDefecto(): Almacen | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
+/**
+ * Lo que el modal de entrada ensena. Quien llega por primera vez ve solo la ultima
+ * entrada (en que anda el juego), no todo el historial. Las fechas son ISO, asi
+ * que compararlas como cadenas las ordena.
+ */
+export function novedadesSinVer(
+  vista: string | null,
+  todas: readonly Novedad[] = NOVEDADES,
+): { entradas: Novedad[]; hayMas: boolean } {
+  if (vista === null) return { entradas: todas.slice(0, 1), hayMas: false };
+  const nuevas = todas.filter((n) => n.fecha > vista);
+  return { entradas: nuevas.slice(0, MAX_EN_MODAL), hayMas: nuevas.length > MAX_EN_MODAL };
 }
+
+const CLAVE = 'camorra:novedades-vista';
 
 export function leerVista(almacen: Almacen | null = almacenPorDefecto()): string | null {
   try {

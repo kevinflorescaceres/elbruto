@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { guardarOpciones, leerOpciones } from '../opciones.js';
+import { Pagina, useVolverAPortada } from '../ui.js';
+
+/** Opciones sin cuenta: se guardan en este navegador. */
+export function OpcionesPage() {
+  const volver = useVolverAPortada();
+  const [opciones, setOpciones] = useState(leerOpciones);
+
+  return (
+    <Pagina
+      volver={volver}
+      cabecera={{
+        titulo: 'Opciones',
+        bajada: 'Se guardan en este navegador. No hace falta cuenta.',
+      }}
+    >
+      <div className="tarjeta">
+        <label className="ajuste">
+          <input
+            type="checkbox"
+            checked={opciones.novedadesAlEntrar}
+            onChange={(e) => {
+              const nuevas = { ...opciones, novedadesAlEntrar: e.target.checked };
+              setOpciones(nuevas);
+              guardarOpciones(nuevas);
+            }}
+          />
+          <span>
+            <strong>Mostrar las novedades al entrar</strong>
+            <span className="apagado">
+              Cuando haya algo nuevo que no hayas visto, te lo contamos en una ventana al entrar.
+            </span>
+          </span>
+        </label>
+      </div>
+    </Pagina>
+  );
+}

@@ -14,8 +14,9 @@ it('manda CSP, sin iframes ajenos, sin Referer y sin adivinar tipos', async () =
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).toContain("script-src 'self'");
-  expect(csp).toContain('https://fonts.googleapis.com');
-  expect(csp).toContain('https://fonts.gstatic.com');
+  // Las letras se sirven desde aqui: Google no ve a nadie.
+  expect(csp).not.toContain('googleapis');
+  expect(csp).not.toContain('gstatic');
   expect(csp).not.toContain('upgrade-insecure-requests');
   expect(res.headers['referrer-policy']).toBe('no-referrer');
   expect(res.headers['x-content-type-options']).toBe('nosniff');
