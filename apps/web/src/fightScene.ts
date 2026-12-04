@@ -251,7 +251,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     const esApertura = grupo.some((c) => c.type === 'start');
     const contras = grupo.filter((c) => c.type === 'counter').length;
 
-    const total = esCierre
+    const base = esCierre
       ? SEGUNDOS_DE_CIERRE
       : esApertura
         ? SEGUNDOS_DE_APERTURA
@@ -260,8 +260,21 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
           : SEGUNDOS_DE_ENTRADA;
 
     // El respiro sale del final del turno: se reparte lo que queda.
-    const util = esTurno ? Math.max(0, total - RESPIRO) : total;
+    const utilBase = esTurno ? Math.max(0, base - RESPIRO) : base;
     const peso = grupo.reduce((suma, c) => suma + c.weight, 0);
+    // En el turno que remata, la caida se suma al turno en vez de salir de el: si
+    // su peso entrara en el reparto, el resto se comprimia y el golpe final salia
+    // acelerado (la carrera, un 40% mas rapida que en los demas turnos). Solo en
+    // ese: tras el no actua nadie, asi que alargarlo no descompasa el ritmo. Un
+    // bicho que cae a mitad de combate sigue dentro de su segundo.
+    const rematador = esTurno && (grupos[indice + 1]?.some((c) => c.type === 'end') ?? false);
+    const pesoCaida = rematador
+      ? grupo.filter((c) => c.type === 'death').reduce((suma, c) => suma + c.weight, 0)
+      : 0;
+    const pesoAccion = peso - pesoCaida;
+    const extra = pesoCaida > 0 && pesoAccion > 0 ? (utilBase * pesoCaida) / pesoAccion : 0;
+    const util = utilBase + extra;
+    const total = base + extra;
     let usado = 0;
     const linea: Frase[] = [];
     const narracion: string[] = esCierre ? [...narracionAnterior] : [];

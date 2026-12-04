@@ -529,6 +529,46 @@ group('planFight', () => {
     }
   });
 
+  it('el golpe que remata no va mas rapido que los demas', () => {
+    // La caida pesa mucho: si salia del segundo del turno, la carrera del
+    // ultimo ataque se comprimia y parecia un dash.
+    const spawn = (id: 'A' | 'B'): FightEvent => ({
+      type: 'spawn',
+      id,
+      name: id,
+      side: id,
+      isPet: false,
+      hp: 10,
+      maxHp: 10,
+      weapon: 'punos',
+    });
+    const golpe = (hp: number): FightEvent[] => [
+      { type: 'turn', id: 'A' },
+      { type: 'move', id: 'A', target: 'B' },
+      { type: 'attack', id: 'A', target: 'B', weapon: 'punos' },
+      { type: 'hit', id: 'A', target: 'B' },
+      { type: 'damage', id: 'B', amount: 5, hp },
+    ];
+    const { beats } = planFight({
+      winner: 'A',
+      seed: 1,
+      snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+      snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+      log: [
+        spawn('A'),
+        spawn('B'),
+        ...golpe(5),
+        ...golpe(0),
+        { type: 'death', id: 'B' },
+        { type: 'end', winner: 'A', turns: 2 },
+      ],
+    });
+
+    const carreras = beats.filter((b) => b.moves.some((m) => m.kind === 'approach'));
+    expect(carreras).toHaveLength(2);
+    expect(carreras[1]?.duration).toBeCloseTo(carreras[0]?.duration ?? 0, 6);
+  });
+
   it('el pie de escena usa nombres y no ids', () => {
     const scene = planFight(fight(3));
     const textos = scene.beats.flatMap((b) =>
