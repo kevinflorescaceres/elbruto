@@ -11,16 +11,15 @@ import {
   QueHaceCadaCifra,
   Barra,
   Boton,
-  cuando,
   BuscarPelea,
   ESTADISTICAS,
   Estadistica,
   Pagina,
   record,
-  Resultado,
   Tarjeta,
   useVolverAPortada,
 } from '../ui.js';
+import { cuando, Resultado } from '../historial.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';

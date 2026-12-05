@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cuando } from './ui.js';
+import { cuando } from './historial.js';
 
 describe('cuando', () => {
   const ahora = new Date(2026, 10, 24, 0, 30); // 24 nov 2026, recien pasada la medianoche

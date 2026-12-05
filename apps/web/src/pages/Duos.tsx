@@ -10,7 +10,8 @@ import type { DuoBrute, DuoRival, DuoSummary } from '@camorra/shared';
 import { CabezaRetrato } from '../art/Fighter.js';
 import { api, ApiError } from '../api.js';
 import { unirNombres } from '../combate.js';
-import { Boton, Confirmar, cuando, Pagina, Tarjeta, TarjetaBoton } from '../ui.js';
+import { cuando } from '../historial.js';
+import { Boton, Confirmar, Pagina, Tarjeta, TarjetaBoton } from '../ui.js';
 
 type Equipo = readonly [string, string];
 

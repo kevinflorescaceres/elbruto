@@ -9,7 +9,7 @@ import { Link } from 'react-router';
 import type { AvisoPeleas } from '@camorra/shared';
 import { api } from './api.js';
 import { guardarOpciones, leerOpciones } from './opciones.js';
-import { cuando, Resultado } from './ui.js';
+import { cuando, Resultado } from './historial.js';
 
 /** Una vez por carga de la app: cada pagina monta su `Pagina` y no debe volver a pedirlo. */
 let terminado = false;
