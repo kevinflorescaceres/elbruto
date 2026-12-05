@@ -117,6 +117,11 @@ async function entrar(
       const [previo] = await tx.$queryRaw<{ email: string | null }[]>`
         SELECT "email" FROM "Keeper" WHERE "id" = ${anterior} FOR UPDATE`;
       if (previo === undefined || previo.email !== null) return;
+      // Los peleones que se tocan, bloqueados por id como hace una pelea: si no, una
+      // pelea entre un peleon de cada guardian puede interbloquearse con esto.
+      await tx.$queryRaw`
+        SELECT "id" FROM "Brute" WHERE "keeperId" IN (${anterior}, ${keeperId})
+        ORDER BY "id" FOR UPDATE`;
       await tx.brute.updateMany({ where: { keeperId: anterior }, data: { keeperId } });
       await soltarReclutasPropios(tx, keeperId);
       // Se lleva por delante su sesion (en cascada).

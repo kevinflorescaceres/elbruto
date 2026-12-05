@@ -106,16 +106,19 @@ export function RankingPage() {
         <div className="rk-propia">
           <Link to={`/b/${yo.slug}`} className="rk-fila mia">
             <span className="rk-puesto">{yo.rank}</span>
-            <span className="rk-nombre">
-              {yo.name}
-              <span className="apagado rk-etiqueta">
-                {' · Tu '}
-                {segun(
-                  me.data?.brutes.find((b) => b.slug === yo.slug)?.appearance.gender,
-                  'peleón',
-                  'peleona',
-                )}
+            <span className="rk-nombre rk-con-sello">
+              <span className="rk-nombre-texto">
+                {yo.name}
+                <span className="apagado rk-etiqueta">
+                  {' · Tu '}
+                  {segun(
+                    me.data?.brutes.find((b) => b.slug === yo.slug)?.appearance.gender,
+                    'peleón',
+                    'peleona',
+                  )}
+                </span>
               </span>
+              <SelloRacha racha={yo.racha} />
             </span>
             <Marcador fila={{ ...yo, rank: yo.rank }} />
           </Link>
