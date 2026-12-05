@@ -275,13 +275,13 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     // El respiro sale del final del turno: se reparte lo que queda.
     const utilBase = esTurno ? Math.max(0, base - RESPIRO) : base;
     const peso = grupo.reduce((suma, c) => suma + c.weight, 0);
-    // En el turno que remata, la caida se suma al turno en vez de salir de el: si
-    // su peso entrara en el reparto, el resto se comprimia y el golpe final salia
-    // acelerado (la carrera, un 40% mas rapida que en los demas turnos). Solo en
-    // ese: tras el no actua nadie, asi que alargarlo no descompasa el ritmo. Un
-    // bicho que cae a mitad de combate sigue dentro de su segundo.
-    const rematador = esTurno && (grupos[indice + 1]?.some((c) => c.type === 'end') ?? false);
-    const pesoCaida = rematador
+    // Si alguien cae, la caida se suma al turno en vez de salir de el: si su peso
+    // entrara en el reparto, el resto se comprimia y el golpe que tumba salia
+    // acelerado (la carrera, un 40% mas rapida que en los demas turnos). Primero
+    // se hizo solo en el turno que remata; un bicho (o un peleon en 2v2) que caia
+    // a mitad de combate seguia dentro de su segundo y su golpe salia como un dash.
+    // Las acciones siguen durando lo mismo: lo que se alarga es la caida.
+    const pesoCaida = esTurno
       ? grupo.filter((c) => c.type === 'death').reduce((suma, c) => suma + c.weight, 0)
       : 0;
     const pesoAccion = peso - pesoCaida;
@@ -385,7 +385,7 @@ const PESO_RETIRADA = 300;
 /**
  * Quietud al final de cada turno, para que no se pise la accion de uno con la
  * del otro (COMBATE.md §5). Sale del propio turno, asi que las acciones siguen
- * empezando exactamente cada SEGUNDOS_POR_ACCION.
+ * empezando cada SEGUNDOS_POR_ACCION (mas la caida, en el turno en que alguien cae).
  */
 const RESPIRO = 0.15 * TIME_SCALE;
 

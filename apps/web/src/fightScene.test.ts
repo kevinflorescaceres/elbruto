@@ -670,7 +670,15 @@ group('planFight', () => {
         const valido =
           Math.abs(dura - SEGUNDOS_POR_ACCION) < 1e-6 ||
           Math.abs(dura - SEGUNDOS_POR_ACCION * 2) < 1e-6;
-        if (!valido) throw new Error(`semilla ${seed}: una accion duro ${dura.toFixed(3)} s`);
+        // Si alguien cae, la caida se suma al turno: dura mas, nunca menos.
+        const cae = scene.beats.some(
+          (b) =>
+            b.at >= (inicios[i - 1] ?? 0) &&
+            b.at < (inicios[i] ?? 0) &&
+            b.moves.some((m) => m.kind === 'fall'),
+        );
+        if (!valido && !(cae && dura > SEGUNDOS_POR_ACCION))
+          throw new Error(`semilla ${seed}: una accion duro ${dura.toFixed(3)} s`);
       }
     }
   });
@@ -712,6 +720,48 @@ group('planFight', () => {
 
     const carreras = beats.filter((b) => b.moves.some((m) => m.kind === 'approach'));
     expect(carreras).toHaveLength(2);
+    expect(carreras[1]?.duration).toBeCloseTo(carreras[0]?.duration ?? 0, 6);
+  });
+
+  it('el golpe que tumba a un bicho a mitad de combate tampoco se acelera', () => {
+    // Igual que el que remata: la caida del bicho se suma a su turno en vez de
+    // comprimir la carrera, el golpe y la retirada de quien le pega.
+    const spawn = (id: string, side: 'A' | 'B', isPet: boolean): FightEvent => ({
+      type: 'spawn',
+      id,
+      name: id,
+      side,
+      isPet,
+      hp: 10,
+      maxHp: 10,
+      weapon: isPet ? 'pet:chucho' : 'punos',
+    });
+    const golpe = (target: string, hp: number): FightEvent[] => [
+      { type: 'turn', id: 'A' },
+      { type: 'move', id: 'A', target },
+      { type: 'attack', id: 'A', target, weapon: 'punos' },
+      { type: 'hit', id: 'A', target },
+      { type: 'damage', id: target, amount: 5, hp },
+    ];
+    const { beats } = planFight({
+      winner: 'A',
+      seed: 1,
+      snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+      snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+      log: [
+        spawn('A', 'A', false),
+        spawn('B', 'B', false),
+        spawn('B-pet-0', 'B', true),
+        ...golpe('B-pet-0', 5),
+        ...golpe('B-pet-0', 0),
+        { type: 'death', id: 'B-pet-0' },
+        ...golpe('B', 5),
+        { type: 'end', winner: 'A', turns: 3 },
+      ],
+    });
+
+    const carreras = beats.filter((b) => b.moves.some((m) => m.kind === 'approach'));
+    expect(carreras).toHaveLength(3);
     expect(carreras[1]?.duration).toBeCloseTo(carreras[0]?.duration ?? 0, 6);
   });
 
