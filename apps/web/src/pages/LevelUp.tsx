@@ -105,7 +105,14 @@ export function LevelUpPage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const pending = useQuery({ queryKey: ['level-up', slug], queryFn: () => api.levelUp(slug) });
+  // Tras elegir ya no hay mejora pendiente: la consulta se apaga para que quitarla de
+  // la cache no la vuelva a pedir (el servidor respondia 404) mientras se sale.
+  const [elegido, setElegido] = useState(false);
+  const pending = useQuery({
+    queryKey: ['level-up', slug],
+    queryFn: () => api.levelUp(slug),
+    enabled: !elegido,
+  });
   const brute = useBrute(slug);
   // La opcion bajo el puntero o el foco: si es un arma, el peleon se la prueba.
   const [probando, setProbando] = useState<number | null>(null);
@@ -115,6 +122,7 @@ export function LevelUpPage() {
   const choose = useMutation({
     mutationFn: (index: 0 | 1) => api.chooseLevelUp(slug, index),
     onSuccess: async () => {
+      setElegido(true);
       await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       queryClient.removeQueries({ queryKey: ['level-up', slug] });
