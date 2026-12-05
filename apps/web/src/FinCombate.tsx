@@ -13,6 +13,7 @@ import { CompartirEnlace } from './CompartirEnlace.js';
 import { Cuenta } from './Cuenta.js';
 import { resumenDelCombate } from './fightLines.js';
 import { CrearAqui } from './CrearPeleon.js';
+import { lineasDeRachas } from './rachas.js';
 
 /** Lo que devuelve el servidor al pelear y la arena pasa al navegar aqui. */
 export interface ResultadoReciente {
@@ -107,6 +108,7 @@ export function FinCombate({
     () => resumenDelCombate(replay, { sinGanadorDelante: gano === undefined }),
     [replay, gano],
   );
+  const rachas = useMemo(() => lineasDeRachas(replay, slugMio), [replay, slugMio]);
 
   return (
     <section className="tarjeta fin" aria-labelledby="fin-titulo">
@@ -141,6 +143,15 @@ export function FinCombate({
               <strong className="fin-nivel">¡Sube a nivel {b.level}!</strong>
             )}
           </p>
+        )}
+        {rachas.length > 0 && (
+          <ul className="fin-rachas">
+            {rachas.map((l) => (
+              <li key={l.texto} className={l.tono === 'logro' ? 'fin-racha-logro' : 'apagado'}>
+                {l.texto}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

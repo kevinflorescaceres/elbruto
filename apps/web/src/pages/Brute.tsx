@@ -1,7 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { getPet, getSkill, getWeapon, puedeAtacar, type Gender } from '@camorra/engine';
+import {
+  getPet,
+  getSkill,
+  getWeapon,
+  puedeAtacar,
+  RACHA_VISIBLE,
+  type Gender,
+} from '@camorra/engine';
+import { SelloRacha } from '../SelloRacha.js';
+import { selloDeRacha } from '../rachas.js';
 import { segun } from '../genero.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
@@ -205,6 +214,8 @@ export function BrutePage() {
 
             <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
 
+            <RachasFicha b={b} />
+
             <dl className="equipo">
               <dt>Armas</dt>
               <dd>
@@ -396,5 +407,91 @@ function Equipo({
         </li>
       ))}
     </ul>
+  );
+}
+
+function ListaRachas({
+  titulo,
+  filas,
+}: {
+  titulo: string;
+  filas: { name: string; slug: string; racha: number }[];
+}) {
+  if (filas.length === 0) return null;
+  return (
+    <>
+      <dt>{titulo}</dt>
+      <dd>
+        <ul>
+          {filas.map((f) => (
+            <li key={f.slug}>
+              <Link to={`/b/${f.slug}`}>{f.name}</Link>{' '}
+              <span className="apagado">({Math.abs(f.racha)} seguidas)</span>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </>
+  );
+}
+
+/**
+ * Racha actual, mejores marcas y con quien hay cuentas pendientes. Nada para bots.
+ * Una fila por dato; la mejor marca solo si supera a la actual.
+ */
+function RachasFicha({ b }: { b: BruteProfile }) {
+  const r = b.rachas;
+  if (r === null) return null;
+  const ganando = selloDeRacha(b.racha) !== null;
+  const perdiendo = b.racha !== null && b.racha <= -RACHA_VISIBLE;
+  const actual = b.racha ?? 0;
+  const mejorRacha = r.mejorRacha >= RACHA_VISIBLE && r.mejorRacha > actual;
+  const matagigantes = r.matagigantes >= RACHA_VISIBLE;
+  const mejorMatagigantes =
+    r.mejorMatagigantes >= RACHA_VISIBLE && r.mejorMatagigantes > r.matagigantes;
+  const hayAlgo =
+    ganando ||
+    perdiendo ||
+    mejorRacha ||
+    matagigantes ||
+    mejorMatagigantes ||
+    r.domina.length > 0 ||
+    r.bestiaNegra.length > 0;
+  if (!hayAlgo) return null;
+  return (
+    <dl className="equipo ficha-rachas">
+      {(ganando || perdiendo) && (
+        <>
+          <dt>Racha</dt>
+          <dd>
+            {ganando ? (
+              <SelloRacha racha={b.racha} />
+            ) : (
+              <span className="apagado">{-actual} derrotas seguidas</span>
+            )}
+          </dd>
+        </>
+      )}
+      {mejorRacha && (
+        <>
+          <dt>Mejor racha</dt>
+          <dd>{r.mejorRacha} victorias seguidas</dd>
+        </>
+      )}
+      {matagigantes && (
+        <>
+          <dt>Matagigantes</dt>
+          <dd>{r.matagigantes} gigantes tumbados seguidos</dd>
+        </>
+      )}
+      {mejorMatagigantes && (
+        <>
+          <dt>Mejor matagigantes</dt>
+          <dd>{r.mejorMatagigantes} gigantes tumbados seguidos</dd>
+        </>
+      )}
+      <ListaRachas titulo="Domina a" filas={r.domina} />
+      <ListaRachas titulo="Bestia negra" filas={r.bestiaNegra} />
+    </dl>
   );
 }

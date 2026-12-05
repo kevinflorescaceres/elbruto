@@ -111,6 +111,9 @@ export function AvisoPeleasModal({ alTerminar }: { alTerminar: () => void }) {
               </span>
               <time dateTime={p.createdAt}>{cuando(p.createdAt)}</time>
             </Link>
+            {p.rachaCortada !== null && (
+              <p className="apagado aviso-racha">Te cortó una racha de {p.rachaCortada}.</p>
+            )}
           </li>
         ))}
       </ul>

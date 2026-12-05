@@ -6,9 +6,11 @@ import { randomInt } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  actualizarRachas,
   addXp,
   applyLevelUpOption,
   chooseOutfit,
+  RACHA_VISIBLE,
   createBrute,
   ENGINE_VERSION,
   GIGANTE_DESDE,
@@ -93,6 +95,37 @@ export class HttpError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Las rachas con detalle de la ficha: contra quien gana o pierde seguido (solo personas). */
+async function detalleRachas(row: {
+  id: string;
+  mejorRacha: number;
+  matagigantes: number;
+  mejorMatagigantes: number;
+}) {
+  const contra = (racha: Prisma.IntFilter, orden: 'asc' | 'desc') =>
+    prisma.rachaRival
+      .findMany({
+        where: { desdeId: row.id, racha, contra: { isBot: false } },
+        orderBy: { racha: orden },
+        take: 5,
+        include: { contra: { select: { name: true, slug: true } } },
+      })
+      .then((filas) =>
+        filas.map((f) => ({ name: f.contra.name, slug: f.contra.slug, racha: f.racha })),
+      );
+  const [domina, bestiaNegra] = await Promise.all([
+    contra({ gte: RACHA_VISIBLE }, 'desc'),
+    contra({ lte: -RACHA_VISIBLE }, 'asc'),
+  ]);
+  return {
+    mejorRacha: row.mejorRacha,
+    matagigantes: row.matagigantes,
+    mejorMatagigantes: row.mejorMatagigantes,
+    domina,
+    bestiaNegra,
+  };
 }
 
 async function loadBrute(slug: string) {
@@ -261,8 +294,10 @@ export function registerRoutes(
   app.get('/api/brutes/:slug', async (request) => {
     const { slug } = slugParams.parse(request.params);
     const row = await loadBrute(slug);
-    // Los bots no compiten en el ranking, asi que no tienen puesto.
-    return rowToProfile(row, row.isBot ? {} : { rank: await puestoDe(row) });
+    // Los bots no compiten en el ranking ni llevan rachas: sin puesto ni detalle.
+    if (row.isBot) return rowToProfile(row);
+    const [rank, rachas] = await Promise.all([puestoDe(row), detalleRachas(row)]);
+    return rowToProfile(row, { rank, rachas });
   });
 
   app.get('/api/ranking', async (request) => {
@@ -287,6 +322,7 @@ export function registerRoutes(
         level: row.level,
         wins: row.wins,
         losses: row.losses,
+        racha: row.racha >= RACHA_VISIBLE ? row.racha : null,
       })),
       total,
     };
@@ -336,7 +372,10 @@ export function registerRoutes(
 
   app.get('/api/fights/:id', async (request) => {
     const { id } = idParams.parse(request.params);
-    const fight = await prisma.fight.findUnique({ where: { id } });
+    const fight = await prisma.fight.findUnique({
+      where: { id },
+      include: { bruteA: { select: { isBot: true } }, bruteB: { select: { isBot: true } } },
+    });
     if (fight === null) throw new HttpError(404, 'Combate no encontrado');
 
     return {
@@ -347,6 +386,15 @@ export function registerRoutes(
       winner: fight.winnerId === fight.bruteAId ? 'A' : 'B',
       snapshotA: snapshotToProfile(toEngineBrute(fight.snapshotA as never)),
       snapshotB: snapshotToProfile(toEngineBrute(fight.snapshotB as never)),
+      rachas: {
+        antesA: fight.rachaAntesA,
+        antesB: fight.rachaAntesB,
+        matagigantesAntesA: fight.matagigantesAntesA,
+        matagigantesAntesB: fight.matagigantesAntesB,
+        rivalAntesAB: fight.rivalAntesAB,
+      },
+      botA: fight.bruteA.isBot,
+      botB: fight.bruteB.isBot,
       log: fight.log,
     };
   });
@@ -415,20 +463,30 @@ export function registerRoutes(
 
     // Todo dentro de la transaccion: los limites se comprueban sobre lo que se escribe.
     return prisma.$transaction(async (tx) => {
-      // La fila del atacante, bloqueada hasta el final. Sin esto, peticiones en
-      // paralelo leian todas "quedan peleas" y pasaban todas del limite diario, y
-      // la XP escrita por una pisaba la de otra.
-      await tx.$queryRaw`SELECT 1 FROM "Brute" WHERE "slug" = ${slug} FOR UPDATE`;
-      const me = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
+      // Las filas de los dos, bloqueadas hasta el final y en orden de id (si A ataca a B
+      // mientras B ataca a A no se esperan en cruz). Sin esto, peticiones en paralelo
+      // leian todas "quedan peleas" y pasaban todas del limite diario, la XP escrita por
+      // una pisaba la de otra y la racha del defensor (que se lee y se reescribe) perdia
+      // actualizaciones. Los ids se resuelven antes; las filas se releen ya bloqueadas.
+      const ids = await tx.brute.findMany({
+        where: { slug: { in: [slug, opponentSlug] } },
+        select: { id: true, slug: true },
+      });
+      const meId = ids.find((r) => r.slug === slug)?.id;
+      if (meId === undefined) throw new HttpError(404, 'Luchador no encontrado');
+      const rivalId = ids.find((r) => r.slug === opponentSlug)?.id;
+      if (rivalId === undefined) throw new HttpError(404, 'Ese oponente no existe');
+      if (rivalId === meId) throw new HttpError(400, 'No puedes pelear contigo mismo');
+      await tx.$queryRaw`SELECT "id" FROM "Brute" WHERE "id" IN (${meId}, ${rivalId}) ORDER BY "id" FOR UPDATE`;
+      const me = await tx.brute.findUnique({ where: { id: meId }, include: bruteInclude });
       if (me === null) throw new HttpError(404, 'Luchador no encontrado');
       if (me.levelUpChoice !== null) throw new HttpError(409, 'Tienes una mejora pendiente');
       if (fightsLeftToday(me, me._count.pupils) <= 0) {
         throw new HttpError(429, 'No te quedan peleas hoy');
       }
 
-      const rival = await tx.brute.findUnique({ where: { slug: opponentSlug } });
+      const rival = await tx.brute.findUnique({ where: { id: rivalId } });
       if (rival === null) throw new HttpError(404, 'Ese oponente no existe');
-      if (rival.id === me.id) throw new HttpError(400, 'No puedes pelear contigo mismo');
       // Dos peleones del mismo dueno: uno se dejaria ganar para subir al otro.
       if (rival.keeperId !== null && rival.keeperId === me.keeperId) {
         throw new HttpError(400, 'No puedes pelear contra tus propios peleones');
@@ -443,6 +501,27 @@ export function registerRoutes(
       const result = simulate(snapshotA, snapshotB, seed);
       const won = result.winner === 'A';
 
+      // Los niveles son los de la pelea (antes de sumar XP).
+      const [rivalAB, rivalBA] = await Promise.all([
+        tx.rachaRival.findUnique({
+          where: { desdeId_contraId: { desdeId: me.id, contraId: rival.id } },
+        }),
+        tx.rachaRival.findUnique({
+          where: { desdeId_contraId: { desdeId: rival.id, contraId: me.id } },
+        }),
+      ]);
+      const antesRivalAB = rivalAB?.racha ?? 0;
+      const antesRivalBA = rivalBA?.racha ?? 0;
+      const rachas = actualizarRachas({
+        a: me,
+        b: rival,
+        nivelA: me.level,
+        nivelB: rival.level,
+        rivalAB: antesRivalAB,
+        rivalBA: antesRivalBA,
+        ganoA: won,
+      });
+
       const fight = await tx.fight.create({
         data: {
           bruteAId: me.id,
@@ -453,6 +532,11 @@ export function registerRoutes(
           snapshotA: asJson(snapshotA),
           snapshotB: asJson(snapshotB),
           log: asJson(result.log),
+          rachaAntesA: me.racha,
+          rachaAntesB: rival.racha,
+          matagigantesAntesA: me.matagigantes,
+          matagigantesAntesB: rival.matagigantes,
+          rivalAntesAB: antesRivalAB,
         },
       });
 
@@ -471,11 +555,25 @@ export function registerRoutes(
           losses: won ? undefined : { increment: 1 },
           fightsToday: me.lastFightDay === today ? { increment: 1 } : 1,
           lastFightDay: today,
+          ...rachas.a,
         },
       });
       await tx.brute.update({
         where: { id: rival.id },
-        data: won ? { losses: { increment: 1 } } : { wins: { increment: 1 } },
+        data: {
+          ...(won ? { losses: { increment: 1 } } : { wins: { increment: 1 } }),
+          ...rachas.b,
+        },
+      });
+      await tx.rachaRival.upsert({
+        where: { desdeId_contraId: { desdeId: me.id, contraId: rival.id } },
+        create: { desdeId: me.id, contraId: rival.id, racha: rachas.rivalAB },
+        update: { racha: rachas.rivalAB },
+      });
+      await tx.rachaRival.upsert({
+        where: { desdeId_contraId: { desdeId: rival.id, contraId: me.id } },
+        create: { desdeId: rival.id, contraId: me.id, racha: rachas.rivalBA },
+        update: { racha: rachas.rivalBA },
       });
 
       if (grown.levelsGained > 0) {

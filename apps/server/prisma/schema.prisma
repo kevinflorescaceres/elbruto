@@ -90,6 +90,13 @@ model Brute {
   wins   Int @default(0)
   losses Int @default(0)
 
+  /// Positiva = victorias seguidas, negativa = derrotas seguidas.
+  racha             Int @default(0)
+  mejorRacha        Int @default(0)
+  /// Gigantes derrotados seguidos.
+  matagigantes      Int @default(0)
+  mejorMatagigantes Int @default(0)
+
   fightsToday  Int     @default(0)
   /// Dia de juego "YYYY-MM-DD" en GAME_TIMEZONE, no un instante UTC.
   lastFightDay String?
@@ -108,12 +115,26 @@ model Brute {
   fightsWon     Fight[]           @relation("fightWinner")
   reports       Report[]
   teamFights    TeamFightMember[]
+  rachasRival   RachaRival[]      @relation("rachaDesde")
+  rachasContra  RachaRival[]      @relation("rachaContra")
 
   @@index([level])
   @@index([isBot, level])
   @@index([masterId])
   /// Los peleones de un guardian: la portada, la cuenta y el aviso de peleas buscan por aqui.
   @@index([keeperId])
+}
+
+/// Racha directa de un luchador contra un rival concreto (positiva = le gano seguido).
+model RachaRival {
+  desdeId  String
+  desde    Brute  @relation("rachaDesde", fields: [desdeId], references: [id], onDelete: Cascade)
+  contraId String
+  contra   Brute  @relation("rachaContra", fields: [contraId], references: [id], onDelete: Cascade)
+  racha    Int
+
+  @@id([desdeId, contraId])
+  @@index([desdeId, racha])
 }
 
 /// Las 2 opciones pendientes. Mientras exista, el luchador no puede pelear.
@@ -144,6 +165,14 @@ model Fight {
   snapshotA Json
   snapshotB Json
   log       Json
+
+  /// Rachas de cada uno justo antes de pelear.
+  rachaAntesA        Int @default(0)
+  rachaAntesB        Int @default(0)
+  matagigantesAntesA Int @default(0)
+  matagigantesAntesB Int @default(0)
+  /// Racha de A contra B (la de B contra A es la contraria, no se guarda).
+  rivalAntesAB       Int @default(0)
 
   createdAt DateTime @default(now())
 
