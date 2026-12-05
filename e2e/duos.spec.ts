@@ -2,8 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { createBrute } from '../packages/engine/src/index.js';
 import { asJson, prisma } from '../apps/server/src/db.js';
+import { BASE } from './servidor.js';
 
-const BASE = 'http://127.0.0.1:3200';
 const nombre = (prefijo: string): string => `${prefijo} ${Math.random().toString(36).slice(2, 7)}`;
 
 /**

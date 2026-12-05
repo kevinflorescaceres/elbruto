@@ -86,14 +86,19 @@ describe('recalcularRachas', () => {
         appearance: { body: 0, head: 0, hair: 0, skinColor: 0, hairColor: 0, clothColor: 0 },
       },
     });
+    // La semilla sale al azar: se prueba con retadores nuevos hasta que uno gane.
+    // Uno nuevo por intento, para no chocar con el limite diario ni con una
+    // subida de nivel pendiente (y que el gigante siga 3 niveles por encima).
     let peleasGigante = 0;
-    for (let i = 0; i < 4; i++) {
-      const res = await b.browser.call('POST', `/api/brutes/${b.slug}/fights`, {
+    for (let ganado = false; !ganado;) {
+      expect(peleasGigante).toBeLessThan(30);
+      const retador = await newFighter('rg');
+      const res = await retador.browser.call('POST', `/api/brutes/${retador.slug}/fights`, {
         opponentSlug: 'gigante',
       });
       expect(res.status).toBe(200);
       peleasGigante++;
-      if (res.body.won) break;
+      ganado = res.body.won === true;
     }
 
     const esperado = await estado();
@@ -113,9 +118,15 @@ describe('recalcularRachas', () => {
       },
     });
 
-    expect(await recalcularRachas()).toEqual({ peleas: 5 + peleasGigante, peleones: 4 });
+    expect(await recalcularRachas()).toEqual({
+      peleas: 5 + peleasGigante,
+      peleones: 4 + peleasGigante,
+    });
     expect(await estado()).toEqual(esperado);
-    expect(await recalcularRachas()).toEqual({ peleas: 5 + peleasGigante, peleones: 4 });
+    expect(await recalcularRachas()).toEqual({
+      peleas: 5 + peleasGigante,
+      peleones: 4 + peleasGigante,
+    });
     expect(await estado()).toEqual(esperado);
   });
 });
