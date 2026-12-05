@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useId, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
@@ -309,6 +310,19 @@ export const ESTADISTICAS = [
   ['Brío', 'speed'],
 ] as const;
 
+type Campo = (typeof ESTADISTICAS)[number][1];
+
+/**
+ * La cifra que cuenta en combate: el Aguante, con los bichos ya pagados (igual
+ * que la Vida). Las demas, tal cual.
+ */
+export function cifraEnCombate(
+  brute: Record<Campo, number> & { pets: readonly string[] },
+  campo: Campo,
+): number {
+  return campo === 'endurance' ? aguanteEnCombate(brute.endurance, brute.pets) : brute[campo];
+}
+
 /**
  * Que hace cada estadistica. `corto` va junto a la cifra donde se decide (la
  * subida de nivel); `largo`, en la ficha. Las cuentas son las de `simulate.ts`
@@ -361,6 +375,17 @@ export function Estadistica({ etiqueta, valor }: { etiqueta: string; valor: numb
       <strong>{valor}</strong>
     </div>
   );
+}
+
+/** Las cifras de la ficha, con el Aguante que cuenta en combate (la Vida ya lo hacia). */
+export function EstadisticasEnCombate({
+  brute,
+}: {
+  brute: Record<Campo, number> & { pets: readonly string[] };
+}) {
+  return ESTADISTICAS.map(([etiqueta, campo]) => (
+    <Estadistica key={campo} etiqueta={etiqueta} valor={cifraEnCombate(brute, campo)} />
+  ));
 }
 
 /**
@@ -458,7 +483,7 @@ export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) 
 export function TusCifras({
   brute,
 }: {
-  brute: { name: string; maxHp: number } & Record<(typeof ESTADISTICAS)[number][1], number>;
+  brute: { name: string; maxHp: number; pets: readonly string[] } & Record<Campo, number>;
 }) {
   return (
     <p className="tus-cifras">
@@ -466,7 +491,7 @@ export function TusCifras({
       <span>Vida {brute.maxHp}</span>
       {ESTADISTICAS.map(([etiqueta, campo]) => (
         <span key={campo}>
-          {etiqueta} {brute[campo]}
+          {etiqueta} {cifraEnCombate(brute, campo)}
         </span>
       ))}
     </p>

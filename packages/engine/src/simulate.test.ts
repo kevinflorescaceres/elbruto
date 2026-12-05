@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createBrute, growTo } from './brute.js';
+import { createBrute, growTo, maxHpFor } from './brute.js';
 import { mulberry32 } from './prng.js';
-import { ENGINE_VERSION, simulate } from './simulate.js';
+import { aguanteEnCombate, combatStats, ENGINE_VERSION, simulate } from './simulate.js';
 import { validateLog } from './validate.js';
 import type { Brute } from './types.js';
 
@@ -57,6 +57,15 @@ describe('simulate', () => {
     expect(ids.has('A-pet-0')).toBe(true);
     // El final siempre lo marca un luchador, nunca una mascota.
     expect(validateLog(result)).toEqual([]);
+  });
+
+  it('los bichos se pagan en Aguante, con suelo 0, y combatStats usa la misma cuenta', () => {
+    expect(aguanteEnCombate(5, [])).toBe(5);
+    expect(aguanteEnCombate(5, ['chucho'])).toBe(3);
+    expect(aguanteEnCombate(5, ['chucho', 'mastin'])).toBe(0);
+    expect(aguanteEnCombate(2, ['jabali'])).toBe(0);
+    const conJabali = { ...createBrute('con-jabali'), endurance: 8, pets: ['jabali'] };
+    expect(combatStats(conJabali).maxHp).toBe(maxHpFor(2, conJabali.level));
   });
 
   it('un luchador con ventaja aplastante gana casi siempre', () => {
