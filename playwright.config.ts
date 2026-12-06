@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BUZON } from './e2e/correos.js';
 import { BASE, PORT } from './e2e/servidor.js';
+import { VISTA_VIEJA } from './e2e/vista.js';
 
 // El .env local manda salvo que la shell diga otra cosa (CI no tiene .env).
 const envFile = resolve(import.meta.dirname, '.env');
@@ -29,6 +30,7 @@ export default defineConfig({
     baseURL: BASE,
     // El modal de novedades sale al entrar y tapa la pagina: apagado salvo en
     // novedades.spec.ts, que lo prueba. Vale tambien para browser.newContext().
+    // Con una vista vieja: es un jugador que vuelve (en la primera visita no hay novedades).
     storageState: {
       cookies: [],
       origins: [
@@ -36,6 +38,7 @@ export default defineConfig({
           origin: BASE,
           localStorage: [
             { name: 'camorra:opciones', value: JSON.stringify({ novedadesAlEntrar: false }) },
+            VISTA_VIEJA,
           ],
         },
       ],

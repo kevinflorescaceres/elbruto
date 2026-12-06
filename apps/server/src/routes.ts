@@ -11,6 +11,7 @@ import {
   applyLevelUpOption,
   chooseOutfit,
   RACHA_VISIBLE,
+  rachaCortada,
   createBrute,
   ENGINE_VERSION,
   GIGANTE_DESDE,
@@ -357,13 +358,16 @@ export function registerRoutes(
     const page = fights.slice(0, limit);
     return {
       fights: page.map((fight) => {
-        const opponent = fight.bruteAId === row.id ? fight.bruteB : fight.bruteA;
+        const atacaste = fight.bruteAId === row.id;
+        const opponent = atacaste ? fight.bruteB : fight.bruteA;
+        const won = fight.winnerId === row.id;
         return {
           id: fight.id,
           createdAt: fight.createdAt.toISOString(),
           opponent: { name: opponent.name, slug: opponent.slug, level: opponent.level },
-          won: fight.winnerId === row.id,
-          atacaste: fight.bruteAId === row.id,
+          won,
+          atacaste,
+          rachaCortada: rachaCortada(won, atacaste ? fight.rachaAntesA : fight.rachaAntesB),
         };
       }),
       nextCursor: fights.length > limit ? (page.at(-1)?.id ?? null) : null,

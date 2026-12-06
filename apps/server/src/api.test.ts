@@ -468,6 +468,26 @@ describe('ciclo completo', () => {
     expect(suyo.body.fights[0].atacaste).toBe(false);
   });
 
+  it('el historial dice la racha que corto una derrota, del lado de cada uno', async () => {
+    const mine = await newFighter('cortador');
+    const theirs = await newFighter('cortado');
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: theirs.slug,
+    });
+    expect(res.status).toBe(200);
+    const fight = await prisma.fight.findFirstOrThrow({ orderBy: { createdAt: 'desc' } });
+    // Gana el atacante: al defensor se le corta su racha de 6; la del atacante no cuenta.
+    await prisma.fight.update({
+      where: { id: fight.id },
+      data: { winnerId: fight.bruteAId, rachaAntesA: 9, rachaAntesB: 6 },
+    });
+
+    const mio = await new Browser(app).call('GET', `/api/brutes/${mine.slug}/fights`);
+    const suyo = await new Browser(app).call('GET', `/api/brutes/${theirs.slug}/fights`);
+    expect(mio.body.fights[0].rachaCortada).toBeNull();
+    expect(suyo.body.fights[0].rachaCortada).toBe(6);
+  });
+
   it('el record se apunta a los dos luchadores', async () => {
     const mine = await newFighter('marcador');
     const theirs = await newFighter('contrario');

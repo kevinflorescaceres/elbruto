@@ -9,7 +9,7 @@ import { Link } from 'react-router';
 import type { AvisoPeleas } from '@camorra/shared';
 import { api } from './api.js';
 import { guardarOpciones, leerOpciones } from './opciones.js';
-import { cuando, Resultado } from './historial.js';
+import { cuando, RachaCortada, Resultado } from './historial.js';
 
 /** Una vez por carga de la app: cada pagina monta su `Pagina` y no debe volver a pedirlo. */
 let terminado = false;
@@ -109,11 +109,9 @@ export function AvisoPeleasModal({ alTerminar }: { alTerminar: () => void }) {
                 {p.mio.name} contra {p.rival.name}{' '}
                 <span className="apagado">(nivel {p.rival.level})</span>
               </span>
+              {p.rachaCortada !== null && <RachaCortada racha={p.rachaCortada} />}
               <time dateTime={p.createdAt}>{cuando(p.createdAt)}</time>
             </Link>
-            {p.rachaCortada !== null && (
-              <p className="apagado aviso-racha">Te cortó una racha de {p.rachaCortada}.</p>
-            )}
           </li>
         ))}
       </ul>

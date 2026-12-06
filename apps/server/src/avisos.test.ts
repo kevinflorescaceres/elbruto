@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { avisoPeleasSchema } from '@camorra/shared';
 import { buildApp } from './app.js';
+import { AVISO_MAX } from './avisos.js';
 import { prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
@@ -136,13 +137,13 @@ describe('GET /api/avisos/peleas', () => {
     expect(res.peleas.map((p) => p.id)).toEqual([nueva]);
   });
 
-  it('limite de 5 y total', async () => {
+  it('limite de AVISO_MAX y total', async () => {
     const b = await jugador();
-    for (let i = 0; i < 7; i++) await atacar(await jugador(), b.slug);
+    for (let i = 0; i < AVISO_MAX + 2; i++) await atacar(await jugador(), b.slug);
 
     const res = await aviso(b.browser);
-    expect(res.peleas).toHaveLength(5);
-    expect(res.total).toBe(7);
+    expect(res.peleas).toHaveLength(AVISO_MAX);
+    expect(res.total).toBe(AVISO_MAX + 2);
     const fechas = res.peleas.map((p) => p.createdAt);
     expect(fechas).toEqual([...fechas].sort().reverse());
     expect(res.hasta).toBe(fechas[0]);

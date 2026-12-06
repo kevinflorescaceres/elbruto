@@ -5,11 +5,12 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { peleasVistasBody, type AvisoPeleas } from '@camorra/shared';
-import { RACHA_VISIBLE } from '@camorra/engine';
+import { rachaCortada } from '@camorra/engine';
 import { prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 
-export const AVISO_MAX = 5;
+/** Las filas del modal son compactas: caben 10 sin que se haga largo. */
+export const AVISO_MAX = 10;
 /** Quien nunca ha visto el aviso (p.ej. al desplegarlo) no recibe su historial entero. */
 export const VENTANA_PRIMERA_VEZ_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -49,10 +50,7 @@ export function registerAvisos(app: FastifyInstance): void {
         mio: { name: fight.bruteB.name, slug: fight.bruteB.slug },
         rival: { name: fight.bruteA.name, slug: fight.bruteA.slug, level: fight.bruteA.level },
         gane: fight.winnerId === fight.bruteBId,
-        rachaCortada:
-          fight.winnerId !== fight.bruteBId && fight.rachaAntesB >= RACHA_VISIBLE
-            ? fight.rachaAntesB
-            : null,
+        rachaCortada: rachaCortada(fight.winnerId === fight.bruteBId, fight.rachaAntesB),
       })),
       total,
       hasta: fights[0]?.createdAt.toISOString() ?? null,

@@ -29,7 +29,7 @@ import {
   Tarjeta,
   useVolverAPortada,
 } from '../ui.js';
-import { cuando, Resultado } from '../historial.js';
+import { cuando, RachaCortada, Resultado } from '../historial.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
@@ -370,6 +370,7 @@ export function BrutePage() {
                   contra {fight.opponent.name}{' '}
                   <span className="apagado">(nivel {fight.opponent.level})</span>
                 </span>
+                {fight.rachaCortada !== null && <RachaCortada racha={fight.rachaCortada} />}
                 <span className="historial-rol">{fight.atacaste ? 'Atacó' : 'Defendió'}</span>
                 <time dateTime={fight.createdAt}>{cuando(fight.createdAt)}</time>
               </Link>
