@@ -65,9 +65,12 @@ a esas alturas ya llevas varias y solo se empuña una.
 
 **Veredicto de `pnpm balance` (v2):** sale con 1 si una elección frente a 3 puntos, una categoría
 de arma, el tope de turnos o el lado A (1v1 y 2v2) salen de su banda. La tabla sesgada se imprime
-pero no cuenta, y la sensación (niveles 1, 10, 15, 20 y 30, en una tabla) son avisos. Una elección
-fuera por menos de 2 puntos se repite con otra semilla y 3000 combates, y solo cuenta si vuelve a
-salir fuera: son unos 135 controles con ±2,5 de ruido. También son avisos las **salidas de nivel 1**
+pero no cuenta, y la sensación (niveles 1, 10, 15, 20 y 30, en una tabla) son avisos. Cada elección se mide con 6000
+combates (±1,2), y la que cae a menos de 2 puntos del borde, por dentro o por fuera, se repite con
+otra semilla y 15000 combates y cuenta la media de las dos: son unos 135 controles, y repetir solo lo
+que salía fuera dejaba pasar lo que entraba por suerte (el Camote a nivel 8 del motor 8: 35,4% al
+repetir con 3000 combates, 33,8% con 15000). `pnpm balance --completo` multiplica todas las muestras
+por 10 (unos 4 minutos, a mano antes de un cambio de motor; CI tarda unos 45 s). También son avisos las **salidas de nivel 1**
 (`salidasNivel1`): cada maña de salida y cada estadística en 5 o más en [40, 60], y como mucho 10
 puntos entre la mejor y la peor estadística alta. Informa además, sin contar: la elección contra el campo
 (`frenteAPuntosEnCampo`, el mismo rival al azar para las dos versiones; 0 = justo) y lo que vale un
