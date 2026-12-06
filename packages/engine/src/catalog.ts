@@ -306,8 +306,9 @@ export const SKILLS: readonly Skill[] = [
     effect: { kind: 'power', multiplier: 2 },
   },
   {
+    // Se llamo Desjarrete hasta el motor 8: en Chile no se entendia. El id se queda.
     id: 'desjarrete',
-    name: 'Desjarrete',
+    name: 'Zancadilla',
     type: 'activa',
     effect: { kind: 'disarm' },
   },

@@ -185,7 +185,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 - **Mano Zurda:** 15% de bloquear un impacto.
 - **Revire:** 20% de contraatacar **tras encajar un golpe** (no tras esquivar).
 
-**Activas (una vez por combate):** Trago Largo (cura 50%), Zurriagazo (siguiente golpe x2), Desjarrete (quita turno al rival, lo desarma y le da una patada).
+**Activas (una vez por combate):** Trago Largo (cura 50%), Zurriagazo (siguiente golpe x2), Zancadilla, antes Desjarrete (quita turno al rival, lo desarma y le da una patada).
 
 **Gestión de armas:**
 
@@ -193,7 +193,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 - Las **arrojadizas solo se lanzan**, nunca se usan de cerca, y traen un número de tiros por combate (`stock`): las de uno revientan al lanzarse y las demás se agotan _(Ajustado en motor 6: antes no se agotaban)_. Un lanzamiento es un solo impacto, sin combo _(motor 7)_. La Hachuela es la única arma de mano que se lanza: pega ×1,25 y se queda en el suelo el resto del combate _(motor 7)_.
 - Las armas de mano pueden **romperse** en cada impacto que conecta (`breakChance`, de 1 en las de acero a 30 en la Banqueta) _(motor 6)_. Rota o agotada, se pelea a puños hasta sacar otra.
 - Ser desarmado deja el arma inservible. Sin arma se pelea a puños, siempre disponibles.
-- `disarm` solo mediante la habilidad activa correspondiente (Desjarrete).
+- `disarm` solo mediante la habilidad activa correspondiente (Zancadilla).
 
 **Mascotas:** cuestan resistencia al dueño (chucho 2, mastín 3, jabalí 6, con suelo en 0; _ajustado en motor 5: eran 2/4/8_). Pelean por ti, pero te hacen más frágil.
 
@@ -204,7 +204,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 ### Catálogo inicial (nombres y efectos originales)
 
 - **14 armas** en las 5 categorías: rápida, media, larga, pesada, arrojadiza _(motor 6: se suman Vara de Fresno, Garrafa de Greda y Cuchillos de Tiro; motor 7: la Hachuela)_. Campos: `id, name, category, damage, accuracyBonus, interval, comboRate, strengthScale, reach, throwWeight, stock, breakChance`. `throwWeight` es el peso de lanzar en el sorteo de cada turno (0 = nunca); con el tiempo, todas las armas tendrán el suyo.
-- **10 habilidades**, mezcla de pasivas de disparo (Cuero Curtido, Callo Viejo, Pies Ligeros, Brazo de Fragua, Resuello, Mano Zurda, Revire) y activas (Trago Largo, Zurriagazo, Desjarrete). Campos: `id, name, type, effect`.
+- **10 habilidades**, mezcla de pasivas de disparo (Cuero Curtido, Callo Viejo, Pies Ligeros, Brazo de Fragua, Resuello, Mano Zurda, Revire) y activas (Trago Largo, Zurriagazo, Zancadilla). Campos: `id, name, type, effect`.
 - **3 mascotas** con stats propias y un `enduranceCost` que paga el dueño.
 
 ---

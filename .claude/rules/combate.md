@@ -20,7 +20,7 @@ paths:
 - **Daño**: el aporte de la fuerza no se redondea; se trunca una sola vez, tras el ±20%.
   La armadura frena **cada** impacto (motor 5; antes solo el primero) en **porcentaje** (motor 8:
   `round(golpe·(100−armadura)/100)`; restar 2 fijos pesaba un tercio a nivel 1 y nada a nivel 30), con mínimo 1.
-- **Nivel 1**: sin arma, con una maña al azar que nunca es Desjarrete (no hay nada que
+- **Nivel 1**: sin arma, con una maña al azar que nunca es la Zancadilla (`desjarrete`) (no hay nada que
   desarmar). Por eso los puños pegan 6 y no 3.
 - **Defensa** en orden: esquiva → bloqueo → contraataque. El contraataque responde a la
   **esquiva**, y un arma larga en la mano añade 25 puntos. Revire es la excepción: también
@@ -46,13 +46,13 @@ paths:
 - **Mañas de disparo** (motor 5): ninguna maña da "+N a una estadística", que ya lo da subir de
   nivel. Cuero Curtido, Resuello, Pies Ligeros y Brazo de Fragua se disparan en un momento del
   combate y lo dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando.
-  Trago Largo solo se bebe por debajo de la mitad de vida, y Desjarrete es un golpe que además
+  Trago Largo solo se bebe por debajo de la mitad de vida, y la Zancadilla es un golpe que además
   hace perder el turno al rival (y lo desarma si lleva arma).
-- **Desjarrete es una patada** (motor 8): un impacto a puños, sin combo, con `suelto` en
+- **La Zancadilla (id `desjarrete`; se llamó Desjarrete) es una patada** (motor 8): un impacto a puños, sin combo, con `suelto` en
   `resolveAttack`. El arma de quien patea sigue en la mano y no se gasta.
 - **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos
   `A0-pet-0`. El objetivo se sortea entre los rivales vivos (los dos peleones pesan 5, los bichos 1),
-  Desjarrete barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.
+  la Zancadilla barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.
   Acaba cuando caen los dos peleones de un lado; los bichos de un caido siguen. Al tope de turnos gana
   el lado con mas vida sumada. `simulate.dorado.test.ts` fija la huella del 1v1: si cambia, han
   cambiado las reglas y sube `ENGINE_VERSION`.

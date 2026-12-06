@@ -371,7 +371,7 @@ Objetivo: luchador rival peso 5, cada mascota viva peso 1.
 | `revire`          | Revire          | pasiva | 20% de contraataque tras esquivar o encajar |
 | `trago-largo`     | Trago Largo     | activa | cura el 40% de la vida máxima, una vez  |
 | `zurriagazo`      | Zurriagazo      | activa | un golpe con daño ×2, una vez           |
-| `desjarrete`      | Desjarrete      | activa | desarma al rival, una vez (nunca de inicio) |
+| `desjarrete`      | Zancadilla      | activa | desarma al rival, una vez (nunca de inicio) |
 
 ### Catálogo de mascotas
 
