@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PETS, SKILLS, WEAPONS } from './catalog.js';
+import { getPet, PETS, SKILLS, WEAPONS } from './catalog.js';
 import {
   addXp,
   applyLevelUpOption,
@@ -55,6 +55,9 @@ describe('createBrute', () => {
 });
 
 describe('rollLevelUpOptions', () => {
+  const aguanteLibre = (brute: { endurance: number; pets: readonly string[] }): number =>
+    brute.endurance - brute.pets.reduce((suma, id) => suma + getPet(id).enduranceCost, 0);
+
   it('es determinista para el mismo luchador y nivel', () => {
     const brute = createBrute('Garbanzo');
     expect(rollLevelUpOptions(brute)).toEqual(rollLevelUpOptions(brute));
@@ -70,12 +73,28 @@ describe('rollLevelUpOptions', () => {
         for (const option of [a, b]) {
           if (option.type === 'weapon') expect(brute.weapons).not.toContain(option.id);
           if (option.type === 'skill') expect(brute.skills).not.toContain(option.id);
-          if (option.type === 'pet') expect(brute.pets).not.toContain(option.id);
+          if (option.type === 'pet') {
+            expect(brute.pets).not.toContain(option.id);
+            expect(getPet(option.id).enduranceCost).toBeLessThanOrEqual(aguanteLibre(brute));
+          }
         }
         brute = applyLevelUpOption(brute, rng() < 0.5 ? a : b);
         brute = { ...brute, level: brute.level + 1 };
       }
     }
+  });
+
+  it('no ofrece un bicho que cueste mas aguante del que queda libre', () => {
+    let ofrecidos = 0;
+    for (let i = 0; i < 400; i++) {
+      const base = createBrute(`flaco-${i}`);
+      // Aguante 3 con un chucho (coste 2): queda 1, y el mastin (3) y el jabali (6) no caben.
+      const brute = { ...base, level: 6, endurance: 3, pets: ['chucho'] };
+      for (const option of rollLevelUpOptions(brute)) {
+        if (option.type === 'pet') ofrecidos += 1;
+      }
+    }
+    expect(ofrecidos).toBe(0);
   });
 
   it('sigue dando opciones con el catalogo agotado', () => {
