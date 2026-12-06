@@ -260,7 +260,7 @@ export const SKILLS: readonly Skill[] = [
     id: 'callo-viejo',
     name: 'Callo Viejo',
     type: 'pasiva',
-    effect: { kind: 'armor', amount: 2 },
+    effect: { kind: 'armor', amount: 15 },
   },
   {
     id: 'pies-ligeros',

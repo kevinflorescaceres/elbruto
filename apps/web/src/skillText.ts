@@ -22,7 +22,7 @@ export function describeSkill(skill: Skill): string {
     case 'firstBlow':
       return `El primer golpe que mete en la pelea hace ${effect.multiplier === 2 ? 'el doble' : `×${effect.multiplier}`} de daño.`;
     case 'armor':
-      return `Los golpes que recibe hacen ${effect.amount} menos de daño, salvo los de armas pesadas.`;
+      return `Los golpes que recibe hacen un ${effect.amount}% menos de daño, salvo los de armas pesadas.`;
     case 'block':
       return `${effect.chance}% de parar un golpe en seco.`;
     case 'counter':

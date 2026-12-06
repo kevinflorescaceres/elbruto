@@ -18,7 +18,8 @@ paths:
   momento, así que Resuello también sube el combo. Los bichos tienen velocidad desde el motor 8: acelera
   su mordisco común (130) y da su combo.
 - **Daño**: el aporte de la fuerza no se redondea; se trunca una sola vez, tras el ±20%.
-  La armadura frena **cada** impacto (motor 5; antes solo el primero), con mínimo 1.
+  La armadura frena **cada** impacto (motor 5; antes solo el primero) en **porcentaje** (motor 8:
+  `round(golpe·(100−armadura)/100)`; restar 2 fijos pesaba un tercio a nivel 1 y nada a nivel 30), con mínimo 1.
 - **Nivel 1**: sin arma, con una maña al azar que nunca es Desjarrete (no hay nada que
   desarmar). Por eso los puños pegan 6 y no 3.
 - **Defensa** en orden: esquiva → bloqueo → contraataque. El contraataque responde a la

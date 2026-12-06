@@ -30,7 +30,7 @@ import type {
 // la Hachuela, la primera arma de mano que se lanza: pega x1.25 y queda en el suelo.
 // 8: la esquiva entre peleones sale de la diferencia de agilidad (se quedaba en
 // el techo desde el nivel 15), la vida pasa a 40 + 5 por aguante + 3 por nivel y
-// el combo sale del brio y no de la agilidad.
+// el combo sale del brio y no de la agilidad, y la armadura quita un porcentaje.
 // Tambien en el 8: el golpe de Desjarrete es una patada: pega con los punos, un
 // solo impacto, y el arma de quien patea ni se gasta ni se rompe.
 export const ENGINE_VERSION = 8;
@@ -294,7 +294,7 @@ export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Comba
   const impactos = 1 + c + c * c;
   const peso = 1 + c * COMBO_FALLOFF + c * c * COMBO_FALLOFF * COMBO_FALLOFF;
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
-  const porAtaque = Math.max(impactos, dano * peso - armadura * impactos);
+  const porAtaque = Math.max(impactos, (dano * peso * (100 - armadura)) / 100);
   const conecta = 100 - dodgeChance(weapon, defender, attacker);
   return (porAtaque * conecta) / delayWith(weapon, attacker.speed);
 }
@@ -451,10 +451,10 @@ function resolveAttack(
   for (let golpe = 0; golpe < MAX_COMBO_HITS; golpe++) {
     state.log.push({ type: 'hit', id: attacker.id, target: defender.id });
 
-    // La armadura frena cada impacto. Era solo el primero, para que un golpe de
-    // 1 no se quedara siempre en el minimo; pero con Callo Viejo como unica
-    // fuente, restar 1 a un solo impacto no se notaba. El minimo sigue en 1.
-    let amount = Math.max(1, golpeado - armadura);
+    // La armadura frena cada impacto (desde el motor 5; antes solo el primero), y
+    // desde el motor 8 en porcentaje: restar 2 fijos quitaba un tercio de un golpe
+    // de nivel 1 y casi nada a nivel 30. El minimo sigue en 1.
+    let amount = Math.max(1, Math.round((golpeado * (100 - armadura)) / 100));
 
     // Cuero Curtido: el golpe que lo tumbaria lo deja de pie con 1 de vida. Con
     // 1 ya no hay de donde quitar: ese golpe no se aguanta.

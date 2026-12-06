@@ -159,7 +159,7 @@ Al comenzar el combate, el tiempo inicial de cada luchador se sortea con el PRNG
 ```
 base    = weapon.damage + strength * weapon.strengthScale / 100     # sin floor desde ENGINE_VERSION 4
 variado = floor(base * rand(80, 120) / 100)
-final   = max(1, variado - defender.armor)   # en cada impacto desde ENGINE_VERSION 5 (antes, solo el primero)
+final   = max(1, round(variado * (100 - defender.armor) / 100))   # porcentaje desde ENGINE_VERSION 8 (antes, puntos fijos); en cada impacto desde el 5
 ```
 
 Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3` en el término de escalado.
@@ -246,7 +246,7 @@ A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparo
 | Habilidad         | Tipo    | Efecto (resumen)                                                                 |
 | ----------------- | ------- | -------------------------------------------------------------------------------- |
 | **Cuero Curtido** | pasiva  | Una vez por combate, el golpe que la tumbaría la deja con 1 de vida (`lastStand`). |
-| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace 2 menos de daño (`armor: 2`). Antes: solo el primero. |
+| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 15% menos de daño (`armor: 15`). Hasta el motor 7, 2 puntos menos (y antes del 5, solo el primero). |
 | **Pies Ligeros**  | pasiva  | Tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo (`afterDodge`). |
 | **Brazo de Fragua** | pasiva | El primer golpe que conecta pega x2 (`firstBlow: 2`).                            |
 | **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +12 de velocidad el resto del combate (`secondWind`). |

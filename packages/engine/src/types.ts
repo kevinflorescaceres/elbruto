@@ -40,7 +40,7 @@ export type SkillEffect =
   | { kind: 'afterDodge'; combo: number }
   /** El primer golpe que conecta en el combate pega `multiplier` veces mas. */
   | { kind: 'firstBlow'; multiplier: number }
-  /** Cada impacto que recibe hace `amount` menos de dano, salvo de armas pesadas. */
+  /** Porcentaje que quita a cada impacto recibido, salvo de armas pesadas (motor 8; antes, puntos fijos). */
   | { kind: 'armor'; amount: number }
   | { kind: 'block'; chance: number }
   | { kind: 'counter'; chance: number }
