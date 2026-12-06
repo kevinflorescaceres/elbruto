@@ -37,6 +37,11 @@ export function rachaVisible(racha: number): boolean {
   return Math.abs(racha) >= RACHA_VISIBLE;
 }
 
+/** La racha de victorias que una derrota corto, si se veia; si no, null. */
+export function rachaCortada(gano: boolean, rachaAntes: number): number | null {
+  return !gano && rachaAntes >= RACHA_VISIBLE ? rachaAntes : null;
+}
+
 /** Ganarle a un gigante suma, perder contra uno reinicia, cualquier otro rival no cambia nada. */
 export function siguienteMatagigantes(
   matagigantes: number,

@@ -187,6 +187,8 @@ export const fightSummarySchema = z.object({
   won: z.boolean(),
   /** Si este peleon fue el que ataco (lado A) o el que defendio. */
   atacaste: z.boolean(),
+  /** La racha de victorias que este peleon traia y esta derrota le cortó. */
+  rachaCortada: z.number().int().positive().nullable(),
 });
 export const fightListSchema = z.object({
   fights: z.array(fightSummarySchema),

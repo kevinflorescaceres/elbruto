@@ -3,6 +3,7 @@ import {
   RACHAS_INICIALES,
   actualizarRachas,
   escalonRacha,
+  rachaCortada,
   rachaVisible,
   reproducirRachas,
   siguienteMatagigantes,
@@ -119,7 +120,12 @@ describe('actualizarRachas', () => {
 
   it('aplica matagigantes de forma simetrica al lado B', () => {
     const r = actualizarRachas(
-      pelea({ b: base({ matagigantes: 1, mejorMatagigantes: 1 }), nivelA: 5, nivelB: 3, ganoA: false }),
+      pelea({
+        b: base({ matagigantes: 1, mejorMatagigantes: 1 }),
+        nivelA: 5,
+        nivelB: 3,
+        ganoA: false,
+      }),
     );
     expect(r.b.matagigantes).toBe(2);
     expect(r.b.mejorMatagigantes).toBe(2);
@@ -158,5 +164,15 @@ describe('reproducirRachas', () => {
     expect(antes.get('3')?.b.racha).toBe(-2);
     expect(antes.get('3')?.rivalAB).toBe(2);
     expect(antes.get('4')?.a.racha).toBe(-1);
+  });
+});
+
+describe('rachaCortada', () => {
+  it('solo una derrota corta, y solo una racha que se veia', () => {
+    expect(rachaCortada(false, 3)).toBe(3);
+    expect(rachaCortada(false, 12)).toBe(12);
+    expect(rachaCortada(false, 2)).toBeNull();
+    expect(rachaCortada(false, -4)).toBeNull();
+    expect(rachaCortada(true, 7)).toBeNull();
   });
 });
