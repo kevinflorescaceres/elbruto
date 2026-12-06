@@ -80,7 +80,8 @@ export interface Shape {
 }
 
 export const PALETA = {
-  piel: ['#f2d3b3', '#e0b088', '#c68a5e', '#9c6440', '#6f4529'],
+  // La quinta, '#6f4529', esta retirada (ver `pielDe`).
+  piel: ['#f2d3b3', '#e0b088', '#c68a5e', '#a66e48'],
   pelo: ['#2b2118', '#5b3a22', '#9c6b35', '#c9a227', '#8a8a8a', '#b04a2a'],
   ropa: ['#8a5a3c', '#41627f', '#5f7245', '#8a4a5a', '#554a7a', '#7a6a3a', '#35696a', '#7a3a3a'],
   metal: '#8c8c94',
@@ -2110,6 +2111,18 @@ const pickFrom = <T>(list: readonly T[], index: number): T => {
 };
 
 /**
+ * La piel de un peleon. La quinta ('#6f4529', `skinColor` 4) esta retirada
+ * hasta que el dibujo deje leer cejas, boca y brazos sobre ella: la tinta no
+ * pasa de 2:1 y ni trazos mas gruesos, ni brillos, ni otro contorno lo
+ * arreglaron (ARTE-Y-TOKENS.md §1.5). Quien la tiene se pinta con la cuarta. El
+ * motor la sigue sorteando y la apariencia guardada no cambia: al volver a la
+ * paleta, todos los que la tienen la recuperan, tambien los creados mientras.
+ */
+function pielDe(skinColor: number): string {
+  return pickFrom(PALETA.piel, Math.min(skinColor, PALETA.piel.length - 1));
+}
+
+/**
  * De la apariencia guardada (derivada del nombre en la fase 1) al conjunto de
  * piezas y colores. `Appearance` genera rangos mas amplios de los que hay
  * dibujados: el modulo reparte y sigue siendo determinista.
@@ -2165,7 +2178,7 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
       forearmFront: ANTEBRAZO,
     },
     colors: {
-      piel: pickFrom(PALETA.piel, appearance.skinColor),
+      piel: pielDe(appearance.skinColor),
       pelo: pickFrom(PALETA.pelo, appearance.hairColor),
       ropa,
       ropa2: faja,

@@ -83,7 +83,7 @@ Ventajas concretas:
   rompe el reparto uniforme.
 - **Brillo en la pupila.** Los ojos abiertos (`OJOS`, y los medio cerrados de la socarrona) llevan un
   punto `trapo` del mismo lado en los dos ojos, igual en todas las pieles. Es lo que deja ver los
-  ojos en las pieles oscuras: ahí la tinta no pasa de 2,5:1, ni siquiera en negro puro. Se revisa en la hoja `pieles.svg`.
+  ojos en la piel más oscura, donde la tinta se queda en 3,8:1. Se revisa en la hoja `pieles.svg`.
 - Las rutas de cara sí pueden llevar arcos: `scalePath` solo se aplica a armas.
 - Cada pieza nueva se revisa en la hoja de contacto (`pnpm --filter @camorra/web art`) antes de
   darla por buena.
@@ -96,6 +96,20 @@ Ventajas concretas:
   claro bajo ojos, cejas, nariz y boca en las pieles oscuras y se descartó: el aro claro en la boca
   es el rasgo de la caricatura racista, y tratar aparte unas pieles las marca como distintas. Si un
   rasgo no se lee, se cambia su forma (más grueso, más marcado) en todas las pieles por igual.
+- **La quinta piel (`#6f4529`, `skinColor` 4) está retirada** hasta que el dibujo cambie de una forma
+  que deje leerla. Sobre ella la tinta se queda en 2:1 (ni el negro puro pasa de 2,5:1): cejas y boca
+  se pierden, y donde se cruzan antebrazos y puños el contorno desaparece y queda una mancha. Se
+  probó sin éxito, siempre igual en todas las pieles: trazos de cejas y boca más gruesos, cejas en
+  cuña y sonrisa rellena (quitaba personalidad), bocas más anchas, con comisuras o con sombra
+  debajo, un brillo de volumen en antebrazos y puños, vendas en los puños, contorno más fino en la
+  piel (pierde el trazo grueso que define a los peleones) y pieles más cálidas y saturadas. Quien la
+  tiene se pinta con la cuarta (`pielDe` en `parts.ts`); el motor la sigue sorteando y la apariencia
+  guardada no cambia, así que al volver a la paleta la recuperan todos. Mientras, el juego no tiene
+  piel oscura de verdad: es una deuda, no una decisión de diseño.
+- **La cuarta piel se aclaró** de `#9c6440` a `#a66e48` (de 3,35:1 a 3,84:1 contra la tinta), con el
+  mismo matiz. Más clara deja de ser otra piel: a 4,5:1 (`#b37950`) queda a ΔE 6,7 de la tercera, y
+  entre tonos vecinos de la paleta hay unos 15. Cambió el tono de todos los que la tienen (y de los de
+  la quinta, que se pintan con ella).
 - No se añaden accesorios que dependan del equipo (llevar sombrero por tener un arma, etc.).
 
 ### 1.6 Geometría del peleón

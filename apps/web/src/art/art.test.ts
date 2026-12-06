@@ -493,9 +493,21 @@ group('cobertura de apariencia', () => {
   });
 
   it('las paletas cubren exactamente su rango', () => {
-    expect(PALETA.piel).toHaveLength(5);
+    // La piel va de 0 a 4 en el motor, pero la quinta esta retirada (`pielDe`).
+    expect(PALETA.piel).toHaveLength(4);
     expect(PALETA.pelo).toHaveLength(6);
     expect(PALETA.ropa).toHaveLength(8);
+  });
+
+  it('la piel retirada se pinta con la mas oscura en uso, nunca dando la vuelta a la mas clara', () => {
+    const base = { body: 0, head: 0, hair: 0, hairColor: 0, clothColor: 0 };
+    const piel = (skinColor: number) => lookFrom({ ...base, skinColor }, 'piel').colors.piel;
+    expect(piel(4)).toBe(PALETA.piel[3]);
+    // El motor sigue sorteando la quinta: los que la tienen guardada la recuperan al volver.
+    const sorteadas = new Set(
+      Array.from({ length: 400 }, (_, i) => createBrute(`piel numero ${i}`).appearance.skinColor),
+    );
+    expect([...sorteadas].sort()).toEqual([0, 1, 2, 3, 4]);
   });
 
   it('la faja nunca sale del mismo color que el jubon', () => {
