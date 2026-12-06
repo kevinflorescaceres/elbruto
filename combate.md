@@ -175,10 +175,10 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 | Porra de Corchete     | 10   | media       | 85            |
 | Verduguillo           | 10   | larga       | 80            |
 | Chuzo de Sereno       | 13   | larga       | 95            |
-| Vara de Fresno        | 9    | larga       | 75            |
+| Vara de Fresno        | 10   | larga       | 75            |
 | Banqueta de Taberna   | 22   | pesada      | 110           |
 | Tranca de Portón      | 22   | pesada      | 130           |
-| Hachuela              | 9    | media       | 80            |
+| Hachuela              | 11   | media       | 80            |
 | Camote                | 10   | arrojadiza  | 110           |
 | Botija de Vino        | 24   | arrojadiza  | 110           |
 | Garrafa de Greda      | 28   | arrojadiza  | 110           |
@@ -187,6 +187,8 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 > **Motor 6:** la Banqueta pasó de 18 a 22 porque ahora se rompe a menudo; la Botija, de 10 a 24 porque se lanza una sola vez; el Cascote, de 9 a 10 porque ya no es infinito.
 >
 > **Motor 7:** sin combo al lanzar, las arrojadizas perdían entre el 21% y el 24% de su daño. Se compensa en el escalado (de 70 a 110; los Cuchillos, de 60 a 100) y no en el daño base: el combo venía de la agilidad y crecía con el nivel (desde el motor 8 viene de la velocidad), y subir la base las disparaba a nivel 1 (62% entre categorías) sin llegar a nivel 20.
+>
+> **Motor 8:** la Vara de Fresno pasa de 9 a 10 y la Hachuela de 9 a 11. Con la esquiva relativa, el combo del brío y la armadura en porcentaje, las dos se quedaban en el 34% frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra. La Hachuela necesita más porque se lanza y se queda en el suelo.
 
 > **Nota:** Puños vale 6 (no 3) desde que el nivel 1 empieza sin arma; con 3 el combate se iba a ~37 impactos. Con 6 vuelve a ~21, como cuando había arma por defecto.
 
