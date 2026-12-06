@@ -26,6 +26,21 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-06',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto:
+          'Cuando una derrota te corta una racha, lo ves con un sello de palotes tachados y la cifra de la racha que perdiste: en el aviso de «Mientras no estabas» y en el historial de la ficha.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          '«Mientras no estabas» enseña hasta 10 peleas en vez de 5, una por línea, para verlas todas de un vistazo.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-05',
     puntos: [
       {
