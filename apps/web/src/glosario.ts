@@ -1,5 +1,5 @@
 import { FISTS, PETS, SKILLS, WEAPONS, type Weapon, type WeaponCategory } from '@camorra/engine';
-import { CATEGORIA, describeSkill, ritmo } from './skillText.js';
+import { CATEGORIA, cadencia, describeSkill } from './skillText.js';
 import { ESTADISTICAS } from './ui.js';
 
 /**
@@ -63,15 +63,18 @@ const ETIQUETA: Record<string, string> = Object.fromEntries(
 
 const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
-/** El ritmo en su celda: la columna ya se llama Ritmo, asi que "Normal" a secas. */
-const celdaRitmo = (intervalo: number, genero: 'f' | 'm') =>
-  `${mayuscula(ritmo(intervalo, genero).replace('ritmo normal', 'normal'))} (${intervalo})`;
+/**
+ * La cadencia en su celda: la columna ya se llama Cadencia, asi que "Normal" a secas.
+ * Se llamaba Ritmo hasta que Ritmo paso a ser la estadistica (antes Brio).
+ */
+const celdaCadencia = (intervalo: number, genero: 'f' | 'm') =>
+  `${mayuscula(cadencia(intervalo, genero).replace('cadencia normal', 'normal'))} (${intervalo})`;
 /** Con signo de verdad: el menos tipografico, no el guion. */
 const conSigno = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0');
 
-/** Las columnas de ritmo y precision valen igual para armas y bichos. */
-const RITMO: Columna = {
-  titulo: 'Ritmo',
+/** Las columnas de cadencia y precision valen igual para armas y bichos. */
+const CADENCIA: Columna = {
+  titulo: 'Cadencia',
   ayuda: 'Lo que tarda entre un ataque y el siguiente: cuanto más bajo el número, más veces pega.',
 };
 const PRECISION: Columna = {
@@ -82,7 +85,7 @@ const PRECISION: Columna = {
 const COLUMNAS_ARMAS: Columna[] = [
   { titulo: 'Daño', ayuda: 'Lo que quita cada golpe, antes de sumar la Fuerza.' },
   { titulo: 'Fuerza', ayuda: 'Qué parte de tu Fuerza se suma al daño de cada golpe.' },
-  RITMO,
+  CADENCIA,
   {
     titulo: 'Encadenar',
     ayuda: 'Probabilidad de meter otro golpe seguido sin dar tiempo al rival.',
@@ -106,7 +109,7 @@ function filaArma(weapon: Weapon): Fila {
     valores: [
       String(weapon.damage),
       `${weapon.strengthScale}%`,
-      celdaRitmo(weapon.interval, 'f'),
+      celdaCadencia(weapon.interval, 'f'),
       `${weapon.comboRate}%`,
       conSigno(weapon.accuracyBonus),
       `${weapon.breakChance}%`,
@@ -135,7 +138,7 @@ export function tablaArmas(): Tabla {
 /** Los bichos en una tabla, sin grupos: son pocos. */
 export function tablaBichos(): Tabla {
   const reflejos = ETIQUETA.agility ?? 'Reflejos';
-  const brio = ETIQUETA.speed ?? 'Brío';
+  const ritmo = ETIQUETA.speed ?? 'Ritmo';
   const aguante = ETIQUETA.endurance ?? 'Aguante';
   return {
     columnas: [
@@ -143,7 +146,7 @@ export function tablaBichos(): Tabla {
       { titulo: 'Daño', ayuda: 'Lo que quita cada mordisco.' },
       PRECISION,
       { titulo: reflejos, ayuda: 'Cuánto esquiva.' },
-      { titulo: brio, ayuda: 'Cada cuánto muerde y cuánto encadena, como el de tu peleón.' },
+      { titulo: ritmo, ayuda: 'Cada cuánto muerde y cuánto encadena, como el de tu peleón.' },
       {
         titulo: aguante,
         ayuda: `Lo que le quita a tu peleón de su ${aguante} por llevarlo.`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPet, getSkill, getWeapon, PETS, SKILLS } from '@camorra/engine';
-import { describePet, describeSkill, describeWeapon, ritmo } from './skillText.js';
+import { cadencia, describePet, describeSkill, describeWeapon } from './skillText.js';
 
 describe('describeSkill', () => {
   it('describe cada maña del catalogo con una frase acabada en punto', () => {
@@ -13,7 +13,7 @@ describe('describeSkill', () => {
 
   it('usa los numeros del catalogo y los nombres visibles de las aptitudes', () => {
     expect(describeSkill(getSkill('resuello'))).toBe(
-      'Por debajo del 30% de vida, +12 de Brío el resto de la pelea.',
+      'Por debajo del 30% de vida, +12 de Ritmo el resto de la pelea.',
     );
     expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen un 15% menos');
     expect(describeSkill(getSkill('revire'))).toContain('20%');
@@ -51,14 +51,14 @@ describe('describePet', () => {
   });
 });
 
-describe('ritmo', () => {
+describe('cadencia', () => {
   it('concuerda en masculino', () => {
-    expect(ritmo(80, 'm')).toBe('rápido');
-    expect(ritmo(150, 'm')).toBe('muy lento');
-    expect(ritmo(90, 'm')).toBe('ritmo normal');
+    expect(cadencia(80, 'm')).toBe('rápido');
+    expect(cadencia(150, 'm')).toBe('muy lento');
+    expect(cadencia(90, 'm')).toBe('cadencia normal');
   });
 
   it('por defecto sigue en femenino, como las armas', () => {
-    expect(ritmo(80)).toBe('rápida');
+    expect(cadencia(80)).toBe('rápida');
   });
 });

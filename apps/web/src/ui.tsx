@@ -309,7 +309,7 @@ export const ESTADISTICAS = [
   ['Aguante', 'endurance'],
   ['Fuerza', 'strength'],
   ['Reflejos', 'agility'],
-  ['Brío', 'speed'],
+  ['Ritmo', 'speed'],
 ] as const;
 
 type Campo = (typeof ESTADISTICAS)[number][1];

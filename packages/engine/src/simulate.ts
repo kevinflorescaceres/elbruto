@@ -30,7 +30,8 @@ import type {
 // la Hachuela, la primera arma de mano que se lanza: pega x1.25 y queda en el suelo.
 // 8: la esquiva entre peleones sale de la diferencia de agilidad (se quedaba en
 // el techo desde el nivel 15), la vida pasa a 40 + 5 por aguante + 3 por nivel y
-// el combo sale del brio y no de la agilidad, y la armadura quita un porcentaje.
+// el combo sale del ritmo (la velocidad; se llamo brio) y no de la agilidad, y la
+// armadura quita un porcentaje.
 // Tambien en el 8: el golpe de Desjarrete es una patada: pega con los punos, un
 // solo impacto, y el arma de quien patea ni se gasta ni se rompe. Brazo de Fragua
 // pega x2,5 en el primer ataque, y si no entra se pierde (era x2 al primer golpe que
@@ -80,15 +81,16 @@ const BLOQUEO_TOPE = 10;
 /** Las mascotas pelean con una "arma" sintetica: asi comparten el camino de ataque. */
 /**
  * El mordisco de un bicho, como los punos de un peleon: el mismo para todos, y
- * es su brio el que lo acelera. 130 es el ritmo del Jabalí, que no tiene brio.
- * Chucho (7) y Mastín (3) muerden a 76 y 100 (eran 80 y 105) y encadenan 21 y 9
- * (eran 15 y 6, con su agilidad): con 6 y 2 se leian "ritmo normal" y "lento".
+ * es su ritmo (la velocidad) el que lo acelera. 130 es la cadencia del Jabalí, que
+ * tiene ritmo 0. Chucho (7) y Mastín (3) muerden a 76 y 100 (eran 80 y 105) y
+ * encadenan 21 y 9 (eran 15 y 6, con su agilidad): con 6 y 2 se leian "cadencia
+ * normal" y "lento".
  */
 const MORDISCO_INTERVALO = 130;
 
 /**
  * Cada cuanto muerde un bicho, en la escala del intervalo de las armas: el de un
- * arma con la que se pegara sin brio. Es lo que describe su ritmo al jugador.
+ * arma con la que se pegara con ritmo 0. Es lo que describe su cadencia al jugador.
  */
 export const intervaloDeBicho = (pet: Pet): number => (MORDISCO_INTERVALO * 10) / (10 + pet.speed);
 
@@ -314,9 +316,9 @@ function aporteDe(weapon: Weapon, attacker: Combatant): number {
 }
 
 /**
- * Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. Sale del brio
- * (motor 8; era la agilidad): la agilidad se queda con esquivar y acertar, y el
- * brio con pegar mas veces, mas a menudo y seguidas. Es el brio de ese momento,
+ * Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. Sale del ritmo, la
+ * velocidad (motor 8; era la agilidad): la agilidad se queda con esquivar y acertar, y
+ * el ritmo con pegar mas veces, mas a menudo y seguidas. Es el ritmo de ese momento,
  * asi que Resuello tambien sube el combo. Los bichos tambien tienen el suyo.
  */
 function comboDe(weapon: Weapon, attacker: Combatant): number {

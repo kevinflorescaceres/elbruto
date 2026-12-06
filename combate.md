@@ -10,7 +10,7 @@ Documento para la fase de pulido. Complementa la sección 6 de `PLAN.md` y la re
 
 No son los números exactos, son cinco propiedades estructurales. Si faltan, el combate se siente distinto aunque las cifras coincidan.
 
-1. **Golpes múltiples (combos).** Una acción de ataque puede producir 2 o 3 impactos seguidos. Es lo que hace que las armas rápidas se vean rápidas. Depende de la velocidad (Brío) y del arma _(de la agilidad hasta el motor 8)_.
+1. **Golpes múltiples (combos).** Una acción de ataque puede producir 2 o 3 impactos seguidos. Es lo que hace que las armas rápidas se vean rápidas. Depende de la velocidad (Ritmo; se llamó Brío) y del arma _(de la agilidad hasta el motor 8)_.
 2. **Turnos consecutivos.** No hay alternancia estricta. Con velocidad alta y arma de intervalo bajo, un luchador ataca varias veces antes de que el rival responda.
 3. **El arma se pierde.** Las armas se lanzan, se descartan al cambiar y se pueden desarmar. El luchador vuelve a puños o saca otra. Esto crea variación dentro del mismo combate.
 4. **Fallar es frecuente.** Esquivar, bloquear y contraatacar ocurren seguido. Un combate sin fallos se ve plano.
@@ -45,7 +45,7 @@ maxHp = floor(40 + endurance * 5 + level * 3)   # 30 + 6 hasta el 7; 50 y 1.5 ha
 
 - **Fuerza:** daño de casi todos los ataques.
 - **Agilidad (Reflejos):** esquivar y acertar, contada contra la del rival. Además, es la estadística principal del daño de las armas arrojadizas (la fuerza influye menos). Hasta el motor 8 daba también la probabilidad de combo.
-- **Velocidad (Brío):** el intervalo entre acciones y, desde el motor 8, la **probabilidad de combo**: pegar más veces, más a menudo y seguidas. Más velocidad significa más probabilidad de volver a atacar inmediatamente después de atacar.
+- **Velocidad (Ritmo; se llamó Brío):** el intervalo entre acciones y, desde el motor 8, la **probabilidad de combo**: pegar más veces, más a menudo y seguidas. Más velocidad significa más probabilidad de volver a atacar inmediatamente después de atacar.
 - **Resistencia:** solo vida.
 
 ### Categorías de arma
@@ -106,7 +106,7 @@ comboChance = weapon.comboRate + speed * 3   // en porcentaje (agility * 3 hasta
 comboChance = clamp(comboChance, 0, 45)
 ```
 
-_(Motor 8: el combo pasa de la agilidad a la velocidad. La agilidad daba esquiva, acierto y combo, y era la estadística que más valía en todos los niveles; la velocidad solo daba el intervalo y era la que menos. Así cada una tiene un papel: Reflejos es que no te toquen y acertar; Brío, pegar más veces. Los bichos encadenan con su velocidad, como los peleones (ver §4.8). Resuello sube la velocidad en pleno combate, y con ella el combo.)_
+_(Motor 8: el combo pasa de la agilidad a la velocidad. La agilidad daba esquiva, acierto y combo, y era la estadística que más valía en todos los niveles; la velocidad solo daba el intervalo y era la que menos. Así cada una tiene un papel: Reflejos es que no te toquen y acertar; Ritmo, pegar más veces. Los bichos encadenan con su velocidad, como los peleones (ver §4.8). Resuello sube la velocidad en pleno combate, y con ella el combo.)_
 
 - Máximo 3 impactos por acción.
 - Cada impacto adicional hace **70% del daño** del anterior.
@@ -188,7 +188,7 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 >
 > **Motor 7:** sin combo al lanzar, las arrojadizas perdían entre el 21% y el 24% de su daño. Se compensa en el escalado (de 70 a 110; los Cuchillos, de 60 a 100) y no en el daño base: el combo venía de la agilidad y crecía con el nivel (desde el motor 8 viene de la velocidad), y subir la base las disparaba a nivel 1 (62% entre categorías) sin llegar a nivel 20.
 >
-> **Motor 8:** la Vara de Fresno pasa de 9 a 10 y la Hachuela de 9 a 11. Con la esquiva relativa, el combo del brío y la armadura en porcentaje, las dos se quedaban en el 34% frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra. La Hachuela necesita más porque se lanza y se queda en el suelo. Con el bloqueo por fuerza, el Camote pasa de 10 a 11: se quedaba en el 35,2% a niveles 8 y 10, justo en el borde.
+> **Motor 8:** la Vara de Fresno pasa de 9 a 10 y la Hachuela de 9 a 11. Con la esquiva relativa, el combo del ritmo y la armadura en porcentaje, las dos se quedaban en el 34% frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra. La Hachuela necesita más porque se lanza y se queda en el suelo. Con el bloqueo por fuerza, el Camote pasa de 10 a 11: se quedaba en el 35,2% a niveles 8 y 10, justo en el borde.
 
 > **Nota:** Puños vale 6 (no 3) desde que el nivel 1 empieza sin arma; con 3 el combate se iba a ~37 impactos. Con 6 vuelve a ~21, como cuando había arma por defecto.
 
@@ -240,7 +240,7 @@ Al obtener una mascota, el luchador **pierde resistencia** (y por lo tanto vida)
 
 Mínimo 0. La vida base de 40 no se ve afectada, solo la parte que viene de la resistencia.
 
-_(Motor 8: los bichos tienen velocidad, como un peleón. Muerden con un intervalo común de 130 (`MORDISCO_INTERVALO`) que su velocidad acelera, y encadenan con ella. Antes cada uno traía su intervalo (80, 105 y 130), no tenía velocidad y encadenaba con la agilidad; con 7 y 3 muerden a 76 y 100 y encadenan 21 y 9 (antes 15 y 6): un poco más, para que se sigan leyendo «rápido» y «ritmo normal».)_
+_(Motor 8: los bichos tienen velocidad, como un peleón. Muerden con un intervalo común de 130 (`MORDISCO_INTERVALO`) que su velocidad acelera, y encadenan con ella. Antes cada uno traía su intervalo (80, 105 y 130), no tenía velocidad y encadenaba con la agilidad; con 7 y 3 muerden a 76 y 100 y encadenan 21 y 9 (antes 15 y 6): un poco más, para que se sigan leyendo «rápido» y «cadencia normal».)_
 
 ### 4.9 Habilidades — Motor 5 (pasivas de disparo)
 
