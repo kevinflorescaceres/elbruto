@@ -3338,9 +3338,34 @@ a.boton {
   font-size: var(--t-meta);
 }
 
-/* El aviso de peleas reutiliza el historial de la ficha. */
+/*
+ * El aviso de peleas reutiliza el historial de la ficha, pero apretado: con
+ * varias peleas las filas de 44px llenaban el modal. La fila entera es el
+ * enlace, asi que sigue siendo un blanco holgado (WCAG 2.5.8 pide 24px).
+ */
 .aviso-modal .historial {
-  margin-top: var(--e-4);
+  margin-top: var(--e-3);
+  font-size: var(--t-apoyo);
+  line-height: 1.3;
+}
+
+.aviso-modal .historial a {
+  gap: var(--e-2);
+  min-height: 32px;
+  padding: var(--e-1) 0;
+}
+
+.aviso-modal .resultado {
+  min-width: 4em;
+  padding: 0 var(--e-1);
+  font-size: var(--t-meta);
+  line-height: 1.4;
+}
+
+.aviso-modal .aviso-racha {
+  margin-top: calc(-1 * var(--e-1));
+  padding: 0 0 var(--e-1);
+  font-size: var(--t-meta);
 }
 
 .aviso-modal-resto {
