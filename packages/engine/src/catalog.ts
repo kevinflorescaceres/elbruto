@@ -194,7 +194,9 @@ export const WEAPONS: readonly Weapon[] = [
     id: 'cascote',
     name: 'Camote',
     category: 'arrojadiza',
-    damage: 10,
+    // Motor 8: 11 (era 10). Con el bloqueo por fuerza quedaba en el 35,2% frente a 3
+    // puntos a niveles 8 y 10, justo en el borde.
+    damage: 11,
     accuracyBonus: 3,
     interval: 64,
     comboRate: 0,

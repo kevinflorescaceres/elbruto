@@ -179,7 +179,7 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 | Banqueta de Taberna   | 22   | pesada      | 110           |
 | Tranca de Portón      | 22   | pesada      | 130           |
 | Hachuela              | 11   | media       | 80            |
-| Camote                | 10   | arrojadiza  | 110           |
+| Camote                | 11   | arrojadiza  | 110           |
 | Botija de Vino        | 24   | arrojadiza  | 110           |
 | Garrafa de Greda      | 28   | arrojadiza  | 110           |
 | Cuchillos de Tiro     | 8    | arrojadiza  | 100           |
@@ -188,7 +188,7 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 >
 > **Motor 7:** sin combo al lanzar, las arrojadizas perdían entre el 21% y el 24% de su daño. Se compensa en el escalado (de 70 a 110; los Cuchillos, de 60 a 100) y no en el daño base: el combo venía de la agilidad y crecía con el nivel (desde el motor 8 viene de la velocidad), y subir la base las disparaba a nivel 1 (62% entre categorías) sin llegar a nivel 20.
 >
-> **Motor 8:** la Vara de Fresno pasa de 9 a 10 y la Hachuela de 9 a 11. Con la esquiva relativa, el combo del brío y la armadura en porcentaje, las dos se quedaban en el 34% frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra. La Hachuela necesita más porque se lanza y se queda en el suelo.
+> **Motor 8:** la Vara de Fresno pasa de 9 a 10 y la Hachuela de 9 a 11. Con la esquiva relativa, el combo del brío y la armadura en porcentaje, las dos se quedaban en el 34% frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra. La Hachuela necesita más porque se lanza y se queda en el suelo. Con el bloqueo por fuerza, el Camote pasa de 10 a 11: se quedaba en el 35,2% a niveles 8 y 10, justo en el borde.
 
 > **Nota:** Puños vale 6 (no 3) desde que el nivel 1 empieza sin arma; con 3 el combate se iba a ~37 impactos. Con 6 vuelve a ~21, como cuando había arma por defecto.
 
@@ -196,9 +196,9 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 
 Resolver en este orden y registrar el evento correspondiente:
 
-1. **Esquiva:** entre peleones, `clamp(26 + (defender.agility - attacker.agility) * 3 - weapon.accuracyBonus, 5, 36)` por ciento; si ataca o defiende un bicho, `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)`.  
-   (Era `10 + agility * 2`, tope 40, y luego `17 + agility * 3`. Desde el motor 8 cuenta la diferencia de agilidad: con la del defensor sola, desde el nivel 15 casi todos estaban en el techo y un punto de agilidad no valía nada. Ver `dodgeChance` en `simulate.ts`.)
-2. **Bloqueo:** solo si el defensor tiene habilidad o arma con bloqueo. La pasiva **Mano Zurda** da `block: 15%`.
+1. **Esquiva:** entre peleones, `clamp(26 + (defender.agility - attacker.agility) * 2.5 - weapon.accuracyBonus, 5, 36)` por ciento (el azar tira enteros, así que el medio punto se pierde); si ataca o defiende un bicho, `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)`.  
+   (Era `10 + agility * 2`, tope 40, y luego `17 + agility * 3`. Desde el motor 8 cuenta la diferencia de agilidad: con la del defensor sola, desde el nivel 15 casi todos estaban en el techo y un punto de agilidad no valía nada. Primero fue 3 por punto de diferencia; bajó a 2,5 con el bloqueo por fuerza, porque la agilidad era la estadística que más valía por punto y el Camote quedaba fuera de la banda. Ver `dodgeChance` en `simulate.ts`.)
+2. **Bloqueo:** la pasiva **Mano Zurda** da `block: 15%`, y entre peleones se suma la **fuerza**: `clamp(defender.strength - attacker.strength, 0, 10)` (motor 8; `bloqueoPorFuerza`), así que solo para por fuerza quien tiene más que su atacante. Es flojo a propósito: con una base para todos o 2 por punto, la fuerza (que ya da el daño) pasaba a ser la mejor estadística, y cada bloqueo tira la rotura del arma del atacante. Con bichos, solo Mano Zurda.
 3. **Contraataque tras esquivar:** suma tres partes. Entre peleones, los **reflejos**: `clamp(5 + (defender.agility - attacker.agility) * 2, 0, 20)` (motor 8; `contraPorReflejos` en `simulate.ts`), así que con reflejos iguales es un 5% y quien tiene 3 o más puntos menos no contesta por reflejos. Un **arma larga** en la mano añade 25 (`COUNTER_LARGA`), y **Revire** su 20. Con bichos solo cuentan el arma larga y Revire.
 4. **Contraataque — Revire (pasiva):** también tras **encajar un golpe**, con su 20% (sin reflejos ni arma larga, que necesitan el hueco de la esquiva).
 5. Un contraataque no admite otro de vuelta y es un golpe normal (con su combo). Con una **arrojadiza** en la mano se **lanza** al que atacaba, como cualquier ataque con ella (motor 8: antes pegaba de cerca con ella). Evento `counter` y después el `attack` (o `throwWeapon` y `attack`). Ver `contestar` en `simulate.ts`.

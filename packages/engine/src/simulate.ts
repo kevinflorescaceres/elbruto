@@ -37,6 +37,8 @@ import type {
 // entraba), y Zurriagazo pasa a llamarse Seguidilla y ataca tres veces seguidas (era
 // un golpe x2). Y contestar tras esquivar suma una parte de los reflejos (era solo
 // el arma larga y Revire), y la patada de la Zancadilla ni se esquiva ni se contesta.
+// Parar un golpe suma una parte de la fuerza (era solo Mano Zurda), y cada punto de
+// diferencia de agilidad vale 2,5 de esquiva y no 3.
 export const ENGINE_VERSION = 8;
 
 const MAX_TURNS = 500;
@@ -72,6 +74,8 @@ const COUNTER_LARGA = 25;
 const CONTRA_BASE = 5;
 const CONTRA_POR_REFLEJO = 2;
 const CONTRA_TOPE = 20;
+/** Tope del bloqueo que da la fuerza (ver `bloqueoPorFuerza`). */
+const BLOQUEO_TOPE = 10;
 
 /** Las mascotas pelean con una "arma" sintetica: asi comparten el camino de ataque. */
 /**
@@ -250,12 +254,16 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
  * Entre peleones (motor 8) cuenta la DIFERENCIA de agilidad: la del atacante le
  * quita esquiva al rival. Con la agilidad del defensor sola, desde el nivel 15
  * casi todos estaban en el techo de 36 y un punto de agilidad no valia nada.
- * Con agilidades iguales sale la de antes con 3 de agilidad (26). Los bichos no
- * suben agilidad: si ataca o defiende uno, sigue la de siempre.
+ * Con agilidades iguales sale la de antes con 3 de agilidad (26). Cada punto de
+ * diferencia vale 2,5 y no 3: con 3 la agilidad era la estadistica que mas valia por
+ * punto, y el bloqueo por fuerza (motor 8) dejaba el Camote fuera de la banda. El
+ * azar tira enteros, asi que el medio punto se pierde: +1 de diferencia da 28, +2 da 31.
+ * Los bichos no suben agilidad: si ataca o defiende uno, sigue la de siempre.
  */
 const DODGE_BASE = 17;
 const DODGE_ENTRE_PELEONES = 26;
 const DODGE_PER_AGILITY = 3;
+const DODGE_POR_DIFERENCIA = 2.5;
 const COMBO_POR_PUNTO = 3;
 
 export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Combatant): number {
@@ -264,8 +272,20 @@ export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Comba
   const base =
     attacker.isPet || defender.isPet
       ? DODGE_BASE + defender.agility * DODGE_PER_AGILITY
-      : DODGE_ENTRE_PELEONES + (defender.agility - attacker.agility) * DODGE_PER_AGILITY;
+      : DODGE_ENTRE_PELEONES + (defender.agility - attacker.agility) * DODGE_POR_DIFERENCIA;
   return clamp(base - weapon.accuracyBonus, 5, 36);
+}
+
+/**
+ * La parte de la fuerza en parar un golpe (motor 8): solo quien tiene mas fuerza que
+ * su atacante, un 1% por punto de diferencia, hasta 10. Se suma a Mano Zurda. Es
+ * flojo a proposito: con una base para todos, o 2 por punto, la fuerza (que ya da el
+ * dano) pasaba a ser la mejor estadistica, y cada bloqueo tira la rotura del arma.
+ * Solo entre peleones, como la esquiva por diferencia.
+ */
+function bloqueoPorFuerza(defender: Combatant, attacker: Combatant): number {
+  if (attacker.isPet || defender.isPet) return 0;
+  return clamp(defender.strength - attacker.strength, 0, BLOQUEO_TOPE);
 }
 
 /**
@@ -443,7 +463,8 @@ function resolveAttack(
     return;
   }
 
-  if (defender.block > 0 && chance(state.rng, defender.block)) {
+  const bloqueo = defender.block + bloqueoPorFuerza(defender, attacker);
+  if (bloqueo > 0 && chance(state.rng, bloqueo)) {
     state.log.push({ type: 'block', id: defender.id });
     // Dar contra una guardia tambien castiga el arma.
     if (seRompe(state, attacker, weapon)) perderArma(state, attacker, weapon, 'rota');

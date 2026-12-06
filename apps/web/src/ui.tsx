@@ -337,14 +337,14 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
       largo: 'Más vida: cada punto suma 5. Los bichos se pagan en Aguante.',
     },
     strength: {
-      corto: 'más daño',
+      corto: 'más daño y paras más golpes',
       largo:
-        'Más daño en cada golpe. Las armas pesadas sacan más de cada punto; las ligeras, menos.',
+        'Más daño en cada golpe. Las armas pesadas sacan más de cada punto; las ligeras, menos. Y si tienes más Fuerza que quien te ataca, a veces paras su golpe en seco.',
     },
     agility: {
       corto: 'esquivas, aciertas y contraatacas más',
       largo:
-        'Esquivas más y aciertas más, contra los Reflejos del rival: cada punto que le sacas es un 3% más de esquivar sus golpes y un 3% menos de que esquive los tuyos. Y cuando esquivas, a veces le devuelves el golpe: más cuantos más Reflejos le sacas. Con las arrojadizas, además, pegas más.',
+        'Esquivas más y aciertas más, contra los Reflejos del rival: cada punto que le sacas es un 2,5% más de esquivar sus golpes y un 2,5% menos de que esquive los tuyos. Y cuando esquivas, a veces le devuelves el golpe: más cuantos más Reflejos le sacas. Con las arrojadizas, además, pegas más.',
     },
     speed: {
       corto: 'actúas y encadenas más',

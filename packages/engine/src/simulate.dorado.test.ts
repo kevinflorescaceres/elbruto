@@ -14,7 +14,7 @@ import type { Brute } from './types.js';
  * de subir de nivel, sin que cambie el combate (paso con el motor 7 al dejar de
  * ofrecer bichos que no se pueden pagar).
  */
-const HUELLA_MOTOR_8 = '78f28585';
+const HUELLA_MOTOR_8 = '4c035c1c';
 
 /** FNV-1a de 32 bits: basta para notar cualquier cambio en un log. */
 function fnv1a(texto: string, h = 0x811c9dc5): number {

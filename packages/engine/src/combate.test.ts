@@ -289,3 +289,32 @@ group('contraataque (motor 8)', () => {
     expect(contras / esquivas).toBeLessThan(0.25);
   });
 });
+
+group('bloqueo (motor 8)', () => {
+  it('para algun golpe quien tiene mas fuerza, y ninguno quien tiene menos', () => {
+    let recibidos = 0;
+    let paradas = 0;
+    let delFlojo = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      // Sin manas ni armas: sin Mano Zurda, solo la fuerza.
+      const base = {
+        ...growTo(createBrute(`bloqueo-${seed}`), 5, mulberry32(seed)),
+        weapons: [],
+        skills: [],
+        pets: [],
+      };
+      const fuerte = { ...base, strength: base.strength + 6 };
+      for (const e of simulate(fuerte, base, seed).log as FightEvent[]) {
+        // Lo que B no falla por esquiva: o lo para A, o le entra.
+        if (e.type === 'block' && e.id === 'A') paradas++;
+        if (e.type === 'block' && e.id === 'B') delFlojo++;
+        if ((e.type === 'block' && e.id === 'A') || (e.type === 'hit' && e.id === 'B')) recibidos++;
+      }
+    }
+    expect(delFlojo).toBe(0);
+    // Un 1% por punto de diferencia: 6. Los `hit` cuentan cada impacto del combo, asi
+    // que la proporcion sale algo por debajo.
+    expect(paradas / recibidos).toBeGreaterThan(0.03);
+    expect(paradas / recibidos).toBeLessThan(0.08);
+  });
+});

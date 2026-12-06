@@ -22,7 +22,9 @@ paths:
   `round(golpe·(100−armadura)/100)`; restar 2 fijos pesaba un tercio a nivel 1 y nada a nivel 30), con mínimo 1.
 - **Nivel 1**: sin arma, con una maña al azar que nunca es la Zancadilla (`desjarrete`) (no hay nada que
   desarmar). Por eso los puños pegan 6 y no 3.
-- **Defensa** en orden: esquiva → bloqueo → contraataque. El contraataque responde a la
+- **Defensa** en orden: esquiva → bloqueo → contraataque. El bloqueo es Mano Zurda más, entre peleones,
+  `clamp(fuerza propia − la del atacante, 0, 10)` (motor 8, flojo a propósito: más fuerte, la fuerza dominaba
+  y las armas se rompían más). El contraataque responde a la
   **esquiva**: entre peleones suma `clamp(5 + 2·(agilidad propia − la del atacante), 0, 20)` (motor 8,
   relativo como la esquiva para que no crezca con el nivel), y un arma larga en la mano añade 25 puntos.
   Revire es la excepción: también responde tras **encajar** un golpe (solo su porcentaje, sin reflejos
@@ -66,7 +68,8 @@ paths:
   cambiado las reglas y sube `ENGINE_VERSION`.
 
 **Desviaciones del documento, medidas:** desde el motor 8, entre peleones la esquiva es
-`26 + 3·(agilidad del defensor − agilidad del atacante)` (con agilidades iguales, la de antes con 3);
+`26 + 2,5·(agilidad del defensor − agilidad del atacante)` (con agilidades iguales, la de antes con 3; fue 3 por
+punto hasta que llegó el bloqueo por fuerza);
 con bichos sigue `17 + agilidad*3`. Esa fue la desviación original: `17 + agilidad*3` y no `10 + agilidad*2`
 (con base 10 los fallos se quedaban en 12,6% y el objetivo es 20-35%; el ×3 es para que un
 punto de agilidad valga casi lo que uno de resistencia), y el techo del clamp es 36 y no 40
