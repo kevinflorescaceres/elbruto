@@ -913,3 +913,46 @@ group('atuendos', () => {
     expect([...vistos].sort()).toEqual(ATUENDOS.map((_, i) => i));
   });
 });
+
+group('brillo de la pupila', () => {
+  const base = {
+    body: 0,
+    head: 0,
+    hair: 0,
+    hairColor: 0,
+    clothColor: 0,
+    brow: 1,
+    mouth: 1,
+    beard: 0,
+    mark: 0,
+  };
+
+  it('es el mismo en todas las pieles: ninguna lleva formas que no lleven las demas', () => {
+    const formas = (skinColor: number) =>
+      lookFrom({ ...base, skinColor }, 'pieles').cabezas.map((c) =>
+        Object.entries(c.caras).map(
+          ([e, f]) => `${e}:${f.map((s) => `${s.fill}${s.d}`).join('|')}`,
+        ),
+      );
+    PALETA.piel.forEach((_, skinColor) => expect(formas(skinColor)).toEqual(formas(0)));
+  });
+
+  it('los ojos abiertos lo llevan, y en el mismo lado de los dos ojos', () => {
+    const cara = lookFrom({ ...base, skinColor: 4 }, 'pieles').cabeza.caras;
+    // Un circulo `trapo`: `M x0 y a r r ...`, con el centro en x0 + r.
+    const centros = (formas: Shape[]) =>
+      formas.flatMap((s) => {
+        const m = /^M (\S+) (\S+) a (\S+) /.exec(s.d);
+        return s.fill === 'trapo' && m !== null
+          ? [[Number(m[1]) + Number(m[3]), Number(m[2])]]
+          : [];
+      });
+    for (const gesto of ['neutral', 'esfuerzo', 'socarrona'] as const) {
+      const [izq, der] = centros(cara[gesto]);
+      expect(centros(cara[gesto])).toHaveLength(2);
+      // Los ojos estan en -7 y 7: el brillo se corre lo mismo en los dos.
+      expect((izq?.[0] ?? 0) + 7).toBeCloseTo((der?.[0] ?? 0) - 7);
+      expect(izq?.[1]).toBe(der?.[1]);
+    }
+  });
+});

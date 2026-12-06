@@ -81,6 +81,9 @@ Ventajas concretas:
 - **Colisiones:** ninguna barba puede solaparse con la boca mellada de forma que la tape. Si
   ocurre en alguna combinación, ajustar la ruta de la barba, no excluir la combinación: excluir
   rompe el reparto uniforme.
+- **Brillo en la pupila.** Los ojos abiertos (`OJOS`, y los medio cerrados de la socarrona) llevan un
+  punto `trapo` del mismo lado en los dos ojos, igual en todas las pieles. Es lo que deja ver los
+  ojos en las pieles oscuras: ahí la tinta no pasa de 2,5:1, ni siquiera en negro puro. Se revisa en la hoja `pieles.svg`.
 - Las rutas de cara sí pueden llevar arcos: `scalePath` solo se aplica a armas.
 - Cada pieza nueva se revisa en la hoja de contacto (`pnpm --filter @camorra/web art`) antes de
   darla por buena.
@@ -89,6 +92,10 @@ Ventajas concretas:
 
 - **La apariencia no cambia con el nivel.** Las cicatrices tras muchas derrotas son una regla de
   juego, no arte, y no entran ahora. `Appearance` sigue congelada al crear.
+- **Nunca luz alrededor de un rasgo, ni un tratamiento solo para unas pieles.** Se probó un halo
+  claro bajo ojos, cejas, nariz y boca en las pieles oscuras y se descartó: el aro claro en la boca
+  es el rasgo de la caricatura racista, y tratar aparte unas pieles las marca como distintas. Si un
+  rasgo no se lee, se cambia su forma (más grueso, más marcado) en todas las pieles por igual.
 - No se añaden accesorios que dependan del equipo (llevar sombrero por tener un arma, etc.).
 
 ### 1.6 Geometría del peleón

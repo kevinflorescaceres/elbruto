@@ -1046,9 +1046,21 @@ const CABEZAS: Shape[][] = [
  * Rasgos. Linea de cejas en y=-28, ojos en -24, nariz en -19, boca en -13: la
  * cara ocupa la franja de -30 a -10, que cabe en las cuatro mandibulas.
  */
+/**
+ * El brillo de las pupilas abiertas: igual en todas las pieles, y del mismo lado
+ * en los dos ojos (la luz viene de un sitio), asi que no va por `parDeOjos`, que
+ * lo pondria en espejo. Es lo que deja ver los ojos en las pieles oscuras, donde
+ * la tinta no pasa de 2,5:1. Nunca se pone luz alrededor de un rasgo
+ * (ARTE-Y-TOKENS.md §1.5).
+ */
+function brillosDePupila(y: number, r: number): Shape[] {
+  return [-7.9, 6.1].map((x) => ({ d: circulo(x, y, r), fill: 'trapo', stroke: false }));
+}
+
 const OJOS: Shape[] = [
   { d: circulo(-7, -24, 2.4), fill: 'oscuro', stroke: false },
   { d: circulo(7, -24, 2.4), fill: 'oscuro', stroke: false },
+  ...brillosDePupila(-24.9, 0.7),
 ];
 
 /** El ojo izquierdo dibujado una vez y el derecho por espejo. Sin arcos (ver `scalePath`). */
@@ -1103,14 +1115,18 @@ const OJOS_EN_X = parDeOjos([
 ]);
 
 /** Medio cerrados por arriba: la mirada de suficiencia del que se ha librado. */
-const OJOS_DE_VUELTA = parDeOjos([
-  {
-    d: 'M -9.2 -24.6 L -4.8 -24.6 Q -4.8 -21.6 -7 -21.6 Q -9.2 -21.6 -9.2 -24.6 Z',
-    fill: 'oscuro',
-    stroke: false,
-  },
-  { d: 'M -10 -24.6 L -4 -24.6', fill: 'oscuro', trazo: 2.4 },
-]);
+const OJOS_DE_VUELTA = [
+  ...parDeOjos([
+    {
+      d: 'M -9.2 -24.6 L -4.8 -24.6 Q -4.8 -21.6 -7 -21.6 Q -9.2 -21.6 -9.2 -24.6 Z',
+      fill: 'oscuro',
+      stroke: false,
+    },
+    { d: 'M -10 -24.6 L -4 -24.6', fill: 'oscuro', trazo: 2.4 },
+  ]),
+  // El brillo, como en `OJOS` pero mas chico y bajo el parpado.
+  ...brillosDePupila(-22.6, 0.55),
+];
 
 /**
  * Cejas en V, mas cerradas que cualquiera de las del personaje: el esfuerzo se
