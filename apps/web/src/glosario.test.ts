@@ -93,8 +93,8 @@ describe('tablaBichos', () => {
       'Vida',
       'Daño',
       'Precisión',
-      'Ritmo',
       'Reflejos',
+      'Brío',
       'Aguante',
     ]);
     for (const columna of tabla.columnas) expect(columna.ayuda).toMatch(/\.$/);

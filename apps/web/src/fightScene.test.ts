@@ -1013,7 +1013,11 @@ group('pistaDeCaras', () => {
   });
 
   it('a x2 los ojos siguen cerrandose de vez en cuando', () => {
-    const scene = planFight(fight(7));
+    // El combate mas largo de los 16 primeros: en uno corto, uno de los dos puede
+    // parpadear una sola vez por azar, y el test mediria el motor y no el parpadeo.
+    const semillas = Array.from({ length: 16 }, (_, i) => i);
+    const larga = semillas.reduce((a, b) => (fight(b).turns > fight(a).turns ? b : a));
+    const scene = planFight(fight(larga));
     for (const cambios of pistaDeCaras(scene, { parpadeo: true, escala: 2 }).values()) {
       expect(cambios.filter((c) => c.cara === 'parpadeo').length).toBeGreaterThan(1);
     }

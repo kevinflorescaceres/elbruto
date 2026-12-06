@@ -8,13 +8,15 @@ paths:
 
 `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto. Lo implementado:
 
-- **Vida** `floor(30 + resistencia*6 + nivel*3)`. El término por nivel sube la vida en
+- **Vida** `floor(40 + resistencia*5 + nivel*3)` (motor 8; era `30 + 6·resistencia`). El término por nivel sube la vida en
   paralelo al daño, para que el combate no se acorte al subir. Era 1,5; pasó a 3 al quitar
   el redondeo de la fuerza, que subió el daño a nivel 10.
 - **Intervalo** `round(intervalo*100 / (10 + velocidad))`, con un ±18% de azar. Sin ese
   azar, dos peleones iguales alternan en lockstep y nunca encadenan dos acciones.
 - **Combos**: hasta 3 impactos, cada uno al 70% del **anterior** (no de la base), con
-  probabilidad `comboRate + agilidad*3`, tope 45%.
+  probabilidad `comboRate + velocidad*3`, tope 45% (motor 8; era la agilidad). Es la velocidad del
+  momento, así que Resuello también sube el combo. Los bichos tienen velocidad desde el motor 8: acelera
+  su mordisco común (130) y da su combo.
 - **Daño**: el aporte de la fuerza no se redondea; se trunca una sola vez, tras el ±20%.
   La armadura frena **cada** impacto (motor 5; antes solo el primero), con mínimo 1.
 - **Nivel 1**: sin arma, con una maña al azar que nunca es Desjarrete (no hay nada que
@@ -25,12 +27,13 @@ paths:
 - **Arrojadizas** (motor 6): solo se lanzan, traen `stock` tiros por combate (las de uno revientan al
   lanzarse) y el daño escala con agilidad.
 - **Lanzar** (motor 7): un lanzamiento es un solo impacto, sin combo y sin acercarse (`lanzado` en
-  `resolveAttack`). No se ata a la categoría: `comboRate` es el extra del arma sobre la agilidad, y
+  `resolveAttack`). No se ata a la categoría: `comboRate` es el extra del arma sobre la velocidad, y
   un 0 no quiere decir "no encadena" (las pesadas también tienen 0 y encadenan). La Hachuela es la
   única de mano con `throwWeight` mayor que 0 (peso de lanzar en `act()`; 0 = nunca, y con el tiempo todas tendrán el suyo): lanzada pega ×1,25 (`LANZAR_ARMA_DE_MANO`) y se queda en el suelo
   el resto del combate, sin romperse. Para compensar el combo perdido, las arrojadizas escalan más
   con la agilidad (`strengthScale` 110, cuchillos 100), no con más daño base: el combo venía de la
-  agilidad y crecía con el nivel.
+  agilidad y crecía con el nivel (desde el motor 8 viene de la velocidad: falta ver si el escalado sigue
+  haciendo falta).
 - **Elección de arma** (`weaponScore`, motor 7): daño esperado por tiempo con la misma cuenta que el
   golpe (`aporteDe`, `comboDe`): maña en las arrojadizas, combo esperado (ninguno al lanzar) y la
   armadura en cada impacto salvo pesadas. Antes contaba solo la fuerza, y con el escalado de 110
@@ -51,7 +54,9 @@ paths:
   el lado con mas vida sumada. `simulate.dorado.test.ts` fija la huella del 1v1: si cambia, han
   cambiado las reglas y sube `ENGINE_VERSION`.
 
-**Desviaciones del documento, medidas:** la esquiva es `17 + agilidad*3` y no `10 + agilidad*2`
+**Desviaciones del documento, medidas:** desde el motor 8, entre peleones la esquiva es
+`26 + 3·(agilidad del defensor − agilidad del atacante)` (con agilidades iguales, la de antes con 3);
+con bichos sigue `17 + agilidad*3`. Esa fue la desviación original: `17 + agilidad*3` y no `10 + agilidad*2`
 (con base 10 los fallos se quedaban en 12,6% y el objetivo es 20-35%; el ×3 es para que un
 punto de agilidad valga casi lo que uno de resistencia), y el techo del clamp es 36 y no 40
 (con 40, a nivel 10 los fallos se iban a 35,6%).

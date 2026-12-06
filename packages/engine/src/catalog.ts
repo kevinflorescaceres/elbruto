@@ -324,8 +324,8 @@ export const PETS: readonly Pet[] = [
     hp: 26,
     damage: 5,
     accuracyBonus: 6,
-    interval: 80,
     agility: 5,
+    speed: 7,
     enduranceCost: 2,
   },
   {
@@ -334,8 +334,8 @@ export const PETS: readonly Pet[] = [
     hp: 46,
     damage: 9,
     accuracyBonus: 2,
-    interval: 105,
     agility: 2,
+    speed: 3,
     enduranceCost: 3,
   },
   {
@@ -344,8 +344,8 @@ export const PETS: readonly Pet[] = [
     hp: 72,
     damage: 17,
     accuracyBonus: -2,
-    interval: 130,
     agility: 0,
+    speed: 0,
     enduranceCost: 6,
   },
 ];

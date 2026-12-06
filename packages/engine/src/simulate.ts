@@ -28,7 +28,10 @@ import type {
 // contra el rival) y las armas de mano pueden romperse en cada impacto.
 // 7: un lanzamiento no encadena combos (cada tiro es un solo impacto) y llega
 // la Hachuela, la primera arma de mano que se lanza: pega x1.25 y queda en el suelo.
-export const ENGINE_VERSION = 7;
+// 8: la esquiva entre peleones sale de la diferencia de agilidad (se quedaba en
+// el techo desde el nivel 15), la vida pasa a 40 + 5 por aguante + 3 por nivel y
+// el combo sale del brio y no de la agilidad.
+export const ENGINE_VERSION = 8;
 
 const MAX_TURNS = 500;
 
@@ -56,6 +59,20 @@ function skillDe(kind: Skill['effect']['kind']): string {
 const COUNTER_LARGA = 25;
 
 /** Las mascotas pelean con una "arma" sintetica: asi comparten el camino de ataque. */
+/**
+ * El mordisco de un bicho, como los punos de un peleon: el mismo para todos, y
+ * es su brio el que lo acelera. 130 es el ritmo del Jabalí, que no tiene brio.
+ * Chucho (7) y Mastín (3) muerden a 76 y 100 (eran 80 y 105) y encadenan 21 y 9
+ * (eran 15 y 6, con su agilidad): con 6 y 2 se leian "ritmo normal" y "lento".
+ */
+const MORDISCO_INTERVALO = 130;
+
+/**
+ * Cada cuanto muerde un bicho, en la escala del intervalo de las armas: el de un
+ * arma con la que se pegara sin brio. Es lo que describe su ritmo al jugador.
+ */
+export const intervaloDeBicho = (pet: Pet): number => (MORDISCO_INTERVALO * 10) / (10 + pet.speed);
+
 function petWeapon(pet: Pet): Weapon {
   return {
     id: `pet:${pet.id}`,
@@ -63,7 +80,7 @@ function petWeapon(pet: Pet): Weapon {
     category: 'rapida',
     damage: pet.damage,
     accuracyBonus: pet.accuracyBonus,
-    interval: pet.interval,
+    interval: MORDISCO_INTERVALO,
     comboRate: 0,
     strengthScale: 0,
     reach: 1,
@@ -197,7 +214,7 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
     maxHp: pet.hp,
     strength: 0,
     agility: pet.agility,
-    speed: 0,
+    speed: pet.speed,
     weapons: [],
     weapon,
     municion: {},
@@ -214,15 +231,26 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
  * Probabilidad de que el defensor se aparte, en tanto por ciento (COMBATE.md §4.6).
  * La base sale de ajustar hasta que los ataques fallados caen en el 20-35% que
  * pide §3: con la base 10 del documento se quedaban en el 12,6%.
+ *
+ * Entre peleones (motor 8) cuenta la DIFERENCIA de agilidad: la del atacante le
+ * quita esquiva al rival. Con la agilidad del defensor sola, desde el nivel 15
+ * casi todos estaban en el techo de 36 y un punto de agilidad no valia nada.
+ * Con agilidades iguales sale la de antes con 3 de agilidad (26). Los bichos no
+ * suben agilidad: si ataca o defiende uno, sigue la de siempre.
  */
 const DODGE_BASE = 17;
+const DODGE_ENTRE_PELEONES = 26;
 const DODGE_PER_AGILITY = 3;
-const COMBO_PER_AGILITY = 3;
+const COMBO_POR_PUNTO = 3;
 
-export function dodgeChance(weapon: Weapon, defender: Combatant): number {
+export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Combatant): number {
   // Techo 36 y no el 40 del documento: con 40, a nivel 10 los fallos se iban al
   // 35,6% y el objetivo de §3 es 35 como mucho.
-  return clamp(DODGE_BASE + defender.agility * DODGE_PER_AGILITY - weapon.accuracyBonus, 5, 36);
+  const base =
+    attacker.isPet || defender.isPet
+      ? DODGE_BASE + defender.agility * DODGE_PER_AGILITY
+      : DODGE_ENTRE_PELEONES + (defender.agility - attacker.agility) * DODGE_PER_AGILITY;
+  return clamp(base - weapon.accuracyBonus, 5, 36);
 }
 
 /** Tiempo hasta la siguiente accion de quien empuna esta arma (COMBATE.md §4.3). */
@@ -240,9 +268,14 @@ function aporteDe(weapon: Weapon, attacker: Combatant): number {
   return soloSeLanza(weapon) ? attacker.agility * 0.7 + attacker.strength * 0.3 : attacker.strength;
 }
 
-/** Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. */
+/**
+ * Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. Sale del brio
+ * (motor 8; era la agilidad): la agilidad se queda con esquivar y acertar, y el
+ * brio con pegar mas veces, mas a menudo y seguidas. Es el brio de ese momento,
+ * asi que Resuello tambien sube el combo. Los bichos tambien tienen el suyo.
+ */
 function comboDe(weapon: Weapon, attacker: Combatant): number {
-  return clamp(weapon.comboRate + attacker.agility * COMBO_PER_AGILITY, 0, MAX_COMBO_CHANCE);
+  return clamp(weapon.comboRate + attacker.speed * COMBO_POR_PUNTO, 0, MAX_COMBO_CHANCE);
 }
 
 /**
@@ -260,7 +293,7 @@ export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Comba
   const peso = 1 + c * COMBO_FALLOFF + c * c * COMBO_FALLOFF * COMBO_FALLOFF;
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
   const porAtaque = Math.max(impactos, dano * peso - armadura * impactos);
-  const conecta = 100 - dodgeChance(weapon, defender);
+  const conecta = 100 - dodgeChance(weapon, defender, attacker);
   return (porAtaque * conecta) / delayWith(weapon, attacker.speed);
 }
 
@@ -356,7 +389,7 @@ function resolveAttack(
   }
 
   // Defensa en el orden de COMBATE.md §4.6: esquiva, bloqueo, contraataque.
-  if (!cargado && chance(state.rng, dodgeChance(weapon, defender))) {
+  if (!cargado && chance(state.rng, dodgeChance(weapon, defender, attacker))) {
     state.log.push({ type: 'evade', id: defender.id });
     const suyo = defender.pasivas.quiebro;
     if (suyo !== null) suyo.listo = true;
@@ -389,7 +422,8 @@ function resolveAttack(
   // Combos (COMBATE.md §4.2): hasta 3 impactos encadenados, cada uno al 70% del
   // anterior, y cada uno se tira contra la misma probabilidad. Un tiro es un
   // impacto: una botija que revienta no pega tres veces, y los impactos de mas
-  // no gastaban tiro. Con la agilidad de quien lanza, encadenaban al tope.
+  // no gastaban tiro. Con la agilidad de quien lanza (de donde salia el combo
+  // hasta el motor 8), encadenaban al tope.
   const combo = lanzado
     ? 0
     : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);

@@ -62,8 +62,12 @@ export interface Pet {
   hp: number;
   damage: number;
   accuracyBonus: number;
-  interval: number;
   agility: number;
+  /**
+   * Brio, como el de un peleon: acelera su mordisco (`MORDISCO_INTERVALO`) y da
+   * su combo. Hasta el motor 8 cada bicho traia su intervalo y no tenia brio.
+   */
+  speed: number;
   /** Lo que le cuesta al dueno en resistencia (COMBATE.md §4.8). */
   enduranceCost: number;
 }

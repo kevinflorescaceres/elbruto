@@ -1,4 +1,5 @@
 import type { Pet, Skill, Weapon, WeaponCategory } from '@camorra/engine';
+import { intervaloDeBicho } from '@camorra/engine';
 import { ESTADISTICAS } from './ui.js';
 
 const STAT_NAMES: Record<string, string> = Object.fromEntries(
@@ -82,7 +83,7 @@ export function describeWeapon(weapon: Weapon): string {
 
 /** Que es un bicho, en una linea: vida, dano, ritmo y lo que cuesta llevarlo. */
 export function describePet(pet: Pet): string {
-  const paso = ritmo(pet.interval, 'm');
+  const paso = ritmo(intervaloDeBicho(pet), 'm');
   const aguante = STAT_NAMES.endurance ?? 'Aguante';
   return [
     `${pet.hp} de vida`,

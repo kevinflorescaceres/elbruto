@@ -83,10 +83,14 @@ export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 
 
 /**
  * Vida maxima (COMBATE.md §4.1). El termino por nivel sube la vida en paralelo
- * al dano, para que los combates no se acorten al subir de nivel.
+ * al dano, para que los combates no se acorten al subir de nivel. Base 40 y 5
+ * por aguante (motor 8; era 30 + 6): a nivel 1 un punto de aguante valia el
+ * triple que uno de agilidad. Las dos rectas se cruzan en aguante 10, asi que
+ * arriba cambia poco. Con 2 o 2,5 por nivel los combates se quedaban cortos
+ * desde el nivel 10 (`accionesObjetivo`).
  */
 export const maxHpFor = (endurance: number, level: number): number =>
-  Math.floor(30 + endurance * 6 + level * 3);
+  Math.floor(40 + endurance * 5 + level * 3);
 
 /**
  * XP para pasar de `level` al siguiente, por tramos. Hasta el nivel 4 es la de

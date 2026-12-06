@@ -135,14 +135,15 @@ export function tablaArmas(): Tabla {
 /** Los bichos en una tabla, sin grupos: son pocos. */
 export function tablaBichos(): Tabla {
   const reflejos = ETIQUETA.agility ?? 'Reflejos';
+  const brio = ETIQUETA.speed ?? 'Brío';
   const aguante = ETIQUETA.endurance ?? 'Aguante';
   return {
     columnas: [
       { titulo: 'Vida', ayuda: 'Lo que aguanta antes de caer.' },
       { titulo: 'Daño', ayuda: 'Lo que quita cada mordisco.' },
       PRECISION,
-      RITMO,
       { titulo: reflejos, ayuda: 'Cuánto esquiva.' },
+      { titulo: brio, ayuda: 'Cada cuánto muerde y cuánto encadena, como el de tu peleón.' },
       {
         titulo: aguante,
         ayuda: `Lo que le quita a tu peleón de su ${aguante} por llevarlo.`,
@@ -159,8 +160,8 @@ export function tablaBichos(): Tabla {
             String(pet.hp),
             String(pet.damage),
             conSigno(pet.accuracyBonus),
-            celdaRitmo(pet.interval, 'm'),
             String(pet.agility),
+            String(pet.speed),
             // Es un coste: en negativo, para que no se lea como algo que da.
             conSigno(-pet.enduranceCost),
           ],
