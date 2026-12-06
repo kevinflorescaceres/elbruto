@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pagina, useVolverAPortada } from '../ui.js';
 import { Opinar } from '../Opinar.js';
 import { NOVEDADES, formatearFecha, marcarVista } from '../novedades.js';
-import { PuntosNovedad } from '../NovedadesModal.js';
+import { CuerpoNovedad } from '../NovedadesModal.js';
 
 /** Lo que cambio, de lo mas nuevo a lo mas viejo. Verla apaga el punto de la barra. */
 export function NovedadesPage() {
@@ -16,7 +16,7 @@ export function NovedadesPage() {
       {NOVEDADES.map((n) => (
         <section key={n.fecha} className="novedad">
           <h2>{formatearFecha(n.fecha)}</h2>
-          <PuntosNovedad novedad={n} />
+          <CuerpoNovedad novedad={n} nivel={2} />
         </section>
       ))}
       <p className="novedad-reportar">

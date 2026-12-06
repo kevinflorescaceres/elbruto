@@ -8,6 +8,7 @@ import {
   leerVista,
   marcarVista,
   novedadesSinVer,
+  puntosDe,
   type Novedad,
 } from './novedades.js';
 
@@ -33,10 +34,26 @@ describe('novedades', () => {
     expect(NOVEDADES.length).toBeGreaterThan(0);
     for (const [i, n] of NOVEDADES.entries()) {
       expect(n.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(n.puntos.length).toBeGreaterThan(0);
-      for (const p of n.puntos) expect(p.texto.trim()).not.toBe('');
+      expect(puntosDe(n).length).toBeGreaterThan(0);
+      for (const p of puntosDe(n)) expect(p.texto.trim()).not.toBe('');
       const anterior = NOVEDADES[i - 1];
       if (anterior !== undefined) expect(n.fecha < anterior.fecha).toBe(true);
+    }
+  });
+
+  it('ninguna categoria esta vacia ni repite titulo en su entrada', () => {
+    for (const n of NOVEDADES) {
+      const titulos = (n.categorias ?? []).map((c) => c.titulo);
+      expect(new Set(titulos).size).toBe(titulos.length);
+      for (const c of n.categorias ?? []) expect(c.puntos.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('tras el sujeto en negrita, el texto sigue en minuscula', () => {
+    for (const p of NOVEDADES.flatMap(puntosDe)) {
+      if (p.sujeto === undefined) continue;
+      const primera = p.texto.charAt(0);
+      expect(primera, p.texto).toBe(primera.toLowerCase());
     }
   });
 
@@ -85,6 +102,30 @@ describe('novedades', () => {
         ],
       }),
     ).toBe('## 28 de noviembre de 2026\n\n- **Nuevo:** A.\n- **Arreglo:** B.\n');
+  });
+
+  it('aMarkdown pone el titulo, cada categoria un nivel por debajo y el cierre al final', () => {
+    expect(
+      aMarkdown({
+        fecha: '2026-12-07',
+        titulo: 'Cambio de motor',
+        categorias: [
+          { titulo: 'Armas', puntos: [{ tipo: 'cambio', sujeto: 'Hachuela', texto: 'pega 11.' }] },
+          { titulo: 'Bichos', puntos: [{ tipo: 'nuevo', texto: 'B.' }] },
+        ],
+        cierre: 'Los combates anteriores no cambian.',
+      }),
+    ).toBe(
+      [
+        '## 7 de diciembre de 2026',
+        '### Cambio de motor',
+        '#### Armas',
+        '- **Cambio:** _Hachuela:_ pega 11.',
+        '#### Bichos',
+        '- **Nuevo:** B.',
+        'Los combates anteriores no cambian.',
+      ].join('\n\n') + '\n',
+    );
   });
 });
 
