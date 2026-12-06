@@ -197,17 +197,22 @@ function rollStatOption(rng: Rng): LevelUpOption {
   return { type: 'stat', gains: { [first]: 2, [second]: 1 } };
 }
 
+/**
+ * Si el peleon puede pagar entero el aguante que pide este bicho, contando lo que
+ * ya le cuestan los suyos. Un bicho que no se puede pagar no se ofrece: con el
+ * aguante topado en 0, el que no llegaba se lo llevaba mas barato.
+ */
+export function puedePagar(brute: Brute, petId: string): boolean {
+  const libre =
+    brute.endurance -
+    PETS.filter((p) => brute.pets.includes(p.id)).reduce((s, p) => s + p.enduranceCost, 0);
+  return (PETS.find((p) => p.id === petId)?.enduranceCost ?? Infinity) <= libre;
+}
+
 function rollOption(rng: Rng, brute: Brute): LevelUpOption {
   const freeWeapons = WEAPONS.filter((w) => !brute.weapons.includes(w.id));
   const freeSkills = SKILLS.filter((s) => !brute.skills.includes(s.id));
-  // Un bicho cuesta aguante: no se ofrece si el luchador no lo puede pagar entero.
-  // Con el aguante topado en 0, el que no llegaba se llevaba el bicho mas barato.
-  const aguanteLibre =
-    brute.endurance -
-    PETS.filter((p) => brute.pets.includes(p.id)).reduce((s, p) => s + p.enduranceCost, 0);
-  const freePets = PETS.filter(
-    (p) => !brute.pets.includes(p.id) && p.enduranceCost <= aguanteLibre,
-  );
+  const freePets = PETS.filter((p) => !brute.pets.includes(p.id) && puedePagar(brute, p.id));
 
   // Los pesos de PLAN.md §6. Una categoria agotada pasa a 0 y el resto se reparte solo.
   return weightedPick<LevelUpOption>(rng, [
