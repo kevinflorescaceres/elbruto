@@ -59,6 +59,10 @@ typography:
     fontFamily: 'Alegreya, Georgia, serif'
     fontSize: '14px'
     fontWeight: 700
+  label-marca:
+    fontFamily: 'Alegreya, Georgia, serif'
+    fontSize: '12px'
+    fontWeight: 700
   button:
     fontFamily: 'Alegreya, Georgia, serif'
     fontSize: '17px'

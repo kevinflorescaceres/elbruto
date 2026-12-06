@@ -35,6 +35,7 @@
    * valor. Antes solo estaba escrita: la hoja mezclaba px con 0,85-1,25rem, y
    * como rem va sobre 16 px y el cuerpo es de 17, nada caia en la escala.
    */
+  --t-marca: 12px; /* marcas dentro de una fila apretada: Ganó/Perdió y racha cortada del aviso */
   --t-meta: 14px; /* cifras pequenas, fechas, cabeceras de tabla */
   --t-apoyo: 15px; /* texto secundario: subtitulos, ayudas, detalle */
   --t-cuerpo: 17px; /* texto corrido y botones */
@@ -2347,11 +2348,6 @@ main:has(.confirmar) + .pie,
   list-style: none;
 }
 
-.aviso-racha {
-  margin: 0;
-  padding: 0 var(--e-3) var(--e-2);
-}
-
 .fin-nivel {
   color: var(--acento);
 }
@@ -3345,27 +3341,109 @@ a.boton {
  */
 .aviso-modal .historial {
   margin-top: var(--e-3);
-  font-size: var(--t-apoyo);
+  font-size: var(--t-meta);
   line-height: 1.3;
 }
 
+/* Una sola linea por pelea: si no cabe, el nombre se recorta con puntos suspensivos. */
 .aviso-modal .historial a {
   gap: var(--e-2);
-  min-height: 32px;
+  min-height: 0;
   padding: var(--e-1) 0;
 }
 
-.aviso-modal .resultado {
-  min-width: 4em;
-  padding: 0 var(--e-1);
-  font-size: var(--t-meta);
-  line-height: 1.4;
+.aviso-modal .historial-rival {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.aviso-modal .aviso-racha {
-  margin-top: calc(-1 * var(--e-1));
-  padding: 0 0 var(--e-1);
-  font-size: var(--t-meta);
+/* Ganó/Perdió en pequeno: aqui es una marca de la fila, no el titular de la ficha. */
+.aviso-modal .resultado {
+  flex: none;
+  min-width: 3.6em;
+  padding: 0 var(--e-1);
+  border-width: 1px;
+  font-size: var(--t-marca);
+  line-height: 1.35;
+}
+
+.aviso-modal time {
+  flex: none;
+}
+
+/* En el movil el relleno del modal se comia el ancho de las filas. */
+@media (max-width: 47.99rem) {
+  .aviso-modal {
+    padding: var(--e-5) var(--e-4);
+  }
+}
+
+/*
+ * La racha que te cortaron (aviso de peleas e historial de la ficha): el sello de
+ * racha ya perdido. Mismo canto de madera y mismos escalones (3, 5 y 10: oro
+ * palido, oro, madera con oro), pero con palotes tachados en vez de «seguidas».
+ * Sin rojo: la derrota ya la dice «Perdió». La cifra va siempre; la frase, a
+ * partir de 48rem, en el tono apagado del fin de combate.
+ */
+.racha-cortada {
+  display: inline-flex;
+  flex: none;
+  gap: var(--e-2);
+  align-items: center;
+  color: var(--apagado);
+  white-space: nowrap;
+}
+
+.racha-cortada-sello {
+  display: inline-flex;
+  gap: var(--e-1);
+  align-items: center;
+  justify-content: center;
+  /* Ancho fijo para dos cifras: los sellos de filas seguidas quedan en columna. */
+  min-width: 3.4em;
+  padding: 0 var(--e-1);
+  border: 1px solid var(--madera);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--oro) 35%, var(--papel-claro));
+  color: var(--madera);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-marca);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.racha-cortada-sello svg {
+  display: block;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.racha-cortada-sello .palotes {
+  stroke-width: 1.3;
+}
+
+.racha-cortada-sello .tachon {
+  stroke-width: 1.6;
+}
+
+.racha-cortada[data-escalon='2'] .racha-cortada-sello {
+  background: var(--oro);
+}
+
+.racha-cortada[data-escalon='3'] .racha-cortada-sello {
+  border-color: var(--tinta);
+  background: var(--madera);
+  color: var(--oro);
+}
+
+@media (max-width: 47.99rem) {
+  .racha-cortada-frase {
+    display: none;
+  }
 }
 
 .aviso-modal-resto {

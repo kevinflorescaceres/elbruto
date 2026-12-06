@@ -59,6 +59,10 @@ typography:
     fontFamily: 'Alegreya, Georgia, serif'
     fontSize: '14px'
     fontWeight: 700
+  label-marca:
+    fontFamily: 'Alegreya, Georgia, serif'
+    fontSize: '12px'
+    fontWeight: 700
   button:
     fontFamily: 'Alegreya, Georgia, serif'
     fontSize: '17px'
@@ -220,13 +224,14 @@ estilo. Se cargan solo cinco pesos: 700 y 800 de Alegreya, 400, 500 y 700 de Ale
 - **Body small** (400, 15 px): texto secundario, ayudas y chips.
 - **Label** (400, 14 px): cifras pequeñas, fechas y cabeceras de tabla.
 - **Label titulo** (Alegreya 700, 14 px): los carteles pequeños y el «Ganó»/«Perdió».
+- **Label marca** (Alegreya 700, 12 px, `--t-marca`): solo marcas dentro de una fila apretada, como el «Ganó»/«Perdió» y la racha cortada del aviso de peleas. Nunca texto corrido.
 - El título del cartel de pantalla lleva una sombra de texto blanda (`0 2px 8px`) para despegarse de
   las tablas de madera: es la única sombra de texto del sistema.
 
 ### Named Rules
 
 **The Escala Rule.** No se escribe un tamaño ni un espaciado a mano: si falta un paso, se añade a la
-escala de `:root` y aquí. La escala es 14 · 15 · 17 · 19 · 21 · 25 · 34 · 56 px.
+escala de `:root` y aquí. La escala es 12 · 14 · 15 · 17 · 19 · 21 · 25 · 34 · 56 px (el 12 solo para marcas).
 
 **The Columna Rule.** Las cifras que se comparan (estadísticas, ranking, marcador, fechas) van en
 `tabular-nums`. Los títulos con `text-wrap: balance`, los párrafos con `pretty`.
