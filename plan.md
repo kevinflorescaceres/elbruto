@@ -170,7 +170,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 
 **Resolución, en este orden:**
 
-1. **Esquiva:** `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)` por ciento. Si esquiva, el defensor puede **contraatacar**: su probabilidad de contra, más 25 si empuña un arma larga. El contraataque no encadena.
+1. **Esquiva:** `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)` por ciento. Si esquiva, el defensor puede **contraatacar**: su probabilidad de contra, más 25 si empuña un arma larga _(motor 8: más la parte de los reflejos, `clamp(5 + 2 · (agilidad propia − la del atacante), 0, 20)`, solo entre peleones; ver `combate.md` §4.6)_. El contraataque no encadena.
 2. **Bloqueo:** solo si el defensor tiene habilidad de bloqueo (pasiva **Mano Zurda**: 15%).
 3. **Daño:** `weapon.damage + aporte * strengthScale / 100`, con variación ±20% y truncado al final. El `aporte` es la fuerza, salvo en las arrojadizas, donde es `agility * 0.7 + strength * 0.3`. Se resta la armadura del defensor en cada impacto _(Ajustado en motor 5: antes solo en el primero)_, salvo con arma **pesada**, que la ignora. Mínimo 1.
 4. **Combos:** tras un impacto, se tira `clamp(weapon.comboRate + agility * 3, 0, 45)`. Hasta **3 impactos** por acción, y cada uno hace el **70% del anterior** (del impacto previo, no de la base). Cada impacto emite su propio `hit` y `damage`.

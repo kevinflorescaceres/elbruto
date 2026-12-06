@@ -35,7 +35,8 @@ import type {
 // solo impacto, y el arma de quien patea ni se gasta ni se rompe. Brazo de Fragua
 // pega x2,5 en el primer ataque, y si no entra se pierde (era x2 al primer golpe que
 // entraba), y Zurriagazo pasa a llamarse Seguidilla y ataca tres veces seguidas (era
-// un golpe x2).
+// un golpe x2). Y contestar tras esquivar suma una parte de los reflejos (era solo
+// el arma larga y Revire), y la patada de la Zancadilla ni se esquiva ni se contesta.
 export const ENGINE_VERSION = 8;
 
 const MAX_TURNS = 500;
@@ -62,6 +63,15 @@ function skillDe(kind: Skill['effect']['kind']): string {
 
 /** Lo que anade un arma larga a la probabilidad de contestar tras esquivar. */
 const COUNTER_LARGA = 25;
+/**
+ * Contestar tras esquivar sale tambien de los reflejos (motor 8): de la diferencia,
+ * como la esquiva, para que no crezca con el nivel. Con reflejos iguales, un 5%; cada
+ * punto que se le saca al rival, 2 mas, hasta 20. Quien tiene menos no contesta por
+ * reflejos, solo con Revire o el arma larga.
+ */
+const CONTRA_BASE = 5;
+const CONTRA_POR_REFLEJO = 2;
+const CONTRA_TOPE = 20;
 
 /** Las mascotas pelean con una "arma" sintetica: asi comparten el camino de ataque. */
 /**
@@ -258,6 +268,16 @@ export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Comba
   return clamp(base - weapon.accuracyBonus, 5, 36);
 }
 
+/**
+ * La parte de los reflejos en contestar tras esquivar. Solo entre peleones: los
+ * bichos no suben reflejos, como en la esquiva.
+ */
+function contraPorReflejos(defender: Combatant, attacker: Combatant): number {
+  if (attacker.isPet || defender.isPet) return 0;
+  const base = CONTRA_BASE + (defender.agility - attacker.agility) * CONTRA_POR_REFLEJO;
+  return clamp(base, 0, CONTRA_TOPE);
+}
+
 /** Tiempo hasta la siguiente accion de quien empuna esta arma (COMBATE.md §4.3). */
 export function delayWith(weapon: Weapon, speed: number): number {
   return Math.max(1, Math.round((weapon.interval * 100) / (10 + speed)));
@@ -369,7 +389,10 @@ interface AttackOptions {
   multiplier: number;
   /** Va por el aire: sin acercarse y sin combo. */
   lanzado?: boolean;
-  /** Un golpe suelto que no encadena (la patada de Desjarrete), pero que si se acerca. */
+  /**
+   * La patada de la Zancadilla: se acerca, pero no encadena, no se esquiva y no admite
+   * contraataque (con el rival trabado no hay hueco). Si se puede parar.
+   */
   suelto?: boolean;
 }
 
@@ -405,20 +428,18 @@ function resolveAttack(
   }
 
   // Defensa en el orden de COMBATE.md §4.6: esquiva, bloqueo, contraataque.
-  if (!cargado && chance(state.rng, dodgeChance(weapon, defender, attacker))) {
+  if (!cargado && !suelto && chance(state.rng, dodgeChance(weapon, defender, attacker))) {
     state.log.push({ type: 'evade', id: defender.id });
     const suyo = defender.pasivas.quiebro;
     if (suyo !== null) suyo.listo = true;
 
     // Quien se aparta con un arma larga en la mano tiene sitio para responder.
-    const contra = defender.counter + (defender.weapon.category === 'larga' ? COUNTER_LARGA : 0);
-    if (allowCounter && contra > 0 && chance(state.rng, contra)) {
-      state.log.push({ type: 'counter', id: defender.id, target: attacker.id });
-      resolveAttack(state, defender, attacker, defender.weapon, {
-        allowCounter: false,
-        multiplier: 1,
-      });
-    }
+    const contra =
+      defender.counter +
+      (defender.weapon.category === 'larga' ? COUNTER_LARGA : 0) +
+      contraPorReflejos(defender, attacker);
+    if (allowCounter && contra > 0 && chance(state.rng, contra))
+      contestar(state, defender, attacker);
     return;
   }
 
@@ -501,12 +522,19 @@ function resolveAttack(
   // Revire tambien responde al encajar: quien aguanta el golpe lo devuelve. Solo
   // la mania, no el arma larga, que necesita el hueco de la esquiva.
   if (allowCounter && defender.counter > 0 && chance(state.rng, defender.counter)) {
-    state.log.push({ type: 'counter', id: defender.id, target: attacker.id });
-    resolveAttack(state, defender, attacker, defender.weapon, {
-      allowCounter: false,
-      multiplier: 1,
-    });
+    contestar(state, defender, attacker);
   }
+}
+
+/**
+ * Un contraataque: un golpe que no admite otro de vuelta. Con una arrojadiza en la
+ * mano se lanza, como al atacar: no se usa de cerca. Hasta el motor 8 se pegaba
+ * con ella, pero solo contestaba quien llevaba Revire.
+ */
+function contestar(state: State, quien: Combatant, rival: Combatant): void {
+  state.log.push({ type: 'counter', id: quien.id, target: rival.id });
+  if (soloSeLanza(quien.weapon)) return throwWeapon(state, quien, rival);
+  resolveAttack(state, quien, rival, quien.weapon, { allowCounter: false, multiplier: 1 });
 }
 
 /** Tira la rotura del arma de la mano. Las lanzadas y los punos no se rompen asi. */
@@ -559,9 +587,10 @@ function drawWeapon(state: State, actor: Combatant): void {
   state.log.push({ type: 'drawWeapon', id: actor.id, weapon: next.id });
 }
 
-function throwWeapon(state: State, actor: Combatant): void {
+function throwWeapon(state: State, actor: Combatant, objetivo?: Combatant): void {
   const thrown = actor.weapon;
-  const target = chooseTarget(state, actor);
+  // Un contraataque va contra quien atacaba; lo demas, a sorteo.
+  const target = objetivo ?? chooseTarget(state, actor);
   if (target === undefined) return;
 
   state.log.push({ type: 'throwWeapon', id: actor.id, target: target.id, weapon: thrown.id });
@@ -655,9 +684,11 @@ function useSkill(state: State, actor: Combatant): void {
       }
       // Una patada a las corvas (motor 8): pega con los numeros de los punos y el
       // arma sigue en la mano, sin desgastarse. Antes pegaba con el arma, que podia
-      // romperse en el golpe. Un solo impacto: es una patada, no una tanda.
+      // romperse en el golpe. Un solo impacto: es una patada, no una tanda. Y siempre
+      // entra (motor 8): el rival perdia el turno aunque la esquivase, y con el
+      // contraataque por reflejos la mana quedaba por debajo del 35% a nivel 3.
       resolveAttack(state, actor, target, FISTS, {
-        allowCounter: true,
+        allowCounter: false,
         multiplier: 1,
         suelto: true,
       });

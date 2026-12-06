@@ -85,6 +85,13 @@ export function describe(
     case 'drawWeapon':
       return quien(event.id, `echa mano de ${weaponName(event.weapon)}.`);
     case 'throwWeapon':
+      // Contestar con una arrojadiza es lanzarla (motor 8).
+      if (previo?.type === 'counter' && previo.id === event.id) {
+        return quien(
+          event.id,
+          `responde${a(event.target)} lanzándole ${weaponName(event.weapon)}.`,
+        );
+      }
       return corto && esPeleon(event.target)
         ? quien(event.id, `lanza ${weaponName(event.weapon)}.`)
         : quien(event.id, `le tira ${weaponName(event.weapon)} a ${nameOf(event.target)}.`);

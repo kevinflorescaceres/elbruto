@@ -23,8 +23,10 @@ paths:
 - **Nivel 1**: sin arma, con una maña al azar que nunca es la Zancadilla (`desjarrete`) (no hay nada que
   desarmar). Por eso los puños pegan 6 y no 3.
 - **Defensa** en orden: esquiva → bloqueo → contraataque. El contraataque responde a la
-  **esquiva**, y un arma larga en la mano añade 25 puntos. Revire es la excepción: también
-  responde tras **encajar** un golpe (solo su porcentaje, sin el bonus del arma larga).
+  **esquiva**: entre peleones suma `clamp(5 + 2·(agilidad propia − la del atacante), 0, 20)` (motor 8,
+  relativo como la esquiva para que no crezca con el nivel), y un arma larga en la mano añade 25 puntos.
+  Revire es la excepción: también responde tras **encajar** un golpe (solo su porcentaje, sin reflejos
+  ni arma larga). Con una arrojadiza en la mano, contestar es lanzarla (`contestar`, motor 8).
 - **Arrojadizas** (motor 6): solo se lanzan, traen `stock` tiros por combate (las de uno revientan al
   lanzarse) y el daño escala con agilidad.
 - **Lanzar** (motor 7): un lanzamiento es un solo impacto, sin combo y sin acercarse (`lanzado` en
@@ -54,7 +56,8 @@ paths:
   llamó Zurriagazo) ataca tres veces seguidas con `attack()`, cada una con su esquiva, combo y contra; para
   si alguien cae. El cliente da un segundo a cada ataque del turno (`repartirTiempo`), así que la tanda dura tres.
 - **La Zancadilla (id `desjarrete`; se llamó Desjarrete) es una patada** (motor 8): un impacto a puños, sin combo, con `suelto` en
-  `resolveAttack`. El arma de quien patea sigue en la mano y no se gasta.
+  `resolveAttack`: no se esquiva ni admite contraataque (sí se para). El arma de quien patea sigue en la
+  mano y no se gasta.
 - **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos
   `A0-pet-0`. El objetivo se sortea entre los rivales vivos (los dos peleones pesan 5, los bichos 1),
   la Zancadilla barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.

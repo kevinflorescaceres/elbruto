@@ -32,7 +32,7 @@ export function describeSkill(skill: Skill): string {
     case 'flurry':
       return `Ataca ${effect.attacks} veces seguidas sin dar respiro, una vez por pelea.`;
     case 'disarm':
-      return 'Una patada en las piernas, una vez por pelea: el rival pierde su siguiente turno y suelta el arma.';
+      return 'Una patada en las piernas que no se puede esquivar, una vez por pelea: el rival pierde su siguiente turno y suelta el arma.';
   }
 }
 

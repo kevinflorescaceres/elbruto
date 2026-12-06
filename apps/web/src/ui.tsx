@@ -342,9 +342,9 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
         'Más daño en cada golpe. Las armas pesadas sacan más de cada punto; las ligeras, menos.',
     },
     agility: {
-      corto: 'esquivas y aciertas más',
+      corto: 'esquivas, aciertas y contraatacas más',
       largo:
-        'Esquivas más y aciertas más, contra los Reflejos del rival: cada punto que le sacas es un 3% más de esquivar sus golpes y un 3% menos de que esquive los tuyos. Con las arrojadizas, además, pegas más.',
+        'Esquivas más y aciertas más, contra los Reflejos del rival: cada punto que le sacas es un 3% más de esquivar sus golpes y un 3% menos de que esquive los tuyos. Y cuando esquivas, a veces le devuelves el golpe: más cuantos más Reflejos le sacas. Con las arrojadizas, además, pegas más.',
     },
     speed: {
       corto: 'actúas y encadenas más',

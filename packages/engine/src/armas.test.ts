@@ -91,7 +91,9 @@ group('armas que se rompen', () => {
   it('la banqueta se rompe en mas de la mitad de los combates largos', () => {
     let largos = 0;
     let rotas = 0;
-    for (let seed = 0; seed < SEMILLAS; seed++) {
+    // El doble de semillas: con el contraataque por reflejos (motor 8) los combates
+    // se acortan y con 400 salian 19 largos, por debajo del minimo de 20.
+    for (let seed = 0; seed < SEMILLAS * 2; seed++) {
       const result = combate(['banqueta'], seed);
       if (result.turns < 20) continue;
       largos += 1;

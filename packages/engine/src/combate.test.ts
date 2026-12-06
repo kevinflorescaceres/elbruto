@@ -248,6 +248,9 @@ group('manas de disparo (motor 5)', () => {
         const tramo = fin === -1 ? tras : tras.slice(0, fin);
         expect(tramo.filter((e) => e.type === 'hit' && e.id === 'A').length).toBeLessThanOrEqual(1);
         expect(tramo.some((e) => e.type === 'weaponLost' && e.id === 'A')).toBe(false);
+        // Motor 8: la patada siempre entra (se puede parar, no esquivar) y no se contesta.
+        expect(tras[0]?.type).not.toBe('evade');
+        expect(tras[fin]?.type).not.toBe('counter');
         // Con que se pegaba antes de la mana: si era un arma, la patada no la suelta.
         const antes = log
           .slice(0, i)
@@ -257,5 +260,32 @@ group('manas de disparo (motor 5)', () => {
       }
     }
     expect(armados).toBeGreaterThan(0);
+  });
+});
+
+group('contraataque (motor 8)', () => {
+  it('tras esquivar contesta quien tiene mas reflejos, y nada quien tiene muchos menos', () => {
+    let esquivas = 0;
+    let contras = 0;
+    let delLento = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      // Sin manas ni armas: ni Revire ni arma larga, solo los reflejos.
+      const base = {
+        ...growTo(createBrute(`contra-${seed}`), 5, mulberry32(seed)),
+        weapons: [],
+        skills: [],
+        pets: [],
+      };
+      const agil = { ...base, agility: base.agility + 8 };
+      for (const e of simulate(agil, base, seed).log as FightEvent[]) {
+        if (e.type === 'evade' && e.id === 'A') esquivas++;
+        if (e.type === 'counter' && e.id === 'A') contras++;
+        if (e.type === 'counter' && e.id === 'B') delLento++;
+      }
+    }
+    expect(delLento).toBe(0);
+    // 5 + 2 por cada uno de los 8 puntos de diferencia: 21, al tope de 20.
+    expect(contras / esquivas).toBeGreaterThan(0.15);
+    expect(contras / esquivas).toBeLessThan(0.25);
   });
 });

@@ -95,11 +95,12 @@ group('planFight', () => {
         if (contra === undefined) continue;
         contras++;
         expect(beat.moves.some((m) => m.kind === 'lunge' || m.kind === 'pose')).toBe(false);
-        // El ataque llega en los beats siguientes, del mismo que contraataca.
+        // El ataque llega en los beats siguientes, del mismo que contraataca: una
+        // embestida, o un lanzamiento si lleva una arrojadiza (motor 8).
         const ataque = scene.beats
           .slice(i + 1, i + 4)
           .flatMap((b) => b.moves)
-          .find((m) => m.kind === 'lunge');
+          .find((m) => m.kind === 'lunge' || (m.kind === 'pose' && m.anim === 'throw'));
         expect(ataque).toMatchObject({ id: contra.kind === 'float' ? contra.id : '' });
       }
     }

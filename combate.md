@@ -199,8 +199,9 @@ Resolver en este orden y registrar el evento correspondiente:
 1. **Esquiva:** entre peleones, `clamp(26 + (defender.agility - attacker.agility) * 3 - weapon.accuracyBonus, 5, 36)` por ciento; si ataca o defiende un bicho, `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)`.  
    (Era `10 + agility * 2`, tope 40, y luego `17 + agility * 3`. Desde el motor 8 cuenta la diferencia de agilidad: con la del defensor sola, desde el nivel 15 casi todos estaban en el techo y un punto de agilidad no valía nada. Ver `dodgeChance` en `simulate.ts`.)
 2. **Bloqueo:** solo si el defensor tiene habilidad o arma con bloqueo. La pasiva **Mano Zurda** da `block: 15%`.
-3. **Contraataque — Revire (pasiva):** tras **encajar un golpe** (no tras esquivar), `chance: 20%` de devolver un golpe inmediato. Evento `counter`. Ver `simulate.ts:392-400`.
-4. **Contraataque — Arma larga:** las armas de categoría `larga` tienen mayor probabilidad de contraatacar tras esquivar (lógica en `simulate.ts:380-390`).
+3. **Contraataque tras esquivar:** suma tres partes. Entre peleones, los **reflejos**: `clamp(5 + (defender.agility - attacker.agility) * 2, 0, 20)` (motor 8; `contraPorReflejos` en `simulate.ts`), así que con reflejos iguales es un 5% y quien tiene 3 o más puntos menos no contesta por reflejos. Un **arma larga** en la mano añade 25 (`COUNTER_LARGA`), y **Revire** su 20. Con bichos solo cuentan el arma larga y Revire.
+4. **Contraataque — Revire (pasiva):** también tras **encajar un golpe**, con su 20% (sin reflejos ni arma larga, que necesitan el hueco de la esquiva).
+5. Un contraataque no admite otro de vuelta y es un golpe normal (con su combo). Con una **arrojadiza** en la mano se **lanza** al que atacaba, como cualquier ataque con ella (motor 8: antes pegaba de cerca con ella). Evento `counter` y después el `attack` (o `throwWeapon` y `attack`). Ver `contestar` en `simulate.ts`.
 
 ### 4.7 Gestión de armas
 
@@ -272,7 +273,9 @@ La habilidad **Zancadilla** (activa) hace tres cosas en un solo uso:
 2. El arma del rival cae y queda inutilizable (evento `disarm`).
 3. El usuario le da una patada a las corvas (motor 8): un solo impacto, sin combo, con los números
    de los puños (daño, escalado de fuerza, precisión). El arma que lleve sigue en la mano y no se
-   desgasta ni se rompe con la patada. Se puede esquivar, parar y contraatacar como cualquier golpe.
+   desgasta ni se rompe con la patada. **No se puede esquivar ni contraatacar** (con el rival trabado no
+   hay hueco), pero sí parar. Hasta que se ajustó el contraataque por reflejos se esquivaba y se
+   contestaba como cualquier golpe, y la maña quedaba bajo el 35% a nivel 3.
 
 Hasta el motor 7 el golpe era con el arma en mano, con su combo y su rotura. En el log no cambia
 nada: `skill`, `disarm` si el rival iba armado, `move` y un `attack` con `weapon: 'punos'`; el
@@ -328,7 +331,7 @@ Tests nuevos en `packages/engine`:
 
 Test del cliente:
 
-- Reproducir un combate con combos, lanzamiento de arma, desarme, contraataque (Revire y arma larga) y muerte, y verificar que no queda ninguna animación sin mapear.
+- Reproducir un combate con combos, lanzamiento de arma, desarme, contraataque (reflejos, Revire y arma larga) y muerte, y verificar que no queda ninguna animación sin mapear.
 
 ---
 
