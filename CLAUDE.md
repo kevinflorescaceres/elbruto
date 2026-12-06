@@ -81,7 +81,8 @@ Kamal construye desde el **commit** HEAD: lo no commiteado no se despliega. Cóm
 están los secretos, los accessories (`db`, `backup`) y los comandos: skill `desplegar`.
 
 **Detras del proxy de Cloudflare (nube naranja, SSL Full strict):** apagar la nube naranja deja la app
-sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Detalle en
+sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Con `EXIGIR_PROXY` la app
+responde 403 a lo que no llega por Cloudflare. Detalle en
 `.claude/rules/cloudflare-proxy.md`.
 
 **Opiniones de la beta:** el botón «Opina» de `Opinar.tsx` (en la barra de cada `Pagina`) guarda en la
