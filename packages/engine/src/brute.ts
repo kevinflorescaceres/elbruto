@@ -197,7 +197,14 @@ function rollStatOption(rng: Rng): LevelUpOption {
 function rollOption(rng: Rng, brute: Brute): LevelUpOption {
   const freeWeapons = WEAPONS.filter((w) => !brute.weapons.includes(w.id));
   const freeSkills = SKILLS.filter((s) => !brute.skills.includes(s.id));
-  const freePets = PETS.filter((p) => !brute.pets.includes(p.id));
+  // Un bicho cuesta aguante: no se ofrece si el luchador no lo puede pagar entero.
+  // Con el aguante topado en 0, el que no llegaba se llevaba el bicho mas barato.
+  const aguanteLibre =
+    brute.endurance -
+    PETS.filter((p) => brute.pets.includes(p.id)).reduce((s, p) => s + p.enduranceCost, 0);
+  const freePets = PETS.filter(
+    (p) => !brute.pets.includes(p.id) && p.enduranceCost <= aguanteLibre,
+  );
 
   // Los pesos de PLAN.md §6. Una categoria agotada pasa a 0 y el resto se reparte solo.
   return weightedPick<LevelUpOption>(rng, [

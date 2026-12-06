@@ -11,7 +11,9 @@ function peleon(weapons: string[], slug = 'arm'): Brute {
   return { ...growTo(createBrute(slug), 5, mulberry32(1)), weapons, skills: [], pets: [] };
 }
 
-const SEMILLAS = 300;
+// 400 y no 300: con 300 los combates largos de la banqueta quedaban justo en el minimo
+// de 20, y cualquier cambio en las opciones de nivel (que fabrican los peleones) lo tumbaba.
+const SEMILLAS = 400;
 
 function combate(armasA: string[], seed: number, armasB: string[] = []) {
   return simulate(peleon(armasA, `arm-a-${seed}`), peleon(armasB, `arm-b-${seed}`), seed);
