@@ -1,8 +1,16 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { getPet, getSkill, getWeapon, type LevelUpOption } from '@camorra/engine';
-import { Confirmar, ESTADISTICAS, Pagina, QUE_HACE, TarjetaBoton, TusCifras } from '../ui.js';
+import { aguanteEnCombate, getPet, getSkill, getWeapon, type LevelUpOption } from '@camorra/engine';
+import {
+  cifraEnCombate,
+  Confirmar,
+  ESTADISTICAS,
+  Pagina,
+  QUE_HACE,
+  TarjetaBoton,
+  TusCifras,
+} from '../ui.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
 import { Escenario } from '../Escenario.js';
@@ -28,8 +36,14 @@ interface Opcion {
   bicho?: string;
 }
 
-/** Las cifras de ahora, para ensenar cuanto cambia cada camino. */
-type Cifras = Record<string, number>;
+type Campo = (typeof ESTADISTICAS)[number][1];
+
+/**
+ * Las cifras de ahora, para ensenar cuanto cambia cada camino. El Aguante se
+ * cuenta con los bichos pagados, como en la ficha: con un jabali, sumar Aguante
+ * puede no dar vida.
+ */
+type Cifras = Record<Campo, number> & { pets: readonly string[] };
 
 function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcion {
   switch (option.type) {
@@ -52,11 +66,10 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
       const pet = getPet(option.id);
       // Lo que cuesta es lo que decide: sin esto se elegia a ciegas (COMBATE.md §4.8).
       const aguante = STAT_NAMES.endurance ?? 'Aguante';
-      const antes = ahora?.endurance;
       const coste =
-        antes === undefined
+        ahora === undefined
           ? `te quita ${pet.enduranceCost} de ${aguante}`
-          : `${aguante} ${antes} → ${Math.max(0, antes - pet.enduranceCost)}`;
+          : `${aguante} ${cifraEnCombate(ahora, 'endurance')} → ${aguanteEnCombate(ahora.endurance, [...ahora.pets, pet.id])}`;
       return {
         title: pet.name,
         detail: `Bicho · ${pet.hp} de vida · ${pet.damage} de daño · ${coste}`,
@@ -69,13 +82,13 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
       );
       // "Reflejos 3 → 6": lo que se gana, contado contra lo que ya se tiene.
       const cambios = Object.entries(option.gains).map(([stat, amount]) => {
-        const antes = ahora?.[stat];
+        const campo = stat as Campo;
         // Lo que hace va al lado: elegir entre Reflejos y Brio sin saberlo era a ciegas.
-        const que = QUE_HACE[stat as keyof typeof QUE_HACE]?.corto;
+        const que = QUE_HACE[campo]?.corto;
         const cifra =
-          antes === undefined
+          ahora === undefined
             ? `+${amount} de ${STAT_NAMES[stat] ?? stat}`
-            : `${STAT_NAMES[stat] ?? stat} ${antes} → ${antes + amount}`;
+            : `${STAT_NAMES[stat] ?? stat} ${cifraEnCombate(ahora, campo)} → ${despues(ahora, campo, amount)}`;
         return que === undefined ? cifra : `${cifra} (${que})`;
       });
       return { title: parts.join(' y '), detail: cambios.join(' · ') };
@@ -83,11 +96,23 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
   }
 }
 
+/** La cifra en combate tras sumar `amount` al campo. */
+function despues(ahora: Cifras, campo: Campo, amount: number): number {
+  return cifraEnCombate({ ...ahora, [campo]: ahora[campo] + amount }, campo);
+}
+
 export function LevelUpPage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const pending = useQuery({ queryKey: ['level-up', slug], queryFn: () => api.levelUp(slug) });
+  // Tras elegir ya no hay mejora pendiente: la consulta se apaga para que quitarla de
+  // la cache no la vuelva a pedir (el servidor respondia 404) mientras se sale.
+  const [elegido, setElegido] = useState(false);
+  const pending = useQuery({
+    queryKey: ['level-up', slug],
+    queryFn: () => api.levelUp(slug),
+    enabled: !elegido,
+  });
   const brute = useBrute(slug);
   // La opcion bajo el puntero o el foco: si es un arma, el peleon se la prueba.
   const [probando, setProbando] = useState<number | null>(null);
@@ -97,6 +122,7 @@ export function LevelUpPage() {
   const choose = useMutation({
     mutationFn: (index: 0 | 1) => api.chooseLevelUp(slug, index),
     onSuccess: async () => {
+      setElegido(true);
       await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       queryClient.removeQueries({ queryKey: ['level-up', slug] });
@@ -119,11 +145,7 @@ export function LevelUpPage() {
     );
 
   const b = brute.data;
-  const ahora: Cifras | undefined =
-    b === undefined
-      ? undefined
-      : Object.fromEntries(ESTADISTICAS.map(([, campo]) => [campo, b[campo]]));
-  const opciones = pending.data.options.map((o) => describeOption(o, ahora));
+  const opciones = pending.data.options.map((o) => describeOption(o, b));
   const enLaMano =
     (probando === null ? undefined : opciones[probando]?.arma) ??
     (elegida === null ? undefined : opciones[elegida]?.arma) ??

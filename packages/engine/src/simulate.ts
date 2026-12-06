@@ -89,11 +89,18 @@ export interface CombatStats {
  * Stats con las habilidades pasivas ya aplicadas. Es lo que se ve en el combate,
  * y tambien lo que debe mostrar la ficha del luchador.
  */
+/**
+ * El Aguante que cuenta en combate: las mascotas se pagan en resistencia
+ * (COMBATE.md §4.8). El suelo es 0: la vida base de 30 no se toca. La ficha y la
+ * subida de nivel lo ensenan con esta misma cuenta.
+ */
+export function aguanteEnCombate(endurance: number, pets: readonly string[]): number {
+  const coste = pets.reduce((suma, id) => suma + getPet(id).enduranceCost, 0);
+  return Math.max(0, endurance - coste);
+}
+
 export function combatStats(brute: Brute): CombatStats {
-  // Las mascotas se pagan en resistencia (COMBATE.md §4.8). El suelo es 0: la
-  // vida base de 30 no se toca.
-  const coste = brute.pets.reduce((suma, id) => suma + getPet(id).enduranceCost, 0);
-  const endurance = Math.max(0, brute.endurance - coste);
+  const endurance = aguanteEnCombate(brute.endurance, brute.pets);
   const maxHp = maxHpFor(endurance, brute.level);
   const { strength, agility, speed } = brute;
   const pasivas = sinPasivas();

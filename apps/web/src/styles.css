@@ -1629,6 +1629,12 @@ main:has(.confirmar) + .pie,
   font-size: var(--t-h3);
 }
 
+.cuenta-bichos {
+  display: block;
+  margin-top: var(--e-1);
+  font-size: var(--t-meta);
+}
+
 .estadistica .apagado {
   font-size: var(--t-meta);
 }

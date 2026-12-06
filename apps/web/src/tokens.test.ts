@@ -14,7 +14,10 @@ const css = readFileSync(resolve(import.meta.dirname, 'styles.css'), 'utf8');
 const design = readFileSync(resolve(import.meta.dirname, '../DESIGN.md'), 'utf8');
 const bloqueColores = /\ncolors:\n((?: {2}\S.*\n)+)/.exec(design)?.[1] ?? '';
 const coloresDesign: Record<string, string> = Object.fromEntries(
-  [...bloqueColores.matchAll(/^ {2}([\w-]+):\s*'(#[0-9a-f]+)'/gim)].map((m) => [m[1] ?? '', m[2] ?? '']),
+  [...bloqueColores.matchAll(/^ {2}([\w-]+):\s*'(#[0-9a-f]+)'/gim)].map((m) => [
+    m[1] ?? '',
+    m[2] ?? '',
+  ]),
 );
 const variable = (nombre: string): string | undefined =>
   new RegExp(`--${nombre}:\\s*([^;]+);`).exec(css)?.[1]?.trim();

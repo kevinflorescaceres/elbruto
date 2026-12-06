@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  aguanteEnCombate,
   getPet,
   getSkill,
   getWeapon,
@@ -21,7 +22,7 @@ import {
   Barra,
   Boton,
   BuscarPelea,
-  ESTADISTICAS,
+  EstadisticasEnCombate,
   Estadistica,
   Pagina,
   record,
@@ -206,9 +207,7 @@ export function BrutePage() {
           <div className="ficha-datos">
             <div className="estadisticas">
               <Estadistica etiqueta="Vida" valor={b.maxHp} />
-              {ESTADISTICAS.map(([etiqueta, campo]) => (
-                <Estadistica key={campo} etiqueta={etiqueta} valor={b[campo]} />
-              ))}
+              <EstadisticasEnCombate brute={b} />
             </div>
             <QueHaceCadaCifra />
 
@@ -269,7 +268,15 @@ export function BrutePage() {
                           {pet.name}
                         </>
                       ),
-                      resumen: describePet(pet),
+                      resumen:
+                        i === b.pets.length - 1 ? (
+                          <>
+                            {describePet(pet)}
+                            <CuentaDeBichos b={b} mio={mine} />
+                          </>
+                        ) : (
+                          describePet(pet)
+                        ),
                     };
                   })}
                 />
@@ -382,12 +389,28 @@ export function BrutePage() {
 }
 
 /** Lo que lleva, con lo que hace al lado. Tocarlo lleva a su entrada del glosario. */
+/**
+ * Lo que los bichos le han quitado al Aguante, dicho donde estan los bichos: la
+ * celda de la cifra no tiene sitio en el movil. Con poco Aguante el bicho cuesta
+ * mas de lo que hay, y la cifra se queda en 0 (COMBATE.md §4.8).
+ */
+function CuentaDeBichos({ b, mio }: { b: BruteProfile; mio: boolean }) {
+  if (b.pets.length === 0) return null;
+  const queda = aguanteEnCombate(b.endurance, b.pets);
+  if (queda === b.endurance) return null;
+  const varios = b.pets.length > 1;
+  const texto = mio
+    ? `(tenías ${b.endurance} de Aguante: ${varios ? 'te dejan' : 'te deja'} en ${queda})`
+    : `(tenía ${b.endurance} de Aguante: ${varios ? 'lo dejan' : 'lo deja'} en ${queda})`;
+  return <span className="cuenta-bichos">{texto}</span>;
+}
+
 function Equipo({
   items,
   vacio,
   desde,
 }: {
-  items: { tipo: TipoGlosario; id: string; key: string; nombre: ReactNode; resumen: string }[];
+  items: { tipo: TipoGlosario; id: string; key: string; nombre: ReactNode; resumen: ReactNode }[];
   vacio: string;
   desde: DesdeFicha;
 }) {

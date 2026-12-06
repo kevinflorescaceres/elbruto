@@ -4,7 +4,15 @@ import { Link, useLocation, useParams } from 'react-router';
 import { createBrute, getSkill } from '@camorra/engine';
 import type { BruteProfile } from '@camorra/shared';
 import { api, ApiError } from '../api.js';
-import { Boton, BuscarPelea, ESTADISTICAS, Estadistica, Pagina, record, Tarjeta } from '../ui.js';
+import {
+  Boton,
+  BuscarPelea,
+  Estadistica,
+  EstadisticasEnCombate,
+  Pagina,
+  record,
+  Tarjeta,
+} from '../ui.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Cuenta } from '../Cuenta.js';
 import { useMe, usePendientes } from '../hooks.js';
@@ -59,9 +67,7 @@ function RecienCreado({ brute, otro }: { brute: BruteProfile; otro: () => void }
           <div className="ficha-datos">
             <div className="estadisticas">
               <Estadistica etiqueta="Vida" valor={brute.maxHp} />
-              {ESTADISTICAS.map(([etiqueta, campo]) => (
-                <Estadistica key={campo} etiqueta={etiqueta} valor={brute[campo]} />
-              ))}
+              <EstadisticasEnCombate brute={brute} />
             </div>
             {mania !== undefined && (
               <p className="recien-inicial">
