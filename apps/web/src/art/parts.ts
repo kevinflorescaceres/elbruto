@@ -80,8 +80,20 @@ export interface Shape {
 }
 
 export const PALETA = {
-  // La quinta, '#6f4529', esta retirada (ver `pielDe`).
-  piel: ['#f2d3b3', '#e0b088', '#c68a5e', '#a66e48'],
+  // Una por `skinColor`, del 0 al 8 que sortea el motor. La 4 esta retirada y se
+  // pinta con la 3 (`PIELES_RETIRADAS`). De la 5 a la 8, las que se anadieron para
+  // tener otros subtonos: rosado frio, dorado claro, dorado medio y oliva.
+  piel: [
+    '#f2d3b3',
+    '#e0b088',
+    '#c68a5e',
+    '#a66e48',
+    '#6f4529',
+    '#f7ded3',
+    '#ecc99a',
+    '#c99f68',
+    '#b9956a',
+  ],
   pelo: ['#2b2118', '#5b3a22', '#9c6b35', '#c9a227', '#8a8a8a', '#b04a2a'],
   ropa: ['#8a5a3c', '#41627f', '#5f7245', '#8a4a5a', '#554a7a', '#7a6a3a', '#35696a', '#7a3a3a'],
   metal: '#8c8c94',
@@ -2111,15 +2123,17 @@ const pickFrom = <T>(list: readonly T[], index: number): T => {
 };
 
 /**
- * La piel de un peleon. La quinta ('#6f4529', `skinColor` 4) esta retirada
- * hasta que el dibujo deje leer cejas, boca y brazos sobre ella: la tinta no
- * pasa de 2:1 y ni trazos mas gruesos, ni brillos, ni otro contorno lo
- * arreglaron (ARTE-Y-TOKENS.md §1.5). Quien la tiene se pinta con la cuarta. El
- * motor la sigue sorteando y la apariencia guardada no cambia: al volver a la
- * paleta, todos los que la tienen la recuperan, tambien los creados mientras.
+ * Pieles retiradas, y con cual se pintan mientras. La 4 ('#6f4529') hasta que el
+ * dibujo deje leer cejas, boca y brazos sobre ella: la tinta no pasa de 2:1 y ni
+ * trazos mas gruesos, ni brillos, ni otro contorno lo arreglaron
+ * (ARTE-Y-TOKENS.md §1.5). El motor la sigue sorteando y la apariencia guardada no
+ * cambia: al quitarla de aqui, todos los que la tienen la recuperan, tambien los
+ * creados mientras.
  */
+export const PIELES_RETIRADAS: Readonly<Record<number, number>> = { 4: 3 };
+
 function pielDe(skinColor: number): string {
-  return pickFrom(PALETA.piel, Math.min(skinColor, PALETA.piel.length - 1));
+  return pickFrom(PALETA.piel, PIELES_RETIRADAS[skinColor] ?? skinColor);
 }
 
 /**

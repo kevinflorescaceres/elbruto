@@ -123,7 +123,10 @@ function rollAppearance(rng: Rng, slug: string): Appearance {
     body: randInt(rng, 0, 2),
     head: randInt(rng, 0, 3),
     hair: randInt(rng, 0, 5),
-    skinColor: randInt(rng, 0, 4),
+    // Nueve pieles (eran cinco hasta el 2026-12-06). Ampliar el rango no mueve
+    // nada: `randInt` gasta un solo numero sea cual sea. Solo cambia la piel de
+    // los nombres aun no creados; los guardados conservan la suya.
+    skinColor: randInt(rng, 0, 8),
     hairColor: randInt(rng, 0, 5),
     clothColor: randInt(rng, 0, 7),
     clothColor2: campoDeApariencia(slug, 'clothColor2'),

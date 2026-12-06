@@ -474,7 +474,7 @@ group('cobertura de apariencia', () => {
   it('cada valor de cada campo tiene pieza propia: ni un clon', () => {
     // El objetivo medido de ARTE-Y-TOKENS.md §1.1. Si alguien amplia un rango
     // en el motor sin dibujar la pieza, este test lo caza.
-    const rangos = { body: 3, head: 4, hair: 6, skinColor: 5, hairColor: 6, clothColor: 8 };
+    const rangos = { body: 3, head: 4, hair: 6, skinColor: 9, hairColor: 6, clothColor: 8 };
     const vistos = new Set<string>();
 
     for (let body = 0; body < rangos.body; body++) {
@@ -493,8 +493,7 @@ group('cobertura de apariencia', () => {
   });
 
   it('las paletas cubren exactamente su rango', () => {
-    // La piel va de 0 a 4 en el motor, pero la quinta esta retirada (`pielDe`).
-    expect(PALETA.piel).toHaveLength(4);
+    expect(PALETA.piel).toHaveLength(9);
     expect(PALETA.pelo).toHaveLength(6);
     expect(PALETA.ropa).toHaveLength(8);
   });
@@ -507,7 +506,7 @@ group('cobertura de apariencia', () => {
     const sorteadas = new Set(
       Array.from({ length: 400 }, (_, i) => createBrute(`piel numero ${i}`).appearance.skinColor),
     );
-    expect([...sorteadas].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect([...sorteadas].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('la faja nunca sale del mismo color que el jubon', () => {

@@ -103,9 +103,16 @@ Ventajas concretas:
   cuña y sonrisa rellena (quitaba personalidad), bocas más anchas, con comisuras o con sombra
   debajo, un brillo de volumen en antebrazos y puños, vendas en los puños, contorno más fino en la
   piel (pierde el trazo grueso que define a los peleones) y pieles más cálidas y saturadas. Quien la
-  tiene se pinta con la cuarta (`pielDe` en `parts.ts`); el motor la sigue sorteando y la apariencia
+  tiene se pinta con la cuarta (`PIELES_RETIRADAS` en `parts.ts`); el motor la sigue sorteando y la apariencia
   guardada no cambia, así que al volver a la paleta la recuperan todos. Mientras, el juego no tiene
   piel oscura de verdad: es una deuda, no una decisión de diseño.
+- **Nueve pieles** (`skinColor` 0-8 desde el 2026-12-06; eran cinco). Las cuatro nuevas (5-8) aportan
+  subtonos que no había, todas con más de 5,5:1 contra la tinta y a ΔE 9 o más de su vecina: rosado
+  frío muy claro (`#f7ded3`), dorado claro (`#ecc99a`), dorado medio (`#c99f68`) y oliva
+  (`#b9956a`). Un tono no es una nacionalidad, y no hay «piel amarilla»: la de Asia oriental y del
+  sudeste va de clara a media con subtono dorado u oliva. Ampliar el rango de `randInt` no mueve el
+  PRNG secuencial (gasta un número sea cual sea), así que solo cambia la piel de los nombres aún no
+  creados; el test de caras conocidas se rehízo solo en `skinColor`.
 - **La cuarta piel se aclaró** de `#9c6440` a `#a66e48` (de 3,35:1 a 3,84:1 contra la tinta), con el
   mismo matiz. Más clara deja de ser otra piel: a 4,5:1 (`#b37950`) queda a ΔE 6,7 de la tercera, y
   entre tonos vecinos de la paleta hay unos 15. Cambió el tono de todos los que la tienen (y de los de

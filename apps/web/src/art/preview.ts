@@ -17,6 +17,7 @@ import {
   MANO,
   MASCOTAS,
   PALETA,
+  PIELES_RETIRADAS,
   lookFrom,
   EXPRESIONES,
   montarCabeza,
@@ -536,6 +537,8 @@ for (const gender of [undefined, 'female'] as const) {
   const filas = PALETA.piel.length;
   const celdas: { label: string; body: string }[] = [];
   for (let skinColor = 0; skinColor < filas; skinColor++) {
+    // Una retirada se pinta como otra: la hoja la repetiria.
+    if (PIELES_RETIRADAS[skinColor] !== undefined) continue;
     const caraDe = (hairColor: number, rasgos: Rasgos, gesto: Expresion, gender?: 'female') => {
       const l = lookFrom(
         { body: 0, clothColor: 1, ...rasgos, skinColor, hairColor, gender },
