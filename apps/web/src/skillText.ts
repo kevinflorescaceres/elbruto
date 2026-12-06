@@ -20,7 +20,7 @@ export function describeSkill(skill: Skill): string {
     case 'afterDodge':
       return `Tras esquivar, su siguiente ataque no se puede esquivar y encadena más (+${effect.combo}%).`;
     case 'firstBlow':
-      return `El primer golpe que mete en la pelea hace ${effect.multiplier === 2 ? 'el doble' : `×${effect.multiplier}`} de daño.`;
+      return `Su primer ataque de la pelea hace ${veces(effect.multiplier)}. Si se lo esquivan o se lo paran, lo pierde.`;
     case 'armor':
       return `Los golpes que recibe hacen un ${effect.amount}% menos de daño, salvo los de armas pesadas.`;
     case 'block':
@@ -29,11 +29,19 @@ export function describeSkill(skill: Skill): string {
       return `${effect.chance}% de devolver el golpe tras esquivarlo o encajarlo.`;
     case 'heal':
       return `Cura el ${effect.percent}% de la vida al bajar de la mitad, una vez por pelea.`;
-    case 'power':
-      return `Un golpe con ${effect.multiplier === 2 ? 'el doble' : `×${effect.multiplier}`} de daño, una vez por pelea.`;
+    case 'flurry':
+      return `Ataca ${effect.attacks} veces seguidas sin dar respiro, una vez por pelea.`;
     case 'disarm':
       return 'Una patada en las piernas, una vez por pelea: el rival pierde su siguiente turno y suelta el arma.';
   }
+}
+
+/** "el doble de daño", "dos veces y media el daño": un multiplicador como lo diria alguien. */
+function veces(multiplicador: number): string {
+  if (multiplicador === 2) return 'el doble de daño';
+  if (multiplicador === 2.5) return 'dos veces y media el daño';
+  if (multiplicador === 3) return 'el triple de daño';
+  return `×${String(multiplicador).replace('.', ',')} de daño`;
 }
 
 /**

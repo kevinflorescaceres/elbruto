@@ -178,19 +178,49 @@ group('manas de disparo (motor 5)', () => {
     expect(vistos).toBeGreaterThan(0);
   });
 
-  it('Brazo de Fragua carga el primer golpe que entra, una sola vez', () => {
+  it('Brazo de Fragua se juega en el primer ataque, entre o no, una sola vez', () => {
     let vistos = 0;
+    let perdidos = 0;
     for (const { log } of conMana('brazo-de-fragua')) {
       const veces = disparos(log, 'brazo-de-fragua');
       expect(veces.length).toBeLessThanOrEqual(1);
       for (const i of veces) {
         vistos++;
-        expect(log[i + 1]).toMatchObject({ type: 'hit', id: 'A' });
-        // Es el primer impacto de A en el combate.
-        expect(log.slice(0, i).some((e) => e.type === 'hit' && e.id === 'A')).toBe(false);
+        // Sale en el primer ataque de A (Pies Ligeros puede anunciarse antes).
+        const antes = log
+          .slice(0, i)
+          .filter((e) => e.type !== 'skill')
+          .at(-1);
+        expect(antes).toMatchObject({ type: 'attack', id: 'A' });
+        expect(log.slice(0, i).filter((e) => e.type === 'attack' && e.id === 'A')).toHaveLength(1);
+        // Y se gasta aunque no entre.
+        const despues = log.slice(i + 1).find((e) => e.type !== 'skill');
+        expect(['hit', 'evade', 'block']).toContain(despues?.type);
+        if (despues?.type !== 'hit') perdidos++;
       }
     }
     expect(vistos).toBeGreaterThan(0);
+    expect(perdidos).toBeGreaterThan(0);
+  });
+
+  it('la Seguidilla ataca tres veces seguidas antes de que actue nadie mas', () => {
+    let completas = 0;
+    for (const { log } of conMana('zurriagazo')) {
+      for (const i of disparos(log, 'zurriagazo')) {
+        // Hasta el siguiente turno de quien sea: los contraataques del rival no cuentan.
+        const fin = log.findIndex((e, j) => j > i && (e.type === 'turn' || e.type === 'end'));
+        const tanda = log.slice(i + 1, fin === -1 ? undefined : fin);
+        // Un contraataque de A tambien es un `attack` suyo: se descuenta.
+        const deA = (tipo: string) =>
+          tanda.filter((e) => e.type === tipo && 'id' in e && e.id === 'A').length;
+        const ataques = deA('attack') - deA('counter');
+        expect(ataques).toBeLessThanOrEqual(3);
+        if (ataques === 3) completas++;
+        // Menos de tres solo si la pelea se acabo por el camino.
+        else expect(tanda.some((e) => e.type === 'death')).toBe(true);
+      }
+    }
+    expect(completas).toBeGreaterThan(0);
   });
 
   it('Desjarrete sirve contra quien va a punos: la patada golpea igual', () => {

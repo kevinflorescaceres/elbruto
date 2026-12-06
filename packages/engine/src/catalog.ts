@@ -272,7 +272,8 @@ export const SKILLS: readonly Skill[] = [
     id: 'brazo-de-fragua',
     name: 'Brazo de Fragua',
     type: 'pasiva',
-    effect: { kind: 'firstBlow', multiplier: 2 },
+    // Motor 8: x2,5 al primer ataque, entre o no. Era x2 al primer golpe que entraba.
+    effect: { kind: 'firstBlow', multiplier: 2.5 },
   },
   {
     id: 'resuello',
@@ -300,10 +301,12 @@ export const SKILLS: readonly Skill[] = [
     effect: { kind: 'heal', percent: 50 },
   },
   {
+    // Se llamo Zurriagazo hasta el motor 8: en Chile no se entendia. El id se queda.
     id: 'zurriagazo',
-    name: 'Zurriagazo',
+    name: 'Seguidilla',
     type: 'activa',
-    effect: { kind: 'power', multiplier: 2 },
+    // Motor 8: tres ataques seguidos. Era un golpe x2, la peor mana del catalogo.
+    effect: { kind: 'flurry', attacks: 3 },
   },
   {
     // Se llamo Desjarrete hasta el motor 8: en Chile no se entendia. El id se queda.

@@ -38,14 +38,15 @@ export type SkillEffect =
   | { kind: 'secondWind'; below: number; speed: number }
   /** Tras esquivar, su siguiente ataque no se esquiva y suma `combo` al de encadenar. */
   | { kind: 'afterDodge'; combo: number }
-  /** El primer golpe que conecta en el combate pega `multiplier` veces mas. */
+  /** El primer ataque del combate pega `multiplier` veces mas; si no entra, se pierde. */
   | { kind: 'firstBlow'; multiplier: number }
   /** Porcentaje que quita a cada impacto recibido, salvo de armas pesadas (motor 8; antes, puntos fijos). */
   | { kind: 'armor'; amount: number }
   | { kind: 'block'; chance: number }
   | { kind: 'counter'; chance: number }
   | { kind: 'heal'; percent: number }
-  | { kind: 'power'; multiplier: number }
+  /** Una vez por combate, `attacks` ataques seguidos (motor 8; antes, un golpe x2). */
+  | { kind: 'flurry'; attacks: number }
   | { kind: 'disarm' };
 
 export interface Skill {

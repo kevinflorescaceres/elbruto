@@ -48,6 +48,11 @@ paths:
   combate y lo dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando.
   Trago Largo solo se bebe por debajo de la mitad de vida, y la Zancadilla es un golpe que además
   hace perder el turno al rival (y lo desarma si lleva arma).
+- **Brazo de Fragua y Seguidilla** (motor 8): Brazo de Fragua se anuncia en el primer ataque, antes de la
+  esquiva, y pega x2,5 si entra; esquivado o parado, se pierde (era x2 al primer golpe que entraba, y era la
+  misma maña que el Zurriagazo de entonces sin poder fallar). La Seguidilla (`flurry`, id `zurriagazo`; se
+  llamó Zurriagazo) ataca tres veces seguidas con `attack()`, cada una con su esquiva, combo y contra; para
+  si alguien cae. El cliente da un segundo a cada ataque del turno (`repartirTiempo`), así que la tanda dura tres.
 - **La Zancadilla (id `desjarrete`; se llamó Desjarrete) es una patada** (motor 8): un impacto a puños, sin combo, con `suelto` en
   `resolveAttack`. El arma de quien patea sigue en la mano y no se gasta.
 - **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos

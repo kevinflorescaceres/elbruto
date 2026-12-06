@@ -370,7 +370,7 @@ Objetivo: luchador rival peso 5, cada mascota viva peso 1.
 | `mano-zurda`      | Mano Zurda      | pasiva | 15% de bloqueo                          |
 | `revire`          | Revire          | pasiva | 20% de contraataque tras esquivar o encajar |
 | `trago-largo`     | Trago Largo     | activa | cura el 40% de la vida máxima, una vez  |
-| `zurriagazo`      | Zurriagazo      | activa | un golpe con daño ×2, una vez           |
+| `zurriagazo`      | Seguidilla      | activa | tres ataques seguidos, una vez          |
 | `desjarrete`      | Zancadilla      | activa | desarma al rival, una vez (nunca de inicio) |
 
 ### Catálogo de mascotas
@@ -606,8 +606,8 @@ Z.» · «X le tira Z a Y.» · «X desarma a Y: Z al suelo.» · «X se desplom
 - Lienzo fijo de **900 × 420** (`SIZE` en `pixiScene.ts`), escalado por CSS. Cualquier
   composición se define en esas coordenadas.
 - El HUD ocupa los primeros ~45 px de alto; la línea de suelo está en `y = 348,6`.
-- Una acción de un peleón dura **exactamente `SEGUNDOS_POR_ACCION`** (hoy 1,5 s), o el doble si
-  hay contraataque. **Hay un test que falla si esa invariante se rompe.**
+- Una acción de un peleón dura **exactamente `SEGUNDOS_POR_ACCION`** (hoy 1,5 s), y otro tanto
+  por cada ataque de más en el turno (un contraataque, la tanda de la Seguidilla). **Hay un test que falla si esa invariante se rompe.**
 - Los últimos 150 ms de cada turno son quietud deliberada.
 - **Todo lo que se anima se crea antes de reproducir.** Si se crean objetos sobre la marcha,
   "ir al final" y "repetir" dejan la escena a medias.

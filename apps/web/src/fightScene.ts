@@ -194,9 +194,9 @@ interface Crudo {
 }
 
 /**
- * Reparte el tiempo. Los eventos se agrupan por turno y cada turno recibe su
- * segundo, que sus eventos se reparten segun su peso. Un contraataque es una
- * accion mas de un peleon, asi que anade otro segundo a ese turno.
+ * Reparte el tiempo. Los eventos se agrupan por turno y cada ataque del turno
+ * recibe su segundo, que sus eventos se reparten segun su peso: un contraataque
+ * o la tanda de la Seguidilla (motor 8) alargan el turno, no lo aprietan.
  */
 function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
   const grupos: Crudo[][] = [];
@@ -263,14 +263,16 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     // de pantalla, "Se acabó" se suma a la caida en lugar de borrarla.
     const accion = esCierre ? accionAnterior : indice;
     const esApertura = grupo.some((c) => c.type === 'start');
-    const contras = grupo.filter((c) => c.type === 'counter').length;
+    // Un lanzamiento es su `throwWeapon`: el `attack` que lo sigue no hace beat.
+    // Sacar un arma o beber no atacan, y son una accion igual.
+    const ataques = grupo.filter((c) => c.type === 'attack' || c.type === 'throwWeapon').length;
 
     const base = esCierre
       ? SEGUNDOS_DE_CIERRE
       : esApertura
         ? SEGUNDOS_DE_APERTURA
         : esTurno
-          ? SEGUNDOS_POR_ACCION * (1 + contras)
+          ? SEGUNDOS_POR_ACCION * Math.max(1, ataques)
           : SEGUNDOS_DE_ENTRADA;
 
     // El respiro sale del final del turno: se reparte lo que queda.

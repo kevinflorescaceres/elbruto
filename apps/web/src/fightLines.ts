@@ -114,7 +114,10 @@ export function describe(
         case 'afterDodge':
           return quien(event.id, `sale del quiebro y entra seguro.`);
         case 'firstBlow':
-          return quien(event.id, `mete el primer golpe con todo el brazo.`);
+          // Se anuncia al echar el brazo, antes de saber si entra: no puede decir "mete".
+          return quien(event.id, `le echa todo el brazo al primer golpe.`);
+        case 'flurry':
+          return quien(event.id, `se le va encima sin dar respiro.`);
         case 'disarm':
           return quien(event.id, `le barre las piernas de una patada.`);
         default:

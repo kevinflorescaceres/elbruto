@@ -710,19 +710,25 @@ group('planFight', () => {
     // El ritmo es lo que hace que un combate se siga con la vista. Antes cada
     // evento traia su duracion y un turno podia durar 0,32 s o 2,0 s.
     for (let seed = 0; seed < 120; seed++) {
-      const scene = planFight(fight(seed));
+      const replay = fight(seed);
+      const scene = planFight(replay);
 
       // Un turno empieza con su latido; el hueco hasta el siguiente es su duracion.
       const inicios = scene.beats
         .filter((b) => b.moves.some((m) => m.kind === 'pulse'))
         .map((b) => b.at);
+      // Un segundo por ataque del turno (los contraataques y la tanda del
+      // Seguidilla cuentan), y uno si no ataca nadie: sacar un arma, beber.
+      const turnos: number[] = [];
+      for (const e of replay.log) {
+        if (e.type === 'turn') turnos.push(0);
+        else if (e.type === 'attack') turnos.push((turnos.pop() ?? 0) + 1);
+      }
 
       for (let i = 1; i < inicios.length; i++) {
         const dura = (inicios[i] ?? 0) - (inicios[i - 1] ?? 0);
-        // Una accion, o dos si en ese turno hubo contraataque.
-        const valido =
-          Math.abs(dura - SEGUNDOS_POR_ACCION) < 1e-6 ||
-          Math.abs(dura - SEGUNDOS_POR_ACCION * 2) < 1e-6;
+        const acciones = Math.max(1, turnos[i - 1] ?? 0);
+        const valido = Math.abs(dura - SEGUNDOS_POR_ACCION * acciones) < 1e-6;
         // Si alguien cae, la caida se suma al turno: dura mas, nunca menos.
         const cae = scene.beats.some(
           (b) =>

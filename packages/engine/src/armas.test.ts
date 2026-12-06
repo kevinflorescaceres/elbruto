@@ -179,7 +179,7 @@ group('armas que se rompen', () => {
     }
   });
 
-  it('Zurriagazo con una arrojadiza en la mano la lanza y gasta el tiro', () => {
+  it('la Seguidilla con una arrojadiza en la mano la lanza y gasta los tiros', () => {
     let usados = 0;
     for (let seed = 0; seed < SEMILLAS; seed++) {
       const a = { ...peleon(['cascote'], `arm-a-${seed}`), skills: ['zurriagazo'] };

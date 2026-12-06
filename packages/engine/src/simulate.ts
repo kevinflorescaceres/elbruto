@@ -32,7 +32,10 @@ import type {
 // el techo desde el nivel 15), la vida pasa a 40 + 5 por aguante + 3 por nivel y
 // el combo sale del brio y no de la agilidad, y la armadura quita un porcentaje.
 // Tambien en el 8: el golpe de Desjarrete es una patada: pega con los punos, un
-// solo impacto, y el arma de quien patea ni se gasta ni se rompe.
+// solo impacto, y el arma de quien patea ni se gasta ni se rompe. Brazo de Fragua
+// pega x2,5 en el primer ataque, y si no entra se pierde (era x2 al primer golpe que
+// entraba), y Zurriagazo pasa a llamarse Seguidilla y ataca tres veces seguidas (era
+// un golpe x2).
 export const ENGINE_VERSION = 8;
 
 const MAX_TURNS = 500;
@@ -392,6 +395,15 @@ function resolveAttack(
     state.log.push({ type: 'skill', id: attacker.id, skill: SKILL_DE.afterDodge });
   }
 
+  // Brazo de Fragua: se juega en el primer ataque, y si lo esquivan o lo paran se
+  // pierde. Hasta el motor 8 esperaba al primer golpe que entrase: era la misma
+  // mana que el Zurriagazo de entonces, pero sin poder fallar.
+  const fragua = attacker.pasivas.primerGolpe;
+  if (fragua !== null) {
+    attacker.pasivas.primerGolpe = null;
+    state.log.push({ type: 'skill', id: attacker.id, skill: SKILL_DE.firstBlow });
+  }
+
   // Defensa en el orden de COMBATE.md §4.6: esquiva, bloqueo, contraataque.
   if (!cargado && chance(state.rng, dodgeChance(weapon, defender, attacker))) {
     state.log.push({ type: 'evade', id: defender.id });
@@ -439,14 +451,7 @@ function resolveAttack(
   // se tira una sola vez y despues solo decae. Asi cada golpe pega menos que el
   // previo siempre, y no solo de media.
   let golpeado = Math.floor(varied * multiplier);
-
-  // Brazo de Fragua: el primer golpe que entra en el combate lleva todo el peso.
-  const primerGolpe = attacker.pasivas.primerGolpe;
-  if (primerGolpe !== null) {
-    attacker.pasivas.primerGolpe = null;
-    golpeado = Math.floor(golpeado * primerGolpe);
-    state.log.push({ type: 'skill', id: attacker.id, skill: SKILL_DE.firstBlow });
-  }
+  if (fragua !== null) golpeado = Math.floor(golpeado * fragua);
 
   for (let golpe = 0; golpe < MAX_COMBO_HITS; golpe++) {
     state.log.push({ type: 'hit', id: attacker.id, target: defender.id });
@@ -525,13 +530,13 @@ function perderArma(
   state.log.push({ type: 'weaponLost', id: actor.id, weapon: weapon.id, reason });
 }
 
-function attack(state: State, actor: Combatant, multiplier = 1): void {
-  // Una arrojadiza no se usa de cerca: atacar con ella es lanzarla, tambien con
-  // Zurriagazo, que la lanza con todo el brazo y gasta el tiro como cualquier otro.
-  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor, multiplier);
+function attack(state: State, actor: Combatant): void {
+  // Una arrojadiza no se usa de cerca: atacar con ella es lanzarla, tambien en la
+  // tanda de la Seguidilla, donde cada ataque gasta su tiro como cualquier otro.
+  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor);
   const target = chooseTarget(state, actor);
   if (target === undefined) return;
-  resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier });
+  resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier: 1 });
 }
 
 function drawWeapon(state: State, actor: Combatant): void {
@@ -554,7 +559,7 @@ function drawWeapon(state: State, actor: Combatant): void {
   state.log.push({ type: 'drawWeapon', id: actor.id, weapon: next.id });
 }
 
-function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
+function throwWeapon(state: State, actor: Combatant): void {
   const thrown = actor.weapon;
   const target = chooseTarget(state, actor);
   if (target === undefined) return;
@@ -570,7 +575,7 @@ function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
   }
   resolveAttack(state, actor, target, thrown, {
     allowCounter: false,
-    multiplier: deMano ? multiplier * LANZAR_ARMA_DE_MANO : multiplier,
+    multiplier: deMano ? LANZAR_ARMA_DE_MANO : 1,
     lanzado: true,
   });
 
@@ -616,8 +621,13 @@ function useSkill(state: State, actor: Combatant): void {
       state.log.push({ type: 'heal', id: actor.id, amount, hp: actor.hp });
       break;
     }
-    case 'power':
-      attack(state, actor, skill.effect.multiplier);
+    case 'flurry':
+      // Seguidilla: ataques normales uno tras otro, cada uno con su esquiva, su
+      // combo y su contra. Para si cae quien ataca (un contraataque) o se acaba
+      // la pelea; en 2v2 cada ataque sortea su objetivo entre los que siguen en pie.
+      for (let i = 0; i < skill.effect.attacks && isAlive(actor) && !terminado(state); i++) {
+        attack(state, actor);
+      }
       break;
     case 'disarm': {
       // Desjarrete: una patada a las corvas. El rival pierde su siguiente turno, si

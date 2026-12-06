@@ -250,7 +250,7 @@ A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparo
 | **Cuero Curtido** | pasiva  | Una vez por combate, el golpe que la tumbaría la deja con 1 de vida (`lastStand`). |
 | **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 15% menos de daño (`armor: 15`). Hasta el motor 7, 2 puntos menos (y antes del 5, solo el primero). |
 | **Pies Ligeros**  | pasiva  | Tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo (`afterDodge`). |
-| **Brazo de Fragua** | pasiva | El primer golpe que conecta pega x2 (`firstBlow: 2`).                            |
+| **Brazo de Fragua** | pasiva | Su primer ataque pega x2,5, y si lo esquivan o lo paran se pierde (`firstBlow: 2.5`). Hasta el motor 7, x2 al primer golpe que conectaba. |
 | **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +12 de velocidad el resto del combate (`secondWind`). |
 | **Mano Zurda**    | pasiva  | 15% de bloquear un impacto (`block: 15`).                                        |
 | **Revire**        | pasiva  | 20% de contraatacar **tras encajar un golpe** (`counter: 20`).                   |
@@ -260,7 +260,7 @@ A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparo
 | Habilidad    | Efecto                                      |
 | ------------ | ------------------------------------------- |
 | Trago Largo  | Cura 50% de la vida perdida (`heal: 50`).   |
-| Zurriagazo   | El siguiente golpe pega x2 (`power: 2`).    |
+| Seguidilla   | Ataca tres veces seguidas, cada ataque con su esquiva, su combo y su contra (`flurry: 3`). Se llamó Zurriagazo (id `zurriagazo`); hasta el motor 7, el siguiente golpe pegaba x2. |
 | Zancadilla   | **Quita el turno al rival, lo desarma y le da una patada** (`disarm` + daño a puños + salto de turno). Ver §4.10. |
 
 ### 4.10 Desarme (Zancadilla)
@@ -323,7 +323,7 @@ Tests nuevos en `packages/engine`:
 - La suma de daño recibido por cada luchador coincide con la diferencia entre su vida inicial y final.
 - Simulando 10.000 combates nivel 1: ninguna categoría de arma supera 60% de victorias, y ninguna baja de 40%.
 - El orden de primer golpe se reparte cerca del 50/50 entre los dos lados a lo largo de muchas semillas.
-- Las pasivas de disparo se arman/gastan correctamente (Cuero Curtido una vez, Resuello al cruzar umbral, Pies Ligeros tras esquiva, Brazo de Fragua primer golpe, Revire tras encajar).
+- Las pasivas de disparo se arman/gastan correctamente (Cuero Curtido una vez, Resuello al cruzar umbral, Pies Ligeros tras esquiva, Brazo de Fragua en el primer ataque, Revire tras encajar).
 - La Zancadilla quita turno, desarma y da una patada (a puños, un impacto) en la misma acción.
 
 Test del cliente:
