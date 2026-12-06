@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   NOVEDADES,
   aMarkdown,
+  estrenarVista,
   formatearFecha,
   hayNovedad,
   leerVista,
@@ -45,7 +46,7 @@ describe('novedades', () => {
   });
 
   it('hay novedad mientras no se haya visto la ultima entrada', () => {
-    expect(hayNovedad(null)).toBe(true);
+    expect(hayNovedad(null)).toBe(false);
     expect(hayNovedad('basura')).toBe(true);
     expect(hayNovedad('2000-01-01')).toBe(true);
     expect(hayNovedad(NOVEDADES[0]?.fecha ?? '')).toBe(false);
@@ -56,6 +57,15 @@ describe('novedades', () => {
     expect(leerVista(m)).toBeNull();
     marcarVista(m);
     expect(leerVista(m)).toBe(NOVEDADES[0]?.fecha);
+  });
+
+  it('estrenar la vista solo la guarda en la primera visita', () => {
+    const m = memoria();
+    estrenarVista(m);
+    expect(leerVista(m)).toBe(NOVEDADES[0]?.fecha);
+    m.setItem('camorra:novedades-vista', '2000-01-01');
+    estrenarVista(m);
+    expect(leerVista(m)).toBe('2000-01-01');
   });
 
   it('sin almacen, o con uno que lanza, no se rompe nada', () => {
@@ -82,8 +92,8 @@ describe('novedades sin ver', () => {
   const N = (fecha: string): Novedad => ({ fecha, puntos: [{ tipo: 'nuevo', texto: 'x' }] });
   const todas = ['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01'].map(N);
 
-  it('primera visita: solo la ultima', () => {
-    expect(novedadesSinVer(null, todas)).toEqual({ entradas: [todas[0]], hayMas: false });
+  it('primera visita: nada', () => {
+    expect(novedadesSinVer(null, todas)).toEqual({ entradas: [], hayMas: false });
   });
 
   it('vista al dia: nada', () => {

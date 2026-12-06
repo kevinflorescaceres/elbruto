@@ -1,41 +1,65 @@
 import { expect, test } from '@playwright/test';
+import { BASE } from './servidor.js';
+import { VISTA_VIEJA } from './vista.js';
 
-// Sin las opciones del config: aqui el modal tiene que salir.
-test.use({ storageState: { cookies: [], origins: [] } });
+test.describe('quien vuelve', () => {
+  // Sin las opciones del config, y con una vista vieja: aqui el modal tiene que salir.
+  test.use({
+    storageState: { cookies: [], origins: [{ origin: BASE, localStorage: [VISTA_VIEJA] }] },
+  });
 
-test('las novedades salen al entrar, se cierran y no vuelven', async ({ page }) => {
-  await page.goto('/');
-  const modal = page.getByRole('dialog', { name: 'Novedades' });
-  await expect(modal).toBeVisible();
-  // El foco va al titulo, no al primer enlace.
-  await expect(modal.getByRole('heading', { name: 'Novedades' })).toBeFocused();
-  await expect(modal.getByText('En qué anda el juego.')).toBeVisible();
+  test('las novedades salen al entrar, se cierran y no vuelven', async ({ page }) => {
+    await page.goto('/');
+    const modal = page.getByRole('dialog', { name: 'Novedades' });
+    await expect(modal).toBeVisible();
+    // El foco va al titulo, no al primer enlace.
+    await expect(modal.getByRole('heading', { name: 'Novedades' })).toBeFocused();
+    await expect(modal.getByText('Lo que ha cambiado desde tu última visita.')).toBeVisible();
 
-  await page.keyboard.press('Escape');
-  await expect(modal).toBeHidden();
-  // Cerrarlo las da por vistas: el punto de la barra se apaga.
-  await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    // Cerrarlo las da por vistas: el punto de la barra se apaga.
+    await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
 
-  await page.reload();
-  await expect(page.getByRole('link', { name: /Novedades/ })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Novedades' })).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('link', { name: /Novedades/ })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Novedades' })).toBeHidden();
+  });
+
+  test('desde Opciones se dejan de ver al entrar', async ({ page }) => {
+    await page.goto('/opciones');
+    // /opciones tambien es una pagina: el modal sale primero.
+    await page
+      .getByRole('dialog', { name: 'Novedades' })
+      .getByRole('button', { name: 'Entendido' })
+      .click();
+
+    const opcion = page.getByRole('checkbox', { name: /Mostrar las novedades al entrar/ });
+    await expect(opcion).toBeChecked();
+    await opcion.uncheck();
+
+    // Aunque haya otra sin ver, ya no sale.
+    await page.evaluate(({ name, value }) => window.localStorage.setItem(name, value), VISTA_VIEJA);
+    await page.goto('/');
+    await expect(page.locator('.punto-novedad:visible')).toHaveCount(1);
+    await expect(page.getByRole('dialog', { name: 'Novedades' })).toBeHidden();
+  });
 });
 
-test('desde Opciones se dejan de ver al entrar', async ({ page }) => {
-  await page.goto('/opciones');
-  // /opciones tambien es una pagina: el modal sale primero.
-  await page
-    .getByRole('dialog', { name: 'Novedades' })
-    .getByRole('button', { name: 'Entendido' })
-    .click();
+test.describe('quien llega por primera vez', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
 
-  const opcion = page.getByRole('checkbox', { name: /Mostrar las novedades al entrar/ });
-  await expect(opcion).toBeChecked();
-  await opcion.uncheck();
-
-  // Aunque haya otra sin ver, ya no sale.
-  await page.evaluate(() => window.localStorage.removeItem('camorra:novedades-vista'));
-  await page.goto('/');
-  await expect(page.locator('.punto-novedad:visible')).toHaveCount(1);
-  await expect(page.getByRole('dialog', { name: 'Novedades' })).toBeHidden();
+  test('no ve novedades, pero la siguiente si le llegara', async ({ page }) => {
+    // Las novedades van tras el aviso de peleas: con su respuesta ya habrian salido.
+    const aviso = page.waitForResponse('**/api/avisos/peleas');
+    await page.goto('/');
+    await aviso;
+    await expect(page.getByRole('link', { name: /Novedades/ })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Novedades' })).toHaveCount(0);
+    await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
+    // Queda marcada la ultima: lo que se publique despues ya es novedad.
+    await expect
+      .poll(() => page.evaluate(() => window.localStorage.getItem('camorra:novedades-vista')))
+      .not.toBeNull();
+  });
 });

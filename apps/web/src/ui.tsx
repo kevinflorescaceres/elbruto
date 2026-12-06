@@ -10,13 +10,15 @@ import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
 import { IconoMenu } from './iconos.js';
-import { hayNovedad, leerVista } from './novedades.js';
+import { estrenarVista, hayNovedad, leerVista } from './novedades.js';
 import { NovedadesModal } from './NovedadesModal.js';
 import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
 
-/** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. */
+/** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. En la primera visita, tampoco. */
 function useNovedadSinLeer(): boolean {
   const { pathname } = useLocation();
+  // La primera visita deja la marca: asi el proximo cambio si le llega como novedad.
+  useEffect(() => estrenarVista(), []);
   return pathname !== '/novedades' && hayNovedad(leerVista());
 }
 

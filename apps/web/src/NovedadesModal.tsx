@@ -15,10 +15,7 @@ import {
 } from './novedades.js';
 import { leerOpciones } from './opciones.js';
 
-/**
- * Una vez por carga de la app como mucho. Sin almacen, marcarVista no guarda
- * nada y el modal saldria en cada pagina.
- */
+/** Una vez por carga de la app como mucho: cada pagina monta su `Pagina`. */
 let yaMostrado = false;
 
 /** Los puntos de una entrada: los comparten el modal y /novedades. */
@@ -69,9 +66,7 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
       <h2 id="novedades-modal-titulo" ref={titulo} tabIndex={-1}>
         Novedades
       </h2>
-      <p className="apagado">
-        {vista === null ? 'En qué anda el juego.' : 'Lo que ha cambiado desde tu última visita.'}
-      </p>
+      <p className="apagado">Lo que ha cambiado desde tu última visita.</p>
       {entradas.map((n) => (
         <section key={n.fecha} className="novedad">
           <h3>{formatearFecha(n.fecha)}</h3>
