@@ -5,6 +5,7 @@ import { duoListSchema, duoMeSchema, duoReplaySchema, duoRivalsSchema } from '@c
 import { validateLog } from '@camorra/engine';
 import { buildApp } from './app.js';
 import { prisma } from './db.js';
+import { unique } from './testing.js';
 
 let app: FastifyInstance;
 
@@ -32,8 +33,6 @@ class Browser {
     return { status: res.statusCode, body: res.body === '' ? null : res.json() };
   }
 }
-
-const unique = (prefix: string): string => `${prefix}${Math.random().toString(36).slice(2, 8)}`;
 
 /** Un peleon nuevo en ese navegador, puesto directamente al nivel pedido. */
 async function peleon(browser: Browser, level: number): Promise<string> {

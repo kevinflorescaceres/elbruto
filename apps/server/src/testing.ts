@@ -1,5 +1,6 @@
 /** Ayudas de los tests de integracion. Solo las importan los `*.test.ts`. */
 import type { FastifyInstance, InjectOptions } from 'fastify';
+import { checkName } from './names.js';
 
 /** Un "navegador": conserva su cookie entre peticiones, y la pierde si se la borran. */
 export class Browser {
@@ -35,8 +36,17 @@ export class Browser {
   }
 }
 
-export const unique = (prefix: string): string =>
-  `${prefix}${Math.random().toString(36).slice(2, 8)}`;
+/**
+ * Un nombre que no se repite y que pasa `checkName`. Los 6 caracteres al azar
+ * podian formar una palabra bloqueada con el prefijo ("publico" + "no..." da
+ * "cono"), y la creacion respondia 400: un test que fallaba una vez de cada mil.
+ */
+export function unique(prefix: string): string {
+  for (;;) {
+    const nombre = `${prefix}${Math.random().toString(36).slice(2, 8)}`;
+    if (checkName(nombre).ok) return nombre;
+  }
+}
 
 /** Trunca todo entre tests: corren contra camorra_test, nunca contra desarrollo. */
 export const TRUNCATE_ALL =
