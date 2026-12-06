@@ -1,15 +1,29 @@
 /**
- * Script de balance (PLAN.md §6 y fase 1). Simula miles de combates entre
- * luchadores del mismo nivel e informa de la tasa de victoria de cada elemento
- * del catalogo. Criterio: nada debe pasar del 60%.
+ * Script de balance, version 2 (PLAN.md §6, combate.md).
  *
- * Solo cuenta los combates donde UN lado tiene el elemento y el otro no; si no,
- * todo tiende al 50% y no se ve nada.
+ *   pnpm balance              todo, niveles 1-30
+ *   pnpm balance 5000 8       5000 combates al azar, todos a nivel 8
+ *
+ * El veredicto (codigo de salida 1) sale de las medidas que miden algo justo:
+ * elegir un elemento frente a 3 puntos (contra el clon), las categorias de arma
+ * cara a cara, el tope de turnos y el lado A del 2v2. La tabla de "quien lo
+ * tiene contra quien no" se sigue imprimiendo, pero no cuenta: esta sesgada
+ * (quien tiene mas elementos tiene menos estadisticas). Los objetivos de
+ * sensacion (niveles 1, 10, 15, 20 y 30) y las salidas de nivel 1 son avisos: los
+ * ajustamos nosotros y no rompen nada. Una eleccion fuera por menos de 2 puntos se
+ * repite con otra semilla y solo cuenta si vuelve a salir fuera.
  */
-import { createBrute, growTo } from './brute.js';
+import { createBrute, growTo, STATS } from './brute.js';
 import { PETS, SKILLS, WEAPONS } from './catalog.js';
 import { mulberry32, randInt } from './prng.js';
-import { frenteAPuntos, medir, porCategoria } from './sensacion.js';
+import {
+  frenteAPuntos,
+  frenteAPuntosEnCampo,
+  medir,
+  porCategoria,
+  salidasNivel1,
+  valorDePunto,
+} from './sensacion.js';
 import { simulate, simulateTeams } from './simulate.js';
 import type { Brute } from './types.js';
 
@@ -18,20 +32,56 @@ const FIGHTS = Number(process.argv[2] ?? 10_000);
 const FIXED_LEVEL = process.argv[3] === undefined ? undefined : Number(process.argv[3]);
 const MAX_LEVEL = 30;
 
-interface Tally {
-  fights: number;
-  wins: number;
-}
+/** Niveles de la eleccion: los que se juegan hoy (3, 5, 8) y los de despues (10, 20). */
+const NIVELES_ELECCION = [3, 5, 8, 10, 20];
+const NIVELES_PUNTO = [1, 3, 5, 8, 10, 20];
+/** Sensacion: el principio, la beta de hoy y lo que se alcanza en uno, dos y cuatro meses de juego diario. */
+const NIVELES_SENSACION = [1, 10, 15, 20, 30];
+const BANDA_ELECCION: [number, number] = [35, 65];
+const BANDA_CATEGORIA: [number, number] = [40, 60];
+const BANDA_LADO_A: [number, number] = [35, 65];
+const TOPE_MAXIMO = 0.5;
+/**
+ * Una eleccion a menos de esto del borde se repite con otra semilla y el doble de
+ * combates antes de contar: con unos 135 controles de ±2,5 puntos, alguno cae
+ * fuera por azar, y cualquier cambio del motor reordena las semillas.
+ */
+const ZONA_DUDOSA = 2;
+/** Salidas de nivel 1 (avisos): cada mana y cada estadistica alta, y la distancia entre estadisticas. */
+const BANDA_SALIDA: [number, number] = [40, 60];
+const DISTANCIA_MAXIMA_ALTAS = 10;
 
-const tallies = new Map<string, Tally>();
+/** Lo que rompe el balance (salida 1) y lo que solo conviene mirar. */
+const errores: string[] = [];
+/** Elecciones fuera por poco que, repetidas, quedan dentro. */
+const dudosas: string[] = [];
+const avisos: string[] = [];
 
+const fuera = (valor: number, [min, max]: [number, number]): boolean => valor < min || valor > max;
+/** Fuera de la banda de eleccion, pero por menos de `ZONA_DUDOSA` puntos. */
+const dudosa = (valor: number): boolean =>
+  valor >= BANDA_ELECCION[0] - ZONA_DUDOSA && valor <= BANDA_ELECCION[1] + ZONA_DUDOSA;
+const marca = (valor: number, banda: [number, number]): string =>
+  fuera(valor, banda) ? `  <-- fuera de [${banda[0]}, ${banda[1]}]` : '';
+const porcentaje = (valor: number): string => `${valor.toFixed(1)}%`;
+const puntos = (valor: number): string => `${valor >= 0 ? '+' : ''}${valor.toFixed(1)}`;
+
+const names = new Map<string, string>([
+  ...WEAPONS.map((w) => [w.id, `arma     ${w.name}`] as const),
+  ...SKILLS.map((s) => [s.id, `habilid. ${s.name}`] as const),
+  ...PETS.map((p) => [p.id, `mascota  ${p.name}`] as const),
+]);
+const nombre = (id: string): string => names.get(id) ?? id;
+
+// --- 1. Combates al azar: duracion, lado A y la tabla sesgada (informativa) ---
+
+const tallies = new Map<string, { fights: number; wins: number }>();
 function record(key: string, won: boolean): void {
   const tally = tallies.get(key) ?? { fights: 0, wins: 0 };
   tally.fights += 1;
   if (won) tally.wins += 1;
   tallies.set(key, tally);
 }
-
 const owned = (brute: Brute): Set<string> =>
   new Set([...brute.weapons, ...brute.skills, ...brute.pets]);
 
@@ -55,68 +105,168 @@ for (let i = 0; i < FIGHTS; i++) {
   for (const id of hasB) if (!hasA.has(id)) record(id, result.winner === 'B');
 }
 
-const names = new Map<string, string>([
-  ...WEAPONS.map((w) => [w.id, `arma     ${w.name}`] as const),
-  ...SKILLS.map((s) => [s.id, `habilid. ${s.name}`] as const),
-  ...PETS.map((p) => [p.id, `mascota  ${p.name}`] as const),
-]);
-
-const rows = [...tallies.entries()]
-  .map(([id, t]) => ({ id, rate: (t.wins / t.fights) * 100, fights: t.fights }))
-  .sort((x, y) => y.rate - x.rate);
-
+const tope1v1 = (capped / FIGHTS) * 100;
+const ladoA1v1 = (winsA / FIGHTS) * 100;
 console.log(
   `\n${FIGHTS} combates, ${FIXED_LEVEL === undefined ? `niveles 1-${MAX_LEVEL}` : `nivel ${FIXED_LEVEL}`}\n`,
 );
 console.log(`turnos medios      ${(totalTurns / FIGHTS).toFixed(1)}`);
-console.log(`tope de 500 turnos ${((capped / FIGHTS) * 100).toFixed(2)}%`);
-console.log(`victorias lado A   ${((winsA / FIGHTS) * 100).toFixed(1)}%  (sesgo de iniciativa)\n`);
+console.log(
+  `tope de 500 turnos ${porcentaje(tope1v1)}${tope1v1 > TOPE_MAXIMO ? '  <-- demasiados' : ''}`,
+);
+console.log(
+  `victorias lado A   ${porcentaje(ladoA1v1)}${marca(ladoA1v1, BANDA_LADO_A)}  (sesgo de iniciativa)`,
+);
+if (tope1v1 > TOPE_MAXIMO) errores.push(`1v1 al tope de turnos = ${porcentaje(tope1v1)}`);
+if (fuera(ladoA1v1, BANDA_LADO_A)) errores.push(`1v1 lado A = ${porcentaje(ladoA1v1)}`);
 
+console.log('\nQuien lo tiene contra quien no (SESGADA, no cuenta para el veredicto):\n');
+const rows = [...tallies.entries()]
+  .map(([id, t]) => ({ id, rate: (t.wins / t.fights) * 100, fights: t.fights }))
+  .sort((x, y) => y.rate - x.rate);
 for (const row of rows) {
-  const flag = row.rate > 60 || row.rate < 40 ? '  <-- fuera de rango' : '';
-  const label = (names.get(row.id) ?? row.id).padEnd(28);
-  console.log(`${label}${row.rate.toFixed(1).padStart(5)}%  (n=${row.fights})${flag}`);
+  console.log(
+    `  ${nombre(row.id).padEnd(28)}${porcentaje(row.rate).padStart(6)}  (n=${row.fights})`,
+  );
 }
 
-// --- Objetivos de sensacion (COMBATE.md §3) ---
-const fuera: string[] = [];
-for (const nivel of [1, 10]) {
-  console.log(`\nSensacion, nivel ${nivel} contra nivel ${nivel}, sin bichos:\n`);
-  for (const m of medir(2000, nivel)) {
-    const dentro = m.valor >= m.min && m.valor <= m.max;
-    const marca = dentro ? '' : `  <-- fuera de [${m.min}, ${m.max}]`;
-    console.log(`  ${m.nombre.padEnd(28)}${m.valor.toFixed(1).padStart(6)}${m.unidad}${marca}`);
-    // Nivel 10 comparte objetivos salvo los de conteo, que son de nivel 1.
-    if (!dentro && nivel === 1) fuera.push(`${m.nombre} = ${m.valor.toFixed(1)}${m.unidad}`);
-  }
-}
+// --- 2. Sensacion (combate.md §3): avisos ---
 
-// --- Categorias de arma cara a cara (COMBATE.md §6) ---
+console.log('\nSensacion, cada nivel contra su mismo nivel, sin bichos:\n');
+console.log(
+  `  ${''.padEnd(28)}${NIVELES_SENSACION.map((n) => `niv ${n}`.padStart(8)).join('')}   objetivo`,
+);
+const sensaciones = NIVELES_SENSACION.map((nivel) => medir(2000, nivel));
+for (const [k, m] of (sensaciones[0] ?? []).entries()) {
+  const celdas = NIVELES_SENSACION.map((nivel, j) => {
+    const medida = sensaciones[j]?.[k];
+    if (medida === undefined) return '-'.padStart(8);
+    const dentro = medida.valor >= medida.min && medida.valor <= medida.max;
+    if (!dentro)
+      avisos.push(
+        `sensacion nivel ${nivel}: ${medida.nombre} = ${medida.valor.toFixed(1)}${medida.unidad}, fuera de [${medida.min}, ${medida.max}]`,
+      );
+    return `${medida.valor.toFixed(1)}${dentro ? ' ' : '*'}`.padStart(8);
+  });
+  // Un objetivo que cambia con el nivel (las acciones) se lista entero, sin repetir tramos.
+  const objetivos = [
+    ...new Set(
+      NIVELES_SENSACION.map((_, j) => {
+        const medida = sensaciones[j]?.[k];
+        return medida === undefined ? '' : `[${medida.min}, ${medida.max}]`;
+      }),
+    ),
+  ].filter((o) => o !== '');
+  console.log(`  ${m.nombre.padEnd(28)}${celdas.join('')}   ${objetivos.join(' ')}${m.unidad}`);
+}
+console.log('\n  * fuera del objetivo');
+
+// --- 2b. Salidas de nivel 1: lo que toca al crear (avisos) ---
+
+const salidas = salidasNivel1(30_000);
+console.log('\nSalidas de nivel 1, peleones nuevos contra peleones nuevos (50% = justo):\n');
+for (const [id, fila] of [...salidas.manas].sort(
+  (x, y) => y[1].gana / y[1].con - x[1].gana / x[1].con,
+)) {
+  const tasa = (fila.gana / fila.con) * 100;
+  console.log(
+    `  ${nombre(id).padEnd(28)}${porcentaje(tasa).padStart(6)}  (n=${fila.con})${marca(tasa, BANDA_SALIDA)}`,
+  );
+  if (fuera(tasa, BANDA_SALIDA))
+    avisos.push(`salida con ${nombre(id).trim()} = ${porcentaje(tasa)}`);
+}
+console.log('');
+const tasasAltas = [...salidas.altas].map(
+  ([stat, fila]) => [stat, (fila.gana / fila.con) * 100] as const,
+);
+for (const [stat, tasa] of tasasAltas) {
+  const fila = salidas.altas.get(stat);
+  console.log(
+    `  ${`${stat} 5 o mas`.padEnd(28)}${porcentaje(tasa).padStart(6)}  (n=${fila?.con ?? 0})${marca(tasa, BANDA_SALIDA)}`,
+  );
+  if (fuera(tasa, BANDA_SALIDA)) avisos.push(`salida con ${stat} 5 o mas = ${porcentaje(tasa)}`);
+}
+const valoresAltas = tasasAltas.map(([, t]) => t);
+const distancia = Math.max(...valoresAltas) - Math.min(...valoresAltas);
+console.log(
+  `  distancia entre la mejor y la peor: ${distancia.toFixed(1)} puntos (maximo ${DISTANCIA_MAXIMA_ALTAS})`,
+);
+if (distancia > DISTANCIA_MAXIMA_ALTAS)
+  avisos.push(`salida: ${distancia.toFixed(1)} puntos entre la mejor y la peor estadistica alta`);
+
+// --- 3. Categorias de arma cara a cara (combate.md §6): cuenta ---
+
 console.log('\nCategorias de arma, ambos armados, nivel 1:\n');
 for (const [cat, fila] of [...porCategoria(4000)].sort(
   (x, y) => y[1].gana / y[1].con - x[1].gana / x[1].con,
 )) {
   const tasa = (fila.gana / fila.con) * 100;
-  const marca = tasa > 60 || tasa < 40 ? '  <-- fuera de [40, 60]' : '';
-  console.log(`  ${cat.padEnd(14)}${tasa.toFixed(1).padStart(5)}%  (n=${fila.con})${marca}`);
-  if (tasa > 60 || tasa < 40) fuera.push(`categoria ${cat} = ${tasa.toFixed(1)}%`);
+  console.log(
+    `  ${cat.padEnd(14)}${porcentaje(tasa).padStart(6)}  (n=${fila.con})${marca(tasa, BANDA_CATEGORIA)}`,
+  );
+  if (fuera(tasa, BANDA_CATEGORIA)) errores.push(`categoria ${cat} = ${porcentaje(tasa)}`);
 }
 
-// --- La eleccion al subir de nivel: esto o 3 puntos (ver `frenteAPuntos`) ---
-const NIVELES_ELECCION = [3, 10, 20];
-const elecciones = NIVELES_ELECCION.map((n) => frenteAPuntos(1500, n));
-console.log('\nElegir esto frente a 3 puntos de estadistica, el mismo peleon:\n');
-console.log(`  ${''.padEnd(28)}${NIVELES_ELECCION.map((n) => `niv ${n}`.padStart(8)).join('')}`);
-for (const id of elecciones[0]?.keys() ?? []) {
-  const tasas = elecciones.map((e) => e.get(id) ?? Number.NaN);
-  const malas = tasas.filter((t) => t > 65 || t < 35);
-  const marca = malas.length > 0 ? '  <-- fuera de [35, 65]' : '';
+// --- 4. Elegir esto o 3 puntos: contra el clon (cuenta) y contra el campo (informa) ---
+
+const cabecera = `  ${''.padEnd(28)}${NIVELES_ELECCION.map((n) => `niv ${n}`.padStart(8)).join('')}`;
+
+const contraClon = NIVELES_ELECCION.map((n) => frenteAPuntos(1500, n));
+console.log('\nElegir esto frente a 3 puntos, contra el clon con los puntos (50% = justo):\n');
+console.log(cabecera);
+for (const id of contraClon[0]?.keys() ?? []) {
+  const tasas = contraClon.map((t) => t.get(id) ?? Number.NaN);
+  const malas = NIVELES_ELECCION.filter((_, k) => fuera(tasas[k] ?? Number.NaN, BANDA_ELECCION));
+  const nota =
+    malas.length > 0 ? `  <-- fuera de [${BANDA_ELECCION[0]}, ${BANDA_ELECCION[1]}]` : '';
   console.log(
-    `  ${(names.get(id) ?? id).padEnd(28)}${tasas.map((t) => `${t.toFixed(1)}%`.padStart(8)).join('')}${marca}`,
+    `  ${nombre(id).padEnd(28)}${tasas.map((t) => porcentaje(t).padStart(8)).join('')}${nota}`,
+  );
+  for (const n of malas) {
+    const tasa = contraClon[NIVELES_ELECCION.indexOf(n)]?.get(id) ?? Number.NaN;
+    const texto = `${nombre(id).trim()} frente a 3 puntos, nivel ${n} = ${porcentaje(tasa)}`;
+    if (!dudosa(tasa)) {
+      errores.push(texto);
+      continue;
+    }
+    const otra = frenteAPuntos(3000, n, 0x7ab, [id]).get(id) ?? Number.NaN;
+    if (fuera(otra, BANDA_ELECCION)) errores.push(`${texto}; repetida, ${porcentaje(otra)}`);
+    else dudosas.push(`${texto}; repetida con otra semilla, ${porcentaje(otra)}: no cuenta`);
+  }
+}
+if (dudosas.length > 0) {
+  console.log(
+    `\n  En la zona dudosa (a menos de ${ZONA_DUDOSA} puntos del borde) y dentro al repetir:`,
+  );
+  for (const d of dudosas) console.log(`    ${d}`);
+}
+
+const enCampo = NIVELES_ELECCION.map((n) => frenteAPuntosEnCampo(1500, n));
+console.log(
+  '\nLo mismo contra el campo: puntos de victoria frente a los 3 puntos, mismo rival (0 = justo):\n',
+);
+console.log(cabecera);
+for (const id of enCampo[0]?.keys() ?? []) {
+  const difs = enCampo.map((t) => t.get(id) ?? Number.NaN);
+  console.log(`  ${nombre(id).padEnd(28)}${difs.map((d) => puntos(d).padStart(8)).join('')}`);
+}
+
+// --- 5. Lo que vale un punto de cada estadistica (informa) ---
+
+console.log('\nUn punto mas de cada estadistica, contra el campo (puntos de victoria):\n');
+console.log(
+  `  ${'nivel'.padEnd(8)}${STATS.map((s) => s.padStart(11)).join('')}   agilidad/aguante`,
+);
+for (const nivel of NIVELES_PUNTO) {
+  const valor = valorDePunto(2000, nivel);
+  const ratio = (valor.get('agility') ?? 0) / (valor.get('endurance') ?? Number.NaN);
+  console.log(
+    `  ${String(nivel).padEnd(8)}${STATS.map((s) => puntos(valor.get(s) ?? Number.NaN).padStart(11)).join('')}${ratio.toFixed(2).padStart(19)}`,
   );
 }
 
-// --- 2v2: el lado A no debe tener ventaja y el tope de turnos debe sobrar ---
+// --- 6. 2v2: el lado A no debe tener ventaja y el tope de turnos debe sobrar (cuenta) ---
+
 const FIGHTS_2V2 = Math.min(FIGHTS, 4000);
 let turnos2v2 = 0;
 let tope2v2 = 0;
@@ -135,17 +285,27 @@ for (let i = 0; i < FIGHTS_2V2; i++) {
   if (result.winner === 'A') ganaA2v2 += 1;
 }
 const tasaA2v2 = (ganaA2v2 / FIGHTS_2V2) * 100;
+const topePct2v2 = (tope2v2 / FIGHTS_2V2) * 100;
 console.log(`\n2v2, ${FIGHTS_2V2} combates:\n`);
 console.log(`  turnos medios      ${(turnos2v2 / FIGHTS_2V2).toFixed(1)}`);
-console.log(`  tope de 500 turnos ${((tope2v2 / FIGHTS_2V2) * 100).toFixed(2)}%`);
 console.log(
-  `  victorias lado A   ${tasaA2v2.toFixed(1)}%${tasaA2v2 > 65 || tasaA2v2 < 35 ? '  <-- fuera de [35, 65]' : ''}`,
+  `  tope de 500 turnos ${porcentaje(topePct2v2)}${topePct2v2 > TOPE_MAXIMO ? '  <-- demasiados' : ''}`,
 );
+console.log(`  victorias lado A   ${porcentaje(tasaA2v2)}${marca(tasaA2v2, BANDA_LADO_A)}`);
+if (topePct2v2 > TOPE_MAXIMO) errores.push(`2v2 al tope de turnos = ${porcentaje(topePct2v2)}`);
+if (fuera(tasaA2v2, BANDA_LADO_A)) errores.push(`2v2 lado A = ${porcentaje(tasaA2v2)}`);
 
-const worst = rows.filter((r) => r.rate > 60);
-console.log(
-  worst.length === 0
-    ? '\nOK: nada supera el 60%.\n'
-    : `\nFALLA: ${worst.length} por encima del 60%.\n`,
-);
-process.exit(worst.length === 0 ? 0 : 1);
+// --- Veredicto ---
+
+if (avisos.length > 0) {
+  console.log(`\nAvisos (${avisos.length}), no rompen el balance:`);
+  for (const a of avisos) console.log(`  - ${a}`);
+}
+if (errores.length > 0) {
+  console.log(`\nFALLA (${errores.length}):`);
+  for (const e of errores) console.log(`  - ${e}`);
+  console.log('');
+} else {
+  console.log('\nOK: elecciones, categorias, tope de turnos y lado A dentro de rango.\n');
+}
+process.exit(errores.length === 0 ? 0 : 1);

@@ -7,7 +7,7 @@ import { PETS, SKILLS, WEAPONS } from './catalog.js';
 import { mulberry32, pick, randInt, type Rng } from './prng.js';
 import { simulate } from './simulate.js';
 import { STATS } from './brute.js';
-import type { Brute, FightEvent, FightResult, LevelUpOption } from './types.js';
+import type { Brute, FightEvent, FightResult, LevelUpOption, Stat } from './types.js';
 
 export interface Medida {
   nombre: string;
@@ -89,6 +89,18 @@ export function medirCombate(result: FightResult): Bruto {
   };
 }
 
+/**
+ * Cuanto debe durar un combate segun el nivel. Que se alargue al subir es
+ * normal: hay mas vida, mas armas y mas manas en juego. 15 a 20 a nivel bajo
+ * (COMBATE.md §3; con 20 a 40 el aviso saltaba sin nada que arreglar), y un
+ * tramo mas largo desde el nivel 10 y otro desde el 20.
+ */
+export function accionesObjetivo(level: number): { min: number; max: number } {
+  if (level >= 20) return { min: 19, max: 26 };
+  if (level >= 10) return { min: 17, max: 23 };
+  return { min: 15, max: 20 };
+}
+
 /** Combate entre dos luchadores del nivel dado, sin mascotas (COMBATE.md §3). */
 export function medir(combates: number, level: number): Medida[] {
   const rng = mulberry32(0x5e5a);
@@ -125,9 +137,12 @@ export function medir(combates: number, level: number): Medida[] {
   const media = (v: number): number => v / combates;
   return [
     { nombre: 'impactos por combate', valor: media(suma.impactos), min: 12, max: 25, unidad: '' },
-    // 15 a 20, no 20 a 40 (COMBATE.md §3): el largo de ahora funciona bien en la
-    // beta, y con 20 a 40 el aviso saltaba en cada medicion sin que hubiera nada que arreglar.
-    { nombre: 'acciones por combate', valor: media(suma.acciones), min: 15, max: 20, unidad: '' },
+    {
+      nombre: 'acciones por combate',
+      valor: media(suma.acciones),
+      ...accionesObjetivo(level),
+      unidad: '',
+    },
     {
       nombre: 'dano medio por impacto',
       valor: suma.impactos > 0 ? suma.dano / suma.impactos : 0,
@@ -222,16 +237,16 @@ function puntosAlAzar(rng: Rng): LevelUpOption {
  * esto: quien tiene mas elementos tiene menos estadisticas, y casi todo sale
  * por debajo del 50%.
  */
-export function frenteAPuntos(combates: number, nivel: number): Map<string, number> {
-  const ids = [...WEAPONS.map((w) => w.id), ...SKILLS.map((s) => s.id), ...PETS.map((p) => p.id)];
+export function frenteAPuntos(
+  combates: number,
+  nivel: number,
+  semilla = 0xe1e,
+  ids: readonly string[] = IDS_DEL_CATALOGO,
+): Map<string, number> {
   const tabla = new Map<string, number>();
   for (const id of ids) {
-    const rng = mulberry32(0xe1e + nivel);
-    const opcion: LevelUpOption = WEAPONS.some((w) => w.id === id)
-      ? { type: 'weapon', id }
-      : SKILLS.some((s) => s.id === id)
-        ? { type: 'skill', id }
-        : { type: 'pet', id };
+    const rng = mulberry32(semilla + nivel);
+    const opcion = opcionDe(id);
     let jugados = 0;
     let ganados = 0;
     for (let i = 0; jugados < combates && i < combates * 3; i++) {
@@ -252,4 +267,118 @@ export function frenteAPuntos(combates: number, nivel: number): Map<string, numb
     tabla.set(id, jugados === 0 ? Number.NaN : (ganados / jugados) * 100);
   }
   return tabla;
+}
+
+/** Todo lo que se puede elegir al subir de nivel, salvo los puntos. */
+const IDS_DEL_CATALOGO: readonly string[] = [
+  ...WEAPONS.map((w) => w.id),
+  ...SKILLS.map((s) => s.id),
+  ...PETS.map((p) => p.id),
+];
+
+function opcionDe(id: string): LevelUpOption {
+  if (WEAPONS.some((w) => w.id === id)) return { type: 'weapon', id };
+  if (SKILLS.some((s) => s.id === id)) return { type: 'skill', id };
+  return { type: 'pet', id };
+}
+
+/** Si `yo` gana a `rival` con esta semilla, peleando en el lado que toca. */
+function gana(yo: Brute, rival: Brute, semilla: number, aLaIzquierda: boolean): boolean {
+  const r = simulate(aLaIzquierda ? yo : rival, aLaIzquierda ? rival : yo, semilla);
+  return (r.winner === 'A') === aLaIzquierda;
+}
+
+/**
+ * La misma eleccion que `frenteAPuntos`, pero contra el campo y no contra el
+ * clon: las dos versiones del peleon pelean contra el MISMO rival al azar de su
+ * nivel, con la misma semilla. Devuelve la diferencia en puntos de victoria
+ * (con el elemento menos con los 3 puntos): 0 es una eleccion justa.
+ *
+ * Contra el clon solo se mide el cara a cara entre las dos versiones; un
+ * elemento que gana a su clon puede rendir distinto contra los rivales que de
+ * verdad te tocan, y al reves.
+ */
+export function frenteAPuntosEnCampo(combates: number, nivel: number): Map<string, number> {
+  const tabla = new Map<string, number>();
+  for (const id of IDS_DEL_CATALOGO) {
+    const rng = mulberry32(0xca3f0 + nivel);
+    const opcion = opcionDe(id);
+    let jugados = 0;
+    let diferencia = 0;
+    for (let i = 0; jugados < combates && i < combates * 3; i++) {
+      const base = growTo(createBrute(`campo-${nivel}-${i}`), nivel, rng);
+      if ([...base.weapons, ...base.skills, ...base.pets].includes(id)) continue;
+      const con = applyLevelUpOption(base, opcion);
+      const sin = applyLevelUpOption(base, puntosAlAzar(rng));
+      const rival = growTo(createBrute(`campo-rival-${nivel}-${i}`), nivel, rng);
+      const semilla = randInt(rng, 0, 2 ** 30);
+      const aLaIzquierda = i % 2 === 0;
+      jugados += 1;
+      diferencia +=
+        Number(gana(con, rival, semilla, aLaIzquierda)) -
+        Number(gana(sin, rival, semilla, aLaIzquierda));
+    }
+    tabla.set(id, jugados === 0 ? Number.NaN : (diferencia / jugados) * 100);
+  }
+  return tabla;
+}
+
+/**
+ * Lo que vale UN punto de cada estadistica: el mismo peleon con y sin el punto,
+ * contra el mismo rival al azar de su nivel y con la misma semilla. Devuelve los
+ * puntos de victoria que gana. Sirve para ver si una estadistica vale mucho mas
+ * que otra, que ninguna otra tabla mide.
+ */
+export function valorDePunto(combates: number, nivel: number): Map<Stat, number> {
+  const tabla = new Map<Stat, number>();
+  for (const stat of STATS) {
+    const rng = mulberry32(0x9e7 + nivel);
+    let diferencia = 0;
+    for (let i = 0; i < combates; i++) {
+      const base = growTo(createBrute(`punto-${nivel}-${i}`), nivel, rng);
+      const mas = applyLevelUpOption(base, { type: 'stat', gains: { [stat]: 1 } });
+      const rival = growTo(createBrute(`punto-rival-${nivel}-${i}`), nivel, rng);
+      const semilla = randInt(rng, 0, 2 ** 30);
+      const aLaIzquierda = i % 2 === 0;
+      diferencia +=
+        Number(gana(mas, rival, semilla, aLaIzquierda)) -
+        Number(gana(base, rival, semilla, aLaIzquierda));
+    }
+    tabla.set(stat, (diferencia / combates) * 100);
+  }
+  return tabla;
+}
+
+/** Lo que gana un peleon recien creado segun lo que le toco al crearlo. */
+export interface Salidas {
+  /** % de victorias segun la mana de salida. */
+  manas: Map<string, { con: number; gana: number }>;
+  /** % de victorias con cada estadistica en 5 o mas (el 5% de los peleones). */
+  altas: Map<Stat, { con: number; gana: number }>;
+}
+
+/**
+ * Las salidas de nivel 1: todo lo decide el nombre (estadisticas y mana), asi
+ * que nadie elige y `frenteAPuntos` no lo ve. Peleones nuevos contra peleones
+ * nuevos, con el lado alterno.
+ */
+export function salidasNivel1(combates: number): Salidas {
+  const rng = mulberry32(0x5a1);
+  const manas = new Map<string, { con: number; gana: number }>();
+  const altas = new Map<Stat, { con: number; gana: number }>();
+  const apunta = <K>(tabla: Map<K, { con: number; gana: number }>, k: K, gana: boolean): void => {
+    const fila = tabla.get(k) ?? { con: 0, gana: 0 };
+    fila.con += 1;
+    if (gana) fila.gana += 1;
+    tabla.set(k, fila);
+  };
+  for (let i = 0; i < combates; i++) {
+    const yo = createBrute(`salida-${i}`);
+    const rival = createBrute(`rival-${i}`);
+    const gano = gana(yo, rival, randInt(rng, 0, 2 ** 30), i % 2 === 0);
+    const mana = yo.skills[0];
+    if (mana !== undefined) apunta(manas, mana, gano);
+    for (const stat of STATS) if (yo[stat] >= 5) apunta(altas, stat, gano);
+  }
+  return { manas, altas };
 }

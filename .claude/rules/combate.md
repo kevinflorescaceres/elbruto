@@ -58,10 +58,21 @@ punto de agilidad valga casi lo que uno de resistencia), y el techo del clamp es
 
 **Cómo se mide si un arma, maña o bicho vale la pena:** `pnpm balance` clona el mismo peleón y
 le da a uno el elemento y al otro los 3 puntos de estadística que siempre se ofrecen al subir de
-nivel (`frenteAPuntos`, a niveles 3, 10 y 20). El 50% es una elección justa; la banda es [35, 65].
+nivel (`frenteAPuntos`, a niveles 3, 5, 8, 10 y 20). El 50% es una elección justa; la banda es [35, 65].
 La tabla de "quien lo tiene contra quien no" sale sesgada: quien tiene más elementos tiene menos
 estadísticas, y casi todo cae por debajo del 50%. Las armas bajan al ~42% a nivel 10-20 por diseño:
 a esas alturas ya llevas varias y solo se empuña una.
+
+**Veredicto de `pnpm balance` (v2):** sale con 1 si una elección frente a 3 puntos, una categoría
+de arma, el tope de turnos o el lado A (1v1 y 2v2) salen de su banda. La tabla sesgada se imprime
+pero no cuenta, y la sensación (niveles 1, 10, 15, 20 y 30, en una tabla) son avisos. Una elección
+fuera por menos de 2 puntos se repite con otra semilla y 3000 combates, y solo cuenta si vuelve a
+salir fuera: son unos 135 controles con ±2,5 de ruido. También son avisos las **salidas de nivel 1**
+(`salidasNivel1`): cada maña de salida y cada estadística en 5 o más en [40, 60], y como mucho 10
+puntos entre la mejor y la peor estadística alta. Informa además, sin contar: la elección contra el campo
+(`frenteAPuntosEnCampo`, el mismo rival al azar para las dos versiones; 0 = justo) y lo que vale un
+punto de cada estadística por nivel (`valorDePunto`). La primera arma vale mucho más que las
+siguientes: contra el campo, una segunda arma rinde 13-16 puntos menos que 3 de estadística.
 
 **Cómo se mide el equilibrio entre categorías:** cara a cara, con ambos armados y armas de
 distinta clase. Medir "tener arma contra no tenerla" da 86% para cualquier categoría,

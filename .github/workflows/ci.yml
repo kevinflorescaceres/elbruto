@@ -42,7 +42,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      # El criterio de balance de la fase 1: nada puede pasar del 60% de victorias.
+      # Falla si una eleccion frente a 3 puntos, una categoria de arma, el tope de
+      # turnos o el lado A salen de rango (ver packages/engine/src/balance.ts).
       - run: pnpm balance
       - run: pnpm exec playwright install chromium
       - run: pnpm e2e
