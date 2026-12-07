@@ -38,6 +38,35 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           '«Mientras no estabas» enseña hasta 10 peleas en vez de 5, una por línea, para verlas todas de un vistazo.',
       },
+      {
+        tipo: 'nuevo',
+        texto: 'Cuatro tonos de piel nuevos para los peleones que se creen a partir de ahora.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Los ojos abiertos llevan un brillo en la pupila, y se leen mejor en todas las pieles, sobre todo en las más morenas.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Los peleones de piel más oscura se ven por ahora con el tono siguiente: con nuestro trazo grueso no se les leían bien los ojos ni la boca. Lo recuperaremos cuando el dibujo lo permita.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'La venda de la frente pasa a ser una diadema de tela sobre el pelo: la venda tapaba las cejas, y con ellas el gesto.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Bocas nuevas: el mellado sonríe con la boca cerrada y enseña el hueco del diente al reír, al quejarse, al pegar y en su media sonrisa. Al hacer fuerza, los peleones aprietan los dientes en una mueca torcida.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Las bocas abiertas ya no se salen de la barbilla, el bigote ya no queda partido por la boca y los flequillos ya no tapan las cejas.',
+      },
     ],
   },
   {
