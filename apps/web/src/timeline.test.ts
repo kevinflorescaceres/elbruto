@@ -8,7 +8,7 @@ import { describe as group, expect, it, vi } from 'vitest';
 import { Container } from 'pixi.js';
 import { createBrute, growTo, mulberry32, simulate } from '@camorra/engine';
 import { planFight, type Move, type Scene } from './fightScene.js';
-import { ANIMATIONS, seCogeADosManos } from './art/poses.js';
+import { ANIMATIONS, ESQUIVA_CAE, seCogeADosManos } from './art/poses.js';
 import {
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
@@ -25,7 +25,9 @@ const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 const enMano = vi.hoisted(() => new Map<string, string>());
 
 /** La raiz de cada actor, por id, para mirar en que orden se pintan. */
-const raices = vi.hoisted(() => new Map<string, { zIndex: number }>());
+const raices = vi.hoisted(() => new Map<string, { zIndex: number; x: number }>());
+/** El cuerpo de cada uno: su escala dice hacia donde mira. */
+const cuerpos = vi.hoisted(() => new Map<string, { scale: { x: number } }>());
 
 /** Lo que se lanza o salta (proyectiles, armas sueltas, cascos y gotas), en orden de creacion. */
 const piezas = vi.hoisted(() => [] as { alpha: number }[]);
@@ -89,6 +91,7 @@ vi.mock('./pixiScene.js', async (original) => {
       raices.set(actor.id, root);
       root.x = actor.home.x * real.SIZE.width;
       const body = new Container();
+      cuerpos.set(actor.id, body);
       body.scale.set(actor.facing * real.ESCALA_ACTOR, real.ESCALA_ACTOR);
       root.addChild(body);
       if (actor.appearance === null) {
@@ -369,6 +372,82 @@ group('buildTimeline', () => {
       for (const [id, z] of inicial) expect(raices.get(id)?.zIndex, id).toBe(z);
     }
     expect(vistos).toBeGreaterThan(50);
+  });
+
+  it('nadie anda sin moverse del sitio', () => {
+    // En una contra el motor manda un `move` aunque el rival ya este encima:
+    // se veia un paso entero en el sitio, o andar hacia delante retrocediendo.
+    let pasos = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      raices.clear();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      for (const beat of scene.beats) {
+        for (const move of beat.moves) {
+          if (move.kind !== 'pose' || move.anim !== 'walk') continue;
+          const root = raices.get(move.id);
+          if (root === undefined) continue;
+          tl.seek(beat.at, false);
+          const desde = root.x;
+          tl.seek(beat.at + beat.duration, false);
+          expect(
+            Math.abs(root.x - desde),
+            `semilla ${seed}, ${move.id} en ${beat.at.toFixed(2)}`,
+          ).toBeGreaterThan(10);
+          pasos++;
+        }
+      }
+    }
+    expect(pasos).toBeGreaterThan(100);
+  });
+
+  it('la contra sale de donde cae la esquiva y embiste hacia el rival', () => {
+    let contras = 0;
+    let muelles = 0;
+    for (let seed = 0; seed < 80; seed++) {
+      raices.clear();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      for (const [i, beat] of scene.beats.entries()) {
+        const esquiva = beat.moves.find(
+          (m): m is Pose => m.kind === 'pose' && m.anim === 'evade' && m.contra === true,
+        );
+        if (esquiva === undefined) continue;
+        const root = raices.get(esquiva.id);
+        const body = cuerpos.get(esquiva.id);
+        const hips = rigs.get(esquiva.id)?.parts.get('hips');
+        if (root === undefined || body === undefined || hips === undefined) continue;
+        const dondeEsta = (): number => root.x + body.scale.x * hips.x;
+
+        // Al caer, la cadera pasa su hueco a la raiz: el cuerpo no se mueve.
+        const cae = beat.at + beat.duration * ESQUIVA_CAE.t;
+        tl.seek(cae - 1e-4, false);
+        const antes = dondeEsta();
+        tl.seek(cae + 1e-4, false);
+        expect(Math.abs(dondeEsta() - antes), `semilla ${seed}`).toBeLessThan(1);
+        expect(hips.x).toBeCloseTo(rigs.get(esquiva.id)?.base.get('hips')?.x ?? 0, 5);
+
+        // La embestida de la contra lo lleva hacia el rival, sin volver antes.
+        const golpe = scene.beats
+          .slice(i + 1)
+          .find((b) => b.moves.some((m) => m.kind === 'lunge' && m.id === esquiva.id));
+        if (golpe === undefined) continue;
+        tl.seek(golpe.at, false);
+        const desde = dondeEsta();
+        tl.seek(golpe.at + golpe.duration, false);
+        const avanza = (dondeEsta() - desde) * Math.sign(body.scale.x);
+        // Un arma mas larga que la del rival pide distancia: recorre menos (con
+        // la vara contra los punos, unos pocos px atras), pero nunca camina hacia atras.
+        expect(avanza, `semilla ${seed}`).toBeGreaterThan(-8);
+        if (avanza > 50) muelles++;
+        contras++;
+      }
+    }
+    expect(contras).toBeGreaterThan(5);
+    // Con el mismo alcance, recorre todo lo que la esquiva le aparto.
+    expect(muelles).toBeGreaterThan(0);
   });
 
   it('dos letreros seguidos sobre el mismo peleon no salen del mismo punto', () => {
