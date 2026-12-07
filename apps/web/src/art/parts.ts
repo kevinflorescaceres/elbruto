@@ -31,7 +31,9 @@ export type PartName =
   | 'armFront'
   | 'forearmFront'
   | 'legBack'
-  | 'legFront';
+  | 'legFront'
+  | 'shinBack'
+  | 'shinFront';
 
 export type Tinte =
   | 'piel'
@@ -151,6 +153,9 @@ export const RIG: Joint[] = [
   { name: 'head', parent: 'torso', at: [0, -28] },
   { name: 'armFront', parent: 'torso', at: [15, -25] },
   { name: 'forearmFront', parent: 'armFront', at: [0, 15] },
+  // La rodilla: la canilla (con la bota) cuelga del muslo. Ver `pierna`.
+  { name: 'shinBack', parent: 'legBack', at: [-1.24, 13] },
+  { name: 'shinFront', parent: 'legFront', at: [1.24, 13] },
 ];
 
 /** Orden de pintado dentro de cada padre. Lo de delante, al final. */
@@ -163,6 +168,10 @@ export const Z_ORDER: PartName[] = [
   'armFront',
   'forearmBack',
   'forearmFront',
+  // Dentro de su muslo, por encima de el: su canto de arriba no lleva trazo y
+  // tapa el redondo de la rodilla del muslo, asi que de pie no se ve la junta.
+  'shinBack',
+  'shinFront',
 ];
 
 /**
@@ -298,10 +307,32 @@ export function brazoDelanteLejano(giro: number): boolean {
  * la ficha SVG): si cada uno ordenaba a su manera, la ficha y el combate
  * dibujaban al mismo peleon mirando a lados distintos.
  */
-export function capaDe(name: PartName, giro = 0): number {
+export function capaDe(name: PartName, giro = 0, tumbado = 0): number {
   if (name === 'armBack') return brazoAtrasDelante(giro) ? Z_DELANTE : profundidad(name);
+  // Tumbado de perfil, el brazo cercano (tirado hacia nosotros) pasa por
+  // delante de la cara: la cabeza va sobre el torso pero bajo ese brazo.
+  if (name === 'head' && estaTumbado(tumbado)) return (profundidad('torso') + Z_DELANTE) / 2;
+  // Tumbado, la pierna de abajo es la que tenemos mas cerca: va por encima de la otra.
+  if (name === 'legBack' && estaTumbado(tumbado)) return profundidad('legFront') + 0.5;
+  // Tumbado de perfil, el lejano va detras del torso: encima, las dos manos se
+  // juntaban delante del cuerpo. El arma ya no importa: la solto al caer.
+  if (name === 'armFront' && estaTumbado(tumbado)) return profundidad('armBack');
   if (name === 'armFront') return brazoDelanteLejano(giro) ? Z_LEJANO : Z_BAJO_CABEZA;
   return profundidad(name);
+}
+
+/** Si el `tumbado` de la cadera (ver `Pose`) ya cuenta: se anima de 0 a 1. */
+export function estaTumbado(tumbado = 0): boolean {
+  return tumbado >= 0.5;
+}
+
+/**
+ * Cada bota apunta hacia su lado, que de pie es lo que se ve de frente. Tumbado
+ * de perfil, la de atras clavaba la puntera en el suelo: se espeja en x y mira
+ * al cielo, como la de delante. Los tres renderers la espejan con esto.
+ */
+export function botaEspejada(name: PartName, tumbado = 0): boolean {
+  return name === 'legBack' && estaTumbado(tumbado);
 }
 
 /**
@@ -322,6 +353,13 @@ const torsion = (y: number): number =>
   1 - Math.min(1, Math.max(0, (y - GIRO_HOMBROS) / (GIRO_FAJA - GIRO_HOMBROS)));
 
 /** Rehace las x de una ruta segun su y. Solo pares x,y: ni arcos ni H/V. */
+/** Mueve una ruta de pares x,y (M/L/Q/Z) sin girarla. */
+function trasladar(d: string, dx: number, dy: number): string {
+  if (/[aAhHvV]/.test(d)) throw new Error(`trasladar solo sabe de pares x,y: ${d}`);
+  let i = 0;
+  return d.replace(/-?\d+(\.\d+)?/g, (raw) => String(r2(Number(raw) + (i++ % 2 === 0 ? dx : dy))));
+}
+
 function moverX(d: string, f: (x: number, y: number) => number): string {
   if (/[aAhHvV]/.test(d)) throw new Error(`el giro solo sabe de pares x,y: ${d}`);
   const numeros = d.match(/-?\d+(\.\d+)?/g) ?? [];
@@ -423,7 +461,7 @@ function bordeIzquierdo(d: string, y: number): number {
  * `muslo` ensancha el arranque del muslo por fuera: la luchadora ancha de
  * caderas necesita que la pierna salga de la cadera y no de debajo de ella.
  */
-const pierna = (lado: 'izq' | 'der', muslo = 0): Shape[] => {
+const pierna = (lado: 'izq' | 'der', muslo = 0): { muslo: Shape[]; canilla: Shape[] } => {
   const s = lado === 'izq' ? -2.5 : 2.5;
   const p = (x: number) => x + s;
   const arribaIzq = lado === 'izq' ? -6 - muslo : -6;
@@ -437,18 +475,133 @@ const pierna = (lado: 'izq' | 'der', muslo = 0): Shape[] => {
     lado === 'der'
       ? `M ${p(-5.5)} 34.5 L ${p(13)} 34.5 L ${p(13)} 37 L ${p(-5.5)} 37 Z`
       : `M ${p(5.5)} 34.5 L ${p(-13)} 34.5 L ${p(-13)} 37 L ${p(5.5)} 37 Z`;
-  return [
-    // Pantalon con algo de holgura en la rodilla, que no parezca un tubo.
-    {
-      d: `M ${arribaIzq} -2 L ${arribaDer} -2 Q ${7 + s * 0.4} 12 ${p(5.5)} 25 L ${p(-5.5)} 25 Q ${-7 + s * 0.4} 12 ${arribaIzq} -2 Z`,
-      fill: 'pantalon',
-    },
-    { d: bota, fill: 'cuero' },
-    { d: suela, fill: 'oscuro', stroke: false },
-    // Vuelta de la cana de la bota.
-    { d: `M ${p(-6.5)} 23 L ${p(6.5)} 23 L ${p(6)} 27 L ${p(-6)} 27 Z`, fill: 'cuero' },
-  ];
+
+  // Los dos costados del pantalon, con algo de holgura en la rodilla, que no
+  // parezca un tubo. Se parten a la altura de la rodilla: arriba el muslo,
+  // abajo la canilla.
+  const derecho: Curva = { x: [arribaDer, 7 + s * 0.4, p(5.5)], y: [-2, 12, 25] };
+  const izquierdo: Curva = { x: [arribaIzq, -7 + s * 0.4, p(-5.5)], y: [-2, 12, 25] };
+  const [derArriba, derAbajo] = partirCurva(derecho, tCurva(derecho, RODILLA_Y));
+  const [izqArriba, izqAbajo] = partirCurva(izquierdo, tCurva(izquierdo, RODILLA_Y));
+  const xd = derArriba.x[2];
+  const xi = izqArriba.x[2];
+  const par = (x: number, y: number): string => `${r2(x)} ${r2(y)}`;
+
+  // El muslo acaba en un redondo bajo la rodilla, con su trazo: doblada, es el
+  // canto de la corva. De pie lo tapa la canilla, que va encima. Antes de
+  // redondear baja un poco por los mismos costados que la canilla: redondeando
+  // justo en la rodilla, el redondo asomaba por el canto de dentro, donde la
+  // pernera se estrecha, y dejaba una muesca en cada rodilla.
+  const [derCorva] = partirCurva(derAbajo, tCurva(derAbajo, RODILLA_Y + CORVA));
+  const [izqCorva] = partirCurva(izqAbajo, tCurva(izqAbajo, RODILLA_Y + CORVA));
+  const musloD = [
+    `M ${par(arribaIzq, -2)} L ${par(arribaDer, -2)}`,
+    `Q ${par(derArriba.x[1], derArriba.y[1])} ${par(xd, RODILLA_Y)}`,
+    `Q ${par(derCorva.x[1], derCorva.y[1])} ${par(derCorva.x[2], derCorva.y[2])}`,
+    redondo(
+      (derCorva.x[2] + izqCorva.x[2]) / 2,
+      RODILLA_Y + CORVA,
+      (derCorva.x[2] - izqCorva.x[2]) / 2,
+      [0, 0.25, 0.5, 0.75, 1],
+    ),
+    `Q ${par(izqCorva.x[1], izqCorva.y[1])} ${par(xi, RODILLA_Y)}`,
+    `Q ${par(izqArriba.x[1], izqArriba.y[1])} ${par(arribaIzq, -2)} Z`,
+  ].join(' ');
+  // La canilla empieza en un redondo hacia arriba, SIN trazo: se mete bajo el
+  // muslo y su canto no se ve. Los costados llevan la tinta como lineas aparte.
+  // Igual que el muslo, sube un poco por los costados antes de redondear.
+  const [, derRodilla] = partirCurva(derArriba, tCurva(derArriba, RODILLA_Y - CORVA));
+  const [, izqRodilla] = partirCurva(izqArriba, tCurva(izqArriba, RODILLA_Y - CORVA));
+  // El redondo, medio trazo mas estrecho que la pernera: con todo el ancho
+  // pasaba pegado al canto por encima de donde empiezan los costados y tapaba
+  // media linea del muslo (el hueco de tinta entre las piernas se estrechaba).
+  const centroCanilla = (derRodilla.x[0] + izqRodilla.x[0]) / 2;
+  const radioCanilla = (derRodilla.x[0] - izqRodilla.x[0]) / 2 - GROSOR_LINEA / 2;
+  const canillaD = [
+    `M ${par(izqRodilla.x[0], izqRodilla.y[0])}`,
+    `L ${par(centroCanilla - radioCanilla, RODILLA_Y - CORVA)}`,
+    redondo(centroCanilla, RODILLA_Y - CORVA, radioCanilla, [1, 1.25, 1.5, 1.75, 2]),
+    `L ${par(derRodilla.x[0], derRodilla.y[0])}`,
+    `Q ${par(derRodilla.x[1], derRodilla.y[1])} ${par(xd, RODILLA_Y)}`,
+    `Q ${par(derAbajo.x[1], derAbajo.y[1])} ${par(derAbajo.x[2], derAbajo.y[2])}`,
+    `L ${par(izqAbajo.x[2], izqAbajo.y[2])}`,
+    `Q ${par(izqAbajo.x[1], izqAbajo.y[1])} ${par(xi, RODILLA_Y)}`,
+    `Q ${par(izqRodilla.x[1], izqRodilla.y[1])} ${par(izqRodilla.x[0], izqRodilla.y[0])} Z`,
+  ].join(' ');
+  // Desde donde empieza la tela de la canilla: si no, entre ese punto y la
+  // rodilla la tela tapaba medio trazo del muslo y la linea adelgazaba ahi.
+  const costado = (arriba: Curva, abajo: Curva): string =>
+    `M ${par(arriba.x[0], arriba.y[0])} Q ${par(arriba.x[1], arriba.y[1])} ${par(arriba.x[2], arriba.y[2])}` +
+    ` Q ${par(abajo.x[1], abajo.y[1])} ${par(abajo.x[2], abajo.y[2])}`;
+
+  // La canilla cuelga de la rodilla del rig (`RIG`): sus rutas van desde ahi.
+  const [rx, ry] = RODILLA[lado];
+  const desdeRodilla = (shape: Shape): Shape => ({ ...shape, d: trasladar(shape.d, -rx, -ry) });
+  return {
+    muslo: [{ d: musloD, fill: 'pantalon' }],
+    canilla: (
+      [
+        { d: canillaD, fill: 'pantalon', stroke: false },
+        { d: costado(derRodilla, derAbajo), fill: 'oscuro', trazo: GROSOR_LINEA },
+        { d: costado(izqRodilla, izqAbajo), fill: 'oscuro', trazo: GROSOR_LINEA },
+        { d: bota, fill: 'cuero' },
+        { d: suela, fill: 'oscuro', stroke: false },
+        // Vuelta de la cana de la bota.
+        { d: `M ${p(-6.5)} 23 L ${p(6.5)} 23 L ${p(6)} 27 L ${p(-6)} 27 Z`, fill: 'cuero' },
+      ] satisfies Shape[]
+    ).map(desdeRodilla),
+  };
 };
+
+/** Altura de la rodilla en la pierna: donde la pernera tiene su holgura. */
+const RODILLA_Y = 13;
+
+/** Lo que baja el muslo por los costados de la canilla antes de redondear. */
+const CORVA = 3;
+
+/**
+ * La rodilla de cada pierna, en el sistema de la pierna: el centro de la
+ * pernera a `RODILLA_Y` (sin el ensanche del muslo de la luchadora, que no
+ * llega tan abajo). Es la `at` de `shinBack` y `shinFront` en `RIG`, que la
+ * repite a mano porque va antes; `art.test.ts` comprueba que coinciden.
+ */
+export const RODILLA = { izq: [-1.24, RODILLA_Y], der: [1.24, RODILLA_Y] } as const;
+
+/** Parte una cuadratica en `t` (de Casteljau): las dos mitades dibujan la misma curva. */
+function partirCurva(c: Curva, t: number): [Curva, Curva] {
+  const lerp = (a: number, b: number) => a + (b - a) * t;
+  const ax = lerp(c.x[0], c.x[1]);
+  const ay = lerp(c.y[0], c.y[1]);
+  const bx = lerp(c.x[1], c.x[2]);
+  const by = lerp(c.y[1], c.y[2]);
+  const mx = lerp(ax, bx);
+  const my = lerp(ay, by);
+  return [
+    { x: [c.x[0], ax, mx], y: [c.y[0], ay, my] },
+    { x: [mx, bx, c.x[2]], y: [my, by, c.y[2]] },
+  ];
+}
+
+/**
+ * Un arco de circulo con cuadraticas, de octavo en octavo (sin arcos: ver
+ * `scalePath`). `vueltas` son las fracciones de media vuelta por las que pasa,
+ * con la y hacia abajo: 0 a la derecha, 0.5 abajo, 1 a la izquierda, 1.5 arriba.
+ */
+function redondo(cx: number, cy: number, r: number, vueltas: number[]): string {
+  const punto = (v: number, radio = r): string => {
+    const a = v * Math.PI;
+    return `${r2(cx + radio * Math.cos(a))} ${r2(cy + radio * Math.sin(a))}`;
+  };
+  const partes: string[] = [];
+  for (let i = 1; i < vueltas.length; i++) {
+    const a = vueltas[i - 1]!;
+    const b = vueltas[i]!;
+    // El control de una cuadratica que aproxima un arco va en la bisectriz, a r / cos(mitad).
+    const mitad = ((b - a) * Math.PI) / 2;
+    partes.push(`Q ${punto((a + b) / 2, r / Math.cos(mitad))} ${punto(b)}`);
+  }
+  return partes.join(' ');
+}
 
 /**
  * Antebrazo grueso arriba y fino en la muneca: el de alguien que trabaja con
@@ -707,10 +860,19 @@ const TORSOS_MUJER: Shape[][] = TORSOS_MUJER_RUTAS.map(({ hombros, costado, cade
   ];
 });
 
-const parDePiernas = (bordeFaja: number) => {
+const parDePiernas = (bordeFaja: number): Piernas => {
   const muslo = musloPara(bordeFaja);
-  return { legBack: pierna('izq', muslo), legFront: pierna('der', muslo) };
+  const atras = pierna('izq', muslo);
+  const delante = pierna('der', muslo);
+  return {
+    legBack: atras.muslo,
+    shinBack: atras.canilla,
+    legFront: delante.muslo,
+    shinFront: delante.canilla,
+  };
 };
+
+type Piernas = Record<'legBack' | 'legFront' | 'shinBack' | 'shinFront', Shape[]>;
 
 /** La faja del hombre acaba en y=4 con media anchura `cintura + 1`. */
 const PIERNAS = COMPLEXIONES.map(({ cintura }) => parDePiernas(cintura + 1));
@@ -981,14 +1143,23 @@ const cuerpoDe = (torso: Shape[], bajo: number): Cuerpo => {
   return { silueta, escote, faja, bajo };
 };
 
-/** Las piernas con lo que el atuendo cose en la de delante. */
-const vestirPiernas = (
-  piernas: { legBack: Shape[]; legFront: Shape[] },
-  atuendo: Atuendo,
-): { legBack: Shape[]; legFront: Shape[] } =>
+/**
+ * Las piernas con lo que el atuendo cose en la de delante. El remiendo de la
+ * rodilla va en la canilla (casi todo cae bajo la rodilla), movido a su sistema.
+ */
+const vestirPiernas = (piernas: Piernas, atuendo: Atuendo): Piernas =>
   atuendo.rodilla === undefined
     ? piernas
-    : { ...piernas, legFront: [...piernas.legFront, ...atuendo.rodilla] };
+    : {
+        ...piernas,
+        shinFront: [
+          ...piernas.shinFront,
+          ...atuendo.rodilla.map((shape) => ({
+            ...shape,
+            d: trasladar(shape.d, -RODILLA.der[0], -RODILLA.der[1]),
+          })),
+        ],
+      };
 
 const CUERPOS = COMPLEXIONES.map(({ cintura }, i) => cuerpoDe(TORSOS[i]!, cintura + 1));
 const CUERPOS_MUJER = TORSOS_MUJER_RUTAS.map(({ cadera }, i) =>
@@ -1123,9 +1294,12 @@ const OJOS_RISUENOS = parDeOjos([
   { d: 'M -9.8 -23 Q -7 -26.8 -4.2 -23', fill: 'oscuro', trazo: 2.4 },
 ]);
 
-/** `x x`: fuera de combate. */
+/**
+ * `x x`: fuera de combate. Algo mas grandes y gruesos que los otros ojos: en el
+ * movil, a 2.3 de trazo, la X se quedaba en un punto y la cara no decia nada.
+ */
 const OJOS_EN_X = parDeOjos([
-  { d: 'M -9.6 -26.6 L -4.4 -21.4 M -4.4 -26.6 L -9.6 -21.4', fill: 'oscuro', trazo: 2.3 },
+  { d: 'M -10.2 -27.2 L -3.8 -20.8 M -3.8 -27.2 L -10.2 -20.8', fill: 'oscuro', trazo: 3 },
 ]);
 
 /** Medio cerrados por arriba: la mirada de suficiencia del que se ha librado. */
@@ -1701,7 +1875,7 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
   const g = giroDeCabeza(giro);
   const pelo = pickFrom(mujer ? PELOS_MUJER : PELOS, r.hair);
   const marca = pickFrom(MARCAS, r.mark);
-  const cabeza = pickFrom(CABEZAS, r.head);
+  const cabeza = g.mandibula(pickFrom(CABEZAS, r.head));
   // Una luchadora no lleva barba aunque la apariencia guarde una.
   const barba = mujer ? [] : pickFrom(BARBAS, r.beard);
   const bigote = barba === BIGOTE ? g.cara(BIGOTE) : [];
@@ -1729,12 +1903,13 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
   const capas: CabezaPorCapas = {
     debajo: [
       ...g.cuello(CUELLO),
-      ...pelo.detras,
-      ...g.orejas(OREJAS),
+      ...g.detras(pelo.detras),
+      ...(g.orejaEncima ? [] : g.orejas(OREJAS)),
       ...cabeza,
+      ...(g.orejaEncima ? g.orejas(OREJAS) : []),
       // La barba antes que el pelo para que las patillas queden bajo la melena.
       ...g.cara(barba),
-      ...g.cara(NARIZ),
+      ...g.nariz(cabeza),
       ...g.cara(marca.enLaPiel),
       // El pelo de encima cubre la calota: gira con la cara (las sienes, el
       // flequillo) y su contorno, que es el de la calota, no se mueve.
@@ -1785,7 +1960,7 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
   };
   if (giro === 0) return capas;
   const caras = Object.fromEntries(
-    Object.entries(capas.caras).map(([e, formas]) => [e, g.cara(formas)]),
+    Object.entries(capas.caras).map(([e, formas]) => [e, g.rasgos(formas)]),
   ) as Record<Expresion, Shape[]>;
   return { ...capas, caras };
 }
@@ -1824,11 +1999,32 @@ function giroDeCabeza(giro: number): {
   cara: (formas: Shape[]) => Shape[];
   cuello: (formas: Shape[]) => Shape[];
   orejas: (formas: Shape[]) => Shape[];
+  /** El contorno: solo cambia a un cuarto (ver `CUARTO`). */
+  mandibula: (formas: Shape[]) => Shape[];
+  /** La nariz sobre esta cabeza (ya girada con `mandibula`). */
+  nariz: (cabeza: Shape[]) => Shape[];
+  /** A un cuarto la oreja que se ve cae dentro de la cara: va encima de ella. */
+  orejaEncima: boolean;
+  /** Ojos, cejas y boca: como `cara`, pero a un cuarto no llegan al borde. */
+  rasgos: (formas: Shape[]) => Shape[];
+  /** El pelo de detras (coletas, trenzas): a un cuarto se va hacia la nuca. */
+  detras: (formas: Shape[]) => Shape[];
 } {
   if (giro === 0) {
     const igual = (formas: Shape[]) => formas;
-    return { punto: (x) => x, cara: igual, cuello: igual, orejas: igual };
+    return {
+      punto: (x) => x,
+      cara: igual,
+      cuello: igual,
+      orejas: igual,
+      mandibula: igual,
+      nariz: () => NARIZ,
+      orejaEncima: false,
+      rasgos: igual,
+      detras: igual,
+    };
   }
+  if (Math.abs(giro) > 1) return cabezaAUnCuarto(Math.sign(giro));
   const a = anguloDeGiro(giro);
   const corre = CORRE_PECHO * Math.sin(a);
   // Sin pliegues mientras `corre` no pase de medio radio: cada punto sigue a
@@ -1839,23 +2035,160 @@ function giroDeCabeza(giro: number): {
     if (Math.abs(x) >= r) return x;
     return x + corre * (r / RADIO_CARA) * (1 - (x / r) ** 2);
   };
+  const lado = Math.sign(a);
+  const cara = (formas: Shape[]) => formas.map((f) => ({ ...f, d: moverCara(f.d, enEsfera) }));
+  return {
+    punto: enEsfera,
+    cara,
+    cuello: (formas) => formas.map((f) => ({ ...f, d: moverX(f.d, cuelloGirado(a)) })),
+    orejas: (formas) =>
+      formas.map((f) => {
+        const suya = ladoDe(f.d) === lado;
+        return suya ? { ...f, d: moverX(f.d, (x) => x - lado * Math.abs(corre) * 0.5) } : f;
+      }),
+    mandibula: (formas) => formas,
+    nariz: () => cara(NARIZ),
+    orejaEncima: false,
+    rasgos: cara,
+    detras: (formas) => formas,
+  };
+}
+
+/** El cuello girado con el torso (ver `giroDeCabeza`). */
+function cuelloGirado(a: number): (x: number, y: number) => number {
   const bajo = CORRE_PECHO * Math.sin(a) * torsion(Y_CUELLO);
-  const cuello = (x: number, y: number): number => {
+  return (x, y) => {
     const t = Math.min(1, Math.max(0, -y / ALTO_CUELLO));
     return x * (Math.cos(a) + (1 - Math.cos(a)) * t) + bajo * (1 - t);
   };
-  const lado = Math.sign(a);
-  return {
-    punto: enEsfera,
-    cara: (formas) => formas.map((f) => ({ ...f, d: moverCara(f.d, enEsfera) })),
-    cuello: (formas) => formas.map((f) => ({ ...f, d: moverX(f.d, cuello) })),
-    orejas: (formas) =>
-      formas.map((f) => {
-        const xs = (f.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 0);
-        const suya = Math.sign(xs.reduce((s, x) => s + x, 0)) === lado;
-        return suya ? { ...f, d: moverX(f.d, (x) => x - lado * Math.abs(corre) * 0.5) } : f;
-      }),
+}
+
+/** De que lado (-1 o 1) cae una forma: el signo de la suma de sus x. */
+function ladoDe(d: string): number {
+  const xs = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 0);
+  return Math.sign(xs.reduce((s, x) => s + x, 0));
+}
+
+/**
+ * La cara a un cuarto: de los tres cuartos (`GIROS`, que es un cuarto de vuelta
+ * desde el frente) hacia el perfil, lo que le falta a ese para llegar. Para el
+ * caido, que de frente se leia tumbado de lado y de perfil no cuadraba con el
+ * resto del dibujo.
+ *
+ * La cara gira de verdad sobre la bola (`CUARTO`): cada punto corre su angulo
+ * hacia el lado del giro sin salirse del contorno, asi que el ojo lejano se
+ * aplasta contra el borde y el cercano se abre. Abajo, la barbilla se corre
+ * menos (`CUARTO_MANDIBULA`) y la linea de la mandibula queda en diagonal. La
+ * nariz asoma por el contorno, y la oreja que se ve entra en la cara.
+ */
+const CUARTO = 0.4;
+/** El giro que pide la cara a un cuarto a `cabezaPorCapas`: cualquiera pasado de 1. */
+export const GIRO_A_UN_CUARTO = 2;
+const CUARTO_MANDIBULA = 0.3;
+/** Lo que entra la oreja cercana hacia la cara. */
+const OREJA_A_UN_CUARTO = 5;
+/** Lo que se va hacia la nuca el pelo de detras. */
+const PELO_A_UN_CUARTO = 6;
+/** Lo que se estrecha como mucho un ojo a un cuarto: mas, la X del KO era una raya. */
+const ANCHO_MINIMO = 0.5;
+/** Lo mas cerca del borde que llega un rasgo a un cuarto. */
+const MARGEN_RASGOS = 3.2;
+
+/** Lleva un punto de la bola `k` de su recorrido hacia el lado (-1 a 1) sin salir de ella. */
+function sobreLaBola(k: number, r: number, x: number): number {
+  if (Math.abs(x) >= r) return x;
+  const t = Math.asin(x / r) / (Math.PI / 2);
+  return r * Math.sin(((t + k) / (1 + k * t)) * (Math.PI / 2));
+}
+
+function cabezaAUnCuarto(lado: number): ReturnType<typeof giroDeCabeza> {
+  const radio = (y: number): number => {
+    const alto = Math.min(0, y - Y_CENTRO_CARA);
+    return Math.sqrt(Math.max(0, RADIO_CARA ** 2 - alto ** 2));
   };
+  const punto = (x: number, y: number): number => sobreLaBola(lado * CUARTO, radio(y), x);
+  // Lo ancho que queda un rasgo donde cae: lo que se estira la bola ahi.
+  const ancho = (x: number, y: number): number =>
+    Math.min(1, Math.max(ANCHO_MINIMO, punto(x + 0.5, y) - punto(x - 0.5, y)));
+  const cara = (formas: Shape[]): Shape[] =>
+    formas.map((f) => ({ ...f, d: moverCara(f.d, punto, ancho) }));
+  // El ojo y la ceja lejanos se quedan a `MARGEN_RASGOS` del borde: encima de
+  // la linea de la cara no se leian, y con la nariz al lado, menos.
+  const hastaElBorde = (x: number, y: number): number => {
+    const tope = radio(y) - MARGEN_RASGOS;
+    const x2 = punto(x, y);
+    return lado > 0 ? Math.min(x2, tope) : Math.max(x2, -tope);
+  };
+  // La barbilla se corre mas cuanto mas abajo, y nada a la altura del centro.
+  const barbilla = (x: number, y: number): number => {
+    if (y <= Y_CENTRO_CARA) return x;
+    const t = Math.min(1, (y - Y_CENTRO_CARA) / (Y_BARBILLA - Y_CENTRO_CARA));
+    return sobreLaBola(lado * CUARTO_MANDIBULA * t, RADIO_CARA, x);
+  };
+  return {
+    punto,
+    cara,
+    cuello: (formas) =>
+      formas.map((f) => ({ ...f, d: moverX(f.d, cuelloGirado(lado * GIRO_MAXIMO)) })),
+    orejas: (formas) =>
+      formas
+        .filter((f) => ladoDe(f.d) !== lado)
+        .map((f) => ({ ...f, d: moverX(f.d, (x) => x + lado * OREJA_A_UN_CUARTO) })),
+    mandibula: (formas) => formas.map((f) => ({ ...f, d: moverX(f.d, barbilla) })),
+    nariz: (cabeza) => narizDeLado(cabeza, lado),
+    orejaEncima: true,
+    // Cada rasgo va entero, estrechado por su centro: punto a punto, la X del
+    // ojo lejano se quedaba en una raya.
+    rasgos: (formas) =>
+      formas.map((f) => {
+        if (/ a /.test(f.d)) return { ...f, d: moverCara(f.d, hastaElBorde, ancho) };
+        const puntos = puntosDe(f.d);
+        const xs = puntos.map(([x]) => x);
+        const ys = puntos.map(([, y]) => y);
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const a = ancho(cx, cy);
+        const c = hastaElBorde(cx, cy);
+        return { ...f, d: moverX(f.d, (x) => c + (x - cx) * a) };
+      }),
+    detras: (formas) =>
+      formas.map((f) => ({ ...f, d: moverX(f.d, (x) => x - lado * PELO_A_UN_CUARTO) })),
+  };
+}
+
+const Y_BARBILLA = -7;
+
+/**
+ * La nariz a un cuarto: un bulto que asoma por el contorno a la altura de la
+ * de frente. El relleno, sin trazo, tapa la linea de la cara; la raya de fuera
+ * va aparte.
+ */
+function narizDeLado(cabeza: Shape[], lado: number): Shape[] {
+  const y = -18;
+  // Donde el contorno cruza esa altura, del lado del giro (los lados rectos no
+  // tienen puntos cerca: se cruza el tramo).
+  const contorno = puntosDe(cabeza[0]?.d ?? '');
+  let borde = -Infinity;
+  for (let k = 0; k + 1 < contorno.length; k++) {
+    const [x1, y1] = contorno[k]!;
+    const [x2, y2] = contorno[k + 1]!;
+    if ((y - y1) * (y - y2) > 0 || y1 === y2) continue;
+    borde = Math.max(borde, lado * (x1 + ((x2 - x1) * (y - y1)) / (y2 - y1)));
+  }
+  if (!Number.isFinite(borde)) borde = RADIO_CARA;
+  const x = (dx: number): number => r2(lado * (borde + dx));
+  return [
+    {
+      d: `M ${x(-3)} -22 L ${x(-0.4)} -22 Q ${x(3.6)} -18.6 ${x(2.6)} -16.6 Q ${x(1.9)} -15.2 ${x(-0.6)} -15.6 L ${x(-3)} -15.6 Z`,
+      fill: 'piel',
+      stroke: false,
+    },
+    {
+      d: `M ${x(-0.4)} -22 Q ${x(3.6)} -18.6 ${x(2.6)} -16.6 Q ${x(1.9)} -15.2 ${x(-0.6)} -15.6`,
+      fill: 'oscuro',
+      trazo: GROSOR_LINEA,
+    },
+  ];
 }
 
 /**
@@ -2017,8 +2350,22 @@ function medirYEncajar(
  * Como `moverX`, pero sabe de circulos (`circulo`): con arcos relativos, la
  * forma se mueve entera lo que se mueve su centro.
  */
-function moverCara(d: string, f: (x: number, y: number) => number): string {
+function moverCara(
+  d: string,
+  f: (x: number, y: number) => number,
+  ancho?: (x: number, y: number) => number,
+): string {
   const arco = /^M (-?[\d.]+) (-?[\d.]+) a (-?[\d.]+) /.exec(d);
+  if (arco !== null && ancho !== undefined) {
+    // A un cuarto el circulo, ademas, se estrecha como la bola donde cae.
+    if (/[ACLQHVSTMlqhvst]/.test(d.slice(1))) throw new Error(`circulo raro: ${d}`);
+    const r = Number(arco[3]);
+    const y = Number(arco[2]);
+    const centro = Number(arco[1]) + r;
+    const rx = r2(r * ancho(centro, y));
+    const x = r2(f(centro, y));
+    return `M ${r2(x - rx)} ${y} a ${rx} ${r} 0 1 0 ${r2(2 * rx)} 0 a ${rx} ${r} 0 1 0 ${r2(-2 * rx)} 0 Z`;
+  }
   if (arco !== null) {
     if (/[ACLQHVSTMlqhvst]/.test(d.slice(1))) throw new Error(`circulo raro: ${d}`);
     const x = Number(arco[1]);
@@ -2376,6 +2723,8 @@ export interface Look {
   cabeza: CabezaPorCapas;
   /** La cabeza en cada paso de `GIROS`, girada con el torso. */
   cabezas: CabezaPorCapas[];
+  /** La cabeza a un cuarto (`cabezaAUnCuarto`), para cuando esta tumbado (`estaTumbado`). */
+  cuarto: CabezaPorCapas;
   /** El torso en cada paso de `GIROS`: el del giro 0 es el de `parts.torso`. */
   torsos: Shape[][];
   /** El rig con los hombros de esta complexion. */
@@ -2445,6 +2794,7 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
     rig,
     cabeza,
     cabezas: GIROS.map((giro) => (giro === 0 ? cabeza : cabezaPorCapas(rasgos, undefined, giro))),
+    cuarto: cabezaPorCapas(rasgos, undefined, GIRO_A_UN_CUARTO),
     torsos: GIROS.map((giro) => torsoGirado(torso, giro)),
     parts: {
       torso,

@@ -7,7 +7,9 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Appearance } from '@camorra/engine';
 import {
+  botaEspejada,
   capaDe,
+  estaTumbado,
   colorOf,
   EXPRESIONES,
   GIROS,
@@ -75,6 +77,8 @@ export interface Rig {
    */
   cabezas: Graphics[][];
   giro: { valor: number };
+  /** El `tumbado` de la cadera: lo anima la linea de tiempo, como el giro. */
+  tumbado: { valor: number };
   /**
    * Entre el torso y cada brazo, un contenedor que lleva el hombro adonde lo
    * deja el giro del torso (`colocarHombros`). Las poses solo dicen lo que da
@@ -91,7 +95,8 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
   const parts = new Map<PartName, Container>();
   const caras = new Map<Expresion, Container>();
   const torsos: Graphics[] = [];
-  const cabezas: Graphics[][] = GIROS.map(() => []);
+  // Una por paso de giro y, la ultima, la de un cuarto (`PASO_CUARTO`).
+  const cabezas: Graphics[][] = [...GIROS, 'cuarto'].map(() => []);
   const root = new Container();
 
   for (const spec of look.rig) {
@@ -109,14 +114,15 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
       // Una por paso de giro; solo se ve la del paso en que esta el torso.
       const porPaso = (capa: (i: number) => Shape[]): Container => {
         const grupo = new Container();
-        for (const i of look.cabezas.keys()) {
+        for (const i of cabezas.keys()) {
           const g = grupo.addChild(drawShapes(capa(i), look.colors));
           g.visible = i === pasoDeGiro(0);
           cabezas[i]?.push(g);
         }
         return grupo;
       };
-      const pieza = (i: number) => look.cabezas[i] ?? look.cabeza;
+      const pieza = (i: number) =>
+        i === PASO_CUARTO ? look.cuarto : (look.cabezas[i] ?? look.cabeza);
       const capas = [
         porPaso((i) => pieza(i).debajo),
         ...EXPRESIONES.map((e) => {
@@ -191,6 +197,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     torsos,
     cabezas,
     giro: { valor: 0 },
+    tumbado: { valor: 0 },
     hombros,
   };
   setWeapon(rig, weapon);
@@ -198,20 +205,28 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     girarTorso(rig);
     colocarHombros(rig);
     ordenarBrazos(rig);
+    espejarBota(rig);
   };
   return rig;
 }
 
-/** Enciende el torso y la cabeza del paso de giro que toca. Corre antes de cada pintado. */
+/** La cabeza a un cuarto va tras las de los pasos de giro (ver `cabezas` en el rig). */
+const PASO_CUARTO = GIROS.length;
+
+/**
+ * Enciende el torso y la cabeza del paso de giro que toca; tumbado, la cabeza a
+ * un cuarto (`Look.cuarto`). Corre antes de cada pintado.
+ */
 export function girarTorso(rig: Rig): void {
   const paso = pasoDeGiro(rig.giro.valor);
   for (const [i, torso] of rig.torsos.entries()) {
     const visible = i === paso;
     if (torso.visible !== visible) torso.visible = visible;
   }
+  const pasoCabeza = estaTumbado(rig.tumbado.valor) ? PASO_CUARTO : paso;
   for (const [i, capas] of rig.cabezas.entries()) {
     for (const capa of capas) {
-      const visible = i === paso;
+      const visible = i === pasoCabeza;
       if (capa.visible !== visible) capa.visible = visible;
     }
   }
@@ -224,10 +239,25 @@ export function girarTorso(rig: Rig): void {
  */
 export function ordenarBrazos(rig: Rig): void {
   for (const [name, hombro] of rig.hombros) {
-    const z = capaDe(name, rig.giro.valor);
+    const z = capaDe(name, rig.giro.valor, rig.tumbado.valor);
     // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
     if (hombro.zIndex !== z) hombro.zIndex = z;
   }
+  // La cabeza tambien cambia de capa, tumbada (ver `capaDe`).
+  const cabeza = rig.parts.get('head');
+  const z = capaDe('head', rig.giro.valor, rig.tumbado.valor);
+  if (cabeza !== undefined && cabeza.zIndex !== z) cabeza.zIndex = z;
+}
+
+/** Espeja la bota de atras si esta tumbado (`botaEspejada`). Corre antes de cada pintado. */
+export function espejarBota(rig: Rig): void {
+  const pierna = rig.parts.get('legBack');
+  if (pierna === undefined) return;
+  const x = botaEspejada('legBack', rig.tumbado.valor) ? -1 : 1;
+  if (pierna.scale.x !== x) pierna.scale.x = x;
+  // Y la pone encima de la otra (`capaDe`): tumbado, es la que tenemos mas cerca.
+  const z = capaDe('legBack', rig.giro.valor, rig.tumbado.valor);
+  if (pierna.zIndex !== z) pierna.zIndex = z;
 }
 
 /**
@@ -259,6 +289,7 @@ export function posar(rig: Rig, parts: Frame['parts']): void {
     if (pose.x !== undefined) node.x = base.x + pose.x;
     if (pose.y !== undefined) node.y = base.y + pose.y;
     if (pose.giro !== undefined) rig.giro.valor = pose.giro;
+    if (pose.tumbado !== undefined) rig.tumbado.valor = pose.tumbado;
     if (pose.muneca !== undefined) rig.hand.rotation = MANO + pose.muneca;
     if (pose.empuna !== undefined) rig.arma.x = -pose.empuna;
   }

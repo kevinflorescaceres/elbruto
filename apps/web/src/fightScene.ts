@@ -116,6 +116,11 @@ export type Move =
        * cada vez y dos roturas no repiten el mismo dibujo.
        */
       semilla?: number;
+      /**
+       * Se le cae al morir: sale de la mano con el golpe (`MUERTE.suelta`),
+       * hacia delante, y aterriza poco despues que el cuerpo.
+       */
+      muere?: boolean;
     }
   /**
    * El contacto de un golpe sobre `id`: chispa del lado por el que llega (el
@@ -213,7 +218,10 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     actual = [];
   };
 
-  const cerrarConRetirada = (): void => {
+  // `final`: el turno que acaba el combate. Ahi nadie vuelve a su sitio: el
+  // ganador celebra donde dio el ultimo golpe, junto al caido, que es el plano
+  // que se recuerda. Volviendo andando, el cartel llegaba medio segundo tarde.
+  const cerrarConRetirada = (final = false): void => {
     // Quien embistio vuelve a su sitio al ACABAR el turno, no tras el primer
     // golpe: si volviera antes, los impactos de un combo saldrian desde lejos
     // en vez de encadenarse en el sitio (COMBATE.md §5). Vuelven TODOS los que
@@ -230,15 +238,20 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
       if (m.kind === 'fall') movidos.delete(m.id);
     }
     if (movidos.size > 0) {
+      // En el final, el hueco de la vuelta se queda como una pausa sobre el
+      // caido, respirando: sin el, el reparto daba mas tiempo a cada accion del
+      // ultimo turno y el golpe que remata salia a camara lenta.
       actual.push({
         type: 'turn',
         weight: PESO_RETIRADA,
         caption: null,
         linea: null,
-        moves: [...movidos].flatMap((id): Move[] => [
-          { kind: 'retreat', id },
-          { kind: 'pose', id, anim: 'walk' },
-        ]),
+        moves: final
+          ? [...movidos].map((id): Move => ({ kind: 'pose', id, anim: 'idle' }))
+          : [...movidos].flatMap((id): Move[] => [
+              { kind: 'retreat', id },
+              { kind: 'pose', id, anim: 'walk' },
+            ]),
       });
     }
     cerrar();
@@ -247,7 +260,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
   for (const crudo of crudos) {
     // `start`, `turn` y `end` abren grupo: son las fronteras del combate.
     if (crudo.type === 'turn' || crudo.type === 'end' || crudo.type === 'start') {
-      cerrarConRetirada();
+      cerrarConRetirada(crudo.type === 'end');
     }
     actual.push(crudo);
     if (crudo.type === 'end') cerrar();
@@ -1021,14 +1034,21 @@ export function planFight(replay: Replayable): Scene {
         break;
       }
 
-      case 'death':
+      case 'death': {
         caidos.add(event.id);
+        // El golpe le arranca el arma de la mano: con ella en el puno, tumbado,
+        // la hoja quedaba de pie sobre la tripa, como clavada.
+        const enMano = empuña.get(event.id) ?? 'punos';
+        const suelta = byId.get(event.id)?.isPet !== true && enMano !== 'punos';
+        if (suelta) empuña.set(event.id, 'punos');
         push(event, [
           { kind: 'pose', id: event.id, anim: 'death' },
+          ...(suelta ? [{ kind: 'toss', id: event.id, weapon: enMano, muere: true } as const] : []),
           { kind: 'fall', id: event.id },
           { kind: 'face', id: event.id, cara: 'derrotado', queda: true },
         ]);
         break;
+      }
 
       case 'end': {
         // Los peleones del lado ganador. En 1v1 es uno; en 2v2 el cartel nombra a

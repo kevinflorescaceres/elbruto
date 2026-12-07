@@ -43,8 +43,33 @@ contexto de producto para el trabajo de diseño.
 - **En combate, el peleon esta en guardia (`COMBATE` en `poses.ts`)**: torso a tres cuartos (`giro` 0.5),
   brazo libre en guardia baja, arma apuntando al rival y piernas abiertas. El rig sale asi a la arena
   (`posar`) y cada animacion vuelve ahi (`enGuardia`: los ceros de su primer y ultimo frame pasan a ser
-  la guardia), salvo la muerte y la victoria, que acaban de frente. Las animaciones se siguen escribiendo
+  la guardia), salvo la victoria, que acaba de frente, y la muerte, que acaba de perfil. Las animaciones se siguen escribiendo
   contra el reposo (`REST`), que es tambien la pose de la ficha.
+- **La muerte, con menos movimiento, salta a la pose final** a mitad de su hueco, sin caida ni rebote:
+  igual el peleon (`playAnimation`) que el bicho (`caeDeEspaldas`). El arma que suelta aparece ya en el
+  suelo en ese momento y las estrellitas salen quietas. Los momentos de la caida normal (cuando suelta
+  el arma, cuando la espalda toca el suelo y tiembla el mundo) estan en `MUERTE` (`poses.ts`): si se
+  cambian los frames de `death`, se cambian ahi. **Tumbado, gira la cadera** (la raiz), no solo el torso: con
+  la cadera de pie las piernas quedaban en paralelo, una tapando a la otra, y el torso de frente se veia como
+  desde arriba. Los valores de torso, piernas y brazos de los ultimos frames son relativos a esa cadera, y
+  `estrellitas` suma su giro para encontrar la cabeza. `tumbado` (en la cadera, se anima como el giro) pone el
+  brazo lejano detras del torso y espeja la bota de atras para que las dos miren al cielo: `capaDe` y
+  `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas; `capaDe` pone ademas la pierna de abajo (la
+  cercana) encima de la otra, como en el rig `espejarBota`, y la cabeza entre el torso y el brazo cercano, que
+  pasa por delante de la cara (en el rig, `ordenarBrazos`). Bajo el torso escondia el menton. Al caer, la sombra se alarga bajo
+  todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y las estrellitas giran frenando
+  y se apagan a los pocos segundos (`ESTRELLITAS`), tambien tras la ultima muerte: quietas hasta el final se
+  quedaban colgadas. Tumbado, la cabeza va a un cuarto (`Look.cuarto`, `cabezaAUnCuarto` en `parts.ts`): de los
+  tres cuartos hacia el perfil, con la nariz asomando por el contorno; el perfil entero no cuadraba. En 2v2, el que
+  cae donde ya esta tumbado su companero lo aparta hacia el lado con sitio (`apartarCaidos`, con su test), y nadie
+  queda de pie encima de un caido: los vivos se apartan al caer el, al volver a casa y al celebrar, y el bicho que
+  muere encima se aparta al caer (`fueraDeCaidos`; cuenta lo que se tapa en el dibujo, no la fila). Para mirar la
+  foto final, captura un poco antes del final: al llegar al final el reproductor deja de pintar el lienzo.
+- **La pierna tiene rodilla**: `shinBack`/`shinFront` (canilla y bota) cuelgan de `legBack`/`legFront` (el muslo)
+  en `RODILLA` (`parts.ts`). La canilla va encima del muslo y su canto de arriba no lleva trazo (los costados
+  van como lineas aparte), asi que de pie no se ve la junta: una pose que no toque la canilla se ve igual que
+  antes de la rodilla. Si cambias `pierna()`, compara las hojas de contacto de antes y despues pixel a pixel;
+  una muesca de medio trazo en el canto de dentro de la rodilla es el sintoma de que el redondo asoma.
 - **El decorado es quieto y va en una cache** (`cacheAsTexture` en `timeline.ts`): se pinta una vez en una
   textura y cada fotograma es un rectangulo. Sin ella la plaza perdia un 20 % de ritmo. Si algun dia se anima
   algo del fondo (la llama de un candil, el agua del muelle), va en una capa aparte, fuera de la cache: dentro,

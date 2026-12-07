@@ -6,7 +6,7 @@
  */
 import { describe as group, expect, it, vi } from 'vitest';
 import { Container } from 'pixi.js';
-import { createBrute, growTo, mulberry32, simulate } from '@camorra/engine';
+import { createBrute, growTo, mulberry32, simulate, simulateTeams } from '@camorra/engine';
 import { planFight, type Move, type Scene } from './fightScene.js';
 import { ANIMATIONS, ESQUIVA_CAE, seCogeADosManos } from './art/poses.js';
 import {
@@ -25,7 +25,7 @@ const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 const enMano = vi.hoisted(() => new Map<string, string>());
 
 /** La raiz de cada actor, por id, para mirar en que orden se pintan. */
-const raices = vi.hoisted(() => new Map<string, { zIndex: number; x: number }>());
+const raices = vi.hoisted(() => new Map<string, import('pixi.js').Container>());
 /** El cuerpo de cada uno: su escala dice hacia donde mira. */
 const cuerpos = vi.hoisted(() => new Map<string, { scale: { x: number } }>());
 
@@ -99,6 +99,7 @@ vi.mock('./pixiScene.js', async (original) => {
           root,
           body,
           rig: null,
+          sombra: new Container(),
           hpFill: null,
           hpDom: null,
           nombre: null,
@@ -128,14 +129,27 @@ vi.mock('./pixiScene.js', async (original) => {
         torsos: [],
         cabezas: [],
         giro,
+        tumbado: { valor: 0 },
         colors: look.colors,
       };
-      return { root, body, rig, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
+      const sombra = new Container();
+      return {
+        root,
+        body,
+        rig,
+        sombra,
+        hpFill: null,
+        hpDom: null,
+        nombre: null,
+        barra: null,
+        actor,
+      };
     },
   };
 });
 
 const { ajustarResolucion, buildTimeline, LETRERO_RECIENTE } = await import('./timeline.js');
+const { ESCALA_ACTOR } = await import('./escala.js');
 
 function fight(seed: number) {
   const rng = mulberry32(seed);
@@ -346,6 +360,56 @@ group('buildTimeline', () => {
     ajustarResolucion(tl, 2);
     expect(cache()).toBeCloseTo(antes * 2);
     expect(decorado?.renderGroup?.textureNeedsUpdate).toBe(true);
+  });
+
+  it('en 2v2, los caidos no acaban uno encima del otro ni con el ganador encima', () => {
+    // Lo que mide tumbado, de la coronilla a las botas (`TUMBADO` en timeline.ts).
+    const largo = 115 * ESCALA_ACTOR;
+    let parejas = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      raices.clear();
+      const rng = mulberry32(seed);
+      const level = (seed % 25) + 3;
+      const uno = (n: string) => growTo(createBrute(`caidos-${seed}-${n}`), level, rng);
+      const [a0, a1, b0, b1] = [uno('a0'), uno('a1'), uno('b0'), uno('b1')];
+      const snap = (b: ReturnType<typeof uno>) => ({
+        appearance: b.appearance,
+        slug: b.slug,
+        name: b.name,
+      });
+      const r = simulateTeams([a0, a1], [b0, b1], seed * 7 + 5);
+      const scene = planFight({ ...r, teamA: [snap(a0), snap(a1)], teamB: [snap(b0), snap(b1)] });
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      tl.seek(tl.duration(), false);
+      const muertos = new Set(r.log.flatMap((e) => (e.type === 'death' ? [e.id] : [])));
+      // Quien celebra no lo hace encima de un caido: la foto final que se comparte.
+      for (const vivo of ['A0', 'A1', 'B0', 'B1'].filter((id) => !muertos.has(id))) {
+        const x = raices.get(vivo)?.x ?? 0;
+        for (const muerto of muertos) {
+          const cuerpo = raices.get(muerto);
+          if (cuerpo === undefined || !/^[AB][01]$/.test(muerto)) continue;
+          const mira = Math.sign(cuerpo.children[0]?.scale.x ?? 1);
+          const a = cuerpo.x - 85 * ESCALA_ACTOR * mira;
+          const b = cuerpo.x + 30 * ESCALA_ACTOR * mira;
+          const [izquierda, derecha] = [Math.min(a, b), Math.max(a, b)];
+          const medio = 24 * ESCALA_ACTOR;
+          const encima = x + medio > izquierda + 1 && x - medio < derecha - 1;
+          expect(encima, `semilla ${seed}: ${vivo} celebra encima de ${muerto}`).toBe(false);
+        }
+      }
+      for (const lado of ['A', 'B']) {
+        const [p, q] = [`${lado}0`, `${lado}1`].map((id) =>
+          muertos.has(id) ? raices.get(id) : undefined,
+        );
+        if (p === undefined || q === undefined) continue;
+        parejas++;
+        expect(Math.abs(p.x - q.x), `semilla ${seed}, bando ${lado}`).toBeGreaterThanOrEqual(
+          largo - 1,
+        );
+      }
+    }
+    expect(parejas).toBeGreaterThan(3);
   });
 
   it('quien se acerca a pegar se pinta delante del rival, y al rebobinar vuelve a su sitio', () => {

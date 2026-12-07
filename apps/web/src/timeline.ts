@@ -8,8 +8,15 @@ import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
 import { mulberry32 } from '@camorra/engine';
 import { aEntero, LIENZO } from '@camorra/shared';
-import { cajaMascota, MANO, type PartName } from './art/parts.js';
-import { animacion, ESQUIVA_CAE, type AnimName, type Variante } from './art/poses.js';
+import { cajaMascota, girar, MANO, type PartName } from './art/parts.js';
+import {
+  animacion,
+  ESQUIVA_CAE,
+  MUERTE,
+  type AnimName,
+  type Pose,
+  type Variante,
+} from './art/poses.js';
 import { ESCENARIOS } from './art/escenarios.js';
 import {
   finDeLaEntrada,
@@ -31,6 +38,7 @@ import {
   makeAnicos,
   makeArmaSuelta,
   makeArmaRota,
+  makeEstrellita,
   makeRing,
   SIZE,
   SUELO,
@@ -46,6 +54,35 @@ const BLANCO = 0xffffff;
  * opaco se lee apagado sin transparentarse.
  */
 const APAGADO = aEntero(LIENZO.suelo);
+
+/**
+ * El peleon caido, tenido hacia `APAGADO` en tres pasos (lo que se aclara cada
+ * uno hacia el blanco). Menos que el bicho: tiene cara y ropa por las que
+ * reconocerle, y del todo apagado se perdia contra el suelo.
+ */
+const CAIDO = [0.75, 0.55, 0.4];
+
+/**
+ * Las estrellitas que le dan vueltas sobre la cabeza al quedarse tumbado. Giran
+ * en una elipse plana, como un aro visto de lado: delante, mas grandes. Dan
+ * `vueltas` frenando y se apagan: a los `dura` segundos empiezan a apagarse, y
+ * tardan `apaga`.
+ */
+const ESTRELLITAS = {
+  cuantas: 3,
+  vueltas: 2,
+  dura: 2.6,
+  apaga: 0.6,
+  ancho: 17,
+  alto: 5,
+  sobre: 34,
+};
+
+/** La pierna que se afloja al final de la muerte: cuando, cuanto tarda y adonde llega. */
+const AFLOJA = { tras: 0.35, dura: 0.7, muslo: 0.16, canilla: 0.1 };
+
+/** Dos actores mas separados que esto en vertical no estan en la misma fila de suelo. */
+const FILA_DE_SUELO = 40;
 
 /** Lo que mide un bicho ya en el lienzo: alto y lo que tiene delante del origen. */
 function medidaDe(view: ActorView): { alto: number; delante: number } {
@@ -69,6 +106,10 @@ interface Escena {
   manos: Map<string, Mano>;
   /** Cuando queda libre el nombre de los bichos de cada bando (ver `NOMBRE_BICHO`). */
   nombreLibre: Map<'A' | 'B', number>;
+  /** Los bichos que ya han caido: un peleon que cae encima los aparta (ver `apartarBichos`). */
+  bichosCaidos: Set<string>;
+  /** Los peleones ya tumbados (2v2): otro que cae encima los aparta (ver `apartarCaidos`). */
+  peleonesCaidos: Set<string>;
   /**
    * El siguiente zIndex por encima de todos los actores: quien se acerca a
    * pegar pasa delante (ver el caso `approach`). Sube con cada acercamiento.
@@ -382,7 +423,15 @@ function playAnimation(
   const delante = view.rig.base.get('armFront');
   const atras = view.rig.base.get('armBack');
   const hombros = delante && atras ? { delante, atras } : undefined;
-  const { frames, contacto, adelanto } = animacion(anim, { ...variante, hombros });
+  const hecha = animacion(anim, { ...variante, hombros });
+  const { contacto, adelanto } = hecha;
+  let { frames } = hecha;
+  // Con menos movimiento, el muerto se queda tumbado de golpe a mitad de la
+  // caida, igual que el bicho (`caeDeEspaldas`): lo que cuenta es la pose final.
+  if (menosMovimiento && anim === 'death') {
+    frames = [{ t: 0, parts: poseFinal(frames) }];
+    at += duration * 0.5;
+  }
   // Un gesto que tiene que estar hecho al llegar el golpe empieza antes de su turno.
   if (adelanto !== undefined) at -= duration * adelanto;
   // Con impacto, la animacion se estira para que el contacto caiga al final del
@@ -410,6 +459,18 @@ function playAnimation(
           tl.to(
             view.rig.giro,
             { ...giro, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
+            desde,
+          );
+      }
+
+      // Igual el tumbado de la cadera: lo leen la capa de los brazos y la bota.
+      if (pose.tumbado !== undefined) {
+        const tumbado = { valor: pose.tumbado };
+        if (tramo === 0) tl.set(view.rig.tumbado, tumbado, desde);
+        else
+          tl.to(
+            view.rig.tumbado,
+            { ...tumbado, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
             desde,
           );
       }
@@ -471,6 +532,281 @@ function agazapar(
   sitio.x += sitio.facing * ESCALA_ACTOR * ESQUIVA_CAE.x;
   tl.set(hips, { x: base.x }, cae);
   tl.set(view.root, { x: sitio.x }, cae);
+}
+
+/** Donde acaba cada parte: lo ultimo que dice de ella algun frame. */
+function poseFinal(
+  frames: readonly { parts: Partial<Record<PartName, Pose>> }[],
+): Partial<Record<PartName, Pose>> {
+  const final: Partial<Record<PartName, Pose>> = {};
+  for (const frame of frames) {
+    for (const [name, pose] of Object.entries(frame.parts) as [PartName, Pose][]) {
+      final[name] = { ...final[name], ...pose };
+    }
+  }
+  return final;
+}
+
+/**
+ * Las estrellitas sobre la cabeza del que se queda tumbado. Donde esta la cabeza
+ * sale de la pose final de la muerte: la cadera y lo que miden torso y cuello,
+ * girados lo que la pose los gira. Van en el mundo, por encima de todo, y no en
+ * el peleon, que se ha ido al fondo de la capa de actores.
+ */
+function estrellitas(
+  tl: gsap.core.Timeline,
+  escena: Escena,
+  view: ActorView,
+  sitio: Sitio,
+  at: number,
+): void {
+  const rig = view.rig;
+  if (rig === null) return;
+  const final = poseFinal(animacion('death').frames);
+  const cadera = rig.base.get('hips') ?? { x: 0, y: 0 };
+  const cuello = rig.base.get('head') ?? { x: 0, y: 0 };
+  // La cadera es la raiz y tambien gira: torso y cabeza van sobre su giro.
+  const torso = (final.hips?.rot ?? 0) + (final.torso?.rot ?? 0);
+  const cabeza = torso + (final.head?.rot ?? 0);
+  // Del cuello al centro de la cabeza: lo que hay hasta los ojos.
+  const MEDIA_CABEZA = 22;
+  const [cx, cy] = girar(cuello.x, cuello.y, torso);
+  const [hx, hy] = girar(0, -MEDIA_CABEZA, cabeza);
+  const x = cadera.x + (final.hips?.x ?? 0) + cx + hx;
+  const y = cadera.y + (final.hips?.y ?? 0) + cy + hy - ESTRELLITAS.sobre;
+  const centroX = sitio.x + x * ESCALA_ACTOR * sitio.facing;
+  const centroY = view.actor.home.y * SIZE.height + y * ESCALA_ACTOR;
+  const { cuantas, ancho, alto } = ESTRELLITAS;
+  const rx = ancho * ESCALA_ACTOR;
+  const ry = alto * ESCALA_ACTOR;
+  const piezas = Array.from({ length: cuantas }, () => {
+    const estrella = makeEstrellita();
+    estrella.alpha = 0;
+    escena.mundo.addChild(estrella);
+    return estrella;
+  });
+  const colocar = (angulo: number): void => {
+    piezas.forEach((estrella, i) => {
+      const a = angulo + (Math.PI * 2 * i) / cuantas;
+      // Por delante del aro (seno positivo), algo mas grandes.
+      const cerca = 0.85 + 0.25 * Math.sin(a);
+      estrella.position.set(centroX + Math.cos(a) * rx, centroY + Math.sin(a) * ry);
+      estrella.scale.set(cerca);
+      estrella.rotation = a * 0.5;
+    });
+  };
+  colocar(0);
+  piezas.forEach((estrella) => {
+    fromTo(tl, estrella, { alpha: 0 }, { alpha: 1, duration: 0.1 }, at);
+  });
+  // Se apagan siempre, tambien tras la ultima muerte: quietas hasta el final
+  // del combate se quedaban colgadas sobre el caido.
+  const { dura, apaga, vueltas } = ESTRELLITAS;
+  piezas.forEach((estrella) => {
+    tl.to(estrella, { alpha: 0, duration: apaga, ease: 'power1.in' }, at + dura);
+  });
+  // Con menos movimiento no giran: aparecen en su sitio y se apagan.
+  if (escena.menosMovimiento) return;
+  const giro = { angulo: 0 };
+  // Arrancan deprisa y se van frenando hasta apagarse.
+  fromTo(
+    tl,
+    giro,
+    { angulo: 0 },
+    {
+      angulo: Math.PI * 2 * vueltas,
+      duration: dura + apaga,
+      ease: 'power2.out',
+      onUpdate: () => colocar(giro.angulo),
+    },
+    at,
+  );
+}
+
+/**
+ * Lo que ocupa tumbado un peleon, de los pies a la coronilla y por detras de
+ * donde estaba de pie, en el sistema del cuerpo (ver la pose final de `death`).
+ */
+const TUMBADO = { desde: -85, hasta: 30 };
+
+/** La sombra de pie mide esto de radio en x (`sombraDe`, pixiScene.ts). */
+const SOMBRA_DE_PIE = 46;
+
+/**
+ * La sombra del que cae se alarga bajo todo el cuerpo: de pie es una elipse bajo
+ * los pies y, tumbado, la cabeza y el torso quedaban flotando sin sombra. La
+ * llevan los mismos `TUMBADO`, ya en el lienzo: el cuerpo no se gira, la sombra si.
+ */
+function sombraTumbada(
+  tl: gsap.core.Timeline,
+  view: ActorView,
+  sitio: Sitio,
+  desde: number,
+  hasta: number,
+  menosMovimiento: boolean,
+): void {
+  const centro = ((TUMBADO.desde + TUMBADO.hasta) / 2) * ESCALA_ACTOR * sitio.facing;
+  const radio = ((TUMBADO.hasta - TUMBADO.desde) / 2) * ESCALA_ACTOR * 0.85;
+  const destino = { x: centro, duration: hasta - desde, ease: 'power2.in' };
+  const escala = { x: radio / SOMBRA_DE_PIE, y: 0.9, duration: hasta - desde, ease: 'power2.in' };
+  if (menosMovimiento) {
+    tl.set(view.sombra, { x: centro }, desde);
+    tl.set(view.sombra.scale, { x: escala.x, y: escala.y }, desde);
+    return;
+  }
+  tl.to(view.sombra, destino, desde);
+  tl.to(view.sombra.scale, escala, desde);
+}
+
+/**
+ * Un peleon que cae de espaldas sobre un bicho muerto lo aparta: al tocar el
+ * suelo, el cuerpo del bicho sale despedido un palmo fuera de su carril. Antes
+ * quedaban los dos cadaveres apilados y, en el movil, eran una mancha. Solo los
+ * de su misma fila de suelo: uno de mas al fondo no se pisa con el.
+ */
+function apartarBichos(
+  tl: gsap.core.Timeline,
+  views: Map<string, ActorView>,
+  escena: Escena,
+  view: ActorView,
+  sitio: Sitio,
+  at: number,
+): void {
+  const pies = view.actor.home.y * SIZE.height;
+  // El carril, en x del mundo: hacia atras es `-facing`.
+  const a = sitio.x + TUMBADO.desde * ESCALA_ACTOR * sitio.facing;
+  const b = sitio.x + TUMBADO.hasta * ESCALA_ACTOR * sitio.facing;
+  const [izquierda, derecha] = a < b ? [a, b] : [b, a];
+  for (const id of escena.bichosCaidos) {
+    const bicho = views.get(id);
+    const suyo = escena.sitios.get(id);
+    if (bicho === undefined || suyo === undefined) continue;
+    if (Math.abs(bicho.actor.home.y * SIZE.height - pies) > FILA_DE_SUELO) continue;
+    const { delante } = medidaDe(bicho);
+    if (suyo.x + delante < izquierda || suyo.x - delante > derecha) continue;
+    // Fuera del carril por el lado de la cabeza, que es hacia donde empuja la caida.
+    const atras = -sitio.facing;
+    const fuera = (atras < 0 ? izquierda : derecha) + atras * (delante + 6);
+    const x = Math.min(SIZE.width - delante, Math.max(delante, fuera));
+    if (escena.menosMovimiento) tl.set(bicho.root, { x }, at);
+    else tl.to(bicho.root, { x, duration: 0.22, ease: 'power3.out' }, at);
+    suyo.x = x;
+  }
+}
+
+/** Lo que ocupa en x del mundo un peleon tumbado en su sitio (ver `TUMBADO`). */
+function carrilTumbado(sitio: Sitio): [number, number] {
+  const a = sitio.x + TUMBADO.desde * ESCALA_ACTOR * sitio.facing;
+  const b = sitio.x + TUMBADO.hasta * ESCALA_ACTOR * sitio.facing;
+  return a < b ? [a, b] : [b, a];
+}
+
+/**
+ * En 2v2, un peleon que cae donde ya esta tumbado su companero lo aparta, como
+ * a los bichos: caian los dos en el mismo carril, uno encima del otro, y se
+ * leia una pila de piernas. Va hacia el lado con sitio (el decorado tiene
+ * bordes): el que menos se tiene que mover sin salirse del lienzo.
+ */
+function apartarCaidos(
+  tl: gsap.core.Timeline,
+  views: Map<string, ActorView>,
+  escena: Escena,
+  view: ActorView,
+  sitio: Sitio,
+  at: number,
+): void {
+  const pies = view.actor.home.y * SIZE.height;
+  const [izquierda, derecha] = carrilTumbado(sitio);
+  const HUECO = 6;
+  for (const id of escena.peleonesCaidos) {
+    const otro = views.get(id);
+    const suyo = escena.sitios.get(id);
+    if (otro === undefined || suyo === undefined) continue;
+    if (Math.abs(otro.actor.home.y * SIZE.height - pies) > FILA_DE_SUELO) continue;
+    const [c, d] = carrilTumbado(suyo);
+    if (d <= izquierda || c >= derecha) continue;
+    // Las dos salidas, cada una sin pasarse del lienzo; gana la que menos lo mueve
+    // de las que lo sacan del carril, o la que mas lo saca si ninguna lo logra.
+    const salidas = [izquierda - HUECO - d, derecha + HUECO - c].map((mueve) => {
+      const tope = Math.max(-c, Math.min(SIZE.width - d, mueve));
+      const solapa = Math.max(0, Math.min(d + tope, derecha) - Math.max(c + tope, izquierda));
+      return { tope, solapa };
+    });
+    salidas.sort((p, q) => p.solapa - q.solapa || Math.abs(p.tope) - Math.abs(q.tope));
+    const mueve = salidas[0]?.tope ?? 0;
+    if (mueve === 0) continue;
+    const x = suyo.x + mueve;
+    if (escena.menosMovimiento) tl.set(otro.root, { x }, at);
+    else tl.to(otro.root, { x, duration: 0.25, ease: 'power3.out' }, at);
+    suyo.x += mueve;
+  }
+}
+
+/** Un peleon de pie en el lienzo: medio ancho y alto, para no plantarlo encima de un caido. */
+const PELEON_DE_PIE = { medio: 24 * ESCALA_ACTOR, alto: 120 * ESCALA_ACTOR };
+
+/** Lo que levanta del suelo un peleon tumbado (el pecho y las botas al cielo). */
+const GROSOR_TUMBADO = 34 * ESCALA_ACTOR;
+
+/**
+ * Donde puede plantarse de pie `view` cerca de `x` sin pisar a un peleon
+ * tumbado de su fila: `x` si esta libre, o el borde libre mas cercano del
+ * carril del caido, sin salirse del lienzo. Los bichos vivos volvian a su casa
+ * y la casa estaba debajo del cuerpo: en la foto final quedaban encima.
+ */
+function fueraDeCaidos(
+  views: Map<string, ActorView>,
+  escena: Escena,
+  view: ActorView,
+  x: number,
+): number {
+  const { medio, alto } =
+    view.rig === null
+      ? { medio: medidaDe(view).delante, alto: medidaDe(view).alto }
+      : PELEON_DE_PIE;
+  const pies = view.actor.home.y * SIZE.height;
+  // Los tramos donde no cabe su centro: el carril de cada caido que le
+  // taparia, ensanchado por su medio ancho.
+  const ocupados: [number, number][] = [];
+  for (const id of escena.peleonesCaidos) {
+    const caido = views.get(id);
+    const suyo = escena.sitios.get(id);
+    if (caido === undefined || suyo === undefined || caido === view) continue;
+    // Cuenta lo que se ve, no la fila: el caido va al fondo de la capa, y
+    // quien este de pie una fila por delante o por detras le tapa igual.
+    const suelo = caido.actor.home.y * SIZE.height;
+    if (pies - alto >= suelo || pies <= suelo - GROSOR_TUMBADO) continue;
+    const [izquierda, derecha] = carrilTumbado(suyo);
+    ocupados.push([izquierda - medio, derecha + medio]);
+  }
+  const libre = (p: number): boolean => ocupados.every(([a, b]) => p <= a || p >= b);
+  if (libre(x)) return x;
+  // El borde libre mas cercano dentro del lienzo. Uno a uno no vale: entre dos
+  // caidos, salir de uno lo metia en el otro y volvia al principio.
+  const bordes = ocupados
+    .flat()
+    .filter((p) => p >= medio && p <= SIZE.width - medio && libre(p))
+    .sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+  return bordes[0] ?? x;
+}
+
+/** Al caer un peleon, los vivos que le quedan encima se apartan (ver `fueraDeCaidos`). */
+function apartarVivos(
+  tl: gsap.core.Timeline,
+  views: Map<string, ActorView>,
+  escena: Escena,
+  at: number,
+): void {
+  for (const [id, suyo] of escena.sitios) {
+    const vivo = views.get(id);
+    if (vivo === undefined || escena.bichosCaidos.has(id) || escena.peleonesCaidos.has(id))
+      continue;
+    const x = fueraDeCaidos(views, escena, vivo, suyo.x);
+    if (x === suyo.x) continue;
+    if (escena.menosMovimiento) tl.set(vivo.root, { x }, at);
+    else tl.to(vivo.root, { x, duration: 0.3, ease: 'power2.out' }, at);
+    suyo.x = x;
+  }
 }
 
 /** Gesto minimo para quien no tiene articulaciones. */
@@ -663,6 +999,16 @@ function addMove(
     case 'pose':
       // Andar sin desplazarse (ver `cortar`) seria andar en el sitio.
       if (menosMovimiento && move.anim === 'walk') break;
+      // Celebra donde dio el ultimo golpe, pero no encima de un caido: en 2v2
+      // ese sitio podia ser el cuerpo de alguien que cayo antes.
+      if (move.anim.startsWith('victory')) {
+        const x = fueraDeCaidos(views, escena, view, sitio.x);
+        if (x !== sitio.x) {
+          if (menosMovimiento) tl.set(root, { x }, at);
+          else tl.to(root, { x, duration: Math.min(0.3, duration * 0.3), ease: 'power2.out' }, at);
+          sitio.x = x;
+        }
+      }
       playAnimation(tl, view, move.anim, at, duration, sitio.facing, move, menosMovimiento);
       if (move.anim === 'evade' && move.contra === true) agazapar(tl, view, sitio, at, duration);
       break;
@@ -890,6 +1236,10 @@ function addMove(
     }
 
     case 'toss': {
+      // Al morir, el golpe se la arranca: sale con el latigazo, no al empezar a caer.
+      // Con menos movimiento no vuela: aparece en el suelo a la vez que el cuerpo
+      // se queda tumbado, a mitad de la caida (ver `playAnimation`).
+      if (move.muere === true) at += duration * (menosMovimiento ? 0.5 : MUERTE.suelta);
       cambiarArma(tl, escena, id, 'punos', at);
       const colores = view.rig?.colors;
       // Sale de la mano hacia atras, lejos del rival.
@@ -900,7 +1250,9 @@ function addMove(
       const suelo = homeY + arriba(7);
       // El beat dura lo que el golpe, y a esa velocidad el vuelo no se leia:
       // solo la salida y el aterrizaje. Sigue volando por encima del siguiente.
-      const vuelo = duration * 2.2;
+      // Al morir aterriza poco despues que la espalda: se oyen dos golpes.
+      const vuelo =
+        move.muere === true ? duration * (MUERTE.suelo + 0.14 - MUERTE.suelta) : duration * 2.2;
       // Sin rig (un bicho) no hay arma que pintar: nunca la lleva.
       if (colores === undefined) break;
       // Un tiro parabolico de verdad: de lado avanza a ritmo constante y gira
@@ -922,7 +1274,10 @@ function addMove(
       ): number => {
         const y = suelo - arriba(fondo);
         if (menosMovimiento) {
-          tl.set(pieza, { alpha: 1, x, y, rotation: giro }, at);
+          // Con botes, el giro del vuelo no es donde acaba: el bote la sigue
+          // girando hasta tumbarla. Sin el, la lanza del muerto quedaba de pie.
+          const tumbada = botes > 0 ? Math.round(giro / Math.PI) * Math.PI : giro;
+          tl.set(pieza, { alpha: 1, x, y, rotation: tumbada }, at);
           return at;
         }
         const cima = manoY - arriba(alto);
@@ -969,6 +1324,14 @@ function addMove(
         arma.alpha = 0;
         arma.scale.x *= sitio.facing;
         mundo.addChild(arma);
+        if (move.muere === true) {
+          // Al morir, los brazos se van hacia delante con el golpe y el arma
+          // con ellos: sale alta, hacia el rival, y cae delante de los pies,
+          // con un bote. Hacia atras caia encima del cuerpo tumbado.
+          const delante = sitio.facing;
+          vuela(arma, sitio.x, sitio.x + delante * 55, 30, delante * (Math.PI * 1.5 + 0.3), 0, 1);
+          break;
+        }
         vuela(arma, sitio.x, sitio.x + atras * 80, 24, atras * (Math.PI * 2 + 0.3));
         break;
       }
@@ -1016,15 +1379,17 @@ function addMove(
     }
 
     case 'retreat': {
-      if (menosMovimiento) cortar(tl, root, homeX, at, duration);
-      else tl.to(root, { x: homeX, duration, ease: 'power1.out' }, at);
-      sitio.x = homeX;
+      // A casa, salvo que en casa haya un caido: entonces al lado.
+      const destino = fueraDeCaidos(views, escena, view, homeX);
+      if (menosMovimiento) cortar(tl, root, destino, at, duration);
+      else tl.to(root, { x: destino, duration, ease: 'power1.out' }, at);
+      sitio.x = destino;
       // Vuelve a mirar al frente, y con el los que se habian girado para
       // recibirle y siguen en casa.
       for (const [otro, suyo] of sitios) {
         const otraVista = views.get(otro);
         if (otraVista === undefined) continue;
-        if (suyo.x !== otraVista.actor.home.x * SIZE.width) continue;
+        if (otro !== id && suyo.x !== otraVista.actor.home.x * SIZE.width) continue;
         encarar(tl, otraVista, suyo, otraVista.actor.facing, at);
       }
       break;
@@ -1041,10 +1406,44 @@ function addMove(
         // vivos y de su dueno, y se tine en vez de transparentarse (ver APAGADO).
         tl.set(root, { zIndex: 0 }, at + duration * 0.5);
         tl.set(view.body, { tint: APAGADO }, at + duration * 0.5);
+        escena.bichosCaidos.add(id);
+        // Un bicho que muere encima de un peleon ya tumbado se aparta al caer.
+        const fuera = fueraDeCaidos(views, escena, view, sitio.x);
+        if (fuera !== sitio.x) {
+          if (menosMovimiento) tl.set(root, { x: fuera }, at);
+          else tl.to(root, { x: fuera, duration: duration * 0.5, ease: 'power2.out' }, at);
+          sitio.x = fuera;
+        }
       } else {
-        // 0.4 lo dejaba en una mancha sobre el suelo: se ve que esta fuera de
-        // combate, pero se sigue reconociendo a quien perdio.
-        tl.to(root, { alpha: 0.75, duration }, at);
+        // Como el bicho: al fondo de la capa de actores y tenido. Con alfa (era
+        // 0.75) Pixi apaga cada forma por separado y se le veian el suelo y sus
+        // propios solapes a traves; y en 2v2 se pintaba encima de los vivos.
+        // El tinte entra en tres pasos al tocar el suelo: interpolar un color
+        // como entero da colores falsos (ver `flash`).
+        const suelo = at + duration * MUERTE.suelo;
+        tl.set(root, { zIndex: 0 }, at + duration * 0.5);
+        CAIDO.forEach((cuanto, i) => {
+          tl.set(view.body, { tint: aclarar(APAGADO, cuanto) }, suelo + i * 0.06);
+        });
+        estrellitas(tl, escena, view, sitio, suelo);
+        // Lo ultimo que se mueve: ya quieto, la pierna levantada cede un poco y el
+        // pie se desliza, despacio. Sin gag: es el cuerpo que se rinde. Fuera de
+        // la pose porque en ella el ultimo tramo dura unos 80 ms y no se veia.
+        const muslo = view.rig.parts.get('legFront');
+        const canilla = view.rig.parts.get('shinFront');
+        if (!menosMovimiento && muslo !== undefined && canilla !== undefined) {
+          const cuando = at + duration + AFLOJA.tras;
+          const como = { duration: AFLOJA.dura, ease: 'sine.inOut' };
+          tl.to(muslo, { rotation: AFLOJA.muslo, ...como }, cuando);
+          tl.to(canilla, { rotation: AFLOJA.canilla, ...como }, cuando);
+        }
+        // Con menos movimiento la pose salta a mitad del hueco: la sombra, con ella.
+        if (menosMovimiento) sombraTumbada(tl, view, sitio, at + duration * 0.5, suelo, true);
+        else sombraTumbada(tl, view, sitio, at + duration * 0.4, suelo, false);
+        apartarBichos(tl, views, escena, view, sitio, suelo);
+        apartarCaidos(tl, views, escena, view, sitio, suelo);
+        escena.peleonesCaidos.add(id);
+        apartarVivos(tl, views, escena, suelo);
       }
       // La barra de un bicho caido ya no dice nada: vacia y encima de un cuerpo patas arriba.
       if (view.barra !== null) tl.to(view.barra, { alpha: 0, duration: duration * 0.5 }, at);
@@ -1054,8 +1453,10 @@ function addMove(
         const cabeza = view.hpDom?.closest('.vida')?.querySelector('.vida-cabeza');
         if (cabeza != null) tl.to(cabeza, { opacity: 0.4, duration: duration * 0.5 }, at);
       }
-      // El cuerpo llega al suelo al 78% de la muerte (ver `poses.ts`): ahi tiembla.
-      if (!menosMovimiento && view.rig !== null) temblor(tl, mundo, at + duration * 0.78, 10);
+      // Ahi tiembla el mundo: cuando la espalda llega al suelo (ver `MUERTE`).
+      if (!menosMovimiento && view.rig !== null) {
+        temblor(tl, mundo, at + duration * MUERTE.suelo, 10);
+      }
       break;
   }
 }
@@ -1159,6 +1560,8 @@ export function buildTimeline(
     letreros: new Map(),
     manos: new Map(),
     nombreLibre: new Map(),
+    bichosCaidos: new Set(),
+    peleonesCaidos: new Set(),
     encima: scene.actors.length + 1,
   };
 

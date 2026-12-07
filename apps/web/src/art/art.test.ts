@@ -4,6 +4,7 @@ import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
   ATUENDOS,
   ANTEBRAZO_HASTA_PUNO,
+  botaEspejada,
   brazoAtrasDelante,
   bordeDeBarbilla,
   cabezaPorCapas,
@@ -27,6 +28,7 @@ import {
   PUNO,
   puntosDe,
   RIG,
+  RODILLA,
   scaleForTest,
   weaponShapes,
   Z_ORDER,
@@ -187,12 +189,42 @@ group('animaciones', () => {
     expect(conEscenario.size).toBeGreaterThan(ESCENARIOS.length);
   });
 
-  it('entre golpe y golpe, en guardia de combate; la muerte y la victoria, de frente', () => {
+  it('tumbado, el brazo lejano va detras del torso, la bota de atras mira al cielo y su pierna tapa a la otra', () => {
+    const final = ANIMATIONS.death.frames.reduce<Partial<Record<PartName, Pose>>>((acc, f) => {
+      for (const [name, pose] of Object.entries(f.parts) as [PartName, Pose][]) {
+        acc[name] = { ...acc[name], ...pose };
+      }
+      return acc;
+    }, {});
+    const tumbado = final.hips?.tumbado ?? 0;
+    const giro = final.torso?.giro ?? 0;
+    expect(capaDe('armFront', giro, tumbado)).toBeLessThan(profundidad('torso'));
+    expect(capaDe('armBack', giro, tumbado)).toBeGreaterThan(profundidad('torso'));
+    expect(botaEspejada('legBack', tumbado)).toBe(true);
+    expect(botaEspejada('legFront', tumbado)).toBe(false);
+    // La cara, sobre el torso (el menton no se esconde) y bajo el brazo cercano.
+    expect(capaDe('head', giro, tumbado)).toBeGreaterThan(profundidad('torso'));
+    expect(capaDe('head', giro, tumbado)).toBeLessThan(capaDe('armBack', giro, tumbado));
+    // Las piernas juntas: la de abajo, la mas cercana, tapa a la de arriba.
+    expect(capaDe('legBack', giro, tumbado)).toBeGreaterThan(capaDe('legFront', giro, tumbado));
+    expect(capaDe('legBack', giro, tumbado)).toBeLessThan(profundidad('torso'));
+    expect(capaDe('legBack')).toBeLessThan(capaDe('legFront'));
+    // De pie, nada de esto: el arma del lejano se sigue viendo y cada bota a su lado.
+    expect(capaDe('armFront', giro)).toBeGreaterThan(profundidad('torso'));
+    expect(botaEspejada('legBack')).toBe(false);
+  });
+
+  it('entre golpe y golpe, en guardia de combate; la victoria, de frente; la muerte, de perfil', () => {
     const giroFinal = (frames: { parts: Frame['parts'] }[]) =>
       frames.reduce((g, f) => f.parts.torso?.giro ?? g, COMBATE.parts.torso?.giro ?? 0);
     for (const name of nombres) {
       const { frames } = ANIMATIONS[name];
-      if (name === 'death' || esVictoria(name)) {
+      // Tumbado se ve de lado: de frente parecia visto desde arriba.
+      if (name === 'death') {
+        expect(giroFinal(frames), name).toBe(1);
+        continue;
+      }
+      if (esVictoria(name)) {
         expect(giroFinal(frames), name).toBe(0);
         continue;
       }
@@ -429,6 +461,12 @@ group('animaciones', () => {
         }
       }
     }
+  });
+
+  it('la canilla cuelga de la rodilla que dibuja la pierna', () => {
+    const at = (name: PartName) => RIG.find((p) => p.name === name)?.at;
+    expect(at('shinBack')).toEqual([...RODILLA.izq]);
+    expect(at('shinFront')).toEqual([...RODILLA.der]);
   });
 
   it('el reposo define todas las partes', () => {
