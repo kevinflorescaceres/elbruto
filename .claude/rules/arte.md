@@ -45,6 +45,11 @@ contexto de producto para el trabajo de diseño.
   (`posar`) y cada animacion vuelve ahi (`enGuardia`: los ceros de su primer y ultimo frame pasan a ser
   la guardia), salvo la muerte y la victoria, que acaban de frente. Las animaciones se siguen escribiendo
   contra el reposo (`REST`), que es tambien la pose de la ficha.
+- **La muerte, con menos movimiento, salta a la pose final** a mitad de su hueco, sin caida ni rebote:
+  igual el peleon (`playAnimation`) que el bicho (`caeDeEspaldas`). El arma que suelta aparece ya en el
+  suelo en ese momento y las estrellitas salen quietas. Los momentos de la caida normal (cuando suelta
+  el arma, cuando la espalda toca el suelo y tiembla el mundo) estan en `MUERTE` (`poses.ts`): si se
+  cambian los frames de `death`, se cambian ahi.
 - **El decorado es quieto y va en una cache** (`cacheAsTexture` en `timeline.ts`): se pinta una vez en una
   textura y cada fotograma es un rectangulo. Sin ella la plaza perdia un 20 % de ritmo. Si algun dia se anima
   algo del fondo (la llama de un candil, el agua del muelle), va en una capa aparte, fuera de la cache: dentro,

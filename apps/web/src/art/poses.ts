@@ -399,6 +399,13 @@ export function victoriaDe(seed: number): (typeof VICTORIAS)[number] {
   return VICTORIAS[Math.floor(tirada * VICTORIAS.length)] ?? 'victory';
 }
 
+/**
+ * Momentos de la muerte (`death`), de 0 a 1: cuando el golpe le arranca el arma
+ * de la mano y cuando la espalda toca el suelo. Ahi la linea de tiempo suelta
+ * el arma, hace temblar el mundo y saca las estrellitas.
+ */
+export const MUERTE = { suelta: 0.1, suelo: 0.72 } as const;
+
 /** Lo que gira la mano del arma en la carga de la rapida: la hoja, hacia el rival. */
 const MUNECA_CARGA_RAPIDA = 1.29;
 
@@ -985,52 +992,112 @@ const CRUDAS: Record<AnimName, Animation> = {
    * - brazos (cuelgan del torso, ya girado -1.5): casi a 0, pegados al
    *   costado. Cualquier giro hacia el suelo los clava en el.
    *
-   * La caida acelera (gravedad) y rebota una vez contra el suelo.
+   * Tres tiempos, como un KO de taberna: el golpe lo echa atras con latigazo de
+   * cabeza, se le van las piernas hacia delante (la cadera baja antes de que
+   * el torso se tumbe, asi los pies no despegan del suelo) y se desploma. Al
+   * tocar el suelo las piernas rebotan hacia arriba y la cabeza llega tarde.
+   * Antes se quedaba casi medio segundo de pie con los ojos en X y caia de golpe
+   * como un tablon, basculando sobre la cadera con los pies en el aire.
+   *
+   * La cadera mide 42 de alto: para que un pie toque el suelo con la cadera a
+   * `h`, su pierna va a `acos(h / 42)`. Las piernas van hacia delante: es caer
+   * sentado de espaldas, no dar un paso.
    */
   death: {
     frames: [
-      { t: 0, parts: { torso: { rot: 0 }, hips: { y: 0, x: 0 } } },
-      // Acusa el golpe y trastabilla hacia atras antes de irse al suelo.
+      { t: 0, parts: { torso: { rot: 0 }, hips: { y: 0, x: 0 }, head: { rot: 0 } } },
+      // Le entra el golpe: la cadera atras y algo abajo (cede, no se levanta),
+      // la cabeza se va hacia atras y los brazos, por inercia, hacia delante.
+      // Los pies siguen donde estaban: las piernas se inclinan lo que se ha ido la cadera.
       {
-        t: 0.3,
-        ease: 'power2.out',
+        t: 0.1,
+        ease: 'power3.out',
         parts: {
-          // Se cae de frente: la guardia se deshace (el torso, los antebrazos).
-          torso: { rot: -0.35, giro: 0 },
-          head: { rot: 0.2 },
-          hips: { y: -4, x: -10 },
-          armFront: { rot: 0.5 },
-          forearmFront: { rot: 0, muneca: 0, empuna: 0 },
-          armBack: { rot: 0.4 },
-          forearmBack: { rot: 0 },
+          torso: { rot: -0.3, giro: 0 },
+          head: { rot: -0.5 },
+          hips: { y: 3, x: -12 },
+          armFront: { rot: -0.6 },
+          forearmFront: { rot: -0.4, muneca: 0, empuna: 0 },
+          armBack: { rot: -0.35 },
+          forearmBack: { rot: -0.3 },
+          legBack: { rot: -0.3 },
+          legFront: { rot: -0.3 },
         },
       },
+      // Grogui: se le doblan las piernas, la cabeza le cae hacia delante y los
+      // brazos se quedan colgando atras. Cadera a 30: piernas a ~0.8.
       {
-        t: 0.78,
-        ease: 'power3.in',
+        t: 0.4,
+        ease: 'power2.inOut',
         parts: {
-          // Tumbado del todo (-pi/2) y con la cadera a la altura del medio
-          // torso, para que la espalda apoye en el suelo y no se hunda en el.
+          torso: { rot: -0.6 },
+          head: { rot: 0.3 },
+          hips: { y: 12, x: -20 },
+          armFront: { rot: 0.5 },
+          forearmFront: { rot: 0.2 },
+          armBack: { rot: 0.6 },
+          forearmBack: { rot: 0.1 },
+          legBack: { rot: -0.75 },
+          legFront: { rot: -0.85 },
+        },
+      },
+      // Al suelo. Tumbado del todo (-pi/2) y con la cadera a la altura del
+      // medio torso, para que la espalda apoye en el suelo y no se hunda en el.
+      // Las piernas aun no se han tumbado del todo y la cabeza llega con la
+      // barbilla metida: las dos acaban despues que la espalda.
+      {
+        t: 0.72,
+        ease: 'power2.in',
+        parts: {
           torso: { rot: -1.57 },
-          head: { rot: 0.08 },
+          head: { rot: 0.35 },
           hips: { y: 17, x: -24 },
-          legBack: { rot: -1.4 },
-          legFront: { rot: -1.55 },
+          legBack: { rot: -1.2 },
+          legFront: { rot: -1.3 },
           // Pegados al costado. Con el torso tumbado (-1.5), un brazo a +1.1
           // apuntaba hacia abajo y el puno atravesaba el suelo.
           armFront: { rot: 0.25 },
           armBack: { rot: 0.15 },
         },
       },
+      // El rebote: la cadera salta, los pies patalean hacia arriba y la cabeza
+      // da contra el suelo.
       {
-        t: 0.88,
+        t: 0.8,
         ease: 'power2.out',
-        parts: { hips: { y: 13 }, torso: { rot: -1.48 }, head: { rot: 0.0 } },
+        parts: {
+          hips: { y: 8 },
+          torso: { rot: -1.42 },
+          head: { rot: -0.3 },
+          legBack: { rot: -1.6 },
+          legFront: { rot: -1.75 },
+          armFront: { rot: 0.55 },
+          armBack: { rot: 0.45 },
+        },
+      },
+      {
+        t: 0.9,
+        ease: 'power2.in',
+        parts: {
+          hips: { y: 17 },
+          torso: { rot: -1.57 },
+          head: { rot: 0.14 },
+          legBack: { rot: -1.35 },
+          legFront: { rot: -1.5 },
+          armFront: { rot: 0.25 },
+          armBack: { rot: 0.15 },
+        },
       },
       {
         t: 1,
-        ease: 'power2.in',
-        parts: { hips: { y: 17 }, torso: { rot: -1.57 }, head: { rot: 0.08 } },
+        ease: 'power1.out',
+        parts: {
+          hips: { y: 17 },
+          torso: { rot: -1.57 },
+          head: { rot: 0.08 },
+          legBack: { rot: -1.4 },
+          legFront: { rot: -1.55 },
+        },
       },
     ],
   },

@@ -144,7 +144,9 @@ group('planFight', () => {
           { type: 'attack', id: 'B', target: 'A', weapon: armaB },
           { type: 'hit', id: 'B', target: 'A' },
           { type: 'damage', id: 'A', amount: 3, hp: 7 },
-          { type: 'end', winner: 'B', turns: 1 },
+          // Un turno mas: en el que acaba el combate nadie vuelve a su sitio.
+          { type: 'turn', id: 'A' },
+          { type: 'end', winner: 'B', turns: 2 },
         ],
       }).beats;
       const deB = beats.flatMap((b) => b.moves).filter((m) => 'id' in m && m.id === 'B');
@@ -764,8 +766,50 @@ group('planFight', () => {
     expect(caida).toBeGreaterThan(-1);
     const despues = moves.slice(caida + 1).filter((m) => 'id' in m && m.id === 'A');
     expect(despues.filter((m) => m.kind === 'retreat' || m.kind === 'pose')).toEqual([]);
-    // Quien contraataco si vuelve a su sitio.
-    expect(moves.slice(caida + 1)).toContainEqual({ kind: 'retreat', id: 'B' });
+    // Quien contraataco tampoco: es el ultimo turno, y el ganador celebra
+    // donde dio el golpe, junto al caido.
+    expect(moves.slice(caida + 1).filter((m) => m.kind === 'retreat')).toEqual([]);
+  });
+
+  it('al morir suelta el arma que lleva en la mano, y a punos no suelta nada', () => {
+    const muerte = (arma: string): Move[] => {
+      const spawn = (id: 'A' | 'B', weapon: string): FightEvent => ({
+        type: 'spawn',
+        id,
+        name: id,
+        side: id,
+        isPet: false,
+        hp: 10,
+        maxHp: 10,
+        weapon,
+      });
+      return planFight({
+        winner: 'B',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          spawn('A', 'punos'),
+          spawn('B', 'punos'),
+          { type: 'drawWeapon', id: 'A', weapon: arma },
+          { type: 'turn', id: 'B' },
+          { type: 'move', id: 'B', target: 'A' },
+          { type: 'attack', id: 'B', target: 'A', weapon: 'punos' },
+          { type: 'hit', id: 'B', target: 'A' },
+          { type: 'damage', id: 'A', amount: 10, hp: 0 },
+          { type: 'death', id: 'A' },
+          { type: 'end', winner: 'B', turns: 1 },
+        ],
+      }).beats.flatMap((b) => b.moves);
+    };
+
+    expect(muerte('chaira')).toContainEqual({
+      kind: 'toss',
+      id: 'A',
+      weapon: 'chaira',
+      muere: true,
+    });
+    expect(muerte('punos').filter((m) => m.kind === 'toss')).toEqual([]);
   });
 
   it('cada accion de un peleon dura lo mismo', () => {

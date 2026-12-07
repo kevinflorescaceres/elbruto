@@ -385,6 +385,27 @@ export function makeImpacto(parada: boolean): Graphics {
     .stroke({ width: GROSOR, color: TRAZO, join: 'round' });
 }
 
+/**
+ * Una de las estrellitas que dan vueltas sobre la cabeza del que queda fuera de
+ * combate. Del papel claro y con el trazo de tinta de la chispa de los golpes:
+ * es la misma familia de dibujo, no un adorno aparte.
+ */
+export function makeEstrellita(): Graphics {
+  const puntas = 5;
+  const fuera = 13;
+  const dentro = 5.5;
+  const puntos: number[] = [];
+  for (let i = 0; i < puntas * 2; i++) {
+    const radio = i % 2 === 0 ? fuera : dentro;
+    const angulo = (Math.PI * i) / puntas - Math.PI / 2;
+    puntos.push(Math.cos(angulo) * radio, Math.sin(angulo) * radio);
+  }
+  return new Graphics()
+    .poly(puntos)
+    .fill(aEntero(TOKENS.papelClaro))
+    .stroke({ width: GROSOR * 0.8, color: TRAZO, join: 'round' });
+}
+
 export const makeRing = (color: number): Graphics =>
   new Graphics().circle(0, 0, 30).stroke({ width: 3, color });
 

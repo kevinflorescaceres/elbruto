@@ -1123,9 +1123,12 @@ const OJOS_RISUENOS = parDeOjos([
   { d: 'M -9.8 -23 Q -7 -26.8 -4.2 -23', fill: 'oscuro', trazo: 2.4 },
 ]);
 
-/** `x x`: fuera de combate. */
+/**
+ * `x x`: fuera de combate. Algo mas grandes y gruesos que los otros ojos: en el
+ * movil, a 2.3 de trazo, la X se quedaba en un punto y la cara no decia nada.
+ */
 const OJOS_EN_X = parDeOjos([
-  { d: 'M -9.6 -26.6 L -4.4 -21.4 M -4.4 -26.6 L -9.6 -21.4', fill: 'oscuro', trazo: 2.3 },
+  { d: 'M -10.2 -27.2 L -3.8 -20.8 M -3.8 -27.2 L -10.2 -20.8', fill: 'oscuro', trazo: 3 },
 ]);
 
 /** Medio cerrados por arriba: la mirada de suficiencia del que se ha librado. */
