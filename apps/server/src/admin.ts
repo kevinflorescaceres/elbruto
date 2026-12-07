@@ -1,14 +1,16 @@
 /**
- * Comandos de retirada (PLAN.md §11): renombrar o borrar un luchador a peticion.
+ * Comandos de retirada (PLAN.md §11): renombrar, borrar o botificar un luchador a peticion.
  *
  *   pnpm admin list-reports
  *   pnpm admin list-feedback
  *   pnpm admin rename <slug> <nombre nuevo>
  *   pnpm admin delete <slug>
+ *   pnpm admin botificar <slug> [<slug> ...]
  *   pnpm admin recalcular-rachas
  */
 import { createBrute } from '@camorra/engine';
 import { appearanceSchema } from '@camorra/shared';
+import { botificar } from './botificar.js';
 import { asJson, prisma } from './db.js';
 import { checkName } from './names.js';
 import { recalcularRachas } from './rachas.js';
@@ -77,6 +79,12 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'botificar': {
+      const hechos = await botificar(args);
+      console.log(`botificados: ${hechos.join(', ')}`);
+      break;
+    }
+
     case 'recalcular-rachas': {
       const { peleas, peleones } = await recalcularRachas();
       console.log(`rachas recalculadas: ${peleas} peleas, ${peleones} peleones`);
@@ -85,7 +93,7 @@ async function main(): Promise<void> {
 
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | recalcular-rachas',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | recalcular-rachas',
       );
       process.exitCode = 1;
   }
