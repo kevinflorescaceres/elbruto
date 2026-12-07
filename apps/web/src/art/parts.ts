@@ -20,6 +20,7 @@ import {
   type Gender,
   type WeaponCategory,
 } from '@camorra/engine';
+import { GROSOR as GROSOR_LINEA } from '@camorra/shared';
 
 export type PartName =
   | 'hips'
@@ -80,7 +81,20 @@ export interface Shape {
 }
 
 export const PALETA = {
-  piel: ['#f2d3b3', '#e0b088', '#c68a5e', '#9c6440', '#6f4529'],
+  // Una por `skinColor`, del 0 al 8 que sortea el motor. La 4 esta retirada y se
+  // pinta con la 3 (`PIELES_RETIRADAS`). De la 5 a la 8, las que se anadieron para
+  // tener otros subtonos: rosado frio, dorado claro, dorado medio y oliva.
+  piel: [
+    '#f2d3b3',
+    '#e0b088',
+    '#c68a5e',
+    '#a66e48',
+    '#6f4529',
+    '#f7ded3',
+    '#ecc99a',
+    '#c99f68',
+    '#b9956a',
+  ],
   pelo: ['#2b2118', '#5b3a22', '#9c6b35', '#c9a227', '#8a8a8a', '#b04a2a'],
   ropa: ['#8a5a3c', '#41627f', '#5f7245', '#8a4a5a', '#554a7a', '#7a6a3a', '#35696a', '#7a3a3a'],
   metal: '#8c8c94',
@@ -1046,9 +1060,21 @@ const CABEZAS: Shape[][] = [
  * Rasgos. Linea de cejas en y=-28, ojos en -24, nariz en -19, boca en -13: la
  * cara ocupa la franja de -30 a -10, que cabe en las cuatro mandibulas.
  */
+/**
+ * El brillo de las pupilas abiertas: igual en todas las pieles, y del mismo lado
+ * en los dos ojos (la luz viene de un sitio), asi que no va por `parDeOjos`, que
+ * lo pondria en espejo. Es lo que deja ver los ojos en las pieles oscuras, donde
+ * la tinta no pasa de 2,5:1. Nunca se pone luz alrededor de un rasgo
+ * (ARTE-Y-TOKENS.md §1.5).
+ */
+function brillosDePupila(y: number, r: number): Shape[] {
+  return [-7.9, 6.1].map((x) => ({ d: circulo(x, y, r), fill: 'trapo', stroke: false }));
+}
+
 const OJOS: Shape[] = [
   { d: circulo(-7, -24, 2.4), fill: 'oscuro', stroke: false },
   { d: circulo(7, -24, 2.4), fill: 'oscuro', stroke: false },
+  ...brillosDePupila(-24.9, 0.7),
 ];
 
 /** El ojo izquierdo dibujado una vez y el derecho por espejo. Sin arcos (ver `scalePath`). */
@@ -1103,14 +1129,18 @@ const OJOS_EN_X = parDeOjos([
 ]);
 
 /** Medio cerrados por arriba: la mirada de suficiencia del que se ha librado. */
-const OJOS_DE_VUELTA = parDeOjos([
-  {
-    d: 'M -9.2 -24.6 L -4.8 -24.6 Q -4.8 -21.6 -7 -21.6 Q -9.2 -21.6 -9.2 -24.6 Z',
-    fill: 'oscuro',
-    stroke: false,
-  },
-  { d: 'M -10 -24.6 L -4 -24.6', fill: 'oscuro', trazo: 2.4 },
-]);
+const OJOS_DE_VUELTA = [
+  ...parDeOjos([
+    {
+      d: 'M -9.2 -24.6 L -4.8 -24.6 Q -4.8 -21.6 -7 -21.6 Q -9.2 -21.6 -9.2 -24.6 Z',
+      fill: 'oscuro',
+      stroke: false,
+    },
+    { d: 'M -10 -24.6 L -4 -24.6', fill: 'oscuro', trazo: 2.4 },
+  ]),
+  // El brillo, como en `OJOS` pero mas chico y bajo el parpado.
+  ...brillosDePupila(-22.6, 0.55),
+];
 
 /**
  * Cejas en V, mas cerradas que cualquiera de las del personaje: el esfuerzo se
@@ -1126,7 +1156,9 @@ const CEJAS_EN_V = parDeOjos([{ d: 'M -10.8 -33.2 L -4.2 -28.8', fill: 'oscuro',
  * peleon parecia dormido. Va en el ojo derecho, el que el parche no tapa.
  */
 const CEJA_ENARCADA: Shape[] = [
-  { d: 'M 3.8 -29.6 Q 7.2 -34.6 11 -31', fill: 'oscuro', trazo: 2.6 },
+  // Mas baja y corta que al principio: en guardia la cola se fundia con el
+  // nacimiento del pelo y la ceja parecia un mechon.
+  { d: 'M 3.8 -29 Q 7 -33 10.4 -30', fill: 'oscuro', trazo: 2.6 },
 ];
 
 /*
@@ -1153,10 +1185,15 @@ const BOCA_ONDA: Shape[] = [
   { d: 'M -5.5 -12 Q -2.75 -14.6 0 -12 Q 2.75 -9.4 5.5 -12', fill: 'oscuro', trazo: 2.4 },
 ];
 
-/** Dientes apretados: franja clara dentro de la boca oscura. */
+/**
+ * Dientes apretados en una mueca torcida, mas alta hacia el rival (+x). Era un
+ * rectangulo recto con la franja clara dentro, y a tamano de juego se leia como
+ * un rectangulo blanco, no como dientes: torcida, dice el esfuerzo.
+ */
 const BOCA_DIENTES: Shape[] = [
-  { d: 'M -6.6 -15.6 L 6.6 -15.6 L 6.6 -10 L -6.6 -10 Z', fill: 'oscuro', stroke: false },
-  { d: 'M -5.2 -14.2 L 5.2 -14.2 L 5.2 -11.6 L -5.2 -11.6 Z', fill: 'trapo', stroke: false },
+  { d: 'M -6.4 -12 L 6.4 -14.2 L 6 -11.4 L -6 -10 Z', fill: 'oscuro', stroke: false },
+  { d: 'M -4.4 -11.9 L 4.6 -13.4 L 4.5 -12.2 L -4.3 -10.8 Z', fill: 'trapo', stroke: false },
+  { d: 'M -6.4 -12 L 6.4 -14.2 L 6 -11.4 L -6 -10 Z', fill: 'oscuro', trazo: 1.5 },
 ];
 
 /**
@@ -1243,40 +1280,98 @@ const CEJAS: Shape[][] = [
   ],
 ];
 
-/** Cuatro bocas: sonrisa, torcida, apretada y mellada. */
-const BOCAS: Shape[][] = [
-  [{ d: 'M -5 -13 Q 0 -9.5 5 -13', fill: 'oscuro', trazo: 2.4 }],
-  [{ d: 'M -5 -12 Q 0 -10.5 5 -15', fill: 'oscuro', trazo: 2.4 }],
-  [{ d: 'M -5.5 -12.5 L 5.5 -12.5', fill: 'oscuro', trazo: 2.4 }],
-  [
-    { d: 'M -5 -14.5 L 5 -14.5 L 5 -10.5 L -5 -10.5 Z', fill: 'oscuro' },
-    { d: 'M -1 -14.5 L 1.5 -14.5 L 1.5 -12.5 L -1 -12.5 Z', fill: 'trapo', stroke: false },
-  ],
+/**
+ * La mellada: una sonrisa abierta y torcida, mas alta hacia el rival como la
+ * mueca del esfuerzo, con la fila de dientes de arriba, el hueco de uno a un lado
+ * y la lengua. Era un bloque negro con un diente, que se leia como una caja (o
+ * como perilla en una luchadora, que tenia una media luna aparte, demasiado fina
+ * junto a los brazos). El hueco va a un lado y no en medio: en medio parecian dos
+ * paletas separadas, no un diente que falta.
+ *
+ * Es la media sonrisa del mellado (socarrona), no su boca de reposo: en reposo
+ * la boca va cerrada, y una abierta entre las lineas de las demas no casaba.
+ * Contorno a 1,8, y la mueca del esfuerzo a 1,5: con el trazo de los ojos (2,4)
+ * se comian los dientes y el hueco.
+ */
+const BOCA_MELLADA: Shape[] = [
+  {
+    d: 'M -6 -13.2 L 6.6 -15.4 Q 6.6 -8.6 0.6 -8.6 Q -5.4 -8.8 -6 -13.2 Z',
+    fill: 'oscuro',
+    stroke: false,
+  },
+  { d: 'M -5 -13 L 5.6 -14.8 L 5.5 -12.2 L -4.9 -10.6 Z', fill: 'trapo', stroke: false },
+  { d: 'M 2.7 -14.4 L 4.3 -14.7 L 4.2 -11.8 L 2.7 -11.6 Z', fill: 'oscuro', stroke: false },
+  {
+    d: 'M -2.6 -9.4 Q 1.4 -12.2 5 -10.4 Q 3 -8.9 0.6 -8.9 Q -1.4 -8.9 -2.6 -9.4 Z',
+    fill: 'lengua',
+    stroke: false,
+  },
+  {
+    d: 'M -6 -13.2 L 6.6 -15.4 Q 6.6 -8.6 0.6 -8.6 Q -5.4 -8.8 -6 -13.2 Z',
+    fill: 'oscuro',
+    trazo: 1.8,
+  },
 ];
 
 /**
- * La mellada de la luchadora. La de arriba es un bloque relleno sobre la
- * barbilla y, en una cara con pestanas y coletas, se leia como una perilla.
- * Esta es una sonrisa abierta en media luna, mas alta y sin contorno, con un
- * solo diente: la mella se lee en lo que falta.
+ * El hueco de la mellada en las bocas de los gestos que ensenan dientes, del
+ * mismo lado que en la suya y dentro de cada fila: el mellado se le reconoce al
+ * reirse, al quejarse y al pegar, como se le reconocen la barba o el chirlo.
  */
-const BOCA_MELLADA_MUJER: Shape[] = [
-  { d: 'M -5 -14.2 Q 0 -8.6 5 -14.2 Q 0 -12.6 -5 -14.2 Z', fill: 'oscuro', stroke: false },
-  { d: 'M 0.6 -13.4 L 2.8 -13.75 L 2.6 -12 L 0.9 -11.75 Z', fill: 'trapo', stroke: false },
-];
+const HUECO_EN: ReadonlyMap<Shape[], Shape> = new Map([
+  [BOCA_RISA, { d: 'M 2.7 -15 L 4.3 -15 L 4.2 -13 L 2.7 -13 Z', fill: 'oscuro', stroke: false }],
+  [
+    BOCA_QUEJIDO,
+    { d: 'M 1.6 -15 L 2.8 -15 L 2.9 -13.2 L 1.6 -13.2 Z', fill: 'oscuro', stroke: false },
+  ],
+  [
+    BOCA_DIENTES,
+    { d: 'M 2.2 -13.1 L 3.4 -13.3 L 3.4 -11.9 L 2.2 -11.7 Z', fill: 'oscuro', stroke: false },
+  ],
+]);
 
-/** Las bocas de la luchadora: las mismas, salvo la mellada. */
-const BOCAS_MUJER: Shape[][] = [...BOCAS.slice(0, 3), BOCA_MELLADA_MUJER];
+/**
+ * La boca de un gesto, con el hueco tras los dientes si el peleon es mellado.
+ * Siempre la misma lista para la misma boca: `encajarBoca` guarda por lista.
+ */
+const MELLADAS = new Map<Shape[], Shape[]>();
+function mellar(boca: Shape[], mellado: boolean): Shape[] {
+  const hueco = HUECO_EN.get(boca);
+  if (!mellado || hueco === undefined) return boca;
+  const hecha = MELLADAS.get(boca);
+  if (hecha !== undefined) return hecha;
+  const dientes = boca.findIndex((s) => s.fill === 'trapo');
+  const con = [...boca.slice(0, dientes + 1), hueco, ...boca.slice(dientes + 1)];
+  MELLADAS.set(boca, con);
+  return con;
+}
+
+/** Cuatro bocas: sonrisa, torcida, apretada y mellada. Las mismas en las luchadoras. */
+const BOCA_SONRISA: Shape[] = [{ d: 'M -5 -13 Q 0 -9.5 5 -13', fill: 'oscuro', trazo: 2.4 }];
+const BOCAS: Shape[][] = [
+  BOCA_SONRISA,
+  [{ d: 'M -5 -12 Q 0 -10.5 5 -15', fill: 'oscuro', trazo: 2.4 }],
+  [{ d: 'M -5.5 -12.5 L 5.5 -12.5', fill: 'oscuro', trazo: 2.4 }],
+  BOCA_MELLADA,
+];
 
 /**
  * Seis barbas. La primera es no llevar. Las que tapan la mandibula son algo
  * mas anchas que la mas ancha de las cuatro, para cubrirlas todas sin que
  * asome una esquina de la cuadrada.
  */
+/**
+ * El bigote. En los gestos de boca abierta va tambien encima de la boca, como
+ * uno de verdad que tapa los dientes de arriba: debajo, la boca lo partia en dos.
+ */
+const BIGOTE: Shape[] = [
+  { d: 'M -8.5 -15 Q 0 -19 8.5 -15 Q 5 -13 0 -14.5 Q -5 -13 -8.5 -15 Z', fill: 'pelo' },
+];
+
 const BARBAS: Shape[][] = [
   [],
   [{ d: 'M -3 -10 L 3 -10 L 2.5 -1 Q 0 2 -2.5 -1 Z', fill: 'pelo' }],
-  [{ d: 'M -8.5 -15 Q 0 -19 8.5 -15 Q 5 -13 0 -14.5 Q -5 -13 -8.5 -15 Z', fill: 'pelo' }],
+  BIGOTE,
   [
     // Sin contorno y pegadas al borde de dentro de la cara: con trazo propio
     // parecian unos auriculares.
@@ -1321,7 +1416,16 @@ const MARCAS: { enLaPiel: Shape[]; puesta: Shape[] }[] = [
   },
   {
     enLaPiel: [],
-    puesta: [{ d: 'M -18.5 -37 L 18.5 -35 L 18.5 -29.5 L -18.5 -31.5 Z', fill: 'trapo' }],
+    // Una diadema de tela sobre el pelo, por encima de la frente. Cruzando la
+    // frente tapaba las cejas (tambien la V del esfuerzo y la enarcada), y entre
+    // las cejas y la coronilla no cabe una venda con su trazo: estrecha, el
+    // contorno se comia la tela y quedaba un arco negro.
+    puesta: [
+      {
+        d: 'M -17.6 -33 Q -17 -45 0 -45.5 Q 17 -45 17.6 -33 L 15.5 -35.5 Q 14 -40.5 0 -41 Q -14 -40.5 -15.5 -35.5 Z',
+        fill: 'trapo',
+      },
+    ],
   },
 ];
 
@@ -1358,7 +1462,7 @@ const PELOS: Peinado[] = [
     detras: [],
     encima: [
       {
-        d: 'M -19 -22 Q -20 -44.5 0 -44.5 Q 20 -44.5 19 -22 Q 17 -28 14.5 -26 Q 13 -34 9 -31 Q 5 -36 1 -32 Q -3 -36 -7 -31 Q -11 -35 -14 -27 Q -16.5 -29 -19 -22 Z',
+        d: 'M -19 -22 Q -20 -44.5 0 -44.5 Q 20 -44.5 19 -22 Q 17 -28 14.5 -26 Q 13 -38 9 -35.5 Q 5 -40 1 -36 Q -3 -40 -7 -35.5 Q -11 -38.5 -14 -27 Q -16.5 -29 -19 -22 Z',
         fill: 'pelo',
       },
     ],
@@ -1498,10 +1602,10 @@ const PELOS_MUJER: Peinado[] = [
         fill: 'pelo',
       },
     ],
-    // El flequillo acaba en -33 para no tapar la ceja subida.
+    // El flequillo acaba en -35 para no tapar la ceja subida ni la V del esfuerzo.
     encima: [
       {
-        d: 'M -18.5 -25 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -25 L 16 -33 L -16 -33 Z',
+        d: 'M -18.5 -25 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -25 L 16 -35 L -16 -35 Z',
         fill: 'pelo',
       },
     ],
@@ -1520,16 +1624,18 @@ const PELOS_MUJER: Peinado[] = [
     ],
     encima: [
       {
-        d: 'M -18.5 -24 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -26 Q 12 -33 -4 -32 Q -14 -31 -18.5 -24 Z',
+        // El mechon cruzado pasa por encima de las cejas (de luchadora, mas
+        // altas): por -32 caia sobre ellas y se las comia.
+        d: 'M -18.5 -24 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -26 Q 13 -39 -2 -36 Q -14 -38 -18.5 -24 Z',
         fill: 'pelo',
       },
     ],
-    // El mechon cruzado baja por la sien izquierda por debajo del ala, y por la
-    // derecha asoma la punta: los dos trozos del flequillo que quedan bajo -31.
+    // Bajo el ala asoman las puntas del mechon en las dos sienes: los trozos del
+    // flequillo que quedan bajo -32.
     bajoSombrero: [
-      { d: 'M -4 -32 Q -14 -31 -18.5 -24 Q -18.45 -28.6 -17.8 -32 Z', fill: 'pelo' },
+      { d: 'M -14.29 -32 Q -16.88 -29.03 -18.5 -24 Q -18.45 -28.6 -17.8 -32 Z', fill: 'pelo' },
       {
-        d: 'M 18.5 -26 Q 14.6 -30.2 7.3 -31.5 L 7.3 -32 L 18 -32 Q 18.45 -29.2 18.5 -26 Z',
+        d: 'M 18.5 -26 Q 16.97 -29.62 14.7 -32 L 18 -32 Q 18.45 -29.2 18.5 -26 Z',
         fill: 'pelo',
       },
     ],
@@ -1595,7 +1701,24 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
   const g = giroDeCabeza(giro);
   const pelo = pickFrom(mujer ? PELOS_MUJER : PELOS, r.hair);
   const marca = pickFrom(MARCAS, r.mark);
-  const boca = pickFrom(mujer ? BOCAS_MUJER : BOCAS, r.mouth);
+  const cabeza = pickFrom(CABEZAS, r.head);
+  // Una luchadora no lleva barba aunque la apariencia guarde una.
+  const barba = mujer ? [] : pickFrom(BARBAS, r.beard);
+  const bigote = barba === BIGOTE ? g.cara(BIGOTE) : [];
+  const suya = pickFrom(BOCAS, r.mouth);
+  const mellado = suya === BOCA_MELLADA;
+  // El mellado tiene la boca cerrada (la sonrisa) en reposo; la mellada es su
+  // media sonrisa, y el hueco sale en los gestos que ensenan dientes.
+  const enReposo = mellado ? BOCA_SONRISA : suya;
+  // Cada boca, ya con su hueco si es mellado, encajada sobre esta barbilla.
+  // Cada boca, ya con su hueco si es mellado, encajada sobre esta barbilla. Si
+  // va abierta (lleva algo relleno), el bigote encima.
+  const enLaCara = (formas: Shape[]): Shape[] => {
+    const encajada = encajarBoca(formas, cabeza, giro, g);
+    const abierta = encajada.some((s) => s.trazo === undefined);
+    return abierta && bigote.length > 0 ? [...encajada, ...bigote] : encajada;
+  };
+  const boca = enLaCara(enReposo);
   // Las cejas de la luchadora van 1,5 mas altas, para dejar sitio a las
   // pestanas. Las del gesto (V, enarcada) no se mueven.
   const cejas = pickFrom(CEJAS, r.brow).map((s) =>
@@ -1608,10 +1731,9 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
       ...g.cuello(CUELLO),
       ...pelo.detras,
       ...g.orejas(OREJAS),
-      ...pickFrom(CABEZAS, r.head),
+      ...cabeza,
       // La barba antes que el pelo para que las patillas queden bajo la melena.
-      // Una luchadora no lleva barba aunque la apariencia guarde una.
-      ...g.cara(mujer ? [] : pickFrom(BARBAS, r.beard)),
+      ...g.cara(barba),
       ...g.cara(NARIZ),
       ...g.cara(marca.enLaPiel),
       // El pelo de encima cubre la calota: gira con la cara (las sienes, el
@@ -1628,10 +1750,26 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
       // Las pestanas, despues de los ojos.
       neutral: [...claro, ...cejas, ...OJOS, ...pestanas('neutral'), ...boca],
       parpadeo: [...claro, ...cejas, ...OJOS_CERRADOS, ...pestanas('parpadeo'), ...boca],
-      dolor: [...claro, ...OJOS_APRETADOS, ...pestanas('dolor'), ...BOCA_QUEJIDO],
-      alegria: [...claro, ...OJOS_RISUENOS, ...pestanas('alegria'), ...BOCA_RISA],
-      derrotado: [...claro, ...OJOS_EN_X, ...pestanas('derrotado'), ...BOCA_ONDA],
-      esfuerzo: [...claro, ...CEJAS_EN_V, ...OJOS, ...pestanas('esfuerzo'), ...BOCA_DIENTES],
+      dolor: [
+        ...claro,
+        ...OJOS_APRETADOS,
+        ...pestanas('dolor'),
+        ...enLaCara(mellar(BOCA_QUEJIDO, mellado)),
+      ],
+      alegria: [
+        ...claro,
+        ...OJOS_RISUENOS,
+        ...pestanas('alegria'),
+        ...enLaCara(mellar(BOCA_RISA, mellado)),
+      ],
+      derrotado: [...claro, ...OJOS_EN_X, ...pestanas('derrotado'), ...enLaCara(BOCA_ONDA)],
+      esfuerzo: [
+        ...claro,
+        ...CEJAS_EN_V,
+        ...OJOS,
+        ...pestanas('esfuerzo'),
+        ...enLaCara(mellar(BOCA_DIENTES, mellado)),
+      ],
       // La ceja izquierda es la suya; la derecha, enarcada.
       socarrona: [
         ...claro,
@@ -1639,7 +1777,7 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
         ...CEJA_ENARCADA,
         ...OJOS_DE_VUELTA,
         ...pestanas('socarrona'),
-        ...BOCA_DE_LADO,
+        ...enLaCara(mellado ? BOCA_MELLADA : BOCA_DE_LADO),
       ],
     },
     // Tras los ojos, para que el parche tape el ojo y no al reves.
@@ -1681,13 +1819,15 @@ const ALTO_CUELLO = 12;
  * - La oreja del lado al que gira se esconde un poco tras el craneo.
  */
 function giroDeCabeza(giro: number): {
+  /** Adonde lleva la cara un punto: su nueva x. */
+  punto: (x: number, y: number) => number;
   cara: (formas: Shape[]) => Shape[];
   cuello: (formas: Shape[]) => Shape[];
   orejas: (formas: Shape[]) => Shape[];
 } {
   if (giro === 0) {
     const igual = (formas: Shape[]) => formas;
-    return { cara: igual, cuello: igual, orejas: igual };
+    return { punto: (x) => x, cara: igual, cuello: igual, orejas: igual };
   }
   const a = anguloDeGiro(giro);
   const corre = CORRE_PECHO * Math.sin(a);
@@ -1706,6 +1846,7 @@ function giroDeCabeza(giro: number): {
   };
   const lado = Math.sign(a);
   return {
+    punto: enEsfera,
     cara: (formas) => formas.map((f) => ({ ...f, d: moverCara(f.d, enEsfera) })),
     cuello: (formas) => formas.map((f) => ({ ...f, d: moverX(f.d, cuello) })),
     orejas: (formas) =>
@@ -1715,6 +1856,161 @@ function giroDeCabeza(giro: number): {
         return suya ? { ...f, d: moverX(f.d, (x) => x - lado * Math.abs(corre) * 0.5) } : f;
       }),
   };
+}
+
+/**
+ * Los puntos por los que pasa una ruta absoluta de M, L, Q y Z, con las curvas
+ * muestreadas (los puntos de control no cuentan: una boca redonda los lleva muy
+ * por fuera de su trazo). Para medir contra la barbilla.
+ */
+export function puntosDe(d: string, pasos = 10): [number, number][] {
+  if (/[^MLQZ\d\s.,-]/.test(d)) throw new Error(`puntosDe solo sabe de M, L, Q y Z: ${d}`);
+  const t = d.match(/[MLQZ]|-?\d+(\.\d+)?/g) ?? [];
+  const puntos: [number, number][] = [];
+  let i = 0;
+  let orden = '';
+  let actual: [number, number] = [0, 0];
+  let inicio: [number, number] = [0, 0];
+  const par = (): [number, number] => [Number(t[i++]), Number(t[i++])];
+  while (i < t.length) {
+    const tok = t[i] ?? '';
+    if (/[MLQZ]/.test(tok)) {
+      orden = tok;
+      i++;
+      if (orden === 'Z') puntos.push((actual = inicio));
+      continue;
+    }
+    if (orden === 'M') {
+      actual = inicio = par();
+      puntos.push(actual);
+      orden = 'L';
+    } else if (orden === 'L') {
+      actual = par();
+      puntos.push(actual);
+    } else if (orden === 'Q') {
+      const [cx, cy] = par();
+      const [ex, ey] = par();
+      const [sx, sy] = actual;
+      for (let k = 1; k <= pasos; k++) {
+        const u = k / pasos;
+        const a = (1 - u) ** 2;
+        const b = 2 * (1 - u) * u;
+        const c = u * u;
+        puntos.push([a * sx + b * cx + c * ex, a * sy + b * cy + c * ey]);
+      }
+      actual = [ex, ey];
+    } else {
+      throw new Error(`ruta sin orden: ${d}`);
+    }
+  }
+  return puntos;
+}
+
+/**
+ * Lo mas bajo que puede llegar un rasgo en cada x de una cabeza: el contorno de
+ * su mandibula menos medio trazo (el borde de dentro de la linea) y una holgura.
+ */
+const HOLGURA_BARBILLA = 0.6;
+const BARBILLAS = new Map<Shape[], (x: number) => number>();
+export function bordeDeBarbilla(cabeza: Shape[]): (x: number) => number {
+  const hecho = BARBILLAS.get(cabeza);
+  if (hecho !== undefined) return hecho;
+  const contorno = puntosDe(cabeza[0]?.d ?? '');
+  const borde = (x: number): number => {
+    let abajo = -Infinity;
+    for (let k = 0; k + 1 < contorno.length; k++) {
+      const [x1, y1] = contorno[k]!;
+      const [x2, y2] = contorno[k + 1]!;
+      if ((x - x1) * (x - x2) > 0 || x1 === x2) continue;
+      abajo = Math.max(abajo, y1 + ((y2 - y1) * (x - x1)) / (x2 - x1));
+    }
+    return abajo - GROSOR_LINEA / 2 - HOLGURA_BARBILLA;
+  };
+  BARBILLAS.set(cabeza, borde);
+  return borde;
+}
+
+/**
+ * Una boca que no se sale de la barbilla. En las mandibulas cortas la boca
+ * abierta pasaba por debajo de la linea de la cara: se encoge desde su borde de
+ * arriba (sigue colgando de la nariz), en alto lo justo para caber y a lo ancho
+ * menos (la raiz), contando su trazo y donde la deja el giro de la cabeza. Solo
+ * en alto, en la cabeza girada se quedaba en una ranura. Donde cabe, no cambia.
+ */
+const BOCAS_ENCAJADAS = new Map<Shape[], Map<number, Map<Shape[], Shape[]>>>();
+function encajarBoca(
+  boca: Shape[],
+  cabeza: Shape[],
+  giro: number,
+  g: Pick<ReturnType<typeof giroDeCabeza>, 'punto' | 'cara'>,
+): Shape[] {
+  // Hay pocas combinaciones (cabeza, giro y boca) y medir cuesta: se mide una
+  // vez. Las bocas son listas fijas del modulo (`mellar` tambien da siempre la
+  // misma), asi que la propia lista sirve de clave.
+  const porCabeza = BOCAS_ENCAJADAS.get(cabeza) ?? new Map<number, Map<Shape[], Shape[]>>();
+  BOCAS_ENCAJADAS.set(cabeza, porCabeza);
+  const porGiro = porCabeza.get(giro) ?? new Map<Shape[], Shape[]>();
+  porCabeza.set(giro, porGiro);
+  const hecha = porGiro.get(boca);
+  if (hecha !== undefined) return hecha;
+  const encajada = medirYEncajar(boca, cabeza, g);
+  porGiro.set(boca, encajada);
+  return encajada;
+}
+
+function medirYEncajar(
+  boca: Shape[],
+  cabeza: Shape[],
+  { punto, cara }: Pick<ReturnType<typeof giroDeCabeza>, 'punto' | 'cara'>,
+): Shape[] {
+  const borde = bordeDeBarbilla(cabeza);
+  const puntos = boca.flatMap((s) => puntosDe(s.d));
+  const arriba = Math.min(...puntos.map(([, y]) => y));
+  const xs = puntos.map(([x]) => x);
+  const centro = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const encoge = (k: number): Shape[] =>
+    boca.map((s) => ({
+      ...s,
+      d: s.d.replace(
+        /(-?\d+(?:\.\d+)?)([ ,]+)(-?\d+(?:\.\d+)?)/g,
+        (_m, x: string, sep: string, y: string) =>
+          `${r2(centro + (Number(x) - centro) * Math.sqrt(k))}${sep}${r2(arriba + (Number(y) - arriba) * k)}`,
+      ),
+    }));
+  const cabe = (formas: Shape[]): boolean =>
+    cara(formas).every((s) => {
+      const medio = (s.trazo ?? (s.stroke === false ? 0 : GROSOR_LINEA)) / 2;
+      return puntosDe(s.d).every(([x, y]) => y <= borde(x) - medio);
+    });
+  // El factor que deja cada punto justo en el borde que le toca. Encoger mueve
+  // la boca a lo ancho, y con ella el borde: se repite desde la ultima medida
+  // (converge en dos o tres pasos) y se comprueba al final: si aun roza (el
+  // redondeo, o una boca recta, que solo cabe estrechandola), se encoge a pasos.
+  // Se mide con numeros, punto a punto (rehacer las rutas en cada tanteo era
+  // lo caro); las rutas de verdad solo se comprueban al final.
+  const muestras = boca.flatMap((s) => {
+    const medio = (s.trazo ?? (s.stroke === false ? 0 : GROSOR_LINEA)) / 2;
+    return puntosDe(s.d, 4).map(([x, y]) => [x, y, medio] as const);
+  });
+  const medir = (k: number): number => {
+    let siguiente = Infinity;
+    const ancho = Math.sqrt(k);
+    for (const [x0, y0, medio] of muestras) {
+      if (y0 <= arriba) continue;
+      const y = arriba + (y0 - arriba) * k;
+      const x = punto(centro + (x0 - centro) * ancho, y);
+      siguiente = Math.min(siguiente, (k * (borde(x) - medio - arriba)) / (y - arriba));
+    }
+    return siguiente;
+  };
+  let k = 1;
+  for (let i = 0; i < 4; i++) {
+    k = Math.min(1, Math.max(0.2, medir(k)));
+    if (i === 0 && k === 1 && cabe(boca)) return boca;
+  }
+  let encogida = encoge(k);
+  while (!cabe(encogida) && k > 0.2) encogida = encoge((k *= 0.97));
+  return encogida;
 }
 
 /**
@@ -2094,6 +2390,20 @@ const pickFrom = <T>(list: readonly T[], index: number): T => {
 };
 
 /**
+ * Pieles retiradas, y con cual se pintan mientras. La 4 ('#6f4529') hasta que el
+ * dibujo deje leer cejas, boca y brazos sobre ella: la tinta no pasa de 2:1 y ni
+ * trazos mas gruesos, ni brillos, ni otro contorno lo arreglaron
+ * (ARTE-Y-TOKENS.md §1.5). El motor la sigue sorteando y la apariencia guardada no
+ * cambia: al quitarla de aqui, todos los que la tienen la recuperan, tambien los
+ * creados mientras.
+ */
+export const PIELES_RETIRADAS: Readonly<Record<number, number>> = { 4: 3 };
+
+function pielDe(skinColor: number): string {
+  return pickFrom(PALETA.piel, PIELES_RETIRADAS[skinColor] ?? skinColor);
+}
+
+/**
  * De la apariencia guardada (derivada del nombre en la fase 1) al conjunto de
  * piezas y colores. `Appearance` genera rangos mas amplios de los que hay
  * dibujados: el modulo reparte y sigue siendo determinista.
@@ -2149,7 +2459,7 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
       forearmFront: ANTEBRAZO,
     },
     colors: {
-      piel: pickFrom(PALETA.piel, appearance.skinColor),
+      piel: pielDe(appearance.skinColor),
       pelo: pickFrom(PALETA.pelo, appearance.hairColor),
       ropa,
       ropa2: faja,

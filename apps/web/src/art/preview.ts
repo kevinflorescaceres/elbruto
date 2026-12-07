@@ -17,6 +17,7 @@ import {
   MANO,
   MASCOTAS,
   PALETA,
+  PIELES_RETIRADAS,
   lookFrom,
   EXPRESIONES,
   montarCabeza,
@@ -527,6 +528,59 @@ for (const gender of [undefined, 'female'] as const) {
         .join('') +
       '</svg>',
   );
+}
+
+// 5b'. Pieles: cada tono de piel con los seis colores de pelo (cejas, barba y
+// gestos encima), y de cuerpo entero en guardia. Es donde se ve si los rasgos
+// se leen en las pieles oscuras.
+{
+  const filas = PALETA.piel.length;
+  const celdas: { label: string; body: string }[] = [];
+  for (let skinColor = 0; skinColor < filas; skinColor++) {
+    // Una retirada se pinta como otra: la hoja la repetiria.
+    if (PIELES_RETIRADAS[skinColor] !== undefined) continue;
+    const caraDe = (hairColor: number, rasgos: Rasgos, gesto: Expresion, gender?: 'female') => {
+      const l = lookFrom(
+        { body: 0, clothColor: 1, ...rasgos, skinColor, hairColor, gender },
+        'pieles',
+      );
+      const formas = [...l.cabeza.debajo, ...l.cabeza.caras[gesto], ...l.cabeza.encima];
+      return `<g transform="translate(0 -40) scale(1.7)">${shapesToSvg(formas, l.colors)}</g>`;
+    };
+    const gestos: Expresion[] = ['neutral', 'esfuerzo', 'dolor'];
+    for (let hairColor = 0; hairColor < PALETA.pelo.length; hairColor++) {
+      const rasgos: Rasgos = {
+        head: hairColor % 4,
+        hair: hairColor,
+        beard: hairColor % 6,
+        brow: hairColor % 4,
+        mouth: hairColor % 4,
+        mark: 0,
+      };
+      const gesto = gestos[hairColor % gestos.length] ?? 'neutral';
+      celdas.push({
+        label: `piel ${skinColor} pelo ${hairColor}`,
+        body: caraDe(hairColor, rasgos, gesto, hairColor === 5 ? 'female' : undefined),
+      });
+    }
+    const entero = lookFrom(
+      {
+        body: skinColor % 3,
+        head: 0,
+        hair: 2,
+        skinColor,
+        hairColor: 0,
+        clothColor: 6,
+        brow: 1,
+        mouth: 1,
+        beard: 0,
+        mark: 0,
+      },
+      'pieles',
+    );
+    celdas.push({ label: `piel ${skinColor} guardia`, body: figuraDe(entero, COMBATE) });
+  }
+  sheet(`${salida}/pieles.svg`, celdas, 7);
 }
 
 // 5c. Luchadoras: los seis peinados sobre las cuatro cabezas, de cuerpo entero

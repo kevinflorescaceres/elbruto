@@ -5,6 +5,7 @@ import {
   ATUENDOS,
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
+  bordeDeBarbilla,
   cabezaPorCapas,
   capaDe,
   cajaFormas,
@@ -13,6 +14,7 @@ import {
   formasArmaSuelta,
   formasMascota,
   EXPRESIONES,
+  type Expresion,
   girar,
   GIROS,
   hombrosGirados,
@@ -23,6 +25,7 @@ import {
   PALETA,
   profundidad,
   PUNO,
+  puntosDe,
   RIG,
   scaleForTest,
   weaponShapes,
@@ -474,7 +477,7 @@ group('cobertura de apariencia', () => {
   it('cada valor de cada campo tiene pieza propia: ni un clon', () => {
     // El objetivo medido de ARTE-Y-TOKENS.md §1.1. Si alguien amplia un rango
     // en el motor sin dibujar la pieza, este test lo caza.
-    const rangos = { body: 3, head: 4, hair: 6, skinColor: 5, hairColor: 6, clothColor: 8 };
+    const rangos = { body: 3, head: 4, hair: 6, skinColor: 9, hairColor: 6, clothColor: 8 };
     const vistos = new Set<string>();
 
     for (let body = 0; body < rangos.body; body++) {
@@ -493,9 +496,20 @@ group('cobertura de apariencia', () => {
   });
 
   it('las paletas cubren exactamente su rango', () => {
-    expect(PALETA.piel).toHaveLength(5);
+    expect(PALETA.piel).toHaveLength(9);
     expect(PALETA.pelo).toHaveLength(6);
     expect(PALETA.ropa).toHaveLength(8);
+  });
+
+  it('la piel retirada se pinta con la mas oscura en uso, nunca dando la vuelta a la mas clara', () => {
+    const base = { body: 0, head: 0, hair: 0, hairColor: 0, clothColor: 0 };
+    const piel = (skinColor: number) => lookFrom({ ...base, skinColor }, 'piel').colors.piel;
+    expect(piel(4)).toBe(PALETA.piel[3]);
+    // El motor sigue sorteando la quinta: los que la tienen guardada la recuperan al volver.
+    const sorteadas = new Set(
+      Array.from({ length: 400 }, (_, i) => createBrute(`piel numero ${i}`).appearance.skinColor),
+    );
+    expect([...sorteadas].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('la faja nunca sale del mismo color que el jubon', () => {
@@ -598,7 +612,8 @@ group('expresiones', () => {
 
   it('parpadear solo cierra los ojos: la boca es la del personaje', () => {
     const { caras } = cabezaPorCapas(rasgos);
-    const sinOjos = (shapes: Shape[]) => shapes.slice(-2);
+    // La boca 3 (mellada) reposa con la sonrisa, que es una sola linea.
+    const sinOjos = (shapes: Shape[]) => shapes.slice(-1);
     expect(sinOjos(caras.parpadeo)).toEqual(sinOjos(caras.neutral));
   });
 
@@ -711,17 +726,195 @@ group('luchadoras', () => {
     for (const beard of [1, 2, 3, 4, 5]) expect(montarCabeza({ ...rasgos, beard })).toEqual(sin);
   });
 
-  it('la mellada de la luchadora no es un bloque sobre la barbilla', () => {
-    // El bloque relleno de la mellada del hombre se leia como perilla en una cara de mujer.
-    const rasgos = { head: 0, hair: 0, beard: 0, brow: 0, mark: 0 };
-    const boca = (gender?: 'female') =>
-      cabezaPorCapas({ ...rasgos, mouth: 3, gender }).caras.neutral.at(-2)!;
-    expect(boca('female')).not.toEqual(boca());
-    for (const mouth of [0, 1, 2]) {
-      expect(cabezaPorCapas({ ...rasgos, mouth, gender: 'female' }).caras.neutral.at(-1)).toEqual(
-        cabezaPorCapas({ ...rasgos, mouth }).caras.neutral.at(-1),
+  it('la mellada es la media sonrisa del mellado, abierta, la misma en las luchadoras, con el hueco a un lado', () => {
+    // Un bloque relleno se leia como caja, o como perilla en una cara de mujer.
+    // En la cabeza 2, la de barbilla larga, la boca no se encoge (`encajarBoca`).
+    const rasgos = { head: 2, hair: 0, beard: 0, brow: 0, mark: 0, mouth: 3 };
+    const cara = (gender?: 'female') =>
+      cabezaPorCapas({ ...rasgos, gender }).caras.socarrona.filter(
+        (s) => s.fill !== 'trapo' || !/a 0\./.test(s.d),
       );
+    const hombre = cabezaPorCapas(rasgos).caras.socarrona;
+    expect(hombre.some((s) => s.fill === 'lengua')).toBe(true);
+    // En reposo, boca cerrada: la sonrisa de la boca 0.
+    const reposo = (mouth: number) => cabezaPorCapas({ ...rasgos, mouth }).caras.neutral;
+    expect(reposo(3)).toEqual(reposo(0));
+    // El hueco: la mancha oscura dentro de la fila de dientes, lejos del centro.
+    const dientes = hombre.findIndex((s) => s.fill === 'trapo' && s.d.startsWith('M -5 '));
+    const hueco = hombre[dientes + 1];
+    expect(hueco?.fill).toBe('oscuro');
+    expect(Number(/^M (\S+)/.exec(hueco?.d ?? '')?.[1])).toBeGreaterThan(2);
+    const boca = (formas: typeof hombre) =>
+      formas.slice(formas.indexOf(formas.find((s) => s.fill === 'lengua')!) - 3);
+    expect(boca(cara('female'))).toEqual(boca(cara()));
+  });
+
+  it('el mellado ensena el hueco en todos los gestos con dientes, y los demas no', () => {
+    // En la cabeza 2, la de barbilla larga, las bocas no se encogen (`encajarBoca`).
+    const rasgos = { head: 2, hair: 0, beard: 0, brow: 0, mark: 0 };
+    // Un hueco: una mancha oscura justo despues de una fila de dientes, a un lado.
+    const huecos = (mouth: number, gesto: Expresion) => {
+      const formas = cabezaPorCapas({ ...rasgos, mouth }).caras[gesto];
+      return formas.filter(
+        (s, i) =>
+          s.fill === 'oscuro' &&
+          formas[i - 1]?.fill === 'trapo' &&
+          Number(/^M (\S+)/.exec(s.d)?.[1]) > 1.5,
+      );
+    };
+    for (const gesto of ['socarrona', 'alegria', 'dolor', 'esfuerzo'] as const) {
+      expect(huecos(3, gesto), gesto).toHaveLength(1);
+      expect(huecos(0, gesto), gesto).toHaveLength(0);
     }
+  });
+
+  it('ni el pelo ni la diadema tapan las cejas, de frente y en guardia', () => {
+    // Que parte de una linea cae sobre la tinta de unas formas (su relleno o su
+    // trazo). Un roce en una punta no cuenta; una ceja metida en el flequillo o
+    // bajo la venda, si: llegaban al 100 %. La V del esfuerzo queda fuera, que
+    // roza el nacimiento del pelo a proposito (es un ceno).
+    const tramos = (d: string): [number, number][] =>
+      puntosDe(d, 20).flatMap((p, i, ps) => {
+        const q = ps[i + 1];
+        if (q === undefined) return [p];
+        return [0, 1, 2, 3, 4, 5].map(
+          (k) =>
+            [p[0] + ((q[0] - p[0]) * k) / 6, p[1] + ((q[1] - p[1]) * k) / 6] as [number, number],
+        );
+      });
+    const dentro = ([x, y]: [number, number], poly: [number, number][]): boolean => {
+      let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i]!;
+        const [xj, yj] = poly[j]!;
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    const distancia = ([x, y]: [number, number], poly: [number, number][]): number => {
+      let d = Infinity;
+      for (let i = 0; i + 1 < poly.length; i++) {
+        const [ax, ay] = poly[i]!;
+        const [bx, by] = poly[i + 1]!;
+        const l = (bx - ax) ** 2 + (by - ay) ** 2;
+        const t =
+          l === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l));
+        d = Math.min(d, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
+      }
+      return d;
+    };
+    const tapado = (lineas: Shape[], tinta: Shape[]): number => {
+      const formas = tinta
+        .filter((s) => !/a /.test(s.d))
+        .map((s) => ({
+          poly: puntosDe(s.d),
+          medio: s.stroke === false ? 0 : (s.trazo ?? 3) / 2,
+          relleno: s.trazo === undefined,
+        }));
+      const puntos = lineas.flatMap((s) =>
+        tramos(s.d).map((p) => ({ p, margen: (s.trazo ?? 3) / 4 })),
+      );
+      const bajo = puntos.filter(({ p, margen }) =>
+        formas.some(
+          ({ poly, medio, relleno }) =>
+            (relleno && dentro(p, poly)) || distancia(p, poly) < medio + margen,
+        ),
+      );
+      return bajo.length / puntos.length;
+    };
+    const ys = (s: Shape) => puntosDe(s.d).map(([, y]) => y);
+    const tapadas: string[] = [];
+    for (const gender of [undefined, 'female'] as const) {
+      for (let hair = 0; hair < 6; hair++) {
+        for (let brow = 0; brow < 4; brow++) {
+          for (const mark of [0, 5]) {
+            for (const giro of [0, -0.5, 0.5]) {
+              const c = cabezaPorCapas(
+                { head: 0, hair, beard: 0, brow, mouth: 0, mark, gender },
+                undefined,
+                giro,
+              );
+              // Lo que va despues de la nariz: el pelo de encima.
+              const pelo = c.debajo.slice(c.debajo.findIndex((s) => s.trazo === 2.2) + 1);
+              for (const gesto of ['neutral', 'parpadeo', 'socarrona'] as const) {
+                const cejas = c.caras[gesto].filter(
+                  (s) =>
+                    s.fill === 'oscuro' &&
+                    (s.trazo ?? 0) >= 2.4 &&
+                    !/a /.test(s.d) &&
+                    Math.max(...ys(s)) <= -26.5 &&
+                    Math.min(...ys(s)) < -27.2,
+                );
+                const f = tapado(cejas, [...pelo, ...c.encima]);
+                if (f > 0.3)
+                  tapadas.push(
+                    `${gender ?? 'male'} pelo ${hair} ceja ${brow} marca ${mark} giro ${giro} ${gesto}: ${Math.round(f * 100)} %`,
+                  );
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(tapadas).toEqual([]);
+  });
+
+  it('con bigote, las bocas abiertas van debajo de el y las cerradas encima', () => {
+    const caras = cabezaPorCapas({ head: 0, hair: 0, beard: 2, brow: 0, mouth: 0, mark: 0 }).caras;
+    const bigote = (formas: Shape[]) => formas.at(-1)?.fill === 'pelo';
+    for (const gesto of ['alegria', 'dolor', 'esfuerzo'] as const)
+      expect(bigote(caras[gesto]), gesto).toBe(true);
+    for (const gesto of ['neutral', 'parpadeo', 'derrotado'] as const)
+      expect(bigote(caras[gesto]), gesto).toBe(false);
+    // Sin bigote, nada de pelo en la cara.
+    const lampino = cabezaPorCapas({
+      head: 0,
+      hair: 0,
+      beard: 0,
+      brow: 0,
+      mouth: 0,
+      mark: 0,
+    }).caras;
+    expect(lampino.alegria.some((s) => s.fill === 'pelo')).toBe(false);
+  });
+
+  it('ninguna boca ni rasgo pasa de la linea de la barbilla, en ninguna cabeza ni giro', () => {
+    const fuera: string[] = [];
+    for (const gender of [undefined, 'female'] as const) {
+      for (let head = 0; head < 4; head++) {
+        // La forma de la cabeza: la de piel que pasa por la calota (y = -42).
+        const cabeza = cabezaPorCapas({
+          head,
+          hair: 0,
+          beard: 0,
+          brow: 0,
+          mouth: 0,
+          mark: 0,
+        }).debajo.find((s) => s.fill === 'piel' && s.d.includes('-42'));
+        const borde = bordeDeBarbilla(cabeza === undefined ? [] : [cabeza]);
+        for (const giro of [0, ...GIROS]) {
+          for (let mouth = 0; mouth < 4; mouth++) {
+            const caras = cabezaPorCapas(
+              { head, hair: 0, beard: 0, brow: 0, mouth, mark: 0, gender },
+              undefined,
+              giro,
+            ).caras;
+            for (const [gesto, formas] of Object.entries(caras)) {
+              for (const s of formas) {
+                if (/[aA]/.test(s.d)) continue;
+                const medio = (s.trazo ?? (s.stroke === false ? 0 : 3)) / 2;
+                if (puntosDe(s.d).some(([x, y]) => y > borde(x) - medio + 0.01)) {
+                  fuera.push(
+                    `cabeza ${head} giro ${giro} boca ${mouth} ${gender ?? 'male'} ${gesto}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(fuera).toEqual([]);
   });
 
   it('cada peinado de luchadora encaja bajo un sombrero', () => {
@@ -911,5 +1104,48 @@ group('atuendos', () => {
     const vistos = new Set<number>();
     for (let i = 0; i < 300; i++) vistos.add(createBrute(`atuendo ${i}`).appearance.outfit ?? -1);
     expect([...vistos].sort()).toEqual(ATUENDOS.map((_, i) => i));
+  });
+});
+
+group('brillo de la pupila', () => {
+  const base = {
+    body: 0,
+    head: 0,
+    hair: 0,
+    hairColor: 0,
+    clothColor: 0,
+    brow: 1,
+    mouth: 1,
+    beard: 0,
+    mark: 0,
+  };
+
+  it('es el mismo en todas las pieles: ninguna lleva formas que no lleven las demas', () => {
+    const formas = (skinColor: number) =>
+      lookFrom({ ...base, skinColor }, 'pieles').cabezas.map((c) =>
+        Object.entries(c.caras).map(
+          ([e, f]) => `${e}:${f.map((s) => `${s.fill}${s.d}`).join('|')}`,
+        ),
+      );
+    PALETA.piel.forEach((_, skinColor) => expect(formas(skinColor)).toEqual(formas(0)));
+  });
+
+  it('los ojos abiertos lo llevan, y en el mismo lado de los dos ojos', () => {
+    const cara = lookFrom({ ...base, skinColor: 4 }, 'pieles').cabeza.caras;
+    // Un circulo `trapo`: `M x0 y a r r ...`, con el centro en x0 + r.
+    const centros = (formas: Shape[]) =>
+      formas.flatMap((s) => {
+        const m = /^M (\S+) (\S+) a (\S+) /.exec(s.d);
+        return s.fill === 'trapo' && m !== null
+          ? [[Number(m[1]) + Number(m[3]), Number(m[2])]]
+          : [];
+      });
+    for (const gesto of ['neutral', 'esfuerzo', 'socarrona'] as const) {
+      const [izq, der] = centros(cara[gesto]);
+      expect(centros(cara[gesto])).toHaveLength(2);
+      // Los ojos estan en -7 y 7: el brillo se corre lo mismo en los dos.
+      expect((izq?.[0] ?? 0) + 7).toBeCloseTo((der?.[0] ?? 0) - 7);
+      expect(izq?.[1]).toBe(der?.[1]);
+    }
   });
 });

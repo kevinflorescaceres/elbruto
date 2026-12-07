@@ -35,7 +35,7 @@ Cuatro campos, todos en la cara, que es donde se mira:
 | `brow`  | 0–3   | 4 cejas   | recta, caída, arqueada, partida por cicatriz                                 |
 | `mouth` | 0–3   | 4 bocas   | la actual, torcida, apretada, mellada                                        |
 | `beard` | 0–5   | 6         | sin barba, perilla, bigote, patillas, barba corta, barba cerrada             |
-| `mark`  | 0–5   | 6         | nada, nada, nada, chirlo en la mejilla, parche en el ojo, venda en la frente |
+| `mark`  | 0–5   | 6         | nada, nada, nada, chirlo en la mejilla, parche en el ojo, diadema de tela |
 | `outfit` | 0–5  | 6         | jubón, chaleco, tirantes, mandil, blusón, remiendos (§1.6, Atuendos)          |
 
 `mark` lleva tres valores vacíos a propósito: la mitad de los peleones no debe tener marca, o
@@ -75,12 +75,36 @@ Ventajas concretas:
 - **Las cuatro cabezas comparten la calota.** Solo cambian de la sien para abajo; cualquier
   pelo o sombrero se dibuja una vez contra la calota común y encaja en las cuatro.
 - `beard` usa el tinte `pelo`, así queda del mismo color que la cabeza sin trabajo extra.
-- `mark`: el chirlo es una línea `oscuro`; el parche, `oscuro`; la venda, `trapo`. Cada marca
+- `mark`: el chirlo es una línea `oscuro`; el parche, `oscuro`; la diadema, `trapo`. Cada marca
   dice en qué capa va: lo que está **en la piel** (el chirlo) se pinta antes que el pelo, y lo
-  que se **lleva puesto** (parche, venda), después de los ojos.
+  que se **lleva puesto** (parche, diadema), después de los ojos.
 - **Colisiones:** ninguna barba puede solaparse con la boca mellada de forma que la tape. Si
   ocurre en alguna combinación, ajustar la ruta de la barba, no excluir la combinación: excluir
   rompe el reparto uniforme.
+- **Nada tapa las cejas.** Entre las cejas y la coronilla hay unas 7 unidades: ahí no cabe una venda con
+  su trazo (estrecha, el contorno se come la tela), así que la marca 5 es una diadema sobre el pelo. Los
+  flequillos acaban por encima de las cejas de luchadora, que van 1,5 más altas, y la ceja enarcada de la
+  socarrona es baja y corta para no fundirse con el nacimiento del pelo en guardia. La V del esfuerzo sí
+  roza el pelo: es un ceño. El test de las cejas mide, de frente y en guardia, qué parte de cada ceja cae
+  sobre la tinta del pelo o de lo puesto, y falla por encima del 30 %.
+- **El bigote tapa la boca abierta.** En los gestos de boca abierta el bigote se pinta encima, como uno de
+  verdad: debajo, la boca lo partía en dos. Al mellado con bigote no se le ve el hueco de los dientes.
+- **Ninguna boca pasa de la barbilla.** Las abiertas (risa, quejido, esfuerzo, mellada) bajan más que
+  algunas mandíbulas, y al girar la cabeza la boca se corre hacia donde la barbilla sube. `encajarBoca`
+  mide cada boca contra el borde de dentro de su cabeza (el contorno menos medio trazo y una holgura),
+  ya corrida por el giro, y si no cabe la encoge desde arriba: en alto lo justo, a lo ancho menos.
+  Mide con números punto a punto y solo comprueba las rutas al final, que es lo que costaba.
+  Donde cabe no cambia. Se calcula una vez por cabeza, giro y boca. Una boca nueva no pide nada más:
+  el test de la barbilla la recorre en las cuatro cabezas y los giros.
+- **Mellada**: en reposo la boca va cerrada (la sonrisa); la mellada, sonrisa torcida abierta con el
+  hueco de un diente a un lado (en medio parecen paletas separadas), es su media sonrisa (socarrona). El
+  hueco sale también en la risa, el quejido y el esfuerzo (`mellar`): al mellado se le reconoce en
+  cualquier gesto con dientes. Igual en luchadoras.
+- **Contorno de las bocas con dientes, más fino**: 1,8 la mellada y 1,5 la mueca del esfuerzo. Con el
+  de los rasgos (2,4) se comía los dientes y el hueco.
+- **Brillo en la pupila.** Los ojos abiertos (`OJOS`, y los medio cerrados de la socarrona) llevan un
+  punto `trapo` del mismo lado en los dos ojos, igual en todas las pieles. Es lo que deja ver los
+  ojos en la piel más oscura, donde la tinta se queda en 3,8:1. Se revisa en la hoja `pieles.svg`.
 - Las rutas de cara sí pueden llevar arcos: `scalePath` solo se aplica a armas.
 - Cada pieza nueva se revisa en la hoja de contacto (`pnpm --filter @camorra/web art`) antes de
   darla por buena.
@@ -89,6 +113,31 @@ Ventajas concretas:
 
 - **La apariencia no cambia con el nivel.** Las cicatrices tras muchas derrotas son una regla de
   juego, no arte, y no entran ahora. `Appearance` sigue congelada al crear.
+- **Nunca luz alrededor de un rasgo, ni un tratamiento solo para unas pieles.** Se probó un halo
+  claro bajo ojos, cejas, nariz y boca en las pieles oscuras y se descartó: el aro claro en la boca
+  es el rasgo de la caricatura racista, y tratar aparte unas pieles las marca como distintas. Si un
+  rasgo no se lee, se cambia su forma (más grueso, más marcado) en todas las pieles por igual.
+- **La quinta piel (`#6f4529`, `skinColor` 4) está retirada** hasta que el dibujo cambie de una forma
+  que deje leerla. Sobre ella la tinta se queda en 2:1 (ni el negro puro pasa de 2,5:1): cejas y boca
+  se pierden, y donde se cruzan antebrazos y puños el contorno desaparece y queda una mancha. Se
+  probó sin éxito, siempre igual en todas las pieles: trazos de cejas y boca más gruesos, cejas en
+  cuña y sonrisa rellena (quitaba personalidad), bocas más anchas, con comisuras o con sombra
+  debajo, un brillo de volumen en antebrazos y puños, vendas en los puños, contorno más fino en la
+  piel (pierde el trazo grueso que define a los peleones) y pieles más cálidas y saturadas. Quien la
+  tiene se pinta con la cuarta (`PIELES_RETIRADAS` en `parts.ts`); el motor la sigue sorteando y la apariencia
+  guardada no cambia, así que al volver a la paleta la recuperan todos. Mientras, el juego no tiene
+  piel oscura de verdad: es una deuda, no una decisión de diseño.
+- **Nueve pieles** (`skinColor` 0-8 desde el 2026-12-06; eran cinco). Las cuatro nuevas (5-8) aportan
+  subtonos que no había, todas con más de 5,5:1 contra la tinta y a ΔE 9 o más de su vecina: rosado
+  frío muy claro (`#f7ded3`), dorado claro (`#ecc99a`), dorado medio (`#c99f68`) y oliva
+  (`#b9956a`). Un tono no es una nacionalidad, y no hay «piel amarilla»: la de Asia oriental y del
+  sudeste va de clara a media con subtono dorado u oliva. Ampliar el rango de `randInt` no mueve el
+  PRNG secuencial (gasta un número sea cual sea), así que solo cambia la piel de los nombres aún no
+  creados; el test de caras conocidas se rehízo solo en `skinColor`.
+- **La cuarta piel se aclaró** de `#9c6440` a `#a66e48` (de 3,35:1 a 3,84:1 contra la tinta), con el
+  mismo matiz. Más clara deja de ser otra piel: a 4,5:1 (`#b37950`) queda a ΔE 6,7 de la tercera, y
+  entre tonos vecinos de la paleta hay unos 15. Cambió el tono de todos los que la tienen (y de los de
+  la quinta, que se pintan con ella).
 - No se añaden accesorios que dependan del equipo (llevar sombrero por tener un arma, etc.).
 
 ### 1.6 Geometría del peleón
@@ -105,7 +154,7 @@ hacia −y. No son coordenadas absolutas del peleón.
 
 ```ts
 cuero: '#5b3a22',   // botas, correas
-trapo: '#d8c9a8',   // vendas, el diente de la boca mellada
+trapo: '#d8c9a8',   // vendas, los dientes de las bocas abiertas
 ```
 
 **Un campo de color**, `clothColor2` (rango 0–7, misma paleta `ropa`), para la faja.
