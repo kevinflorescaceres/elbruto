@@ -6,7 +6,7 @@
  */
 import { describe as group, expect, it, vi } from 'vitest';
 import { Container } from 'pixi.js';
-import { createBrute, growTo, mulberry32, simulate } from '@camorra/engine';
+import { createBrute, growTo, mulberry32, simulate, simulateTeams } from '@camorra/engine';
 import { planFight, type Move, type Scene } from './fightScene.js';
 import { ANIMATIONS, ESQUIVA_CAE, seCogeADosManos } from './art/poses.js';
 import {
@@ -149,6 +149,7 @@ vi.mock('./pixiScene.js', async (original) => {
 });
 
 const { ajustarResolucion, buildTimeline, LETRERO_RECIENTE } = await import('./timeline.js');
+const { ESCALA_ACTOR } = await import('./escala.js');
 
 function fight(seed: number) {
   const rng = mulberry32(seed);
@@ -359,6 +360,41 @@ group('buildTimeline', () => {
     ajustarResolucion(tl, 2);
     expect(cache()).toBeCloseTo(antes * 2);
     expect(decorado?.renderGroup?.textureNeedsUpdate).toBe(true);
+  });
+
+  it('en 2v2, dos caidos del mismo bando no acaban uno encima del otro', () => {
+    // Lo que mide tumbado, de la coronilla a las botas (`TUMBADO` en timeline.ts).
+    const largo = 115 * ESCALA_ACTOR;
+    let parejas = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      raices.clear();
+      const rng = mulberry32(seed);
+      const level = (seed % 25) + 3;
+      const uno = (n: string) => growTo(createBrute(`caidos-${seed}-${n}`), level, rng);
+      const [a0, a1, b0, b1] = [uno('a0'), uno('a1'), uno('b0'), uno('b1')];
+      const snap = (b: ReturnType<typeof uno>) => ({
+        appearance: b.appearance,
+        slug: b.slug,
+        name: b.name,
+      });
+      const r = simulateTeams([a0, a1], [b0, b1], seed * 7 + 5);
+      const scene = planFight({ ...r, teamA: [snap(a0), snap(a1)], teamB: [snap(b0), snap(b1)] });
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      tl.seek(tl.duration(), false);
+      const muertos = new Set(r.log.flatMap((e) => (e.type === 'death' ? [e.id] : [])));
+      for (const lado of ['A', 'B']) {
+        const [p, q] = [`${lado}0`, `${lado}1`].map((id) =>
+          muertos.has(id) ? raices.get(id) : undefined,
+        );
+        if (p === undefined || q === undefined) continue;
+        parejas++;
+        expect(Math.abs(p.x - q.x), `semilla ${seed}, bando ${lado}`).toBeGreaterThanOrEqual(
+          largo - 1,
+        );
+      }
+    }
+    expect(parejas).toBeGreaterThan(3);
   });
 
   it('quien se acerca a pegar se pinta delante del rival, y al rebobinar vuelve a su sitio', () => {

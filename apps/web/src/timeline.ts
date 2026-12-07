@@ -106,6 +106,8 @@ interface Escena {
   nombreLibre: Map<'A' | 'B', number>;
   /** Los bichos que ya han caido: un peleon que cae encima los aparta (ver `apartarBichos`). */
   bichosCaidos: Set<string>;
+  /** Los peleones ya tumbados (2v2): otro que cae encima los aparta (ver `apartarCaidos`). */
+  peleonesCaidos: Set<string>;
   /**
    * Lo que necesita saber cuando acaba el combate, que al montar cada golpe aun
    * no se sabe: se llama con ese momento cuando ya estan todos (las estrellitas).
@@ -701,6 +703,54 @@ function apartarBichos(
     if (escena.menosMovimiento) tl.set(bicho.root, { x }, at);
     else tl.to(bicho.root, { x, duration: 0.22, ease: 'power3.out' }, at);
     suyo.x = x;
+  }
+}
+
+/** Lo que ocupa en x del mundo un peleon tumbado en su sitio (ver `TUMBADO`). */
+function carrilTumbado(sitio: Sitio): [number, number] {
+  const a = sitio.x + TUMBADO.desde * ESCALA_ACTOR * sitio.facing;
+  const b = sitio.x + TUMBADO.hasta * ESCALA_ACTOR * sitio.facing;
+  return a < b ? [a, b] : [b, a];
+}
+
+/**
+ * En 2v2, un peleon que cae donde ya esta tumbado su companero lo aparta, como
+ * a los bichos: caian los dos en el mismo carril, uno encima del otro, y se
+ * leia una pila de piernas. Va hacia el lado con sitio (el decorado tiene
+ * bordes): el que menos se tiene que mover sin salirse del lienzo.
+ */
+function apartarCaidos(
+  tl: gsap.core.Timeline,
+  views: Map<string, ActorView>,
+  escena: Escena,
+  view: ActorView,
+  sitio: Sitio,
+  at: number,
+): void {
+  const pies = view.actor.home.y * SIZE.height;
+  const [izquierda, derecha] = carrilTumbado(sitio);
+  const HUECO = 6;
+  for (const id of escena.peleonesCaidos) {
+    const otro = views.get(id);
+    const suyo = escena.sitios.get(id);
+    if (otro === undefined || suyo === undefined) continue;
+    if (Math.abs(otro.actor.home.y * SIZE.height - pies) > FILA_DE_SUELO) continue;
+    const [c, d] = carrilTumbado(suyo);
+    if (d <= izquierda || c >= derecha) continue;
+    // Las dos salidas, cada una sin pasarse del lienzo; gana la que menos lo mueve
+    // de las que lo sacan del carril, o la que mas lo saca si ninguna lo logra.
+    const salidas = [izquierda - HUECO - d, derecha + HUECO - c].map((mueve) => {
+      const tope = Math.max(-c, Math.min(SIZE.width - d, mueve));
+      const solapa = Math.max(0, Math.min(d + tope, derecha) - Math.max(c + tope, izquierda));
+      return { tope, solapa };
+    });
+    salidas.sort((p, q) => p.solapa - q.solapa || Math.abs(p.tope) - Math.abs(q.tope));
+    const mueve = salidas[0]?.tope ?? 0;
+    if (mueve === 0) continue;
+    const x = suyo.x + mueve;
+    if (escena.menosMovimiento) tl.set(otro.root, { x }, at);
+    else tl.to(otro.root, { x, duration: 0.25, ease: 'power3.out' }, at);
+    suyo.x += mueve;
   }
 }
 
@@ -1317,6 +1367,8 @@ function addMove(
         if (menosMovimiento) sombraTumbada(tl, view, sitio, at + duration * 0.5, suelo, true);
         else sombraTumbada(tl, view, sitio, at + duration * 0.4, suelo, false);
         apartarBichos(tl, views, escena, view, sitio, suelo);
+        apartarCaidos(tl, views, escena, view, sitio, suelo);
+        escena.peleonesCaidos.add(id);
       }
       // La barra de un bicho caido ya no dice nada: vacia y encima de un cuerpo patas arriba.
       if (view.barra !== null) tl.to(view.barra, { alpha: 0, duration: duration * 0.5 }, at);
@@ -1434,6 +1486,7 @@ export function buildTimeline(
     manos: new Map(),
     nombreLibre: new Map(),
     bichosCaidos: new Set(),
+    peleonesCaidos: new Set(),
     alFinal: [],
     encima: scene.actors.length + 1,
   };
