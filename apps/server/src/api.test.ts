@@ -685,7 +685,9 @@ describe('metadatos para compartir', () => {
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.body).toContain('og:title');
     expect(page.body).toContain('og:image');
-    expect(page.body).toContain('le gano a');
+    // Sin spoiler: la descripcion no revela quien gano.
+    expect(page.body).toContain('Nivel 1 contra nivel 1. ¿Quién ganó?');
+    expect(page.body).not.toContain('le gano a');
   });
 
   it.runIf(construido)('la portada tambien lleva metadatos', async () => {

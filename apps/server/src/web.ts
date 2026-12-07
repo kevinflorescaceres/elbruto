@@ -57,6 +57,8 @@ interface Meta {
   found: boolean;
 }
 
+const DESCRIPCION_COMBATE = '¿Quién ganó? Entra a ver la pelea.';
+
 async function metaFor(pathname: string): Promise<Meta> {
   const combate = /^\/fight\/([\w-]+)$/.exec(pathname);
   if (combate?.[1] !== undefined) {
@@ -65,11 +67,19 @@ async function metaFor(pathname: string): Promise<Meta> {
       include: { bruteA: true, bruteB: true },
     });
     if (fight !== null) {
-      const gana = fight.winnerId === fight.bruteAId ? fight.bruteA : fight.bruteB;
-      const pierde = fight.winnerId === fight.bruteAId ? fight.bruteB : fight.bruteA;
+      // La descripcion no dice quien gano: el suspenso es lo que hace entrar. Los
+      // niveles al pelear (no los de hoy) dan el gancho sin desvelar el final.
+      const nivel = (snapshot: unknown): number | undefined =>
+        (snapshot as { level?: number }).level;
+      const nivelA = nivel(fight.snapshotA);
+      const nivelB = nivel(fight.snapshotB);
+      const niveles =
+        nivelA !== undefined && nivelB !== undefined
+          ? `Nivel ${nivelA} contra nivel ${nivelB}. `
+          : '';
       return {
         title: `${fight.bruteA.name} contra ${fight.bruteB.name}`,
-        description: `${gana.name} le gano a ${pierde.name}. Mira como fue.`,
+        description: `${niveles}${DESCRIPCION_COMBATE}`,
         found: true,
       };
     }
@@ -88,10 +98,9 @@ async function metaFor(pathname: string): Promise<Meta> {
           .filter((m) => m.side === side)
           .map((m) => (m.snapshot as { name?: string }).name ?? '')
           .join(' y ');
-      const gana = lado(fight.winner);
       return {
         title: `${lado('A')} contra ${lado('B')}`,
-        description: `Ganan ${gana}. Mira cómo fue.`,
+        description: DESCRIPCION_COMBATE,
         found: true,
       };
     }

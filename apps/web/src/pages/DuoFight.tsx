@@ -167,6 +167,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
             <CompartirEnlace
               url={window.location.href}
               titulo={titulo}
+              texto={`${titulo}. ¿Quién ganó?`}
               dondeCopiar="de la barra de direcciones"
               textos={{
                 compartir: 'Compartir el combate',
