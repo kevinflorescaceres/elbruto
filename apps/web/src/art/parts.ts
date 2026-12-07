@@ -1156,7 +1156,9 @@ const CEJAS_EN_V = parDeOjos([{ d: 'M -10.8 -33.2 L -4.2 -28.8', fill: 'oscuro',
  * peleon parecia dormido. Va en el ojo derecho, el que el parche no tapa.
  */
 const CEJA_ENARCADA: Shape[] = [
-  { d: 'M 3.8 -29.6 Q 7.2 -34.6 11 -31', fill: 'oscuro', trazo: 2.6 },
+  // Mas baja y corta que al principio: en guardia la cola se fundia con el
+  // nacimiento del pelo y la ceja parecia un mechon.
+  { d: 'M 3.8 -29 Q 7 -33 10.4 -30', fill: 'oscuro', trazo: 2.6 },
 ];
 
 /*
@@ -1358,10 +1360,18 @@ const BOCAS: Shape[][] = [
  * mas anchas que la mas ancha de las cuatro, para cubrirlas todas sin que
  * asome una esquina de la cuadrada.
  */
+/**
+ * El bigote. En los gestos de boca abierta va tambien encima de la boca, como
+ * uno de verdad que tapa los dientes de arriba: debajo, la boca lo partia en dos.
+ */
+const BIGOTE: Shape[] = [
+  { d: 'M -8.5 -15 Q 0 -19 8.5 -15 Q 5 -13 0 -14.5 Q -5 -13 -8.5 -15 Z', fill: 'pelo' },
+];
+
 const BARBAS: Shape[][] = [
   [],
   [{ d: 'M -3 -10 L 3 -10 L 2.5 -1 Q 0 2 -2.5 -1 Z', fill: 'pelo' }],
-  [{ d: 'M -8.5 -15 Q 0 -19 8.5 -15 Q 5 -13 0 -14.5 Q -5 -13 -8.5 -15 Z', fill: 'pelo' }],
+  BIGOTE,
   [
     // Sin contorno y pegadas al borde de dentro de la cara: con trazo propio
     // parecian unos auriculares.
@@ -1406,7 +1416,16 @@ const MARCAS: { enLaPiel: Shape[]; puesta: Shape[] }[] = [
   },
   {
     enLaPiel: [],
-    puesta: [{ d: 'M -18.5 -37 L 18.5 -35 L 18.5 -29.5 L -18.5 -31.5 Z', fill: 'trapo' }],
+    // Una diadema de tela sobre el pelo, por encima de la frente. Cruzando la
+    // frente tapaba las cejas (tambien la V del esfuerzo y la enarcada), y entre
+    // las cejas y la coronilla no cabe una venda con su trazo: estrecha, el
+    // contorno se comia la tela y quedaba un arco negro.
+    puesta: [
+      {
+        d: 'M -17.6 -33 Q -17 -45 0 -45.5 Q 17 -45 17.6 -33 L 15.5 -35.5 Q 14 -40.5 0 -41 Q -14 -40.5 -15.5 -35.5 Z',
+        fill: 'trapo',
+      },
+    ],
   },
 ];
 
@@ -1443,7 +1462,7 @@ const PELOS: Peinado[] = [
     detras: [],
     encima: [
       {
-        d: 'M -19 -22 Q -20 -44.5 0 -44.5 Q 20 -44.5 19 -22 Q 17 -28 14.5 -26 Q 13 -34 9 -31 Q 5 -36 1 -32 Q -3 -36 -7 -31 Q -11 -35 -14 -27 Q -16.5 -29 -19 -22 Z',
+        d: 'M -19 -22 Q -20 -44.5 0 -44.5 Q 20 -44.5 19 -22 Q 17 -28 14.5 -26 Q 13 -38 9 -35.5 Q 5 -40 1 -36 Q -3 -40 -7 -35.5 Q -11 -38.5 -14 -27 Q -16.5 -29 -19 -22 Z',
         fill: 'pelo',
       },
     ],
@@ -1583,10 +1602,10 @@ const PELOS_MUJER: Peinado[] = [
         fill: 'pelo',
       },
     ],
-    // El flequillo acaba en -33 para no tapar la ceja subida.
+    // El flequillo acaba en -35 para no tapar la ceja subida ni la V del esfuerzo.
     encima: [
       {
-        d: 'M -18.5 -25 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -25 L 16 -33 L -16 -33 Z',
+        d: 'M -18.5 -25 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -25 L 16 -35 L -16 -35 Z',
         fill: 'pelo',
       },
     ],
@@ -1605,16 +1624,18 @@ const PELOS_MUJER: Peinado[] = [
     ],
     encima: [
       {
-        d: 'M -18.5 -24 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -26 Q 12 -33 -4 -32 Q -14 -31 -18.5 -24 Z',
+        // El mechon cruzado pasa por encima de las cejas (de luchadora, mas
+        // altas): por -32 caia sobre ellas y se las comia.
+        d: 'M -18.5 -24 Q -19 -44.5 0 -44.5 Q 19 -44.5 18.5 -26 Q 13 -39 -2 -36 Q -14 -38 -18.5 -24 Z',
         fill: 'pelo',
       },
     ],
-    // El mechon cruzado baja por la sien izquierda por debajo del ala, y por la
-    // derecha asoma la punta: los dos trozos del flequillo que quedan bajo -31.
+    // Bajo el ala asoman las puntas del mechon en las dos sienes: los trozos del
+    // flequillo que quedan bajo -32.
     bajoSombrero: [
-      { d: 'M -4 -32 Q -14 -31 -18.5 -24 Q -18.45 -28.6 -17.8 -32 Z', fill: 'pelo' },
+      { d: 'M -14.29 -32 Q -16.88 -29.03 -18.5 -24 Q -18.45 -28.6 -17.8 -32 Z', fill: 'pelo' },
       {
-        d: 'M 18.5 -26 Q 14.6 -30.2 7.3 -31.5 L 7.3 -32 L 18 -32 Q 18.45 -29.2 18.5 -26 Z',
+        d: 'M 18.5 -26 Q 16.97 -29.62 14.7 -32 L 18 -32 Q 18.45 -29.2 18.5 -26 Z',
         fill: 'pelo',
       },
     ],
@@ -1681,13 +1702,22 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
   const pelo = pickFrom(mujer ? PELOS_MUJER : PELOS, r.hair);
   const marca = pickFrom(MARCAS, r.mark);
   const cabeza = pickFrom(CABEZAS, r.head);
+  // Una luchadora no lleva barba aunque la apariencia guarde una.
+  const barba = mujer ? [] : pickFrom(BARBAS, r.beard);
+  const bigote = barba === BIGOTE ? g.cara(BIGOTE) : [];
   const suya = pickFrom(BOCAS, r.mouth);
   const mellado = suya === BOCA_MELLADA;
   // El mellado tiene la boca cerrada (la sonrisa) en reposo; la mellada es su
   // media sonrisa, y el hueco sale en los gestos que ensenan dientes.
   const enReposo = mellado ? BOCA_SONRISA : suya;
   // Cada boca, ya con su hueco si es mellado, encajada sobre esta barbilla.
-  const enLaCara = (formas: Shape[]): Shape[] => encajarBoca(formas, cabeza, giro, g);
+  // Cada boca, ya con su hueco si es mellado, encajada sobre esta barbilla. Si
+  // va abierta (lleva algo relleno), el bigote encima.
+  const enLaCara = (formas: Shape[]): Shape[] => {
+    const encajada = encajarBoca(formas, cabeza, giro, g);
+    const abierta = encajada.some((s) => s.trazo === undefined);
+    return abierta && bigote.length > 0 ? [...encajada, ...bigote] : encajada;
+  };
   const boca = enLaCara(enReposo);
   // Las cejas de la luchadora van 1,5 mas altas, para dejar sitio a las
   // pestanas. Las del gesto (V, enarcada) no se mueven.
@@ -1703,8 +1733,7 @@ export function cabezaPorCapas(r: Rasgos, sombrero?: Shape[], giro = 0): CabezaP
       ...g.orejas(OREJAS),
       ...cabeza,
       // La barba antes que el pelo para que las patillas queden bajo la melena.
-      // Una luchadora no lleva barba aunque la apariencia guarde una.
-      ...g.cara(mujer ? [] : pickFrom(BARBAS, r.beard)),
+      ...g.cara(barba),
       ...g.cara(NARIZ),
       ...g.cara(marca.enLaPiel),
       // El pelo de encima cubre la calota: gira con la cara (las sienes, el

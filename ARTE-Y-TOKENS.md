@@ -35,7 +35,7 @@ Cuatro campos, todos en la cara, que es donde se mira:
 | `brow`  | 0–3   | 4 cejas   | recta, caída, arqueada, partida por cicatriz                                 |
 | `mouth` | 0–3   | 4 bocas   | la actual, torcida, apretada, mellada                                        |
 | `beard` | 0–5   | 6         | sin barba, perilla, bigote, patillas, barba corta, barba cerrada             |
-| `mark`  | 0–5   | 6         | nada, nada, nada, chirlo en la mejilla, parche en el ojo, venda en la frente |
+| `mark`  | 0–5   | 6         | nada, nada, nada, chirlo en la mejilla, parche en el ojo, diadema de tela |
 | `outfit` | 0–5  | 6         | jubón, chaleco, tirantes, mandil, blusón, remiendos (§1.6, Atuendos)          |
 
 `mark` lleva tres valores vacíos a propósito: la mitad de los peleones no debe tener marca, o
@@ -75,12 +75,20 @@ Ventajas concretas:
 - **Las cuatro cabezas comparten la calota.** Solo cambian de la sien para abajo; cualquier
   pelo o sombrero se dibuja una vez contra la calota común y encaja en las cuatro.
 - `beard` usa el tinte `pelo`, así queda del mismo color que la cabeza sin trabajo extra.
-- `mark`: el chirlo es una línea `oscuro`; el parche, `oscuro`; la venda, `trapo`. Cada marca
+- `mark`: el chirlo es una línea `oscuro`; el parche, `oscuro`; la diadema, `trapo`. Cada marca
   dice en qué capa va: lo que está **en la piel** (el chirlo) se pinta antes que el pelo, y lo
-  que se **lleva puesto** (parche, venda), después de los ojos.
+  que se **lleva puesto** (parche, diadema), después de los ojos.
 - **Colisiones:** ninguna barba puede solaparse con la boca mellada de forma que la tape. Si
   ocurre en alguna combinación, ajustar la ruta de la barba, no excluir la combinación: excluir
   rompe el reparto uniforme.
+- **Nada tapa las cejas.** Entre las cejas y la coronilla hay unas 7 unidades: ahí no cabe una venda con
+  su trazo (estrecha, el contorno se come la tela), así que la marca 5 es una diadema sobre el pelo. Los
+  flequillos acaban por encima de las cejas de luchadora, que van 1,5 más altas, y la ceja enarcada de la
+  socarrona es baja y corta para no fundirse con el nacimiento del pelo en guardia. La V del esfuerzo sí
+  roza el pelo: es un ceño. El test de las cejas mide, de frente y en guardia, qué parte de cada ceja cae
+  sobre la tinta del pelo o de lo puesto, y falla por encima del 30 %.
+- **El bigote tapa la boca abierta.** En los gestos de boca abierta el bigote se pinta encima, como uno de
+  verdad: debajo, la boca lo partía en dos. Al mellado con bigote no se le ve el hueco de los dientes.
 - **Ninguna boca pasa de la barbilla.** Las abiertas (risa, quejido, esfuerzo, mellada) bajan más que
   algunas mandíbulas, y al girar la cabeza la boca se corre hacia donde la barbilla sube. `encajarBoca`
   mide cada boca contra el borde de dentro de su cabeza (el contorno menos medio trazo y una holgura),

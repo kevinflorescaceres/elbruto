@@ -768,6 +768,116 @@ group('luchadoras', () => {
     }
   });
 
+  it('ni el pelo ni la diadema tapan las cejas, de frente y en guardia', () => {
+    // Que parte de una linea cae sobre la tinta de unas formas (su relleno o su
+    // trazo). Un roce en una punta no cuenta; una ceja metida en el flequillo o
+    // bajo la venda, si: llegaban al 100 %. La V del esfuerzo queda fuera, que
+    // roza el nacimiento del pelo a proposito (es un ceno).
+    const tramos = (d: string): [number, number][] =>
+      puntosDe(d, 20).flatMap((p, i, ps) => {
+        const q = ps[i + 1];
+        if (q === undefined) return [p];
+        return [0, 1, 2, 3, 4, 5].map(
+          (k) =>
+            [p[0] + ((q[0] - p[0]) * k) / 6, p[1] + ((q[1] - p[1]) * k) / 6] as [number, number],
+        );
+      });
+    const dentro = ([x, y]: [number, number], poly: [number, number][]): boolean => {
+      let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i]!;
+        const [xj, yj] = poly[j]!;
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    const distancia = ([x, y]: [number, number], poly: [number, number][]): number => {
+      let d = Infinity;
+      for (let i = 0; i + 1 < poly.length; i++) {
+        const [ax, ay] = poly[i]!;
+        const [bx, by] = poly[i + 1]!;
+        const l = (bx - ax) ** 2 + (by - ay) ** 2;
+        const t =
+          l === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l));
+        d = Math.min(d, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
+      }
+      return d;
+    };
+    const tapado = (lineas: Shape[], tinta: Shape[]): number => {
+      const formas = tinta
+        .filter((s) => !/a /.test(s.d))
+        .map((s) => ({
+          poly: puntosDe(s.d),
+          medio: s.stroke === false ? 0 : (s.trazo ?? 3) / 2,
+          relleno: s.trazo === undefined,
+        }));
+      const puntos = lineas.flatMap((s) =>
+        tramos(s.d).map((p) => ({ p, margen: (s.trazo ?? 3) / 4 })),
+      );
+      const bajo = puntos.filter(({ p, margen }) =>
+        formas.some(
+          ({ poly, medio, relleno }) =>
+            (relleno && dentro(p, poly)) || distancia(p, poly) < medio + margen,
+        ),
+      );
+      return bajo.length / puntos.length;
+    };
+    const ys = (s: Shape) => puntosDe(s.d).map(([, y]) => y);
+    const tapadas: string[] = [];
+    for (const gender of [undefined, 'female'] as const) {
+      for (let hair = 0; hair < 6; hair++) {
+        for (let brow = 0; brow < 4; brow++) {
+          for (const mark of [0, 5]) {
+            for (const giro of [0, -0.5, 0.5]) {
+              const c = cabezaPorCapas(
+                { head: 0, hair, beard: 0, brow, mouth: 0, mark, gender },
+                undefined,
+                giro,
+              );
+              // Lo que va despues de la nariz: el pelo de encima.
+              const pelo = c.debajo.slice(c.debajo.findIndex((s) => s.trazo === 2.2) + 1);
+              for (const gesto of ['neutral', 'parpadeo', 'socarrona'] as const) {
+                const cejas = c.caras[gesto].filter(
+                  (s) =>
+                    s.fill === 'oscuro' &&
+                    (s.trazo ?? 0) >= 2.4 &&
+                    !/a /.test(s.d) &&
+                    Math.max(...ys(s)) <= -26.5 &&
+                    Math.min(...ys(s)) < -27.2,
+                );
+                const f = tapado(cejas, [...pelo, ...c.encima]);
+                if (f > 0.3)
+                  tapadas.push(
+                    `${gender ?? 'male'} pelo ${hair} ceja ${brow} marca ${mark} giro ${giro} ${gesto}: ${Math.round(f * 100)} %`,
+                  );
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(tapadas).toEqual([]);
+  });
+
+  it('con bigote, las bocas abiertas van debajo de el y las cerradas encima', () => {
+    const caras = cabezaPorCapas({ head: 0, hair: 0, beard: 2, brow: 0, mouth: 0, mark: 0 }).caras;
+    const bigote = (formas: Shape[]) => formas.at(-1)?.fill === 'pelo';
+    for (const gesto of ['alegria', 'dolor', 'esfuerzo'] as const)
+      expect(bigote(caras[gesto]), gesto).toBe(true);
+    for (const gesto of ['neutral', 'parpadeo', 'derrotado'] as const)
+      expect(bigote(caras[gesto]), gesto).toBe(false);
+    // Sin bigote, nada de pelo en la cara.
+    const lampino = cabezaPorCapas({
+      head: 0,
+      hair: 0,
+      beard: 0,
+      brow: 0,
+      mouth: 0,
+      mark: 0,
+    }).caras;
+    expect(lampino.alegria.some((s) => s.fill === 'pelo')).toBe(false);
+  });
+
   it('ninguna boca ni rasgo pasa de la linea de la barbilla, en ninguna cabeza ni giro', () => {
     const fuera: string[] = [];
     for (const gender of [undefined, 'female'] as const) {
