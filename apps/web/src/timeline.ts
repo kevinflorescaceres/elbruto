@@ -754,6 +754,73 @@ function apartarCaidos(
   }
 }
 
+/** Un peleon de pie en el lienzo: medio ancho y alto, para no plantarlo encima de un caido. */
+const PELEON_DE_PIE = { medio: 24 * ESCALA_ACTOR, alto: 120 * ESCALA_ACTOR };
+
+/** Lo que levanta del suelo un peleon tumbado (el pecho y las botas al cielo). */
+const GROSOR_TUMBADO = 34 * ESCALA_ACTOR;
+
+/**
+ * Donde puede plantarse de pie `view` cerca de `x` sin pisar a un peleon
+ * tumbado de su fila: `x` si esta libre, o el borde libre mas cercano del
+ * carril del caido, sin salirse del lienzo. Los bichos vivos volvian a su casa
+ * y la casa estaba debajo del cuerpo: en la foto final quedaban encima.
+ */
+function fueraDeCaidos(
+  views: Map<string, ActorView>,
+  escena: Escena,
+  view: ActorView,
+  x: number,
+): number {
+  const { medio, alto } =
+    view.rig === null
+      ? { medio: medidaDe(view).delante, alto: medidaDe(view).alto }
+      : PELEON_DE_PIE;
+  const pies = view.actor.home.y * SIZE.height;
+  // Los tramos donde no cabe su centro: el carril de cada caido que le
+  // taparia, ensanchado por su medio ancho.
+  const ocupados: [number, number][] = [];
+  for (const id of escena.peleonesCaidos) {
+    const caido = views.get(id);
+    const suyo = escena.sitios.get(id);
+    if (caido === undefined || suyo === undefined || caido === view) continue;
+    // Cuenta lo que se ve, no la fila: el caido va al fondo de la capa, y
+    // quien este de pie una fila por delante o por detras le tapa igual.
+    const suelo = caido.actor.home.y * SIZE.height;
+    if (pies - alto >= suelo || pies <= suelo - GROSOR_TUMBADO) continue;
+    const [izquierda, derecha] = carrilTumbado(suyo);
+    ocupados.push([izquierda - medio, derecha + medio]);
+  }
+  const libre = (p: number): boolean => ocupados.every(([a, b]) => p <= a || p >= b);
+  if (libre(x)) return x;
+  // El borde libre mas cercano dentro del lienzo. Uno a uno no vale: entre dos
+  // caidos, salir de uno lo metia en el otro y volvia al principio.
+  const bordes = ocupados
+    .flat()
+    .filter((p) => p >= medio && p <= SIZE.width - medio && libre(p))
+    .sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+  return bordes[0] ?? x;
+}
+
+/** Al caer un peleon, los vivos que le quedan encima se apartan (ver `fueraDeCaidos`). */
+function apartarVivos(
+  tl: gsap.core.Timeline,
+  views: Map<string, ActorView>,
+  escena: Escena,
+  at: number,
+): void {
+  for (const [id, suyo] of escena.sitios) {
+    const vivo = views.get(id);
+    if (vivo === undefined || escena.bichosCaidos.has(id) || escena.peleonesCaidos.has(id))
+      continue;
+    const x = fueraDeCaidos(views, escena, vivo, suyo.x);
+    if (x === suyo.x) continue;
+    if (escena.menosMovimiento) tl.set(vivo.root, { x }, at);
+    else tl.to(vivo.root, { x, duration: 0.3, ease: 'power2.out' }, at);
+    suyo.x = x;
+  }
+}
+
 /** Gesto minimo para quien no tiene articulaciones. */
 function playFallback(
   tl: gsap.core.Timeline,
@@ -944,6 +1011,16 @@ function addMove(
     case 'pose':
       // Andar sin desplazarse (ver `cortar`) seria andar en el sitio.
       if (menosMovimiento && move.anim === 'walk') break;
+      // Celebra donde dio el ultimo golpe, pero no encima de un caido: en 2v2
+      // ese sitio podia ser el cuerpo de alguien que cayo antes.
+      if (move.anim.startsWith('victory')) {
+        const x = fueraDeCaidos(views, escena, view, sitio.x);
+        if (x !== sitio.x) {
+          if (menosMovimiento) tl.set(root, { x }, at);
+          else tl.to(root, { x, duration: Math.min(0.3, duration * 0.3), ease: 'power2.out' }, at);
+          sitio.x = x;
+        }
+      }
       playAnimation(tl, view, move.anim, at, duration, sitio.facing, move, menosMovimiento);
       if (move.anim === 'evade' && move.contra === true) agazapar(tl, view, sitio, at, duration);
       break;
@@ -1314,15 +1391,17 @@ function addMove(
     }
 
     case 'retreat': {
-      if (menosMovimiento) cortar(tl, root, homeX, at, duration);
-      else tl.to(root, { x: homeX, duration, ease: 'power1.out' }, at);
-      sitio.x = homeX;
+      // A casa, salvo que en casa haya un caido: entonces al lado.
+      const destino = fueraDeCaidos(views, escena, view, homeX);
+      if (menosMovimiento) cortar(tl, root, destino, at, duration);
+      else tl.to(root, { x: destino, duration, ease: 'power1.out' }, at);
+      sitio.x = destino;
       // Vuelve a mirar al frente, y con el los que se habian girado para
       // recibirle y siguen en casa.
       for (const [otro, suyo] of sitios) {
         const otraVista = views.get(otro);
         if (otraVista === undefined) continue;
-        if (suyo.x !== otraVista.actor.home.x * SIZE.width) continue;
+        if (otro !== id && suyo.x !== otraVista.actor.home.x * SIZE.width) continue;
         encarar(tl, otraVista, suyo, otraVista.actor.facing, at);
       }
       break;
@@ -1340,6 +1419,13 @@ function addMove(
         tl.set(root, { zIndex: 0 }, at + duration * 0.5);
         tl.set(view.body, { tint: APAGADO }, at + duration * 0.5);
         escena.bichosCaidos.add(id);
+        // Un bicho que muere encima de un peleon ya tumbado se aparta al caer.
+        const fuera = fueraDeCaidos(views, escena, view, sitio.x);
+        if (fuera !== sitio.x) {
+          if (menosMovimiento) tl.set(root, { x: fuera }, at);
+          else tl.to(root, { x: fuera, duration: duration * 0.5, ease: 'power2.out' }, at);
+          sitio.x = fuera;
+        }
       } else {
         // Como el bicho: al fondo de la capa de actores y tenido. Con alfa (era
         // 0.75) Pixi apaga cada forma por separado y se le veian el suelo y sus
@@ -1369,6 +1455,7 @@ function addMove(
         apartarBichos(tl, views, escena, view, sitio, suelo);
         apartarCaidos(tl, views, escena, view, sitio, suelo);
         escena.peleonesCaidos.add(id);
+        apartarVivos(tl, views, escena, suelo);
       }
       // La barra de un bicho caido ya no dice nada: vacia y encima de un cuerpo patas arriba.
       if (view.barra !== null) tl.to(view.barra, { alpha: 0, duration: duration * 0.5 }, at);

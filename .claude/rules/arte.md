@@ -57,7 +57,10 @@ contexto de producto para el trabajo de diseño.
   `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas. Al caer, la sombra se alarga bajo
   todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y si el combate acaba poco
   despues las estrellitas siguen hasta el final (`escena.alFinal`): la foto que se comparte es esa. En 2v2, el que
-  cae donde ya esta tumbado su companero lo aparta hacia el lado con sitio (`apartarCaidos`, con su test).
+  cae donde ya esta tumbado su companero lo aparta hacia el lado con sitio (`apartarCaidos`, con su test), y nadie
+  queda de pie encima de un caido: los vivos se apartan al caer el, al volver a casa y al celebrar, y el bicho que
+  muere encima se aparta al caer (`fueraDeCaidos`; cuenta lo que se tapa en el dibujo, no la fila). Para mirar la
+  foto final, captura un poco antes del final: al llegar al final el reproductor deja de pintar el lienzo.
 - **La pierna tiene rodilla**: `shinBack`/`shinFront` (canilla y bota) cuelgan de `legBack`/`legFront` (el muslo)
   en `RODILLA` (`parts.ts`). La canilla va encima del muslo y su canto de arriba no lleva trazo (los costados
   van como lineas aparte), asi que de pie no se ve la junta: una pose que no toque la canilla se ve igual que

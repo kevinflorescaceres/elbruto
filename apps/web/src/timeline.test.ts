@@ -25,7 +25,7 @@ const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
 const enMano = vi.hoisted(() => new Map<string, string>());
 
 /** La raiz de cada actor, por id, para mirar en que orden se pintan. */
-const raices = vi.hoisted(() => new Map<string, { zIndex: number; x: number }>());
+const raices = vi.hoisted(() => new Map<string, import('pixi.js').Container>());
 /** El cuerpo de cada uno: su escala dice hacia donde mira. */
 const cuerpos = vi.hoisted(() => new Map<string, { scale: { x: number } }>());
 
@@ -362,7 +362,7 @@ group('buildTimeline', () => {
     expect(decorado?.renderGroup?.textureNeedsUpdate).toBe(true);
   });
 
-  it('en 2v2, dos caidos del mismo bando no acaban uno encima del otro', () => {
+  it('en 2v2, los caidos no acaban uno encima del otro ni con el ganador encima', () => {
     // Lo que mide tumbado, de la coronilla a las botas (`TUMBADO` en timeline.ts).
     const largo = 115 * ESCALA_ACTOR;
     let parejas = 0;
@@ -383,6 +383,21 @@ group('buildTimeline', () => {
       tl.pause();
       tl.seek(tl.duration(), false);
       const muertos = new Set(r.log.flatMap((e) => (e.type === 'death' ? [e.id] : [])));
+      // Quien celebra no lo hace encima de un caido: la foto final que se comparte.
+      for (const vivo of ['A0', 'A1', 'B0', 'B1'].filter((id) => !muertos.has(id))) {
+        const x = raices.get(vivo)?.x ?? 0;
+        for (const muerto of muertos) {
+          const cuerpo = raices.get(muerto);
+          if (cuerpo === undefined || !/^[AB][01]$/.test(muerto)) continue;
+          const mira = Math.sign(cuerpo.children[0]?.scale.x ?? 1);
+          const a = cuerpo.x - 85 * ESCALA_ACTOR * mira;
+          const b = cuerpo.x + 30 * ESCALA_ACTOR * mira;
+          const [izquierda, derecha] = [Math.min(a, b), Math.max(a, b)];
+          const medio = 24 * ESCALA_ACTOR;
+          const encima = x + medio > izquierda + 1 && x - medio < derecha - 1;
+          expect(encima, `semilla ${seed}: ${vivo} celebra encima de ${muerto}`).toBe(false);
+        }
+      }
       for (const lado of ['A', 'B']) {
         const [p, q] = [`${lado}0`, `${lado}1`].map((id) =>
           muertos.has(id) ? raices.get(id) : undefined,
