@@ -64,16 +64,18 @@ const CAIDO = [0.75, 0.55, 0.4];
 
 /**
  * Las estrellitas que le dan vueltas sobre la cabeza al quedarse tumbado. Giran
- * en una elipse plana, como un aro visto de lado: delante, mas grandes.
+ * en una elipse plana, como un aro visto de lado: delante, mas grandes. Dan
+ * `vueltas` frenando y se apagan: a los `dura` segundos empiezan a apagarse, y
+ * tardan `apaga`.
  */
 const ESTRELLITAS = {
   cuantas: 3,
-  vuelta: 0.55,
-  dura: 1.7,
+  vueltas: 2,
+  dura: 2.6,
+  apaga: 0.6,
   ancho: 17,
   alto: 5,
   sobre: 34,
-  hasta: 5,
 };
 
 /** La pierna que se afloja al final de la muerte: cuando, cuanto tarda y adonde llega. */
@@ -108,11 +110,6 @@ interface Escena {
   bichosCaidos: Set<string>;
   /** Los peleones ya tumbados (2v2): otro que cae encima los aparta (ver `apartarCaidos`). */
   peleonesCaidos: Set<string>;
-  /**
-   * Lo que necesita saber cuando acaba el combate, que al montar cada golpe aun
-   * no se sabe: se llama con ese momento cuando ya estan todos (las estrellitas).
-   */
-  alFinal: ((fin: number) => void)[];
   /**
    * El siguiente zIndex por encima de todos los actores: quien se acerca a
    * pegar pasa delante (ver el caso `approach`). Sube con cada acercamiento.
@@ -602,37 +599,28 @@ function estrellitas(
   piezas.forEach((estrella) => {
     fromTo(tl, estrella, { alpha: 0 }, { alpha: 1, duration: 0.1 }, at);
   });
-  // Si el combate acaba poco despues (la ultima muerte), se quedan hasta el final:
-  // la foto que se comparte es la de despues, y sin ellas era un muneco tumbado.
-  // Giran cada vez mas despacio. Una muerte a media pelea (2v2) las apaga antes.
-  const { dura, vuelta, hasta } = ESTRELLITAS;
-  escena.alFinal.push((fin) => {
-    const queda = fin - at;
-    const sigue = queda > 0 && queda <= hasta;
-    const largo = sigue ? queda : dura;
-    if (!sigue) {
-      piezas.forEach((estrella) => {
-        tl.to(estrella, { alpha: 0, duration: dura * 0.25, ease: 'power1.in' }, at + dura * 0.75);
-      });
-    }
-    // Con menos movimiento no giran: aparecen en su sitio y se quedan o se apagan.
-    if (escena.menosMovimiento) return;
-    const giro = { angulo: 0 };
-    // power2.out sale al doble de su velocidad media: arranca a una vuelta por
-    // `vuelta` segundos y se va frenando.
-    fromTo(
-      tl,
-      giro,
-      { angulo: 0 },
-      {
-        angulo: ((sigue ? Math.PI : Math.PI * 2) * largo) / vuelta,
-        duration: largo,
-        ease: sigue ? 'power2.out' : 'none',
-        onUpdate: () => colocar(giro.angulo),
-      },
-      at,
-    );
+  // Se apagan siempre, tambien tras la ultima muerte: quietas hasta el final
+  // del combate se quedaban colgadas sobre el caido.
+  const { dura, apaga, vueltas } = ESTRELLITAS;
+  piezas.forEach((estrella) => {
+    tl.to(estrella, { alpha: 0, duration: apaga, ease: 'power1.in' }, at + dura);
   });
+  // Con menos movimiento no giran: aparecen en su sitio y se apagan.
+  if (escena.menosMovimiento) return;
+  const giro = { angulo: 0 };
+  // Arrancan deprisa y se van frenando hasta apagarse.
+  fromTo(
+    tl,
+    giro,
+    { angulo: 0 },
+    {
+      angulo: Math.PI * 2 * vueltas,
+      duration: dura + apaga,
+      ease: 'power2.out',
+      onUpdate: () => colocar(giro.angulo),
+    },
+    at,
+  );
 }
 
 /**
@@ -1574,7 +1562,6 @@ export function buildTimeline(
     nombreLibre: new Map(),
     bichosCaidos: new Set(),
     peleonesCaidos: new Set(),
-    alFinal: [],
     encima: scene.actors.length + 1,
   };
 
@@ -1632,8 +1619,6 @@ export function buildTimeline(
     if (pie !== null) timeline.call(() => onPie(pie), undefined, beat.at);
     for (const move of beat.moves) addMove(timeline, views, escena, move, beat.at, beat.duration);
   }
-  const fin = scene.beats.reduce((hasta, beat) => Math.max(hasta, beat.at + beat.duration), 0);
-  for (const avisar of escena.alFinal) avisar(fin);
 
   // La medalla del sitio: sale mientras entra el reparto y le pasa el relevo
   // al cartel de apertura, que cae en el mismo sitio. Con menos movimiento el

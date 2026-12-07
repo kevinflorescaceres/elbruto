@@ -57,8 +57,10 @@ contexto de producto para el trabajo de diseño.
   `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas; `capaDe` pone ademas la pierna de abajo (la
   cercana) encima de la otra, como en el rig `espejarBota`, y la cabeza entre el torso y el brazo cercano, que
   pasa por delante de la cara (en el rig, `ordenarBrazos`). Bajo el torso escondia el menton. Al caer, la sombra se alarga bajo
-  todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y si el combate acaba poco
-  despues las estrellitas siguen hasta el final (`escena.alFinal`): la foto que se comparte es esa. En 2v2, el que
+  todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y las estrellitas giran frenando
+  y se apagan a los pocos segundos (`ESTRELLITAS`), tambien tras la ultima muerte: quietas hasta el final se
+  quedaban colgadas. Tumbado, la cabeza va a un cuarto (`Look.cuarto`, `cabezaAUnCuarto` en `parts.ts`): de los
+  tres cuartos hacia el perfil, con la nariz asomando por el contorno; el perfil entero no cuadraba. En 2v2, el que
   cae donde ya esta tumbado su companero lo aparta hacia el lado con sitio (`apartarCaidos`, con su test), y nadie
   queda de pie encima de un caido: los vivos se apartan al caer el, al volver a casa y al celebrar, y el bicho que
   muere encima se aparta al caer (`fueraDeCaidos`; cuenta lo que se tapa en el dibujo, no la fila). Para mirar la
