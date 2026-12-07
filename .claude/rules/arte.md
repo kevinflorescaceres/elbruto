@@ -54,7 +54,8 @@ contexto de producto para el trabajo de diseño.
   desde arriba. Los valores de torso, piernas y brazos de los ultimos frames son relativos a esa cadera, y
   `estrellitas` suma su giro para encontrar la cabeza. `tumbado` (en la cadera, se anima como el giro) pone el
   brazo lejano detras del torso y espeja la bota de atras para que las dos miren al cielo: `capaDe` y
-  `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas. Al caer, la sombra se alarga bajo
+  `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas; `capaDe` pone ademas la pierna de abajo (la
+  cercana) encima de la otra, como en el rig `espejarBota`. Al caer, la sombra se alarga bajo
   todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y si el combate acaba poco
   despues las estrellitas siguen hasta el final (`escena.alFinal`): la foto que se comparte es esa. En 2v2, el que
   cae donde ya esta tumbado su companero lo aparta hacia el lado con sitio (`apartarCaidos`, con su test), y nadie

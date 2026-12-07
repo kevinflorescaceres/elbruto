@@ -241,6 +241,9 @@ export function espejarBota(rig: Rig): void {
   if (pierna === undefined) return;
   const x = botaEspejada('legBack', rig.tumbado.valor) ? -1 : 1;
   if (pierna.scale.x !== x) pierna.scale.x = x;
+  // Y la pone encima de la otra (`capaDe`): tumbado, es la que tenemos mas cerca.
+  const z = capaDe('legBack', rig.giro.valor, rig.tumbado.valor);
+  if (pierna.zIndex !== z) pierna.zIndex = z;
 }
 
 /**

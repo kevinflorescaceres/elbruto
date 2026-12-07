@@ -1125,29 +1125,32 @@ const CRUDAS: Record<AnimName, Animation> = {
           forearmBack: { rot: 0.15 },
         },
       },
-      // Se queda: cabeza apoyada con la barbilla arriba, una pierna estirada y la
-      // otra algo levantada (sin rodilla, es lo que dice que no es un tablon), el
-      // el brazo cercano (armBack) a lo largo del cuerpo y el lejano (armFront)
-      // asomando por detras del torso (`tumbado`). Con los dos por delante, las
-      // manos se juntaban sobre la barriga y parecia una momia; tirado por encima
-      // de la cabeza, la cabeza lo tapaba entero.
+      // Se queda flojo: la cabeza caida hacia el suelo con la barbilla al cielo
+      // (en positivo se levantaba, como mirandose el pecho), el brazo cercano
+      // tirado en el suelo hacia nosotros con el codo algo doblado, el lejano
+      // escondido tras el torso (`tumbado`) y las piernas juntas, la de abajo
+      // tapando a la de arriba (`capaDe`). Lo que se descarto: las manos juntas
+      // sobre la barriga (una momia), el brazo lejano por encima de la cabeza
+      // (tapado, o en alto como quien pide la palabra), su puno sobre el pecho
+      // (tenso), las piernas en V (menos real que juntas) y el torso mas de
+      // perfil estirando `torsoGirado` (una tabla: le faltan pecho y barriga).
       {
         t: 1,
         ease: 'power1.out',
         parts: {
           hips: { rot: -1.5, y: 30 },
           torso: { rot: -0.08 },
-          head: { rot: -0.2 },
-          // La de abajo estirada; la de arriba con la rodilla algo doblada. Con
-          // la rodilla alzada del todo la pierna se plegaba y era un bulto.
+          head: { rot: -0.5 },
+          // Con estas piernas tan cortas una rodilla doblada no se lee: alzada
+          // con el pie apoyado era un bulto junto a la cadera.
           legBack: { rot: 0.05 },
           shinBack: { rot: 0.1 },
-          legFront: { rot: -0.3 },
-          shinFront: { rot: 0.55 },
-          armBack: { rot: -0.05 },
-          forearmBack: { rot: 0.2 },
-          armFront: { rot: -0.6 },
-          forearmFront: { rot: 0.45 },
+          legFront: { rot: 0.12 },
+          shinFront: { rot: 0.15 },
+          armBack: { rot: 0.6 },
+          forearmBack: { rot: 0.3 },
+          armFront: { rot: -0.15 },
+          forearmFront: { rot: 0.2 },
         },
       },
     ],

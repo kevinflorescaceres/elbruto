@@ -189,7 +189,7 @@ group('animaciones', () => {
     expect(conEscenario.size).toBeGreaterThan(ESCENARIOS.length);
   });
 
-  it('tumbado, el brazo lejano va detras del torso y la bota de atras mira al cielo', () => {
+  it('tumbado, el brazo lejano va detras del torso, la bota de atras mira al cielo y su pierna tapa a la otra', () => {
     const final = ANIMATIONS.death.frames.reduce<Partial<Record<PartName, Pose>>>((acc, f) => {
       for (const [name, pose] of Object.entries(f.parts) as [PartName, Pose][]) {
         acc[name] = { ...acc[name], ...pose };
@@ -202,6 +202,10 @@ group('animaciones', () => {
     expect(capaDe('armBack', giro, tumbado)).toBeGreaterThan(profundidad('torso'));
     expect(botaEspejada('legBack', tumbado)).toBe(true);
     expect(botaEspejada('legFront', tumbado)).toBe(false);
+    // Las piernas juntas: la de abajo, la mas cercana, tapa a la de arriba.
+    expect(capaDe('legBack', giro, tumbado)).toBeGreaterThan(capaDe('legFront', giro, tumbado));
+    expect(capaDe('legBack', giro, tumbado)).toBeLessThan(profundidad('torso'));
+    expect(capaDe('legBack')).toBeLessThan(capaDe('legFront'));
     // De pie, nada de esto: el arma del lejano se sigue viendo y cada bota a su lado.
     expect(capaDe('armFront', giro)).toBeGreaterThan(profundidad('torso'));
     expect(botaEspejada('legBack')).toBe(false);

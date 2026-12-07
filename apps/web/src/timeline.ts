@@ -77,7 +77,7 @@ const ESTRELLITAS = {
 };
 
 /** La pierna que se afloja al final de la muerte: cuando, cuanto tarda y adonde llega. */
-const AFLOJA = { tras: 0.35, dura: 0.7, muslo: -0.2, canilla: 0.45 };
+const AFLOJA = { tras: 0.35, dura: 0.7, muslo: 0.16, canilla: 0.1 };
 
 /** Dos actores mas separados que esto en vertical no estan en la misma fila de suelo. */
 const FILA_DE_SUELO = 40;
@@ -1438,7 +1438,7 @@ function addMove(
           tl.set(view.body, { tint: aclarar(APAGADO, cuanto) }, suelo + i * 0.06);
         });
         estrellitas(tl, escena, view, sitio, suelo);
-        // Lo ultimo que se mueve: ya quieto, la rodilla alzada cede un poco y el
+        // Lo ultimo que se mueve: ya quieto, la pierna levantada cede un poco y el
         // pie se desliza, despacio. Sin gag: es el cuerpo que se rinde. Fuera de
         // la pose porque en ella el ultimo tramo dura unos 80 ms y no se veia.
         const muslo = view.rig.parts.get('legFront');
