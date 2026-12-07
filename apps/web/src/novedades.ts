@@ -51,6 +51,11 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-08',
     puntos: [
       {
+        tipo: 'cambio',
+        texto:
+          'Al compartir un combate, el enlace ya no dice quién ganó: muestra los nombres y el nivel de cada uno, y pregunta «¿Quién ganó?». El final se descubre viendo la pelea.',
+      },
+      {
         tipo: 'nuevo',
         texto:
           'Si te quedas sin peleas, puedes pedir que te avisemos cuando vuelvan: a medianoche te llega un aviso al móvil o al ordenador, aunque no tengas Camorra abierto. Actívalo en Opciones o con «Avísame», junto a «Por hoy se acabó». Solo avisa si ese día peleaste.',
