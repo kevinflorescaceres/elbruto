@@ -5,6 +5,7 @@ import {
   ATUENDOS,
   ANTEBRAZO_HASTA_PUNO,
   brazoAtrasDelante,
+  bordeDeBarbilla,
   cabezaPorCapas,
   capaDe,
   cajaFormas,
@@ -13,6 +14,7 @@ import {
   formasArmaSuelta,
   formasMascota,
   EXPRESIONES,
+  type Expresion,
   girar,
   GIROS,
   hombrosGirados,
@@ -23,6 +25,7 @@ import {
   PALETA,
   profundidad,
   PUNO,
+  puntosDe,
   RIG,
   scaleForTest,
   weaponShapes,
@@ -609,7 +612,8 @@ group('expresiones', () => {
 
   it('parpadear solo cierra los ojos: la boca es la del personaje', () => {
     const { caras } = cabezaPorCapas(rasgos);
-    const sinOjos = (shapes: Shape[]) => shapes.slice(-2);
+    // La boca 3 (mellada) reposa con la sonrisa, que es una sola linea.
+    const sinOjos = (shapes: Shape[]) => shapes.slice(-1);
     expect(sinOjos(caras.parpadeo)).toEqual(sinOjos(caras.neutral));
   });
 
@@ -722,17 +726,85 @@ group('luchadoras', () => {
     for (const beard of [1, 2, 3, 4, 5]) expect(montarCabeza({ ...rasgos, beard })).toEqual(sin);
   });
 
-  it('la mellada de la luchadora no es un bloque sobre la barbilla', () => {
-    // El bloque relleno de la mellada del hombre se leia como perilla en una cara de mujer.
-    const rasgos = { head: 0, hair: 0, beard: 0, brow: 0, mark: 0 };
-    const boca = (gender?: 'female') =>
-      cabezaPorCapas({ ...rasgos, mouth: 3, gender }).caras.neutral.at(-2)!;
-    expect(boca('female')).not.toEqual(boca());
-    for (const mouth of [0, 1, 2]) {
-      expect(cabezaPorCapas({ ...rasgos, mouth, gender: 'female' }).caras.neutral.at(-1)).toEqual(
-        cabezaPorCapas({ ...rasgos, mouth }).caras.neutral.at(-1),
+  it('la mellada es la media sonrisa del mellado, abierta, la misma en las luchadoras, con el hueco a un lado', () => {
+    // Un bloque relleno se leia como caja, o como perilla en una cara de mujer.
+    // En la cabeza 2, la de barbilla larga, la boca no se encoge (`encajarBoca`).
+    const rasgos = { head: 2, hair: 0, beard: 0, brow: 0, mark: 0, mouth: 3 };
+    const cara = (gender?: 'female') =>
+      cabezaPorCapas({ ...rasgos, gender }).caras.socarrona.filter(
+        (s) => s.fill !== 'trapo' || !/a 0\./.test(s.d),
       );
+    const hombre = cabezaPorCapas(rasgos).caras.socarrona;
+    expect(hombre.some((s) => s.fill === 'lengua')).toBe(true);
+    // En reposo, boca cerrada: la sonrisa de la boca 0.
+    const reposo = (mouth: number) => cabezaPorCapas({ ...rasgos, mouth }).caras.neutral;
+    expect(reposo(3)).toEqual(reposo(0));
+    // El hueco: la mancha oscura dentro de la fila de dientes, lejos del centro.
+    const dientes = hombre.findIndex((s) => s.fill === 'trapo' && s.d.startsWith('M -5 '));
+    const hueco = hombre[dientes + 1];
+    expect(hueco?.fill).toBe('oscuro');
+    expect(Number(/^M (\S+)/.exec(hueco?.d ?? '')?.[1])).toBeGreaterThan(2);
+    const boca = (formas: typeof hombre) =>
+      formas.slice(formas.indexOf(formas.find((s) => s.fill === 'lengua')!) - 3);
+    expect(boca(cara('female'))).toEqual(boca(cara()));
+  });
+
+  it('el mellado ensena el hueco en todos los gestos con dientes, y los demas no', () => {
+    // En la cabeza 2, la de barbilla larga, las bocas no se encogen (`encajarBoca`).
+    const rasgos = { head: 2, hair: 0, beard: 0, brow: 0, mark: 0 };
+    // Un hueco: una mancha oscura justo despues de una fila de dientes, a un lado.
+    const huecos = (mouth: number, gesto: Expresion) => {
+      const formas = cabezaPorCapas({ ...rasgos, mouth }).caras[gesto];
+      return formas.filter(
+        (s, i) =>
+          s.fill === 'oscuro' &&
+          formas[i - 1]?.fill === 'trapo' &&
+          Number(/^M (\S+)/.exec(s.d)?.[1]) > 1.5,
+      );
+    };
+    for (const gesto of ['socarrona', 'alegria', 'dolor', 'esfuerzo'] as const) {
+      expect(huecos(3, gesto), gesto).toHaveLength(1);
+      expect(huecos(0, gesto), gesto).toHaveLength(0);
     }
+  });
+
+  it('ninguna boca ni rasgo pasa de la linea de la barbilla, en ninguna cabeza ni giro', () => {
+    const fuera: string[] = [];
+    for (const gender of [undefined, 'female'] as const) {
+      for (let head = 0; head < 4; head++) {
+        // La forma de la cabeza: la de piel que pasa por la calota (y = -42).
+        const cabeza = cabezaPorCapas({
+          head,
+          hair: 0,
+          beard: 0,
+          brow: 0,
+          mouth: 0,
+          mark: 0,
+        }).debajo.find((s) => s.fill === 'piel' && s.d.includes('-42'));
+        const borde = bordeDeBarbilla(cabeza === undefined ? [] : [cabeza]);
+        for (const giro of [0, ...GIROS]) {
+          for (let mouth = 0; mouth < 4; mouth++) {
+            const caras = cabezaPorCapas(
+              { head, hair: 0, beard: 0, brow: 0, mouth, mark: 0, gender },
+              undefined,
+              giro,
+            ).caras;
+            for (const [gesto, formas] of Object.entries(caras)) {
+              for (const s of formas) {
+                if (/[aA]/.test(s.d)) continue;
+                const medio = (s.trazo ?? (s.stroke === false ? 0 : 3)) / 2;
+                if (puntosDe(s.d).some(([x, y]) => y > borde(x) - medio + 0.01)) {
+                  fuera.push(
+                    `cabeza ${head} giro ${giro} boca ${mouth} ${gender ?? 'male'} ${gesto}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(fuera).toEqual([]);
   });
 
   it('cada peinado de luchadora encaja bajo un sombrero', () => {

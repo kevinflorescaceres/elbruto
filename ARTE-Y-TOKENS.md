@@ -81,6 +81,19 @@ Ventajas concretas:
 - **Colisiones:** ninguna barba puede solaparse con la boca mellada de forma que la tape. Si
   ocurre en alguna combinación, ajustar la ruta de la barba, no excluir la combinación: excluir
   rompe el reparto uniforme.
+- **Ninguna boca pasa de la barbilla.** Las abiertas (risa, quejido, esfuerzo, mellada) bajan más que
+  algunas mandíbulas, y al girar la cabeza la boca se corre hacia donde la barbilla sube. `encajarBoca`
+  mide cada boca contra el borde de dentro de su cabeza (el contorno menos medio trazo y una holgura),
+  ya corrida por el giro, y si no cabe la encoge desde arriba: en alto lo justo, a lo ancho menos.
+  Mide con números punto a punto y solo comprueba las rutas al final, que es lo que costaba.
+  Donde cabe no cambia. Se calcula una vez por cabeza, giro y boca. Una boca nueva no pide nada más:
+  el test de la barbilla la recorre en las cuatro cabezas y los giros.
+- **Mellada**: en reposo la boca va cerrada (la sonrisa); la mellada, sonrisa torcida abierta con el
+  hueco de un diente a un lado (en medio parecen paletas separadas), es su media sonrisa (socarrona). El
+  hueco sale también en la risa, el quejido y el esfuerzo (`mellar`): al mellado se le reconoce en
+  cualquier gesto con dientes. Igual en luchadoras.
+- **Contorno de las bocas con dientes, más fino**: 1,8 la mellada y 1,5 la mueca del esfuerzo. Con el
+  de los rasgos (2,4) se comía los dientes y el hueco.
 - **Brillo en la pupila.** Los ojos abiertos (`OJOS`, y los medio cerrados de la socarrona) llevan un
   punto `trapo` del mismo lado en los dos ojos, igual en todas las pieles. Es lo que deja ver los
   ojos en la piel más oscura, donde la tinta se queda en 3,8:1. Se revisa en la hoja `pieles.svg`.
@@ -133,7 +146,7 @@ hacia −y. No son coordenadas absolutas del peleón.
 
 ```ts
 cuero: '#5b3a22',   // botas, correas
-trapo: '#d8c9a8',   // vendas, el diente de la boca mellada
+trapo: '#d8c9a8',   // vendas, los dientes de las bocas abiertas
 ```
 
 **Un campo de color**, `clothColor2` (rango 0–7, misma paleta `ropa`), para la faja.
