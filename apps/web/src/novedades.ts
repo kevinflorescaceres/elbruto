@@ -48,6 +48,34 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-08',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto:
+          'Los peleones caen con peso: encajan el golpe, se les doblan las rodillas y caen de espaldas. Se quedan tumbados, flojos y con la cara vuelta hacia el cielo, mientras unas estrellitas les dan vueltas sobre la cabeza.',
+      },
+      {
+        tipo: 'nuevo',
+        texto: 'Quien cae con un arma en la mano la suelta, y el arma se queda en el suelo.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'Tras el golpe final, el ganador ya no vuelve a su sitio: se queda donde pegó.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'En las peleas 2v2, los caídos ya no acaban uno encima del otro, y nadie se queda de pie sobre un caído. Si un peleón cae donde ya hay un bicho caído, el bicho se aparta.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'La contra sale de la esquiva: quien contraataca ya no vuelve a su sitio deslizándose ni da pasos en el sitio antes de pegar.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-07',
     titulo: 'Cambio de motor',
     categorias: [
