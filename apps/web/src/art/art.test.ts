@@ -202,6 +202,9 @@ group('animaciones', () => {
     expect(capaDe('armBack', giro, tumbado)).toBeGreaterThan(profundidad('torso'));
     expect(botaEspejada('legBack', tumbado)).toBe(true);
     expect(botaEspejada('legFront', tumbado)).toBe(false);
+    // La cara, sobre el torso (el menton no se esconde) y bajo el brazo cercano.
+    expect(capaDe('head', giro, tumbado)).toBeGreaterThan(profundidad('torso'));
+    expect(capaDe('head', giro, tumbado)).toBeLessThan(capaDe('armBack', giro, tumbado));
     // Las piernas juntas: la de abajo, la mas cercana, tapa a la de arriba.
     expect(capaDe('legBack', giro, tumbado)).toBeGreaterThan(capaDe('legFront', giro, tumbado));
     expect(capaDe('legBack', giro, tumbado)).toBeLessThan(profundidad('torso'));

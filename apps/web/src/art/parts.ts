@@ -309,6 +309,9 @@ export function brazoDelanteLejano(giro: number): boolean {
  */
 export function capaDe(name: PartName, giro = 0, tumbado = 0): number {
   if (name === 'armBack') return brazoAtrasDelante(giro) ? Z_DELANTE : profundidad(name);
+  // Tumbado de perfil, el brazo cercano (tirado hacia nosotros) pasa por
+  // delante de la cara: la cabeza va sobre el torso pero bajo ese brazo.
+  if (name === 'head' && estaTumbado(tumbado)) return (profundidad('torso') + Z_DELANTE) / 2;
   // Tumbado, la pierna de abajo es la que tenemos mas cerca: va por encima de la otra.
   if (name === 'legBack' && estaTumbado(tumbado)) return profundidad('legFront') + 0.5;
   // Tumbado de perfil, el lejano va detras del torso: encima, las dos manos se

@@ -233,6 +233,10 @@ export function ordenarBrazos(rig: Rig): void {
     // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
     if (hombro.zIndex !== z) hombro.zIndex = z;
   }
+  // La cabeza tambien cambia de capa, tumbada (ver `capaDe`).
+  const cabeza = rig.parts.get('head');
+  const z = capaDe('head', rig.giro.valor, rig.tumbado.valor);
+  if (cabeza !== undefined && cabeza.zIndex !== z) cabeza.zIndex = z;
 }
 
 /** Espeja la bota de atras si esta tumbado (`botaEspejada`). Corre antes de cada pintado. */

@@ -1139,8 +1139,12 @@ const CRUDAS: Record<AnimName, Animation> = {
         ease: 'power1.out',
         parts: {
           hips: { rot: -1.5, y: 30 },
-          torso: { rot: -0.08 },
-          head: { rot: -0.5 },
+          torso: { rot: -0.2 },
+          // El giro hacia el suelo va repartido entre torso y cabeza, y la cabeza
+          // se hunde un poco en el escote: girada solo ella sobre la base del
+          // cuello, este salia del torso como una bisagra. Bajo el torso no
+          // vale: esconde el menton.
+          head: { rot: -0.28, y: 3 },
           // Con estas piernas tan cortas una rodilla doblada no se lee: alzada
           // con el pie apoyado era un bulto junto a la cadera.
           legBack: { rot: 0.05 },
