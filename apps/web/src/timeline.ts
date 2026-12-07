@@ -448,6 +448,18 @@ function playAnimation(
           );
       }
 
+      // Igual el tumbado de la cadera: lo leen la capa de los brazos y la bota.
+      if (pose.tumbado !== undefined) {
+        const tumbado = { valor: pose.tumbado };
+        if (tramo === 0) tl.set(view.rig.tumbado, tumbado, desde);
+        else
+          tl.to(
+            view.rig.tumbado,
+            { ...tumbado, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
+            desde,
+          );
+      }
+
       // La mano sube por el mango: el arma se desliza dentro de ella.
       if (pose.empuna !== undefined) {
         const arma = { x: -pose.empuna };
@@ -538,7 +550,8 @@ function estrellitas(
   const final = poseFinal(animacion('death').frames);
   const cadera = rig.base.get('hips') ?? { x: 0, y: 0 };
   const cuello = rig.base.get('head') ?? { x: 0, y: 0 };
-  const torso = final.torso?.rot ?? 0;
+  // La cadera es la raiz y tambien gira: torso y cabeza van sobre su giro.
+  const torso = (final.hips?.rot ?? 0) + (final.torso?.rot ?? 0);
   const cabeza = torso + (final.head?.rot ?? 0);
   // Del cuello al centro de la cabeza: lo que hay hasta los ojos.
   const MEDIA_CABEZA = 22;

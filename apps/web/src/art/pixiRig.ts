@@ -7,6 +7,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Appearance } from '@camorra/engine';
 import {
+  botaEspejada,
   capaDe,
   colorOf,
   EXPRESIONES,
@@ -75,6 +76,8 @@ export interface Rig {
    */
   cabezas: Graphics[][];
   giro: { valor: number };
+  /** El `tumbado` de la cadera: lo anima la linea de tiempo, como el giro. */
+  tumbado: { valor: number };
   /**
    * Entre el torso y cada brazo, un contenedor que lleva el hombro adonde lo
    * deja el giro del torso (`colocarHombros`). Las poses solo dicen lo que da
@@ -191,6 +194,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     torsos,
     cabezas,
     giro: { valor: 0 },
+    tumbado: { valor: 0 },
     hombros,
   };
   setWeapon(rig, weapon);
@@ -198,6 +202,7 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
     girarTorso(rig);
     colocarHombros(rig);
     ordenarBrazos(rig);
+    espejarBota(rig);
   };
   return rig;
 }
@@ -224,10 +229,18 @@ export function girarTorso(rig: Rig): void {
  */
 export function ordenarBrazos(rig: Rig): void {
   for (const [name, hombro] of rig.hombros) {
-    const z = capaDe(name, rig.giro.valor);
+    const z = capaDe(name, rig.giro.valor, rig.tumbado.valor);
     // Cambiar el zIndex reordena el padre: solo cuando cambia de verdad.
     if (hombro.zIndex !== z) hombro.zIndex = z;
   }
+}
+
+/** Espeja la bota de atras si esta tumbado (`botaEspejada`). Corre antes de cada pintado. */
+export function espejarBota(rig: Rig): void {
+  const pierna = rig.parts.get('legBack');
+  if (pierna === undefined) return;
+  const x = botaEspejada('legBack', rig.tumbado.valor) ? -1 : 1;
+  if (pierna.scale.x !== x) pierna.scale.x = x;
 }
 
 /**
@@ -259,6 +272,7 @@ export function posar(rig: Rig, parts: Frame['parts']): void {
     if (pose.x !== undefined) node.x = base.x + pose.x;
     if (pose.y !== undefined) node.y = base.y + pose.y;
     if (pose.giro !== undefined) rig.giro.valor = pose.giro;
+    if (pose.tumbado !== undefined) rig.tumbado.valor = pose.tumbado;
     if (pose.muneca !== undefined) rig.hand.rotation = MANO + pose.muneca;
     if (pose.empuna !== undefined) rig.arma.x = -pose.empuna;
   }

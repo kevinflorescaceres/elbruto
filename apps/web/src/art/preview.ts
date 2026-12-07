@@ -8,6 +8,7 @@ import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engin
 import { ESCENARIOS } from './escenarios.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
+  botaEspejada,
   capaDe,
   hombrosGirados,
   colorOf,
@@ -108,12 +109,12 @@ function figuraDe(
       ...look.rig
         .filter((p) => p.parent === part)
         .map((h) => ({
-          z: capaDe(h.name, frame.parts.torso?.giro ?? 0),
+          z: capaDe(h.name, frame.parts.torso?.giro ?? 0, frame.parts.hips?.tumbado ?? 0),
           svg: render(h.name),
         })),
     ].sort((a, b) => a.z - b.z);
     return (
-      `<g transform="translate(${x} ${y}) rotate(${((pose.rot ?? 0) * 180) / Math.PI})">` +
+      `<g transform="translate(${x} ${y}) rotate(${((pose.rot ?? 0) * 180) / Math.PI})${botaEspejada(part, frame.parts.hips?.tumbado ?? 0) ? ' scale(-1 1)' : ''}">` +
       capas.map((c) => c.svg).join('') +
       (part === 'forearmFront'
         ? `<g transform="translate(0 16) rotate(${((MANO + (pose.muneca ?? 0)) * 180) / Math.PI})"><g transform="translate(${-(pose.empuna ?? 0)} 0)">${shapesToSvg(arma, look.colors)}</g>${shapesToSvg(PUNO, look.colors)}</g>`

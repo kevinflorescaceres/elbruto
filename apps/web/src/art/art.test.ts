@@ -4,6 +4,7 @@ import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
   ATUENDOS,
   ANTEBRAZO_HASTA_PUNO,
+  botaEspejada,
   brazoAtrasDelante,
   bordeDeBarbilla,
   cabezaPorCapas,
@@ -187,12 +188,38 @@ group('animaciones', () => {
     expect(conEscenario.size).toBeGreaterThan(ESCENARIOS.length);
   });
 
-  it('entre golpe y golpe, en guardia de combate; la muerte y la victoria, de frente', () => {
+  it('tumbado, el brazo lejano va detras del torso y la bota de atras mira al cielo', () => {
+    const final = ANIMATIONS.death.frames.reduce<Partial<Record<PartName, Pose>>>(
+      (acc, f) => {
+        for (const [name, pose] of Object.entries(f.parts) as [PartName, Pose][]) {
+          acc[name] = { ...acc[name], ...pose };
+        }
+        return acc;
+      },
+      {},
+    );
+    const tumbado = final.hips?.tumbado ?? 0;
+    const giro = final.torso?.giro ?? 0;
+    expect(capaDe('armFront', giro, tumbado)).toBeLessThan(profundidad('torso'));
+    expect(capaDe('armBack', giro, tumbado)).toBeGreaterThan(profundidad('torso'));
+    expect(botaEspejada('legBack', tumbado)).toBe(true);
+    expect(botaEspejada('legFront', tumbado)).toBe(false);
+    // De pie, nada de esto: el arma del lejano se sigue viendo y cada bota a su lado.
+    expect(capaDe('armFront', giro)).toBeGreaterThan(profundidad('torso'));
+    expect(botaEspejada('legBack')).toBe(false);
+  });
+
+  it('entre golpe y golpe, en guardia de combate; la victoria, de frente; la muerte, de perfil', () => {
     const giroFinal = (frames: { parts: Frame['parts'] }[]) =>
       frames.reduce((g, f) => f.parts.torso?.giro ?? g, COMBATE.parts.torso?.giro ?? 0);
     for (const name of nombres) {
       const { frames } = ANIMATIONS[name];
-      if (name === 'death' || esVictoria(name)) {
+      // Tumbado se ve de lado: de frente parecia visto desde arriba.
+      if (name === 'death') {
+        expect(giroFinal(frames), name).toBe(1);
+        continue;
+      }
+      if (esVictoria(name)) {
         expect(giroFinal(frames), name).toBe(0);
         continue;
       }

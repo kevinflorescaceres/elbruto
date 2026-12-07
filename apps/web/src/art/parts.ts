@@ -298,10 +298,27 @@ export function brazoDelanteLejano(giro: number): boolean {
  * la ficha SVG): si cada uno ordenaba a su manera, la ficha y el combate
  * dibujaban al mismo peleon mirando a lados distintos.
  */
-export function capaDe(name: PartName, giro = 0): number {
+export function capaDe(name: PartName, giro = 0, tumbado = 0): number {
   if (name === 'armBack') return brazoAtrasDelante(giro) ? Z_DELANTE : profundidad(name);
+  // Tumbado de perfil, el lejano va detras del torso: encima, las dos manos se
+  // juntaban delante del cuerpo. El arma ya no importa: la solto al caer.
+  if (name === 'armFront' && estaTumbado(tumbado)) return profundidad('armBack');
   if (name === 'armFront') return brazoDelanteLejano(giro) ? Z_LEJANO : Z_BAJO_CABEZA;
   return profundidad(name);
+}
+
+/** Si el `tumbado` de la cadera (ver `Pose`) ya cuenta: se anima de 0 a 1. */
+export function estaTumbado(tumbado = 0): boolean {
+  return tumbado >= 0.5;
+}
+
+/**
+ * Cada bota apunta hacia su lado, que de pie es lo que se ve de frente. Tumbado
+ * de perfil, la de atras clavaba la puntera en el suelo: se espeja en x y mira
+ * al cielo, como la de delante. Los tres renderers la espejan con esto.
+ */
+export function botaEspejada(name: PartName, tumbado = 0): boolean {
+  return name === 'legBack' && estaTumbado(tumbado);
 }
 
 /**

@@ -43,13 +43,18 @@ contexto de producto para el trabajo de diseño.
 - **En combate, el peleon esta en guardia (`COMBATE` en `poses.ts`)**: torso a tres cuartos (`giro` 0.5),
   brazo libre en guardia baja, arma apuntando al rival y piernas abiertas. El rig sale asi a la arena
   (`posar`) y cada animacion vuelve ahi (`enGuardia`: los ceros de su primer y ultimo frame pasan a ser
-  la guardia), salvo la muerte y la victoria, que acaban de frente. Las animaciones se siguen escribiendo
+  la guardia), salvo la victoria, que acaba de frente, y la muerte, que acaba de perfil. Las animaciones se siguen escribiendo
   contra el reposo (`REST`), que es tambien la pose de la ficha.
 - **La muerte, con menos movimiento, salta a la pose final** a mitad de su hueco, sin caida ni rebote:
   igual el peleon (`playAnimation`) que el bicho (`caeDeEspaldas`). El arma que suelta aparece ya en el
   suelo en ese momento y las estrellitas salen quietas. Los momentos de la caida normal (cuando suelta
   el arma, cuando la espalda toca el suelo y tiembla el mundo) estan en `MUERTE` (`poses.ts`): si se
-  cambian los frames de `death`, se cambian ahi.
+  cambian los frames de `death`, se cambian ahi. **Tumbado, gira la cadera** (la raiz), no solo el torso: con
+  la cadera de pie las piernas quedaban en paralelo, una tapando a la otra, y el torso de frente se veia como
+  desde arriba. Los valores de torso, piernas y brazos de los ultimos frames son relativos a esa cadera, y
+  `estrellitas` suma su giro para encontrar la cabeza. `tumbado` (en la cadera, se anima como el giro) pone el
+  brazo lejano detras del torso y espeja la bota de atras para que las dos miren al cielo: `capaDe` y
+  `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas.
 - **El decorado es quieto y va en una cache** (`cacheAsTexture` en `timeline.ts`): se pinta una vez en una
   textura y cada fotograma es un rectangulo. Sin ella la plaza perdia un 20 % de ritmo. Si algun dia se anima
   algo del fondo (la llama de un candil, el agua del muelle), va en una capa aparte, fuera de la cache: dentro,
