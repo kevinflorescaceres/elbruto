@@ -83,10 +83,14 @@ export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 
 
 /**
  * Vida maxima (COMBATE.md §4.1). El termino por nivel sube la vida en paralelo
- * al dano, para que los combates no se acorten al subir de nivel.
+ * al dano, para que los combates no se acorten al subir de nivel. Base 40 y 5
+ * por aguante (motor 8; era 30 + 6): a nivel 1 un punto de aguante valia el
+ * triple que uno de agilidad. Las dos rectas se cruzan en aguante 10, asi que
+ * arriba cambia poco. Con 2 o 2,5 por nivel los combates se quedaban cortos
+ * desde el nivel 10 (`accionesObjetivo`).
  */
 export const maxHpFor = (endurance: number, level: number): number =>
-  Math.floor(30 + endurance * 6 + level * 3);
+  Math.floor(40 + endurance * 5 + level * 3);
 
 /**
  * XP para pasar de `level` al siguiente, por tramos. Hasta el nivel 4 es la de
@@ -197,17 +201,22 @@ function rollStatOption(rng: Rng): LevelUpOption {
   return { type: 'stat', gains: { [first]: 2, [second]: 1 } };
 }
 
+/**
+ * Si el peleon puede pagar entero el aguante que pide este bicho, contando lo que
+ * ya le cuestan los suyos. Un bicho que no se puede pagar no se ofrece: con el
+ * aguante topado en 0, el que no llegaba se lo llevaba mas barato.
+ */
+export function puedePagar(brute: Brute, petId: string): boolean {
+  const libre =
+    brute.endurance -
+    PETS.filter((p) => brute.pets.includes(p.id)).reduce((s, p) => s + p.enduranceCost, 0);
+  return (PETS.find((p) => p.id === petId)?.enduranceCost ?? Infinity) <= libre;
+}
+
 function rollOption(rng: Rng, brute: Brute): LevelUpOption {
   const freeWeapons = WEAPONS.filter((w) => !brute.weapons.includes(w.id));
   const freeSkills = SKILLS.filter((s) => !brute.skills.includes(s.id));
-  // Un bicho cuesta aguante: no se ofrece si el luchador no lo puede pagar entero.
-  // Con el aguante topado en 0, el que no llegaba se llevaba el bicho mas barato.
-  const aguanteLibre =
-    brute.endurance -
-    PETS.filter((p) => brute.pets.includes(p.id)).reduce((s, p) => s + p.enduranceCost, 0);
-  const freePets = PETS.filter(
-    (p) => !brute.pets.includes(p.id) && p.enduranceCost <= aguanteLibre,
-  );
+  const freePets = PETS.filter((p) => !brute.pets.includes(p.id) && puedePagar(brute, p.id));
 
   // Los pesos de PLAN.md §6. Una categoria agotada pasa a 0 y el resto se reparte solo.
   return weightedPick<LevelUpOption>(rng, [

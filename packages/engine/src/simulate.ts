@@ -28,7 +28,19 @@ import type {
 // contra el rival) y las armas de mano pueden romperse en cada impacto.
 // 7: un lanzamiento no encadena combos (cada tiro es un solo impacto) y llega
 // la Hachuela, la primera arma de mano que se lanza: pega x1.25 y queda en el suelo.
-export const ENGINE_VERSION = 7;
+// 8: la esquiva entre peleones sale de la diferencia de agilidad (se quedaba en
+// el techo desde el nivel 15), la vida pasa a 40 + 5 por aguante + 3 por nivel y
+// el combo sale del ritmo (la velocidad; se llamo brio) y no de la agilidad, y la
+// armadura quita un porcentaje.
+// Tambien en el 8: el golpe de Desjarrete es una patada: pega con los punos, un
+// solo impacto, y el arma de quien patea ni se gasta ni se rompe. Brazo de Fragua
+// pega x2,5 en el primer ataque, y si no entra se pierde (era x2 al primer golpe que
+// entraba), y Zurriagazo pasa a llamarse Seguidilla y ataca tres veces seguidas (era
+// un golpe x2). Y contestar tras esquivar suma una parte de los reflejos (era solo
+// el arma larga y Revire), y la patada de la Zancadilla ni se esquiva ni se contesta.
+// Parar un golpe suma una parte de la fuerza (era solo Mano Zurda), y cada punto de
+// diferencia de agilidad vale 2,5 de esquiva y no 3.
+export const ENGINE_VERSION = 8;
 
 const MAX_TURNS = 500;
 
@@ -54,8 +66,34 @@ function skillDe(kind: Skill['effect']['kind']): string {
 
 /** Lo que anade un arma larga a la probabilidad de contestar tras esquivar. */
 const COUNTER_LARGA = 25;
+/**
+ * Contestar tras esquivar sale tambien de los reflejos (motor 8): de la diferencia,
+ * como la esquiva, para que no crezca con el nivel. Con reflejos iguales, un 5%; cada
+ * punto que se le saca al rival, 2 mas, hasta 20. Quien tiene menos no contesta por
+ * reflejos, solo con Revire o el arma larga.
+ */
+const CONTRA_BASE = 5;
+const CONTRA_POR_REFLEJO = 2;
+const CONTRA_TOPE = 20;
+/** Tope del bloqueo que da la fuerza (ver `bloqueoPorFuerza`). */
+const BLOQUEO_TOPE = 10;
 
 /** Las mascotas pelean con una "arma" sintetica: asi comparten el camino de ataque. */
+/**
+ * El mordisco de un bicho, como los punos de un peleon: el mismo para todos, y
+ * es su ritmo (la velocidad) el que lo acelera. 130 es la cadencia del Jabalí, que
+ * tiene ritmo 0. Chucho (7) y Mastín (3) muerden a 76 y 100 (eran 80 y 105) y
+ * encadenan 21 y 9 (eran 15 y 6, con su agilidad): con 6 y 2 se leian "cadencia
+ * normal" y "lento".
+ */
+const MORDISCO_INTERVALO = 130;
+
+/**
+ * Cada cuanto muerde un bicho, en la escala del intervalo de las armas: el de un
+ * arma con la que se pegara con ritmo 0. Es lo que describe su cadencia al jugador.
+ */
+export const intervaloDeBicho = (pet: Pet): number => (MORDISCO_INTERVALO * 10) / (10 + pet.speed);
+
 function petWeapon(pet: Pet): Weapon {
   return {
     id: `pet:${pet.id}`,
@@ -63,7 +101,7 @@ function petWeapon(pet: Pet): Weapon {
     category: 'rapida',
     damage: pet.damage,
     accuracyBonus: pet.accuracyBonus,
-    interval: pet.interval,
+    interval: MORDISCO_INTERVALO,
     comboRate: 0,
     strengthScale: 0,
     reach: 1,
@@ -197,7 +235,7 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
     maxHp: pet.hp,
     strength: 0,
     agility: pet.agility,
-    speed: 0,
+    speed: pet.speed,
     weapons: [],
     weapon,
     municion: {},
@@ -214,15 +252,52 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
  * Probabilidad de que el defensor se aparte, en tanto por ciento (COMBATE.md §4.6).
  * La base sale de ajustar hasta que los ataques fallados caen en el 20-35% que
  * pide §3: con la base 10 del documento se quedaban en el 12,6%.
+ *
+ * Entre peleones (motor 8) cuenta la DIFERENCIA de agilidad: la del atacante le
+ * quita esquiva al rival. Con la agilidad del defensor sola, desde el nivel 15
+ * casi todos estaban en el techo de 36 y un punto de agilidad no valia nada.
+ * Con agilidades iguales sale la de antes con 3 de agilidad (26). Cada punto de
+ * diferencia vale 2,5 y no 3: con 3 la agilidad era la estadistica que mas valia por
+ * punto, y el bloqueo por fuerza (motor 8) dejaba el Camote fuera de la banda. El
+ * azar tira enteros, asi que el medio punto se pierde: +1 de diferencia da 28, +2 da 31.
+ * Los bichos no suben agilidad: si ataca o defiende uno, sigue la de siempre.
  */
 const DODGE_BASE = 17;
+const DODGE_ENTRE_PELEONES = 26;
 const DODGE_PER_AGILITY = 3;
-const COMBO_PER_AGILITY = 3;
+const DODGE_POR_DIFERENCIA = 2.5;
+const COMBO_POR_PUNTO = 3;
 
-export function dodgeChance(weapon: Weapon, defender: Combatant): number {
+export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Combatant): number {
   // Techo 36 y no el 40 del documento: con 40, a nivel 10 los fallos se iban al
   // 35,6% y el objetivo de §3 es 35 como mucho.
-  return clamp(DODGE_BASE + defender.agility * DODGE_PER_AGILITY - weapon.accuracyBonus, 5, 36);
+  const base =
+    attacker.isPet || defender.isPet
+      ? DODGE_BASE + defender.agility * DODGE_PER_AGILITY
+      : DODGE_ENTRE_PELEONES + (defender.agility - attacker.agility) * DODGE_POR_DIFERENCIA;
+  return clamp(base - weapon.accuracyBonus, 5, 36);
+}
+
+/**
+ * La parte de la fuerza en parar un golpe (motor 8): solo quien tiene mas fuerza que
+ * su atacante, un 1% por punto de diferencia, hasta 10. Se suma a Mano Zurda. Es
+ * flojo a proposito: con una base para todos, o 2 por punto, la fuerza (que ya da el
+ * dano) pasaba a ser la mejor estadistica, y cada bloqueo tira la rotura del arma.
+ * Solo entre peleones, como la esquiva por diferencia.
+ */
+function bloqueoPorFuerza(defender: Combatant, attacker: Combatant): number {
+  if (attacker.isPet || defender.isPet) return 0;
+  return clamp(defender.strength - attacker.strength, 0, BLOQUEO_TOPE);
+}
+
+/**
+ * La parte de los reflejos en contestar tras esquivar. Solo entre peleones: los
+ * bichos no suben reflejos, como en la esquiva.
+ */
+function contraPorReflejos(defender: Combatant, attacker: Combatant): number {
+  if (attacker.isPet || defender.isPet) return 0;
+  const base = CONTRA_BASE + (defender.agility - attacker.agility) * CONTRA_POR_REFLEJO;
+  return clamp(base, 0, CONTRA_TOPE);
 }
 
 /** Tiempo hasta la siguiente accion de quien empuna esta arma (COMBATE.md §4.3). */
@@ -240,9 +315,14 @@ function aporteDe(weapon: Weapon, attacker: Combatant): number {
   return soloSeLanza(weapon) ? attacker.agility * 0.7 + attacker.strength * 0.3 : attacker.strength;
 }
 
-/** Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. */
+/**
+ * Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. Sale del ritmo, la
+ * velocidad (motor 8; era la agilidad): la agilidad se queda con esquivar y acertar, y
+ * el ritmo con pegar mas veces, mas a menudo y seguidas. Es el ritmo de ese momento,
+ * asi que Resuello tambien sube el combo. Los bichos tambien tienen el suyo.
+ */
 function comboDe(weapon: Weapon, attacker: Combatant): number {
-  return clamp(weapon.comboRate + attacker.agility * COMBO_PER_AGILITY, 0, MAX_COMBO_CHANCE);
+  return clamp(weapon.comboRate + attacker.speed * COMBO_POR_PUNTO, 0, MAX_COMBO_CHANCE);
 }
 
 /**
@@ -259,8 +339,8 @@ export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Comba
   const impactos = 1 + c + c * c;
   const peso = 1 + c * COMBO_FALLOFF + c * c * COMBO_FALLOFF * COMBO_FALLOFF;
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
-  const porAtaque = Math.max(impactos, dano * peso - armadura * impactos);
-  const conecta = 100 - dodgeChance(weapon, defender);
+  const porAtaque = Math.max(impactos, (dano * peso * (100 - armadura)) / 100);
+  const conecta = 100 - dodgeChance(weapon, defender, attacker);
   return (porAtaque * conecta) / delayWith(weapon, attacker.speed);
 }
 
@@ -331,6 +411,11 @@ interface AttackOptions {
   multiplier: number;
   /** Va por el aire: sin acercarse y sin combo. */
   lanzado?: boolean;
+  /**
+   * La patada de la Zancadilla: se acerca, pero no encadena, no se esquiva y no admite
+   * contraataque (con el rival trabado no hay hueco). Si se puede parar.
+   */
+  suelto?: boolean;
 }
 
 function resolveAttack(
@@ -338,7 +423,7 @@ function resolveAttack(
   attacker: Combatant,
   defender: Combatant,
   weapon: Weapon,
-  { allowCounter, multiplier, lanzado = false }: AttackOptions,
+  { allowCounter, multiplier, lanzado = false, suelto = false }: AttackOptions,
 ): void {
   // Las armas cortas obligan a acercarse: el cliente lo anima. Lo que se lanza
   // llega solo.
@@ -355,25 +440,33 @@ function resolveAttack(
     state.log.push({ type: 'skill', id: attacker.id, skill: SKILL_DE.afterDodge });
   }
 
+  // Brazo de Fragua: se juega en el primer ataque, y si lo esquivan o lo paran se
+  // pierde. Hasta el motor 8 esperaba al primer golpe que entrase: era la misma
+  // mana que el Zurriagazo de entonces, pero sin poder fallar.
+  const fragua = attacker.pasivas.primerGolpe;
+  if (fragua !== null) {
+    attacker.pasivas.primerGolpe = null;
+    state.log.push({ type: 'skill', id: attacker.id, skill: SKILL_DE.firstBlow });
+  }
+
   // Defensa en el orden de COMBATE.md §4.6: esquiva, bloqueo, contraataque.
-  if (!cargado && chance(state.rng, dodgeChance(weapon, defender))) {
+  if (!cargado && !suelto && chance(state.rng, dodgeChance(weapon, defender, attacker))) {
     state.log.push({ type: 'evade', id: defender.id });
     const suyo = defender.pasivas.quiebro;
     if (suyo !== null) suyo.listo = true;
 
     // Quien se aparta con un arma larga en la mano tiene sitio para responder.
-    const contra = defender.counter + (defender.weapon.category === 'larga' ? COUNTER_LARGA : 0);
-    if (allowCounter && contra > 0 && chance(state.rng, contra)) {
-      state.log.push({ type: 'counter', id: defender.id, target: attacker.id });
-      resolveAttack(state, defender, attacker, defender.weapon, {
-        allowCounter: false,
-        multiplier: 1,
-      });
-    }
+    const contra =
+      defender.counter +
+      (defender.weapon.category === 'larga' ? COUNTER_LARGA : 0) +
+      contraPorReflejos(defender, attacker);
+    if (allowCounter && contra > 0 && chance(state.rng, contra))
+      contestar(state, defender, attacker);
     return;
   }
 
-  if (defender.block > 0 && chance(state.rng, defender.block)) {
+  const bloqueo = defender.block + bloqueoPorFuerza(defender, attacker);
+  if (bloqueo > 0 && chance(state.rng, bloqueo)) {
     state.log.push({ type: 'block', id: defender.id });
     // Dar contra una guardia tambien castiga el arma.
     if (seRompe(state, attacker, weapon)) perderArma(state, attacker, weapon, 'rota');
@@ -389,10 +482,12 @@ function resolveAttack(
   // Combos (COMBATE.md §4.2): hasta 3 impactos encadenados, cada uno al 70% del
   // anterior, y cada uno se tira contra la misma probabilidad. Un tiro es un
   // impacto: una botija que revienta no pega tres veces, y los impactos de mas
-  // no gastaban tiro. Con la agilidad de quien lanza, encadenaban al tope.
-  const combo = lanzado
-    ? 0
-    : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
+  // no gastaban tiro. Con la agilidad de quien lanza (de donde salia el combo
+  // hasta el motor 8), encadenaban al tope.
+  const combo =
+    lanzado || suelto
+      ? 0
+      : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
   const varied = Math.floor((base * randInt(state.rng, 80, 120)) / 100);
   // Un golpe pesado pasa por encima del acolchado: la dureza no lo amortigua.
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
@@ -400,22 +495,15 @@ function resolveAttack(
   // se tira una sola vez y despues solo decae. Asi cada golpe pega menos que el
   // previo siempre, y no solo de media.
   let golpeado = Math.floor(varied * multiplier);
-
-  // Brazo de Fragua: el primer golpe que entra en el combate lleva todo el peso.
-  const primerGolpe = attacker.pasivas.primerGolpe;
-  if (primerGolpe !== null) {
-    attacker.pasivas.primerGolpe = null;
-    golpeado = Math.floor(golpeado * primerGolpe);
-    state.log.push({ type: 'skill', id: attacker.id, skill: SKILL_DE.firstBlow });
-  }
+  if (fragua !== null) golpeado = Math.floor(golpeado * fragua);
 
   for (let golpe = 0; golpe < MAX_COMBO_HITS; golpe++) {
     state.log.push({ type: 'hit', id: attacker.id, target: defender.id });
 
-    // La armadura frena cada impacto. Era solo el primero, para que un golpe de
-    // 1 no se quedara siempre en el minimo; pero con Callo Viejo como unica
-    // fuente, restar 1 a un solo impacto no se notaba. El minimo sigue en 1.
-    let amount = Math.max(1, golpeado - armadura);
+    // La armadura frena cada impacto (desde el motor 5; antes solo el primero), y
+    // desde el motor 8 en porcentaje: restar 2 fijos quitaba un tercio de un golpe
+    // de nivel 1 y casi nada a nivel 30. El minimo sigue en 1.
+    let amount = Math.max(1, Math.round((golpeado * (100 - armadura)) / 100));
 
     // Cuero Curtido: el golpe que lo tumbaria lo deja de pie con 1 de vida. Con
     // 1 ya no hay de donde quitar: ese golpe no se aguanta.
@@ -457,12 +545,19 @@ function resolveAttack(
   // Revire tambien responde al encajar: quien aguanta el golpe lo devuelve. Solo
   // la mania, no el arma larga, que necesita el hueco de la esquiva.
   if (allowCounter && defender.counter > 0 && chance(state.rng, defender.counter)) {
-    state.log.push({ type: 'counter', id: defender.id, target: attacker.id });
-    resolveAttack(state, defender, attacker, defender.weapon, {
-      allowCounter: false,
-      multiplier: 1,
-    });
+    contestar(state, defender, attacker);
   }
+}
+
+/**
+ * Un contraataque: un golpe que no admite otro de vuelta. Con una arrojadiza en la
+ * mano se lanza, como al atacar: no se usa de cerca. Hasta el motor 8 se pegaba
+ * con ella, pero solo contestaba quien llevaba Revire.
+ */
+function contestar(state: State, quien: Combatant, rival: Combatant): void {
+  state.log.push({ type: 'counter', id: quien.id, target: rival.id });
+  if (soloSeLanza(quien.weapon)) return throwWeapon(state, quien, rival);
+  resolveAttack(state, quien, rival, quien.weapon, { allowCounter: false, multiplier: 1 });
 }
 
 /** Tira la rotura del arma de la mano. Las lanzadas y los punos no se rompen asi. */
@@ -486,13 +581,13 @@ function perderArma(
   state.log.push({ type: 'weaponLost', id: actor.id, weapon: weapon.id, reason });
 }
 
-function attack(state: State, actor: Combatant, multiplier = 1): void {
-  // Una arrojadiza no se usa de cerca: atacar con ella es lanzarla, tambien con
-  // Zurriagazo, que la lanza con todo el brazo y gasta el tiro como cualquier otro.
-  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor, multiplier);
+function attack(state: State, actor: Combatant): void {
+  // Una arrojadiza no se usa de cerca: atacar con ella es lanzarla, tambien en la
+  // tanda de la Seguidilla, donde cada ataque gasta su tiro como cualquier otro.
+  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor);
   const target = chooseTarget(state, actor);
   if (target === undefined) return;
-  resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier });
+  resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier: 1 });
 }
 
 function drawWeapon(state: State, actor: Combatant): void {
@@ -515,9 +610,10 @@ function drawWeapon(state: State, actor: Combatant): void {
   state.log.push({ type: 'drawWeapon', id: actor.id, weapon: next.id });
 }
 
-function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
+function throwWeapon(state: State, actor: Combatant, objetivo?: Combatant): void {
   const thrown = actor.weapon;
-  const target = chooseTarget(state, actor);
+  // Un contraataque va contra quien atacaba; lo demas, a sorteo.
+  const target = objetivo ?? chooseTarget(state, actor);
   if (target === undefined) return;
 
   state.log.push({ type: 'throwWeapon', id: actor.id, target: target.id, weapon: thrown.id });
@@ -531,7 +627,7 @@ function throwWeapon(state: State, actor: Combatant, multiplier = 1): void {
   }
   resolveAttack(state, actor, target, thrown, {
     allowCounter: false,
-    multiplier: deMano ? multiplier * LANZAR_ARMA_DE_MANO : multiplier,
+    multiplier: deMano ? LANZAR_ARMA_DE_MANO : 1,
     lanzado: true,
   });
 
@@ -577,14 +673,19 @@ function useSkill(state: State, actor: Combatant): void {
       state.log.push({ type: 'heal', id: actor.id, amount, hp: actor.hp });
       break;
     }
-    case 'power':
-      attack(state, actor, skill.effect.multiplier);
+    case 'flurry':
+      // Seguidilla: ataques normales uno tras otro, cada uno con su esquiva, su
+      // combo y su contra. Para si cae quien ataca (un contraataque) o se acaba
+      // la pelea; en 2v2 cada ataque sortea su objetivo entre los que siguen en pie.
+      for (let i = 0; i < skill.effect.attacks && isAlive(actor) && !terminado(state); i++) {
+        attack(state, actor);
+      }
       break;
     case 'disarm': {
-      // Desjarrete: un tajo a las corvas. El rival pierde su siguiente turno, si
+      // Desjarrete: una patada a las corvas. El rival pierde su siguiente turno, si
       // lleva arma la suelta, y encaja el golpe. Antes solo desarmaba, y contra quien iba a
       // punos (todo el nivel 1, y medio nivel 3) era una mana muerta.
-      // En 2v2 el tajo va a uno de los dos al azar, como cualquier ataque. Con un
+      // En 2v2 la patada va a uno de los dos al azar, como cualquier ataque. Con un
       // solo rival no se tira nada: el 1v1 no gasta azar de mas.
       const rivales = peleonesVivos(state, otroLado(actor.side));
       const target =
@@ -595,7 +696,7 @@ function useSkill(state: State, actor: Combatant): void {
             )
           : rivales[0];
       if (target === undefined) break;
-      // El tajo es un golpe: sin el, gastar el turno para quitarle uno al rival
+      // La patada es un golpe: sin ella, gastar el turno para quitarle uno al rival
       // dejaba el tempo igual.
       target.next += delayOf(target);
       if (target.weapon.id !== FISTS.id) {
@@ -604,7 +705,16 @@ function useSkill(state: State, actor: Combatant): void {
         target.weapon = FISTS;
         state.log.push({ type: 'disarm', id: actor.id, target: target.id, weapon: lost.id });
       }
-      resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier: 1 });
+      // Una patada a las corvas (motor 8): pega con los numeros de los punos y el
+      // arma sigue en la mano, sin desgastarse. Antes pegaba con el arma, que podia
+      // romperse en el golpe. Un solo impacto: es una patada, no una tanda. Y siempre
+      // entra (motor 8): el rival perdia el turno aunque la esquivase, y con el
+      // contraataque por reflejos la mana quedaba por debajo del 35% a nivel 3.
+      resolveAttack(state, actor, target, FISTS, {
+        allowCounter: false,
+        multiplier: 1,
+        suelto: true,
+      });
       break;
     }
     default:

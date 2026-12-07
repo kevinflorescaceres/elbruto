@@ -170,8 +170,8 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 
 **Resolución, en este orden:**
 
-1. **Esquiva:** `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)` por ciento. Si esquiva, el defensor puede **contraatacar**: su probabilidad de contra, más 25 si empuña un arma larga. El contraataque no encadena.
-2. **Bloqueo:** solo si el defensor tiene habilidad de bloqueo (pasiva **Mano Zurda**: 15%).
+1. **Esquiva:** `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)` por ciento. Si esquiva, el defensor puede **contraatacar**: su probabilidad de contra, más 25 si empuña un arma larga _(motor 8: más la parte de los reflejos, `clamp(5 + 2 · (agilidad propia − la del atacante), 0, 20)`, solo entre peleones; ver `combate.md` §4.6)_. El contraataque no encadena.
+2. **Bloqueo:** solo si el defensor tiene habilidad de bloqueo (pasiva **Mano Zurda**: 15%) _(motor 8: entre peleones se suma `clamp(fuerza propia − la del atacante, 0, 10)`; ver `combate.md` §4.6)_.
 3. **Daño:** `weapon.damage + aporte * strengthScale / 100`, con variación ±20% y truncado al final. El `aporte` es la fuerza, salvo en las arrojadizas, donde es `agility * 0.7 + strength * 0.3`. Se resta la armadura del defensor en cada impacto _(Ajustado en motor 5: antes solo en el primero)_, salvo con arma **pesada**, que la ignora. Mínimo 1.
 4. **Combos:** tras un impacto, se tira `clamp(weapon.comboRate + agility * 3, 0, 45)`. Hasta **3 impactos** por acción, y cada uno hace el **70% del anterior** (del impacto previo, no de la base). Cada impacto emite su propio `hit` y `damage`.
 
@@ -180,12 +180,12 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 - **Cuero Curtido:** una vez por combate, el golpe que la tumbaría la deja con 1 de vida.
 - **Callo Viejo:** cada impacto que recibe hace 2 menos de daño (armadura persistente).
 - **Pies Ligeros:** tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo.
-- **Brazo de Fragua:** el primer golpe que conecta pega x2.
+- **Brazo de Fragua:** el primer ataque pega x2,5; si lo esquivan o lo paran, se pierde _(motor 8: era x2 al primer golpe que conectaba)_.
 - **Resuello:** al bajar del 30% de vida, suma +12 de velocidad el resto del combate.
 - **Mano Zurda:** 15% de bloquear un impacto.
 - **Revire:** 20% de contraatacar **tras encajar un golpe** (no tras esquivar).
 
-**Activas (una vez por combate):** Trago Largo (cura 50%), Zurriagazo (siguiente golpe x2), Desjarrete (quita turno al rival, lo desarma y pega un golpe).
+**Activas (una vez por combate):** Trago Largo (cura 50%), Seguidilla, antes Zurriagazo (tres ataques seguidos; _motor 8: era el siguiente golpe x2_), Zancadilla, antes Desjarrete (quita turno al rival, lo desarma y le da una patada).
 
 **Gestión de armas:**
 
@@ -193,7 +193,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 - Las **arrojadizas solo se lanzan**, nunca se usan de cerca, y traen un número de tiros por combate (`stock`): las de uno revientan al lanzarse y las demás se agotan _(Ajustado en motor 6: antes no se agotaban)_. Un lanzamiento es un solo impacto, sin combo _(motor 7)_. La Hachuela es la única arma de mano que se lanza: pega ×1,25 y se queda en el suelo el resto del combate _(motor 7)_.
 - Las armas de mano pueden **romperse** en cada impacto que conecta (`breakChance`, de 1 en las de acero a 30 en la Banqueta) _(motor 6)_. Rota o agotada, se pelea a puños hasta sacar otra.
 - Ser desarmado deja el arma inservible. Sin arma se pelea a puños, siempre disponibles.
-- `disarm` solo mediante la habilidad activa correspondiente (Desjarrete).
+- `disarm` solo mediante la habilidad activa correspondiente (Zancadilla).
 
 **Mascotas:** cuestan resistencia al dueño (chucho 2, mastín 3, jabalí 6, con suelo en 0; _ajustado en motor 5: eran 2/4/8_). Pelean por ti, pero te hacen más frágil.
 
@@ -204,7 +204,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 ### Catálogo inicial (nombres y efectos originales)
 
 - **14 armas** en las 5 categorías: rápida, media, larga, pesada, arrojadiza _(motor 6: se suman Vara de Fresno, Garrafa de Greda y Cuchillos de Tiro; motor 7: la Hachuela)_. Campos: `id, name, category, damage, accuracyBonus, interval, comboRate, strengthScale, reach, throwWeight, stock, breakChance`. `throwWeight` es el peso de lanzar en el sorteo de cada turno (0 = nunca); con el tiempo, todas las armas tendrán el suyo.
-- **10 habilidades**, mezcla de pasivas de disparo (Cuero Curtido, Callo Viejo, Pies Ligeros, Brazo de Fragua, Resuello, Mano Zurda, Revire) y activas (Trago Largo, Zurriagazo, Desjarrete). Campos: `id, name, type, effect`.
+- **10 habilidades**, mezcla de pasivas de disparo (Cuero Curtido, Callo Viejo, Pies Ligeros, Brazo de Fragua, Resuello, Mano Zurda, Revire) y activas (Trago Largo, Seguidilla, Zancadilla). Campos: `id, name, type, effect`.
 - **3 mascotas** con stats propias y un `enduranceCost` que paga el dueño.
 
 ---
@@ -270,7 +270,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 
 - Componente React que monta una `Application` de Pixi y la destruye al desmontar.
 - `FightPlayer` recibe el log y construye una línea de tiempo GSAP: cada tipo de evento tiene una función que genera sus tweens.
-- **Ritmo: una acción de un peleón dura un segundo**, siempre. Los eventos de ese turno se reparten ese segundo según su peso. Un contraataque añade otro segundo, porque es otra acción. _(Antes cada evento traía su propia duración y un turno podía durar 0,32 s o 2,0 s: se veía a tirones.)_ Se mide con `pnpm --filter @camorra/web ritmo`.
+- **Ritmo: una acción de un peleón dura un segundo**, siempre. Los eventos de ese turno se reparten ese segundo según su peso. Cada ataque de más en el turno añade otro segundo, porque es otra acción: un contraataque, o la tanda de la Seguidilla _(motor 8)_. _(Antes cada evento traía su propia duración y un turno podía durar 0,32 s o 2,0 s: se veía a tirones.)_ Se mide con `pnpm --filter @camorra/web ritmo`.
 - Controles: reproducir/pausar, velocidad x1/x2, saltar al final.
 - Barras de vida y nombres como overlay.
 - Diseño responsive, pensado también para móvil.

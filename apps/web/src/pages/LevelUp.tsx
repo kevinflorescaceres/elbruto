@@ -83,7 +83,7 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
       // "Reflejos 3 → 6": lo que se gana, contado contra lo que ya se tiene.
       const cambios = Object.entries(option.gains).map(([stat, amount]) => {
         const campo = stat as Campo;
-        // Lo que hace va al lado: elegir entre Reflejos y Brio sin saberlo era a ciegas.
+        // Lo que hace va al lado: elegir entre Reflejos y Ritmo sin saberlo era a ciegas.
         const que = QUE_HACE[campo]?.corto;
         const cifra =
           ahora === undefined

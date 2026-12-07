@@ -12,10 +12,32 @@ import { almacenPorDefecto, type Almacen } from './almacen.js';
 
 export type TipoNovedad = 'nuevo' | 'cambio' | 'arreglo';
 
+export interface PuntoNovedad {
+  tipo: TipoNovedad;
+  /**
+   * Lo que cambia (una estadistica, una maña, un arma), en negrita delante del
+   * texto: «Aguante: todos empiezan…». El texto sigue en minuscula tras los dos puntos.
+   */
+  sujeto?: string;
+  texto: string;
+}
+
+/** Un apartado de una entrada larga, como un cambio de motor. Un solo nivel. */
+export interface CategoriaNovedad {
+  titulo: string;
+  puntos: PuntoNovedad[];
+}
+
 export interface Novedad {
   /** `YYYY-MM-DD`. */
   fecha: string;
-  puntos: { tipo: TipoNovedad; texto: string }[];
+  /** Para las entradas largas: «Cambio de motor». */
+  titulo?: string;
+  /** Los puntos sueltos, sin categoria. */
+  puntos?: PuntoNovedad[];
+  categorias?: CategoriaNovedad[];
+  /** Una frase al final, tras las categorias: «Los combates anteriores no cambian». */
+  cierre?: string;
 }
 
 export const ETIQUETA: Record<TipoNovedad, string> = {
@@ -25,6 +47,157 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 };
 
 export const NOVEDADES: readonly Novedad[] = [
+  {
+    fecha: '2026-12-07',
+    titulo: 'Cambio de motor',
+    categorias: [
+      {
+        titulo: 'Estadísticas',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'Aguante',
+            texto:
+              'todos empiezan con más vida y cada punto de Aguante suma un poco menos. Hasta 10 de Aguante tienes más vida que antes; por encima, algo menos.',
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Fuerza',
+            texto:
+              'si tienes más Fuerza que quien te ataca, a veces paras su golpe en seco: un 1\u00a0% más por cada punto que le sacas, hasta un 10\u00a0%. Se suma a Mano Zurda.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Reflejos',
+            texto:
+              'esquivar depende de la diferencia con tu rival: cada punto de Reflejos que le sacas es un 2,5\u00a0% más de esquivar sus golpes, y cada punto que te saca, un 2,5\u00a0% menos. Antes contaban solo los tuyos.',
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Reflejos',
+            texto:
+              'cuando esquivas, a veces le devuelves el golpe: más cuantos más Reflejos le sacas. Antes solo contraatacaban Revire y las armas largas, que siguen sumando.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Reflejos',
+            texto: 'ya no dan golpes encadenados: eso pasa al Ritmo.',
+          },
+          { tipo: 'cambio', sujeto: 'Ritmo', texto: 'el Brío pasa a llamarse Ritmo.' },
+          {
+            tipo: 'cambio',
+            sujeto: 'Ritmo',
+            texto:
+              'da ahora los golpes encadenados, que antes salían de los Reflejos: con más Ritmo atacas más a menudo y encadenas más golpes.',
+          },
+        ],
+      },
+      {
+        titulo: 'Mañas',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'Brazo de Fragua',
+            texto:
+              'tu primer ataque de la pelea hace dos veces y media el daño (antes, el doble). Si te lo esquivan o te lo paran, lo pierdes: antes esperaba al primer golpe que entrara.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Seguidilla',
+            texto: 'el Zurriagazo pasa a llamarse Seguidilla.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Seguidilla',
+            texto:
+              'son tres ataques seguidos, una vez por pelea, y cada uno se esquiva y encadena por su cuenta. Antes era un solo golpe del doble.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Zancadilla',
+            texto: 'el Desjarrete pasa a llamarse Zancadilla.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Zancadilla',
+            texto:
+              'es una patada: un solo golpe a puños, y tu arma ni se gasta ni se rompe. Antes pegabas con el arma.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Zancadilla',
+            texto:
+              'la patada no se puede esquivar ni contestar, aunque sí parar. El rival sigue perdiendo su siguiente turno y soltando el arma.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Callo Viejo',
+            texto:
+              'frena un 15\u00a0% de cada golpe que recibes, en vez de 2 puntos fijos. Las armas pesadas lo siguen atravesando.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Resuello',
+            texto: 'como sube el Ritmo, ahora también te hace encadenar más golpes.',
+          },
+        ],
+      },
+      {
+        titulo: 'Armas',
+        puntos: [
+          { tipo: 'cambio', sujeto: 'Vara de Fresno', texto: 'pega 10 de daño (antes 9).' },
+          { tipo: 'cambio', sujeto: 'Hachuela', texto: 'pega 11 de daño (antes 9).' },
+          { tipo: 'cambio', sujeto: 'Camote', texto: 'pega 11 de daño (antes 10).' },
+          {
+            tipo: 'arreglo',
+            sujeto: 'Arrojadizas',
+            texto:
+              'si contraatacas con una en la mano, se la lanzas a quien te atacó. Antes la usabas como si fuera de mano.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Cadencia',
+            texto:
+              'en el glosario, lo que se llamaba Ritmo en armas y bichos (cada cuánto golpean) pasa a llamarse Cadencia.',
+          },
+        ],
+      },
+      {
+        titulo: 'Bichos',
+        puntos: [
+          {
+            tipo: 'nuevo',
+            sujeto: 'Ritmo',
+            texto:
+              'los bichos tienen Ritmo, como tu peleón: el Chucho 7, el Mastín 3 y el Jabalí 0. Con él muerden y encadenan mordiscos.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Chucho y Mastín',
+            texto: 'muerden un poco más rápido y encadenan más mordiscos que antes.',
+          },
+        ],
+      },
+      {
+        titulo: 'En pantalla',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'Seguidilla',
+            texto: 'cada ataque dura su segundo, como un ataque normal.',
+          },
+          { tipo: 'cambio', sujeto: 'Zancadilla', texto: 'se ve como una patada.' },
+          {
+            tipo: 'cambio',
+            sujeto: 'Estadísticas',
+            texto:
+              'lo que cuenta cada una al subir de nivel y en el glosario sigue las reglas nuevas.',
+          },
+        ],
+      },
+    ],
+    cierre: 'Los combates anteriores no cambian: se siguen viendo tal como fueron.',
+  },
   {
     fecha: '2026-12-06',
     puntos: [
@@ -465,7 +638,24 @@ export function estrenarVista(almacen: Almacen | null = almacenPorDefecto()): vo
   if (leerVista(almacen) === null) marcarVista(almacen);
 }
 
+/** Todos los puntos de una entrada, los sueltos y los de cada categoria. */
+export function puntosDe(n: Novedad): PuntoNovedad[] {
+  return [...(n.puntos ?? []), ...(n.categorias ?? []).flatMap((c) => c.puntos)];
+}
+
+const lineaMarkdown = (p: PuntoNovedad): string =>
+  `- **${ETIQUETA[p.tipo]}:** ${p.sujeto === undefined ? '' : `_${p.sujeto}:_ `}${p.texto}`;
+
 export function aMarkdown(n: Novedad): string {
-  const puntos = n.puntos.map((p) => `- **${ETIQUETA[p.tipo]}:** ${p.texto}`).join('\n');
-  return `## ${formatearFecha(n.fecha)}\n\n${puntos}\n`;
+  const bloques = [`## ${formatearFecha(n.fecha)}`];
+  if (n.titulo !== undefined) bloques.push(`### ${n.titulo}`);
+  if (n.puntos !== undefined && n.puntos.length > 0)
+    bloques.push(n.puntos.map(lineaMarkdown).join('\n'));
+  // Bajo el titulo de la entrada, las categorias bajan un nivel.
+  const almohadillas = n.titulo === undefined ? '###' : '####';
+  for (const c of n.categorias ?? []) {
+    bloques.push(`${almohadillas} ${c.titulo}`, c.puntos.map(lineaMarkdown).join('\n'));
+  }
+  if (n.cierre !== undefined) bloques.push(n.cierre);
+  return bloques.join('\n\n') + '\n';
 }

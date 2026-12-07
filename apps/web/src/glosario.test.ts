@@ -49,7 +49,7 @@ describe('tablaArmas', () => {
     expect(tabla.columnas.map((c) => c.titulo)).toEqual([
       'Daño',
       'Fuerza',
-      'Ritmo',
+      'Cadencia',
       'Encadenar',
       'Precisión',
       'Rotura',
@@ -61,9 +61,9 @@ describe('tablaArmas', () => {
     const w = getWeapon('hachuela');
     expect(valor('hachuela', 'Daño')).toBe(String(w.damage));
     expect(valor('hachuela', 'Fuerza')).toBe(`${w.strengthScale}%`);
-    expect(valor('hachuela', 'Ritmo')).toBe(`Rápida (${w.interval})`);
-    // La columna ya dice Ritmo: «Ritmo normal (88)» repetia la palabra.
-    expect(valor('verduguillo', 'Ritmo')).toBe(`Normal (${getWeapon('verduguillo').interval})`);
+    expect(valor('hachuela', 'Cadencia')).toBe(`Rápida (${w.interval})`);
+    // La columna ya dice Cadencia: «Cadencia normal (88)» repetia la palabra.
+    expect(valor('verduguillo', 'Cadencia')).toBe(`Normal (${getWeapon('verduguillo').interval})`);
     expect(valor('hachuela', 'Encadenar')).toBe(`${w.comboRate}%`);
     expect(valor('hachuela', 'Precisión')).toBe(`+${w.accuracyBonus}`);
     expect(valor('hachuela', 'Rotura')).toBe(`${w.breakChance}%`);
@@ -93,8 +93,8 @@ describe('tablaBichos', () => {
       'Vida',
       'Daño',
       'Precisión',
-      'Ritmo',
       'Reflejos',
+      'Ritmo',
       'Aguante',
     ]);
     for (const columna of tabla.columnas) expect(columna.ayuda).toMatch(/\.$/);

@@ -91,7 +91,9 @@ group('armas que se rompen', () => {
   it('la banqueta se rompe en mas de la mitad de los combates largos', () => {
     let largos = 0;
     let rotas = 0;
-    for (let seed = 0; seed < SEMILLAS; seed++) {
+    // El doble de semillas: con el contraataque por reflejos (motor 8) los combates
+    // se acortan y con 400 salian 19 largos, por debajo del minimo de 20.
+    for (let seed = 0; seed < SEMILLAS * 2; seed++) {
       const result = combate(['banqueta'], seed);
       if (result.turns < 20) continue;
       largos += 1;
@@ -179,7 +181,7 @@ group('armas que se rompen', () => {
     }
   });
 
-  it('Zurriagazo con una arrojadiza en la mano la lanza y gasta el tiro', () => {
+  it('la Seguidilla con una arrojadiza en la mano la lanza y gasta los tiros', () => {
     let usados = 0;
     for (let seed = 0; seed < SEMILLAS; seed++) {
       const a = { ...peleon(['cascote'], `arm-a-${seed}`), skills: ['zurriagazo'] };
@@ -212,7 +214,10 @@ group('armas que se rompen', () => {
       });
     }
     expect(casos).toBeGreaterThan(30);
-    expect(saca / casos).toBeGreaterThan(0.45);
+    // Sacar y atacar pesan lo mismo (60 y 60): lo esperado es la mitad. Con 4000
+    // semillas sale el 48% (motor 8) y el 45% (motor 7); con ~50 casos el ruido
+    // es de ±7, asi que el 45% de antes fallaba por azar.
+    expect(saca / casos).toBeGreaterThan(0.35);
   });
 });
 
@@ -303,6 +308,6 @@ group('eleccion de arma', () => {
   });
 });
 
-it('ENGINE_VERSION es 7', () => {
-  expect(ENGINE_VERSION).toBe(7);
+it('ENGINE_VERSION es 8', () => {
+  expect(ENGINE_VERSION).toBe(8);
 });

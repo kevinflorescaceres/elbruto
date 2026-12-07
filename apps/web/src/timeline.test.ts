@@ -201,11 +201,26 @@ group('buildTimeline', () => {
       remates: 0,
     };
     const bastan = () => Object.values(vistos).every((n) => n >= VECES);
-    for (let seed = 0; seed < 160 && !bastan(); seed++) {
+    // Las clases que cuenta un golpe, sacadas del guion sin montar la escena:
+    // montar la linea de tiempo es lo caro, y la pesada a una mano sale en pocos
+    // combates (con el motor 8 hicieron falta 131). Un combate que no trae nada
+    // que falte ver no se monta. Repite el reparto de abajo: si cambia alli,
+    // cambia aqui.
+    type Clase = keyof typeof vistos;
+    const clases = (golpe: Pose): Clase[] => {
+      const out: Clase[] = golpe.remata === true ? ['remates'] : [];
+      if (golpe.anim === 'attackCruzado') return [...out, 'cruzados'];
+      const pesada = golpe.anim === 'attackPesada';
+      if (!pesada && golpe.anim !== 'attackLarga') return [...out, 'punos'];
+      const unaMano = golpe.arma !== undefined && !seCogeADosManos(golpe.arma);
+      if (pesada) return [...out, unaMano ? 'pesadaUnaMano' : 'pesadaDosManos'];
+      return [...out, unaMano ? 'largaUnaMano' : 'largaDosManos'];
+    };
+    for (let seed = 0; seed < 400 && !bastan(); seed++) {
       rigs.clear();
       const scene = planFight(fight(seed));
       const golpes = golpesEncadenados(scene);
-      if (golpes.length === 0) continue;
+      if (!golpes.some(({ golpe }) => clases(golpe).some((c) => vistos[c] < VECES))) continue;
       const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
       tl.pause();
       for (const { golpe, contacto, turno } of golpes) {

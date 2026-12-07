@@ -2,7 +2,7 @@
  * Mide los objetivos de sensacion de COMBATE.md §3. Son objetivos propios del
  * proyecto, no datos de nadie: se ajustan las constantes hasta entrar en rango.
  */
-import { applyLevelUpOption, createBrute, growTo } from './brute.js';
+import { applyLevelUpOption, createBrute, growTo, puedePagar } from './brute.js';
 import { PETS, SKILLS, WEAPONS } from './catalog.js';
 import { mulberry32, pick, randInt, type Rng } from './prng.js';
 import { simulate } from './simulate.js';
@@ -252,6 +252,8 @@ export function frenteAPuntos(
     for (let i = 0; jugados < combates && i < combates * 3; i++) {
       const base = growTo(createBrute(`elige-${nivel}-${i}`), nivel, rng);
       if ([...base.weapons, ...base.skills, ...base.pets].includes(id)) continue;
+      // Un bicho que no puede pagar no se le ofrece: medirlo seria medir una eleccion que no existe.
+      if (opcion.type === 'pet' && !puedePagar(base, id)) continue;
       const con = applyLevelUpOption(base, opcion);
       const sin = applyLevelUpOption(base, puntosAlAzar(rng));
       // Lado alterno: el lado A no lleva ventaja, pero asi ni se plantea.
@@ -308,6 +310,8 @@ export function frenteAPuntosEnCampo(combates: number, nivel: number): Map<strin
     for (let i = 0; jugados < combates && i < combates * 3; i++) {
       const base = growTo(createBrute(`campo-${nivel}-${i}`), nivel, rng);
       if ([...base.weapons, ...base.skills, ...base.pets].includes(id)) continue;
+      // Un bicho que no puede pagar no se le ofrece: medirlo seria medir una eleccion que no existe.
+      if (opcion.type === 'pet' && !puedePagar(base, id)) continue;
       const con = applyLevelUpOption(base, opcion);
       const sin = applyLevelUpOption(base, puntosAlAzar(rng));
       const rival = growTo(createBrute(`campo-rival-${nivel}-${i}`), nivel, rng);

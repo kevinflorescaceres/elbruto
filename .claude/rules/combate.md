@@ -8,29 +8,37 @@ paths:
 
 `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto. Lo implementado:
 
-- **Vida** `floor(30 + resistencia*6 + nivel*3)`. El término por nivel sube la vida en
+- **Vida** `floor(40 + resistencia*5 + nivel*3)` (motor 8; era `30 + 6·resistencia`). El término por nivel sube la vida en
   paralelo al daño, para que el combate no se acorte al subir. Era 1,5; pasó a 3 al quitar
   el redondeo de la fuerza, que subió el daño a nivel 10.
 - **Intervalo** `round(intervalo*100 / (10 + velocidad))`, con un ±18% de azar. Sin ese
   azar, dos peleones iguales alternan en lockstep y nunca encadenan dos acciones.
 - **Combos**: hasta 3 impactos, cada uno al 70% del **anterior** (no de la base), con
-  probabilidad `comboRate + agilidad*3`, tope 45%.
+  probabilidad `comboRate + velocidad*3`, tope 45% (motor 8; era la agilidad). Es la velocidad del
+  momento, así que Resuello también sube el combo. Los bichos tienen velocidad desde el motor 8: acelera
+  su mordisco común (130) y da su combo.
 - **Daño**: el aporte de la fuerza no se redondea; se trunca una sola vez, tras el ±20%.
-  La armadura frena **cada** impacto (motor 5; antes solo el primero), con mínimo 1.
-- **Nivel 1**: sin arma, con una maña al azar que nunca es Desjarrete (no hay nada que
+  La armadura frena **cada** impacto (motor 5; antes solo el primero) en **porcentaje** (motor 8:
+  `round(golpe·(100−armadura)/100)`; restar 2 fijos pesaba un tercio a nivel 1 y nada a nivel 30), con mínimo 1.
+- **Nivel 1**: sin arma, con una maña al azar que nunca es la Zancadilla (`desjarrete`) (no hay nada que
   desarmar). Por eso los puños pegan 6 y no 3.
-- **Defensa** en orden: esquiva → bloqueo → contraataque. El contraataque responde a la
-  **esquiva**, y un arma larga en la mano añade 25 puntos. Revire es la excepción: también
-  responde tras **encajar** un golpe (solo su porcentaje, sin el bonus del arma larga).
+- **Defensa** en orden: esquiva → bloqueo → contraataque. El bloqueo es Mano Zurda más, entre peleones,
+  `clamp(fuerza propia − la del atacante, 0, 10)` (motor 8, flojo a propósito: más fuerte, la fuerza dominaba
+  y las armas se rompían más). El contraataque responde a la
+  **esquiva**: entre peleones suma `clamp(5 + 2·(agilidad propia − la del atacante), 0, 20)` (motor 8,
+  relativo como la esquiva para que no crezca con el nivel), y un arma larga en la mano añade 25 puntos.
+  Revire es la excepción: también responde tras **encajar** un golpe (solo su porcentaje, sin reflejos
+  ni arma larga). Con una arrojadiza en la mano, contestar es lanzarla (`contestar`, motor 8).
 - **Arrojadizas** (motor 6): solo se lanzan, traen `stock` tiros por combate (las de uno revientan al
   lanzarse) y el daño escala con agilidad.
 - **Lanzar** (motor 7): un lanzamiento es un solo impacto, sin combo y sin acercarse (`lanzado` en
-  `resolveAttack`). No se ata a la categoría: `comboRate` es el extra del arma sobre la agilidad, y
+  `resolveAttack`). No se ata a la categoría: `comboRate` es el extra del arma sobre la velocidad, y
   un 0 no quiere decir "no encadena" (las pesadas también tienen 0 y encadenan). La Hachuela es la
   única de mano con `throwWeight` mayor que 0 (peso de lanzar en `act()`; 0 = nunca, y con el tiempo todas tendrán el suyo): lanzada pega ×1,25 (`LANZAR_ARMA_DE_MANO`) y se queda en el suelo
   el resto del combate, sin romperse. Para compensar el combo perdido, las arrojadizas escalan más
   con la agilidad (`strengthScale` 110, cuchillos 100), no con más daño base: el combo venía de la
-  agilidad y crecía con el nivel.
+  agilidad y crecía con el nivel (desde el motor 8 viene de la velocidad: falta ver si el escalado sigue
+  haciendo falta).
 - **Elección de arma** (`weaponScore`, motor 7): daño esperado por tiempo con la misma cuenta que el
   golpe (`aporteDe`, `comboDe`): maña en las arrojadizas, combo esperado (ninguno al lanzar) y la
   armadura en cada impacto salvo pesadas. Antes contaba solo la fuerza, y con el escalado de 110
@@ -42,16 +50,27 @@ paths:
 - **Mañas de disparo** (motor 5): ninguna maña da "+N a una estadística", que ya lo da subir de
   nivel. Cuero Curtido, Resuello, Pies Ligeros y Brazo de Fragua se disparan en un momento del
   combate y lo dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando.
-  Trago Largo solo se bebe por debajo de la mitad de vida, y Desjarrete es un golpe que además
+  Trago Largo solo se bebe por debajo de la mitad de vida, y la Zancadilla es un golpe que además
   hace perder el turno al rival (y lo desarma si lleva arma).
+- **Brazo de Fragua y Seguidilla** (motor 8): Brazo de Fragua se anuncia en el primer ataque, antes de la
+  esquiva, y pega x2,5 si entra; esquivado o parado, se pierde (era x2 al primer golpe que entraba, y era la
+  misma maña que el Zurriagazo de entonces sin poder fallar). La Seguidilla (`flurry`, id `zurriagazo`; se
+  llamó Zurriagazo) ataca tres veces seguidas con `attack()`, cada una con su esquiva, combo y contra; para
+  si alguien cae. El cliente da un segundo a cada ataque del turno (`repartirTiempo`), así que la tanda dura tres.
+- **La Zancadilla (id `desjarrete`; se llamó Desjarrete) es una patada** (motor 8): un impacto a puños, sin combo, con `suelto` en
+  `resolveAttack`: no se esquiva ni admite contraataque (sí se para). El arma de quien patea sigue en la
+  mano y no se gasta.
 - **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos
   `A0-pet-0`. El objetivo se sortea entre los rivales vivos (los dos peleones pesan 5, los bichos 1),
-  Desjarrete barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.
+  la Zancadilla barre a uno de los dos al azar y el arma se elige contra el primer peleon rival en pie.
   Acaba cuando caen los dos peleones de un lado; los bichos de un caido siguen. Al tope de turnos gana
   el lado con mas vida sumada. `simulate.dorado.test.ts` fija la huella del 1v1: si cambia, han
   cambiado las reglas y sube `ENGINE_VERSION`.
 
-**Desviaciones del documento, medidas:** la esquiva es `17 + agilidad*3` y no `10 + agilidad*2`
+**Desviaciones del documento, medidas:** desde el motor 8, entre peleones la esquiva es
+`26 + 2,5·(agilidad del defensor − agilidad del atacante)` (con agilidades iguales, la de antes con 3; fue 3 por
+punto hasta que llegó el bloqueo por fuerza);
+con bichos sigue `17 + agilidad*3`. Esa fue la desviación original: `17 + agilidad*3` y no `10 + agilidad*2`
 (con base 10 los fallos se quedaban en 12,6% y el objetivo es 20-35%; el ×3 es para que un
 punto de agilidad valga casi lo que uno de resistencia), y el techo del clamp es 36 y no 40
 (con 40, a nivel 10 los fallos se iban a 35,6%).

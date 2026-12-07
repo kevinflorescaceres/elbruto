@@ -55,6 +55,17 @@ export function describe(
     case 'attack':
       // Lanzar es `throwWeapon` y luego el `attack` con esa misma arma.
       if (previo?.type === 'throwWeapon' && previo.id === event.id) return null;
+      // La patada de Desjarrete (motor 8) ya la cuenta la frase de la maña: el
+      // `attack` a punos que la sigue no es otro golpe. Hasta el motor 7 pegaba
+      // con el arma, y ese si se dice.
+      if (
+        event.weapon === FISTS.id &&
+        (previo?.type === 'disarm' ||
+          (previo?.type === 'skill' && getSkill(previo.skill).effect.kind === 'disarm')) &&
+        previo.id === event.id
+      ) {
+        return null;
+      }
       // Contraatacar es `counter` y luego su `attack`: se cuenta con el golpe.
       if (previo?.type === 'counter' && previo.id === event.id) {
         return quien(event.id, `responde${a(event.target)} con ${weaponName(event.weapon)}.`);
@@ -74,6 +85,13 @@ export function describe(
     case 'drawWeapon':
       return quien(event.id, `echa mano de ${weaponName(event.weapon)}.`);
     case 'throwWeapon':
+      // Contestar con una arrojadiza es lanzarla (motor 8).
+      if (previo?.type === 'counter' && previo.id === event.id) {
+        return quien(
+          event.id,
+          `responde${a(event.target)} lanzándole ${weaponName(event.weapon)}.`,
+        );
+      }
       return corto && esPeleon(event.target)
         ? quien(event.id, `lanza ${weaponName(event.weapon)}.`)
         : quien(event.id, `le tira ${weaponName(event.weapon)} a ${nameOf(event.target)}.`);
@@ -103,9 +121,12 @@ export function describe(
         case 'afterDodge':
           return quien(event.id, `sale del quiebro y entra seguro.`);
         case 'firstBlow':
-          return quien(event.id, `mete el primer golpe con todo el brazo.`);
+          // Se anuncia al echar el brazo, antes de saber si entra: no puede decir "mete".
+          return quien(event.id, `le echa todo el brazo al primer golpe.`);
+        case 'flurry':
+          return quien(event.id, `se le va encima sin dar respiro.`);
         case 'disarm':
-          return quien(event.id, `le tira un tajo a las piernas.`);
+          return quien(event.id, `le barre las piernas de una patada.`);
         default:
           return quien(event.id, `tira de ${skill.name}.`);
       }

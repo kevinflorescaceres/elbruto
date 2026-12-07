@@ -95,11 +95,12 @@ group('planFight', () => {
         if (contra === undefined) continue;
         contras++;
         expect(beat.moves.some((m) => m.kind === 'lunge' || m.kind === 'pose')).toBe(false);
-        // El ataque llega en los beats siguientes, del mismo que contraataca.
+        // El ataque llega en los beats siguientes, del mismo que contraataca: una
+        // embestida, o un lanzamiento si lleva una arrojadiza (motor 8).
         const ataque = scene.beats
           .slice(i + 1, i + 4)
           .flatMap((b) => b.moves)
-          .find((m) => m.kind === 'lunge');
+          .find((m) => m.kind === 'lunge' || (m.kind === 'pose' && m.anim === 'throw'));
         expect(ataque).toMatchObject({ id: contra.kind === 'float' ? contra.id : '' });
       }
     }
@@ -283,6 +284,59 @@ group('planFight', () => {
     expect(vistos.size).toBe(18);
     expect(animados.size).toBe(17);
   }, 30_000);
+
+  it('el golpe de Desjarrete es una patada, y en las repeticiones de antes, el arma', () => {
+    // Motor 8: tras la mana, un `attack` a punos aunque la mano siga con la chaira.
+    const golpeDe = (arma: string) => {
+      const scene = planFight({
+        winner: 'A',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          {
+            type: 'spawn',
+            id: 'A',
+            name: 'A',
+            side: 'A',
+            isPet: false,
+            hp: 30,
+            maxHp: 30,
+            weapon: 'chaira',
+          },
+          {
+            type: 'spawn',
+            id: 'B',
+            name: 'B',
+            side: 'B',
+            isPet: false,
+            hp: 30,
+            maxHp: 30,
+            weapon: 'chaira',
+          },
+          { type: 'turn', id: 'A' },
+          { type: 'skill', id: 'A', skill: 'desjarrete' },
+          { type: 'disarm', id: 'A', target: 'B', weapon: 'chaira' },
+          { type: 'move', id: 'A', target: 'B' },
+          { type: 'attack', id: 'A', target: 'B', weapon: arma },
+          { type: 'hit', id: 'A', target: 'B' },
+          { type: 'damage', id: 'B', amount: 5, hp: 25 },
+          { type: 'turn', id: 'A' },
+          { type: 'attack', id: 'A', target: 'B', weapon: 'chaira' },
+          { type: 'hit', id: 'A', target: 'B' },
+          { type: 'damage', id: 'B', amount: 5, hp: 20 },
+        ],
+      });
+      return scene.beats
+        .flatMap((b) => b.moves)
+        .filter((m): m is Extract<Move, { kind: 'pose' }> => m.kind === 'pose')
+        .filter((m) => m.id === 'A' && m.anim.startsWith('attack'))
+        .map((m) => m.anim);
+    };
+    // El siguiente golpe ya es con la chaira: la patada es solo la de la mana.
+    expect(golpeDe('punos')).toEqual(['attackPatada', 'attackRapida']);
+    expect(golpeDe('chaira')).toEqual(['attackRapida', 'attackRapida']);
+  });
 
   it('weaponLost deja al peleon a punos, y si se rompe saltan los trozos', () => {
     const escena = (reason: 'rota' | 'agotada', weapon: string) =>
@@ -657,19 +711,25 @@ group('planFight', () => {
     // El ritmo es lo que hace que un combate se siga con la vista. Antes cada
     // evento traia su duracion y un turno podia durar 0,32 s o 2,0 s.
     for (let seed = 0; seed < 120; seed++) {
-      const scene = planFight(fight(seed));
+      const replay = fight(seed);
+      const scene = planFight(replay);
 
       // Un turno empieza con su latido; el hueco hasta el siguiente es su duracion.
       const inicios = scene.beats
         .filter((b) => b.moves.some((m) => m.kind === 'pulse'))
         .map((b) => b.at);
+      // Un segundo por ataque del turno (los contraataques y la tanda del
+      // Seguidilla cuentan), y uno si no ataca nadie: sacar un arma, beber.
+      const turnos: number[] = [];
+      for (const e of replay.log) {
+        if (e.type === 'turn') turnos.push(0);
+        else if (e.type === 'attack') turnos.push((turnos.pop() ?? 0) + 1);
+      }
 
       for (let i = 1; i < inicios.length; i++) {
         const dura = (inicios[i] ?? 0) - (inicios[i - 1] ?? 0);
-        // Una accion, o dos si en ese turno hubo contraataque.
-        const valido =
-          Math.abs(dura - SEGUNDOS_POR_ACCION) < 1e-6 ||
-          Math.abs(dura - SEGUNDOS_POR_ACCION * 2) < 1e-6;
+        const acciones = Math.max(1, turnos[i - 1] ?? 0);
+        const valido = Math.abs(dura - SEGUNDOS_POR_ACCION * acciones) < 1e-6;
         // Si alguien cae, la caida se suma al turno: dura mas, nunca menos.
         const cae = scene.beats.some(
           (b) =>
@@ -1013,7 +1073,11 @@ group('pistaDeCaras', () => {
   });
 
   it('a x2 los ojos siguen cerrandose de vez en cuando', () => {
-    const scene = planFight(fight(7));
+    // El combate mas largo de los 16 primeros: en uno corto, uno de los dos puede
+    // parpadear una sola vez por azar, y el test mediria el motor y no el parpadeo.
+    const semillas = Array.from({ length: 16 }, (_, i) => i);
+    const larga = semillas.reduce((a, b) => (fight(b).turns > fight(a).turns ? b : a));
+    const scene = planFight(fight(larga));
     for (const cambios of pistaDeCaras(scene, { parpadeo: true, escala: 2 }).values()) {
       expect(cambios.filter((c) => c.cara === 'parpadeo').length).toBeGreaterThan(1);
     }

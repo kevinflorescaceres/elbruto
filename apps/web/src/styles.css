@@ -1298,6 +1298,57 @@ main:has(.confirmar) + .pie,
   color: var(--acento);
 }
 
+/* Las entradas largas (un cambio de motor): un titulo y un solo nivel de categorias. */
+.novedad-titulo {
+  margin: var(--e-4) 0 var(--e-2);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.novedad-cierre {
+  margin: var(--e-4) 0 var(--e-5);
+}
+
+.novedad-categoria-titulo {
+  margin: var(--e-5) 0 var(--e-3);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-cuerpo);
+  font-weight: 800;
+}
+
+.novedad-categoria .novedad-puntos {
+  margin-bottom: var(--e-3);
+}
+
+/* En el modal, plegadas: una fila por categoria con su cuenta, hasta que se abre. */
+details.novedad-categoria {
+  border-top: 1px solid var(--linea);
+}
+
+details.novedad-categoria:last-of-type {
+  border-bottom: 1px solid var(--linea);
+}
+
+details.novedad-categoria summary {
+  cursor: pointer;
+  /* El area tactil, no solo la linea de texto. */
+  padding-block: var(--e-2);
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+}
+
+details.novedad-categoria[open] summary {
+  margin-bottom: var(--e-2);
+}
+
+.novedad-cuenta {
+  color: var(--apagado);
+  font-family: var(--letra-cuerpo);
+  font-weight: 400;
+}
+
 .novedad-reportar {
   display: flex;
   flex-wrap: wrap;

@@ -131,7 +131,7 @@ export const WEAPONS: readonly Weapon[] = [
     id: 'vara',
     name: 'Vara de Fresno',
     category: 'larga',
-    damage: 9,
+    damage: 10,
     accuracyBonus: 3,
     interval: 86,
     comboRate: 6,
@@ -177,7 +177,7 @@ export const WEAPONS: readonly Weapon[] = [
     id: 'hachuela',
     name: 'Hachuela',
     category: 'media',
-    damage: 9,
+    damage: 11,
     accuracyBonus: 2,
     interval: 80,
     comboRate: 9,
@@ -194,7 +194,9 @@ export const WEAPONS: readonly Weapon[] = [
     id: 'cascote',
     name: 'Camote',
     category: 'arrojadiza',
-    damage: 10,
+    // Motor 8: 11 (era 10). Con el bloqueo por fuerza quedaba en el 35,2% frente a 3
+    // puntos a niveles 8 y 10, justo en el borde.
+    damage: 11,
     accuracyBonus: 3,
     interval: 64,
     comboRate: 0,
@@ -260,7 +262,7 @@ export const SKILLS: readonly Skill[] = [
     id: 'callo-viejo',
     name: 'Callo Viejo',
     type: 'pasiva',
-    effect: { kind: 'armor', amount: 2 },
+    effect: { kind: 'armor', amount: 15 },
   },
   {
     id: 'pies-ligeros',
@@ -272,7 +274,8 @@ export const SKILLS: readonly Skill[] = [
     id: 'brazo-de-fragua',
     name: 'Brazo de Fragua',
     type: 'pasiva',
-    effect: { kind: 'firstBlow', multiplier: 2 },
+    // Motor 8: x2,5 al primer ataque, entre o no. Era x2 al primer golpe que entraba.
+    effect: { kind: 'firstBlow', multiplier: 2.5 },
   },
   {
     id: 'resuello',
@@ -300,14 +303,17 @@ export const SKILLS: readonly Skill[] = [
     effect: { kind: 'heal', percent: 50 },
   },
   {
+    // Se llamo Zurriagazo hasta el motor 8: en Chile no se entendia. El id se queda.
     id: 'zurriagazo',
-    name: 'Zurriagazo',
+    name: 'Seguidilla',
     type: 'activa',
-    effect: { kind: 'power', multiplier: 2 },
+    // Motor 8: tres ataques seguidos. Era un golpe x2, la peor mana del catalogo.
+    effect: { kind: 'flurry', attacks: 3 },
   },
   {
+    // Se llamo Desjarrete hasta el motor 8: en Chile no se entendia. El id se queda.
     id: 'desjarrete',
-    name: 'Desjarrete',
+    name: 'Zancadilla',
     type: 'activa',
     effect: { kind: 'disarm' },
   },
@@ -324,8 +330,8 @@ export const PETS: readonly Pet[] = [
     hp: 26,
     damage: 5,
     accuracyBonus: 6,
-    interval: 80,
     agility: 5,
+    speed: 7,
     enduranceCost: 2,
   },
   {
@@ -334,8 +340,8 @@ export const PETS: readonly Pet[] = [
     hp: 46,
     damage: 9,
     accuracyBonus: 2,
-    interval: 105,
     agility: 2,
+    speed: 3,
     enduranceCost: 3,
   },
   {
@@ -344,8 +350,8 @@ export const PETS: readonly Pet[] = [
     hp: 72,
     damage: 17,
     accuracyBonus: -2,
-    interval: 130,
     agility: 0,
+    speed: 0,
     enduranceCost: 6,
   },
 ];

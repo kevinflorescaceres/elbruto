@@ -34,18 +34,19 @@ export interface Weapon {
 export type SkillEffect =
   /** Una vez por combate, el golpe que lo tumbaria lo deja con 1 de vida. */
   | { kind: 'lastStand' }
-  /** Al bajar del `below`% de vida, suma `speed` de brio el resto del combate. */
+  /** Al bajar del `below`% de vida, suma `speed` de ritmo el resto del combate. */
   | { kind: 'secondWind'; below: number; speed: number }
   /** Tras esquivar, su siguiente ataque no se esquiva y suma `combo` al de encadenar. */
   | { kind: 'afterDodge'; combo: number }
-  /** El primer golpe que conecta en el combate pega `multiplier` veces mas. */
+  /** El primer ataque del combate pega `multiplier` veces mas; si no entra, se pierde. */
   | { kind: 'firstBlow'; multiplier: number }
-  /** Cada impacto que recibe hace `amount` menos de dano, salvo de armas pesadas. */
+  /** Porcentaje que quita a cada impacto recibido, salvo de armas pesadas (motor 8; antes, puntos fijos). */
   | { kind: 'armor'; amount: number }
   | { kind: 'block'; chance: number }
   | { kind: 'counter'; chance: number }
   | { kind: 'heal'; percent: number }
-  | { kind: 'power'; multiplier: number }
+  /** Una vez por combate, `attacks` ataques seguidos (motor 8; antes, un golpe x2). */
+  | { kind: 'flurry'; attacks: number }
   | { kind: 'disarm' };
 
 export interface Skill {
@@ -62,8 +63,12 @@ export interface Pet {
   hp: number;
   damage: number;
   accuracyBonus: number;
-  interval: number;
   agility: number;
+  /**
+   * Ritmo, como el de un peleon: acelera su mordisco (`MORDISCO_INTERVALO`) y da
+   * su combo. Hasta el motor 8 cada bicho traia su intervalo y no tenia ritmo.
+   */
+  speed: number;
   /** Lo que le cuesta al dueno en resistencia (COMBATE.md §4.8). */
   enduranceCost: number;
 }
@@ -156,7 +161,7 @@ export interface Combatant {
 export interface Pasivas {
   /** Cuero Curtido sin gastar. */
   aguanta: boolean;
-  /** Resuello sin disparar: umbral de vida (%) y brio que suma. */
+  /** Resuello sin disparar: umbral de vida (%) y ritmo que suma. */
   resuello: { below: number; speed: number } | null;
   /** Pies Ligeros: lo que suma al combo, y si el siguiente ataque va cargado. */
   quiebro: { combo: number; listo: boolean } | null;

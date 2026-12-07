@@ -178,22 +178,52 @@ group('manas de disparo (motor 5)', () => {
     expect(vistos).toBeGreaterThan(0);
   });
 
-  it('Brazo de Fragua carga el primer golpe que entra, una sola vez', () => {
+  it('Brazo de Fragua se juega en el primer ataque, entre o no, una sola vez', () => {
     let vistos = 0;
+    let perdidos = 0;
     for (const { log } of conMana('brazo-de-fragua')) {
       const veces = disparos(log, 'brazo-de-fragua');
       expect(veces.length).toBeLessThanOrEqual(1);
       for (const i of veces) {
         vistos++;
-        expect(log[i + 1]).toMatchObject({ type: 'hit', id: 'A' });
-        // Es el primer impacto de A en el combate.
-        expect(log.slice(0, i).some((e) => e.type === 'hit' && e.id === 'A')).toBe(false);
+        // Sale en el primer ataque de A (Pies Ligeros puede anunciarse antes).
+        const antes = log
+          .slice(0, i)
+          .filter((e) => e.type !== 'skill')
+          .at(-1);
+        expect(antes).toMatchObject({ type: 'attack', id: 'A' });
+        expect(log.slice(0, i).filter((e) => e.type === 'attack' && e.id === 'A')).toHaveLength(1);
+        // Y se gasta aunque no entre.
+        const despues = log.slice(i + 1).find((e) => e.type !== 'skill');
+        expect(['hit', 'evade', 'block']).toContain(despues?.type);
+        if (despues?.type !== 'hit') perdidos++;
       }
     }
     expect(vistos).toBeGreaterThan(0);
+    expect(perdidos).toBeGreaterThan(0);
   });
 
-  it('Desjarrete sirve contra quien va a punos: el tajo golpea igual', () => {
+  it('la Seguidilla ataca tres veces seguidas antes de que actue nadie mas', () => {
+    let completas = 0;
+    for (const { log } of conMana('zurriagazo')) {
+      for (const i of disparos(log, 'zurriagazo')) {
+        // Hasta el siguiente turno de quien sea: los contraataques del rival no cuentan.
+        const fin = log.findIndex((e, j) => j > i && (e.type === 'turn' || e.type === 'end'));
+        const tanda = log.slice(i + 1, fin === -1 ? undefined : fin);
+        // Un contraataque de A tambien es un `attack` suyo: se descuenta.
+        const deA = (tipo: string) =>
+          tanda.filter((e) => e.type === tipo && 'id' in e && e.id === 'A').length;
+        const ataques = deA('attack') - deA('counter');
+        expect(ataques).toBeLessThanOrEqual(3);
+        if (ataques === 3) completas++;
+        // Menos de tres solo si la pelea se acabo por el camino.
+        else expect(tanda.some((e) => e.type === 'death')).toBe(true);
+      }
+    }
+    expect(completas).toBeGreaterThan(0);
+  });
+
+  it('Desjarrete sirve contra quien va a punos: la patada golpea igual', () => {
     let aPunos = 0;
     for (const { log } of conMana('desjarrete')) {
       for (const i of disparos(log, 'desjarrete')) {
@@ -203,5 +233,88 @@ group('manas de disparo (motor 5)', () => {
       }
     }
     expect(aPunos).toBeGreaterThan(0);
+  });
+
+  it('Desjarrete es una patada: un solo impacto a punos, y el arma en mano ni se gasta', () => {
+    let armados = 0;
+    for (const { log } of conMana('desjarrete')) {
+      for (const i of disparos(log, 'desjarrete')) {
+        const resto = log.slice(i + 1);
+        const golpe = resto.findIndex((e) => e.type === 'attack');
+        expect(resto[golpe]).toMatchObject({ type: 'attack', id: 'A', weapon: 'punos' });
+        // Hasta el siguiente ataque de quien sea, o el final: como mucho un impacto de A.
+        const tras = resto.slice(golpe + 1);
+        const fin = tras.findIndex((e) => e.type === 'attack' || e.type === 'counter');
+        const tramo = fin === -1 ? tras : tras.slice(0, fin);
+        expect(tramo.filter((e) => e.type === 'hit' && e.id === 'A').length).toBeLessThanOrEqual(1);
+        expect(tramo.some((e) => e.type === 'weaponLost' && e.id === 'A')).toBe(false);
+        // Motor 8: la patada siempre entra (se puede parar, no esquivar) y no se contesta.
+        expect(tras[0]?.type).not.toBe('evade');
+        expect(tras[fin]?.type).not.toBe('counter');
+        // Con que se pegaba antes de la mana: si era un arma, la patada no la suelta.
+        const antes = log
+          .slice(0, i)
+          .filter((e) => e.type === 'attack' && e.id === 'A')
+          .at(-1);
+        if (antes?.type === 'attack' && antes.weapon !== 'punos') armados++;
+      }
+    }
+    expect(armados).toBeGreaterThan(0);
+  });
+});
+
+group('contraataque (motor 8)', () => {
+  it('tras esquivar contesta quien tiene mas reflejos, y nada quien tiene muchos menos', () => {
+    let esquivas = 0;
+    let contras = 0;
+    let delLento = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      // Sin manas ni armas: ni Revire ni arma larga, solo los reflejos.
+      const base = {
+        ...growTo(createBrute(`contra-${seed}`), 5, mulberry32(seed)),
+        weapons: [],
+        skills: [],
+        pets: [],
+      };
+      const agil = { ...base, agility: base.agility + 8 };
+      for (const e of simulate(agil, base, seed).log as FightEvent[]) {
+        if (e.type === 'evade' && e.id === 'A') esquivas++;
+        if (e.type === 'counter' && e.id === 'A') contras++;
+        if (e.type === 'counter' && e.id === 'B') delLento++;
+      }
+    }
+    expect(delLento).toBe(0);
+    // 5 + 2 por cada uno de los 8 puntos de diferencia: 21, al tope de 20.
+    expect(contras / esquivas).toBeGreaterThan(0.15);
+    expect(contras / esquivas).toBeLessThan(0.25);
+  });
+});
+
+group('bloqueo (motor 8)', () => {
+  it('para algun golpe quien tiene mas fuerza, y ninguno quien tiene menos', () => {
+    let recibidos = 0;
+    let paradas = 0;
+    let delFlojo = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      // Sin manas ni armas: sin Mano Zurda, solo la fuerza.
+      const base = {
+        ...growTo(createBrute(`bloqueo-${seed}`), 5, mulberry32(seed)),
+        weapons: [],
+        skills: [],
+        pets: [],
+      };
+      const fuerte = { ...base, strength: base.strength + 6 };
+      for (const e of simulate(fuerte, base, seed).log as FightEvent[]) {
+        // Lo que B no falla por esquiva: o lo para A, o le entra.
+        if (e.type === 'block' && e.id === 'A') paradas++;
+        if (e.type === 'block' && e.id === 'B') delFlojo++;
+        if ((e.type === 'block' && e.id === 'A') || (e.type === 'hit' && e.id === 'B')) recibidos++;
+      }
+    }
+    expect(delFlojo).toBe(0);
+    // Un 1% por punto de diferencia: 6. Los `hit` cuentan cada impacto del combo, asi
+    // que la proporcion sale algo por debajo.
+    expect(paradas / recibidos).toBeGreaterThan(0.03);
+    expect(paradas / recibidos).toBeLessThan(0.08);
   });
 });
