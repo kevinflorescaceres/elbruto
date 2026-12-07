@@ -77,7 +77,7 @@ const ESTRELLITAS = {
 };
 
 /** La pierna que se afloja al final de la muerte: cuando, cuanto tarda y adonde llega. */
-const AFLOJA = { tras: 0.35, dura: 0.7, hasta: -0.06 };
+const AFLOJA = { tras: 0.35, dura: 0.7, muslo: -0.2, canilla: 0.45 };
 
 /** Dos actores mas separados que esto en vertical no estan en la misma fila de suelo. */
 const FILA_DE_SUELO = 40;
@@ -1302,16 +1302,16 @@ function addMove(
           tl.set(view.body, { tint: aclarar(APAGADO, cuanto) }, suelo + i * 0.06);
         });
         estrellitas(tl, escena, view, sitio, suelo);
-        // Lo ultimo que se mueve: ya quieto, la pierna levantada se afloja y baja
-        // un poco, despacio. Sin gag: es el cuerpo que se rinde. Fuera de la pose
-        // porque en ella el ultimo tramo dura unos 80 ms y no se veia.
-        const pierna = view.rig.parts.get('legFront');
-        if (!menosMovimiento && pierna !== undefined) {
-          tl.to(
-            pierna,
-            { rotation: AFLOJA.hasta, duration: AFLOJA.dura, ease: 'sine.inOut' },
-            at + duration + AFLOJA.tras,
-          );
+        // Lo ultimo que se mueve: ya quieto, la rodilla alzada cede un poco y el
+        // pie se desliza, despacio. Sin gag: es el cuerpo que se rinde. Fuera de
+        // la pose porque en ella el ultimo tramo dura unos 80 ms y no se veia.
+        const muslo = view.rig.parts.get('legFront');
+        const canilla = view.rig.parts.get('shinFront');
+        if (!menosMovimiento && muslo !== undefined && canilla !== undefined) {
+          const cuando = at + duration + AFLOJA.tras;
+          const como = { duration: AFLOJA.dura, ease: 'sine.inOut' };
+          tl.to(muslo, { rotation: AFLOJA.muslo, ...como }, cuando);
+          tl.to(canilla, { rotation: AFLOJA.canilla, ...como }, cuando);
         }
         // Con menos movimiento la pose salta a mitad del hueco: la sombra, con ella.
         if (menosMovimiento) sombraTumbada(tl, view, sitio, at + duration * 0.5, suelo, true);

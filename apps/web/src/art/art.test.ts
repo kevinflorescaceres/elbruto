@@ -28,6 +28,7 @@ import {
   PUNO,
   puntosDe,
   RIG,
+  RODILLA,
   scaleForTest,
   weaponShapes,
   Z_ORDER,
@@ -453,6 +454,12 @@ group('animaciones', () => {
         }
       }
     }
+  });
+
+  it('la canilla cuelga de la rodilla que dibuja la pierna', () => {
+    const at = (name: PartName) => RIG.find((p) => p.name === name)?.at;
+    expect(at('shinBack')).toEqual([...RODILLA.izq]);
+    expect(at('shinFront')).toEqual([...RODILLA.der]);
   });
 
   it('el reposo define todas las partes', () => {

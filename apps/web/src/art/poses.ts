@@ -121,6 +121,8 @@ export const REST: Frame = {
     forearmFront: { rot: 0 },
     legBack: { rot: 0 },
     legFront: { rot: 0 },
+    shinBack: { rot: 0 },
+    shinFront: { rot: 0 },
   },
 };
 
@@ -1014,7 +1016,13 @@ const CRUDAS: Record<AnimName, Animation> = {
     frames: [
       {
         t: 0,
-        parts: { torso: { rot: 0 }, hips: { rot: 0, y: 0, x: 0, tumbado: 0 }, head: { rot: 0 } },
+        parts: {
+          torso: { rot: 0 },
+          hips: { rot: 0, y: 0, x: 0, tumbado: 0 },
+          head: { rot: 0 },
+          shinBack: { rot: 0 },
+          shinFront: { rot: 0 },
+        },
       },
       // Le entra el golpe: la cadera atras y algo abajo (cede, no se levanta),
       // la cabeza se va hacia atras y los brazos, por inercia, hacia delante.
@@ -1049,8 +1057,12 @@ const CRUDAS: Record<AnimName, Animation> = {
           forearmFront: { rot: 0.2 },
           armBack: { rot: 0.6 },
           forearmBack: { rot: 0.1 },
-          legBack: { rot: -0.45 },
-          legFront: { rot: -0.55 },
+          // Se le doblan las rodillas, como quien se sienta de golpe: los muslos
+          // se van delante y las canillas atras, con los pies aun debajo.
+          legBack: { rot: -0.95 },
+          shinBack: { rot: 0.95 },
+          legFront: { rot: -1.1 },
+          shinFront: { rot: 1.05 },
         },
       },
       // Al suelo, boca arriba y de perfil. Tumba la cadera, no solo el torso: si
@@ -1068,8 +1080,10 @@ const CRUDAS: Record<AnimName, Animation> = {
           hips: { rot: -1.5, y: 30, x: -14, tumbado: 1 },
           torso: { rot: -0.05, giro: 1 },
           head: { rot: 0.3 },
-          legBack: { rot: 0.3 },
-          legFront: { rot: 0.2 },
+          legBack: { rot: 0 },
+          shinBack: { rot: 0.5 },
+          legFront: { rot: -0.25 },
+          shinFront: { rot: 0.9 },
           armFront: { rot: 0.35 },
           armBack: { rot: 0.1 },
         },
@@ -1083,7 +1097,9 @@ const CRUDAS: Record<AnimName, Animation> = {
           torso: { rot: 0 },
           head: { rot: -0.35 },
           legBack: { rot: -0.15 },
-          legFront: { rot: -0.3 },
+          shinBack: { rot: 0.15 },
+          legFront: { rot: -0.4 },
+          shinFront: { rot: 0.55 },
           // Del lado del cielo (armFront) negativo es hacia arriba: el brazo salta
           // con el rebote. El del suelo (armBack) no baja, que se clavaria.
           armFront: { rot: -0.45 },
@@ -1100,7 +1116,9 @@ const CRUDAS: Record<AnimName, Animation> = {
           torso: { rot: -0.05 },
           head: { rot: -0.1 },
           legBack: { rot: 0.08 },
-          legFront: { rot: -0.3 },
+          shinBack: { rot: 0.12 },
+          legFront: { rot: -0.4 },
+          shinFront: { rot: 0.7 },
           armFront: { rot: -0.5 },
           forearmFront: { rot: 0.4 },
           armBack: { rot: -0.05 },
@@ -1120,8 +1138,12 @@ const CRUDAS: Record<AnimName, Animation> = {
           hips: { rot: -1.5, y: 30 },
           torso: { rot: -0.08 },
           head: { rot: -0.2 },
+          // La de abajo estirada; la de arriba con la rodilla algo doblada. Con
+          // la rodilla alzada del todo la pierna se plegaba y era un bulto.
           legBack: { rot: 0.05 },
-          legFront: { rot: -0.18 },
+          shinBack: { rot: 0.1 },
+          legFront: { rot: -0.3 },
+          shinFront: { rot: 0.55 },
           armBack: { rot: -0.05 },
           forearmBack: { rot: 0.2 },
           armFront: { rot: -0.6 },

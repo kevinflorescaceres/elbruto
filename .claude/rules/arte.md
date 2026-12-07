@@ -57,6 +57,11 @@ contexto de producto para el trabajo de diseño.
   `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas. Al caer, la sombra se alarga bajo
   todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y si el combate acaba poco
   despues las estrellitas siguen hasta el final (`escena.alFinal`): la foto que se comparte es esa.
+- **La pierna tiene rodilla**: `shinBack`/`shinFront` (canilla y bota) cuelgan de `legBack`/`legFront` (el muslo)
+  en `RODILLA` (`parts.ts`). La canilla va encima del muslo y su canto de arriba no lleva trazo (los costados
+  van como lineas aparte), asi que de pie no se ve la junta: una pose que no toque la canilla se ve igual que
+  antes de la rodilla. Si cambias `pierna()`, compara las hojas de contacto de antes y despues pixel a pixel;
+  una muesca de medio trazo en el canto de dentro de la rodilla es el sintoma de que el redondo asoma.
 - **El decorado es quieto y va en una cache** (`cacheAsTexture` en `timeline.ts`): se pinta una vez en una
   textura y cada fotograma es un rectangulo. Sin ella la plaza perdia un 20 % de ritmo. Si algun dia se anima
   algo del fondo (la llama de un candil, el agua del muelle), va en una capa aparte, fuera de la cache: dentro,
