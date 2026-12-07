@@ -10,6 +10,7 @@ import { ICONOS, iconoSvg } from './iconos.js';
 import {
   botaEspejada,
   capaDe,
+  estaTumbado,
   hombrosGirados,
   colorOf,
   COLORES_MASCOTA,
@@ -95,7 +96,10 @@ function figuraDe(
     // pasa por detras del torso).
     // La cabeza gira con el torso: el paso lo da la pose del torso.
     const pasoTorso = pasoDeGiro(frame.parts.torso?.giro ?? REST.parts.torso?.giro ?? 0);
-    const cabeza = look.cabezas[pasoTorso];
+    // Tumbado, a un cuarto (`Look.cuarto`), como en el rig.
+    const cabeza = estaTumbado(frame.parts.hips?.tumbado ?? 0)
+      ? look.cuarto
+      : look.cabezas[pasoTorso];
     const propias =
       part === 'torso'
         ? look.torsos[pasoDeGiro(pose.giro ?? 0)]

@@ -9,6 +9,7 @@ import type { Appearance } from '@camorra/engine';
 import {
   botaEspejada,
   capaDe,
+  estaTumbado,
   colorOf,
   EXPRESIONES,
   GIROS,
@@ -94,7 +95,8 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
   const parts = new Map<PartName, Container>();
   const caras = new Map<Expresion, Container>();
   const torsos: Graphics[] = [];
-  const cabezas: Graphics[][] = GIROS.map(() => []);
+  // Una por paso de giro y, la ultima, la de un cuarto (`PASO_CUARTO`).
+  const cabezas: Graphics[][] = [...GIROS, 'cuarto'].map(() => []);
   const root = new Container();
 
   for (const spec of look.rig) {
@@ -112,14 +114,15 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
       // Una por paso de giro; solo se ve la del paso en que esta el torso.
       const porPaso = (capa: (i: number) => Shape[]): Container => {
         const grupo = new Container();
-        for (const i of look.cabezas.keys()) {
+        for (const i of cabezas.keys()) {
           const g = grupo.addChild(drawShapes(capa(i), look.colors));
           g.visible = i === pasoDeGiro(0);
           cabezas[i]?.push(g);
         }
         return grupo;
       };
-      const pieza = (i: number) => look.cabezas[i] ?? look.cabeza;
+      const pieza = (i: number) =>
+        i === PASO_CUARTO ? look.cuarto : (look.cabezas[i] ?? look.cabeza);
       const capas = [
         porPaso((i) => pieza(i).debajo),
         ...EXPRESIONES.map((e) => {
@@ -207,16 +210,23 @@ export function buildRig(appearance: Appearance, slug: string, weapon?: ArmaVist
   return rig;
 }
 
-/** Enciende el torso y la cabeza del paso de giro que toca. Corre antes de cada pintado. */
+/** La cabeza a un cuarto va tras las de los pasos de giro (ver `cabezas` en el rig). */
+const PASO_CUARTO = GIROS.length;
+
+/**
+ * Enciende el torso y la cabeza del paso de giro que toca; tumbado, la cabeza a
+ * un cuarto (`Look.cuarto`). Corre antes de cada pintado.
+ */
 export function girarTorso(rig: Rig): void {
   const paso = pasoDeGiro(rig.giro.valor);
   for (const [i, torso] of rig.torsos.entries()) {
     const visible = i === paso;
     if (torso.visible !== visible) torso.visible = visible;
   }
+  const pasoCabeza = estaTumbado(rig.tumbado.valor) ? PASO_CUARTO : paso;
   for (const [i, capas] of rig.cabezas.entries()) {
     for (const capa of capas) {
-      const visible = i === paso;
+      const visible = i === pasoCabeza;
       if (capa.visible !== visible) capa.visible = visible;
     }
   }
