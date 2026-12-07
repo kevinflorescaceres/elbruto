@@ -95,6 +95,12 @@ export type AnimName =
   | 'victorySalto'
   | 'victoryChulo';
 
+/**
+ * Donde y cuando cae la esquiva: detras de donde estaba, en el sistema del rig.
+ * Si va a contraatacar se queda ahi (ver `ESQUIVA_DE_CONTRA`).
+ */
+export const ESQUIVA_CAE = { t: 0.5, x: -34 } as const;
+
 /** Reposo: todo a cero. Sirve de base a la que volver. */
 export const REST: Frame = {
   t: 0,
@@ -847,11 +853,11 @@ const CRUDAS: Record<AnimName, Animation> = {
         },
       },
       {
-        t: 0.5,
+        t: ESQUIVA_CAE.t,
         ease: 'power2.in',
         parts: {
           // Cae agachado: el peso se ve en la flexion, no en el tiempo.
-          hips: { x: -34, y: 4 },
+          hips: { x: ESQUIVA_CAE.x, y: 4 },
           torso: { rot: -0.08 },
           legBack: { rot: 0.35 },
           legFront: { rot: -0.3 },
@@ -1510,7 +1516,28 @@ export interface Variante {
   hombros?: { delante: { x: number; y: number }; atras: { x: number; y: number } };
   /** El arma en la mano: decide si el golpe va a dos manos (`A_DOS_MANOS`). */
   arma?: string;
+  /** La esquiva de quien va a contraatacar: no vuelve a su sitio. */
+  contra?: boolean;
 }
+
+/**
+ * La esquiva de quien contraataca: se levanta donde cae en vez de volver
+ * deslizandose. La linea de tiempo pasa ese hueco de la cadera a la raiz al
+ * caer (`ESQUIVA_CAE`), y el golpe de la contra lo recorre: sale de la esquiva
+ * como un muelle, en vez de volver a casa y pegar sin moverse.
+ */
+const ESQUIVA_DE_CONTRA: Animation = (() => {
+  const esquiva = ANIMATIONS.evade;
+  const frames = esquiva.frames.map((frame): Frame => {
+    if (frame.t <= ESQUIVA_CAE.t) return frame;
+    const hips = frame.parts.hips;
+    if (hips === undefined) return frame;
+    // Sin x: la cadera ya esta en su sitio y la raiz donde cayo.
+    const { x: _x, ...resto } = hips;
+    return { ...frame, parts: { ...frame.parts, hips: resto } };
+  });
+  return { ...esquiva, frames };
+})();
 
 const variantes = new Map<string, Animation>();
 
@@ -1521,6 +1548,7 @@ const variantes = new Map<string, Animation>();
 export function animacion(anim: AnimName, variante: Variante = {}): Animation {
   const base = ANIMATIONS[anim];
   const cruda = CRUDAS[anim];
+  if (anim === 'evade' && variante.contra === true) return ESQUIVA_DE_CONTRA;
   if (base.contacto === undefined) return base;
   const { parada = false, encadena = false, hombros } = variante;
   const remata = encadena && variante.remata === true;

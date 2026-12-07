@@ -49,8 +49,12 @@ export type Move =
   | { kind: 'appear'; id: string }
   /** Se planta a distancia de golpe y se queda ahi. */
   | { kind: 'approach'; id: string; toward: string; weapon: string }
-  /** Embiste desde esa distancia y SE QUEDA: el combo encadena ahi mismo. */
-  | { kind: 'lunge'; id: string; toward: string; weapon: string }
+  /**
+   * Embiste desde esa distancia y SE QUEDA: el combo encadena ahi mismo.
+   * `sinVuelta`: acaba donde empezo el turno (la contra con el mismo alcance que
+   * el rival, que sale de la esquiva y vuelve a su sitio pegando).
+   */
+  | { kind: 'lunge'; id: string; toward: string; weapon: string; sinVuelta?: true }
   /** Vuelve a su sitio de espera. Se emite al cerrar el turno, no antes. */
   | { kind: 'retreat'; id: string }
   /** Toca una animacion del rig por su nombre (ver `art/poses.ts`). */
@@ -66,6 +70,8 @@ export type Move =
       parada?: boolean;
       encadena?: boolean;
       remata?: boolean;
+      /** Una esquiva de la que sale una contra: no vuelve a su sitio. */
+      contra?: boolean;
     }
   /** Destello de color (parada, maña, curacion). */
   | { kind: 'flash'; id: string; color: number }
@@ -196,7 +202,8 @@ interface Crudo {
 /**
  * Reparte el tiempo. Los eventos se agrupan por turno y cada ataque del turno
  * recibe su segundo, que sus eventos se reparten segun su peso: un contraataque
- * o la tanda de la Seguidilla (motor 8) alargan el turno, no lo aprietan.
+ * o la tanda de la Seguidilla (motor 8) alargan el turno, no lo aprietan. El
+ * contraataque alarga solo media accion (ver `CONTRA`).
  */
 function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
   const grupos: Crudo[][] = [];
@@ -214,7 +221,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     // siguiente que fuera a por el lo cruzaria y pegaria al aire.
     const movidos = new Set<string>();
     for (const m of actual.flatMap((c) => c.moves)) {
-      if (m.kind === 'lunge' || m.kind === 'approach') movidos.add(m.id);
+      if (m.kind === 'approach' || (m.kind === 'lunge' && m.sinVuelta !== true)) movidos.add(m.id);
     }
     // Quien cayo en el turno se queda tendido donde cayo. Pasa cuando muere de
     // una contra: era el que se habia plantado, y volvia andando con el torso en
@@ -266,13 +273,15 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     // Un lanzamiento es su `throwWeapon`: el `attack` que lo sigue no hace beat.
     // Sacar un arma o beber no atacan, y son una accion igual.
     const ataques = grupo.filter((c) => c.type === 'attack' || c.type === 'throwWeapon').length;
+    // El ataque de cada contra ya esta en `ataques`: le quita lo que no alarga.
+    const contras = grupo.filter((c) => c.type === 'counter').length;
 
     const base = esCierre
       ? SEGUNDOS_DE_CIERRE
       : esApertura
         ? SEGUNDOS_DE_APERTURA
         : esTurno
-          ? SEGUNDOS_POR_ACCION * Math.max(1, ataques)
+          ? SEGUNDOS_POR_ACCION * Math.max(1, ataques - (1 - CONTRA) * contras)
           : SEGUNDOS_DE_ENTRADA;
 
     // El respiro sale del final del turno: se reparte lo que queda.
@@ -369,8 +378,10 @@ const WEIGHT: Record<FightEvent['type'], number> = {
   hit: 100,
   evade: 300,
   block: 350,
-  // Solo el anuncio: el golpe va en el `attack` que le sigue.
-  counter: 250,
+  // Solo el anuncio: el golpe va en el `attack` que le sigue. Corto, para que
+  // la contra salga de la esquiva como un muelle; el letrero sigue en el aire
+  // mientras arranca el golpe.
+  counter: 120,
   damage: 250,
   heal: 350,
   drawWeapon: 400,
@@ -381,6 +392,18 @@ const WEIGHT: Record<FightEvent['type'], number> = {
   death: 800,
   end: 900,
 };
+
+/**
+ * Lo que alarga el turno cada contraataque, en acciones. Era una entera: con el
+ * anuncio y la carrera en el sitio, la contra iba mas despacio que un ataque
+ * normal. Sin carrera, media accion le da el mismo ritmo.
+ */
+export const CONTRA = 0.5;
+
+/** El alcance de un arma; los punos y los bichos, 1. Lo mismo que `hueco` en la timeline. */
+function alcance(arma: string): number {
+  return arma === 'punos' || arma.startsWith('pet:') ? 1 : getWeapon(arma).reach;
+}
 
 /** Lo que tarda en volver a su sitio tras golpear (COMBATE.md §5). */
 const PESO_RETIRADA = 300;
@@ -545,6 +568,33 @@ export function planFight(replay: Replayable): Scene {
   let tiro: { id: string; weapon: string } | null = null;
   const esDelTiro = (id: string, weapon?: string): boolean =>
     tiro !== null && tiro.id === id && (weapon === undefined || tiro.weapon === weapon);
+  // La contra en curso: quien responde y con que arma se le planto delante el
+  // rival (null si se la tiro desde lejos y sigue en su casa).
+  let respuesta: { id: string; armaRival: string | null } | null = null;
+  // Quien contraataca con el mismo alcance que el rival que tiene encima: su
+  // golpe acaba donde empezo el turno.
+  const sinVuelta = new Set<string>();
+  // A quien ya se le planto delante cada uno en este turno: la tanda del
+  // Seguidilla (motor 8) trae un `move` antes de cada golpe, y andar hasta donde
+  // ya estaba era un paso en el sitio.
+  const plantado = new Map<string, string>();
+  /**
+   * Si quien contraataca tiene que andar hasta el rival, que ya esta encima a la
+   * distancia de SU arma. El motor manda un `move` antes de cada golpe corto, y
+   * andar desde donde cae la esquiva (`ESQUIVA_CAE`) hasta la distancia de la
+   * propia era un paso entero en el sitio (mismo alcance) o caminar hacia delante
+   * retrocediendo (mas alcance que el rival). Esa distancia la recorre la
+   * embestida del golpe, que asi sale de la esquiva como un muelle; solo se anda
+   * si el rival llego con un arma mas larga que la propia y queda trecho.
+   */
+  const yaLlega = (id: string): boolean => {
+    const contra = respuesta;
+    respuesta = null;
+    if (contra === null || contra.id !== id || contra.armaRival === null) return false;
+    const falta = alcance(contra.armaRival) - alcance(empuña.get(id) ?? 'punos');
+    if (falta === 0) sinVuelta.add(id);
+    return falta <= 1;
+  };
   // El ultimo proyectil del guion: si el rival lo esquiva, pasa de largo.
   let ultimoProyectil: (Move & { kind: 'projectile' }) | null = null;
   const lanzamiento = (
@@ -658,11 +708,14 @@ export function planFight(replay: Replayable): Scene {
         rematar();
         tiro = null;
         serie = { id: '', arma: 'punos', golpes: 0, impactos: 0 };
+        plantado.clear();
         push(event, [{ kind: 'pulse', id: event.id }]);
         break;
 
       case 'move':
         if (esDelTiro(event.id)) break;
+        if (yaLlega(event.id)) break;
+        if (plantado.get(event.id) === event.target) break;
         push(event, [
           {
             kind: 'approach',
@@ -680,8 +733,18 @@ export function planFight(replay: Replayable): Scene {
         const patada = patea.delete(event.id) && event.weapon === FISTS.id;
         if (esDelTiro(event.id, event.weapon)) break;
         tiro = null;
+        // Sin `move` delante (arma larga), la contra se mira aqui.
+        yaLlega(event.id);
+        const vuelta = !sinVuelta.delete(event.id);
+        plantado.set(event.id, event.target);
         push(event, [
-          { kind: 'lunge', id: event.id, toward: event.target, weapon: event.weapon },
+          {
+            kind: 'lunge',
+            id: event.id,
+            toward: event.target,
+            weapon: event.weapon,
+            ...(!vuelta && { sinVuelta: true as const }),
+          },
           {
             kind: 'pose',
             id: event.id,
@@ -698,14 +761,30 @@ export function planFight(replay: Replayable): Scene {
       // `attack`, y son ellos los que lo animan. Antes este beat embestia y
       // pegaba tambien, asi que quien contraatacaba daba un golpe al aire, se
       // acercaba andando y pegaba otra vez.
-      case 'counter':
+      case 'counter': {
         rematar();
+        // La esquiva de la que sale no vuelve a casa: la contra parte de donde cae.
+        // Solo en este turno: si no la hay, no se toca una de otro.
+        for (let i = crudos.length - 1; i >= 0 && crudos[i]?.type !== 'turn'; i--) {
+          const esquiva = crudos[i]?.moves.find(
+            (m): m is Move & { kind: 'pose' } =>
+              m.kind === 'pose' && m.id === event.id && m.anim === 'evade',
+          );
+          if (esquiva === undefined) continue;
+          esquiva.contra = true;
+          break;
+        }
+        respuesta = {
+          id: event.id,
+          armaRival: serie.id === event.target && !esDelTiro(event.target) ? serie.arma : null,
+        };
         tiro = null;
         push(event, [
           { kind: 'float', id: event.id, text: '¡Contra!', color: COLOR.maña },
           { kind: 'face', id: event.id, cara: 'esfuerzo' },
         ]);
         break;
+      }
 
       case 'hit': {
         // Del segundo impacto de un combo en adelante, el motor no manda otro

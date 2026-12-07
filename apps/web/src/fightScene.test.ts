@@ -6,6 +6,7 @@ import {
   pistaDeCaras,
   planFight,
   SEGUNDOS_POR_ACCION,
+  CONTRA,
   type Move,
   type Pie,
 } from './fightScene.js';
@@ -71,7 +72,8 @@ group('planFight', () => {
       for (const beat of planFight(fight(seed)).beats) {
         for (const move of beat.moves) {
           if (move.kind === 'pulse') expect([...fuera], `semilla ${seed}`).toEqual([]);
-          if (move.kind === 'lunge' || move.kind === 'approach') {
+          // Quien pega sin moverse no tiene que volver.
+          if (move.kind === 'approach' || (move.kind === 'lunge' && move.sinVuelta !== true)) {
             if (fuera.size > 0 && !fuera.has(move.id)) contras++;
             fuera.add(move.id);
           }
@@ -105,6 +107,64 @@ group('planFight', () => {
       }
     }
     expect(contras).toBeGreaterThan(0);
+  });
+
+  it('quien contraataca no anda si el rival ya se le planto delante', () => {
+    // El motor manda un `move` antes de cada golpe corto, tambien en la contra,
+    // cuando el rival acaba de llegar. Andar hasta la distancia del arma propia
+    // era un paso entero en el sitio, o caminar hacia delante retrocediendo.
+    const contra = (armaA: string, armaB: string, lanza = false) => {
+      const spawn = (id: 'A' | 'B', weapon: string): FightEvent => ({
+        type: 'spawn',
+        id,
+        name: id,
+        side: id,
+        isPet: false,
+        hp: 10,
+        maxHp: 10,
+        weapon,
+      });
+      const llega: FightEvent[] = lanza
+        ? [{ type: 'throwWeapon', id: 'A', target: 'B', weapon: armaA }]
+        : [{ type: 'move', id: 'A', target: 'B' }];
+      const beats = planFight({
+        winner: 'B',
+        seed: 1,
+        snapshotA: { appearance: createBrute('uno').appearance, slug: 'uno' },
+        snapshotB: { appearance: createBrute('otro').appearance, slug: 'otro' },
+        log: [
+          spawn('A', armaA),
+          spawn('B', armaB),
+          { type: 'turn', id: 'A' },
+          ...llega,
+          { type: 'attack', id: 'A', target: 'B', weapon: armaA },
+          { type: 'evade', id: 'B' },
+          { type: 'counter', id: 'B', target: 'A' },
+          { type: 'move', id: 'B', target: 'A' },
+          { type: 'attack', id: 'B', target: 'A', weapon: armaB },
+          { type: 'hit', id: 'B', target: 'A' },
+          { type: 'damage', id: 'A', amount: 3, hp: 7 },
+          { type: 'end', winner: 'B', turns: 1 },
+        ],
+      }).beats;
+      const deB = beats.flatMap((b) => b.moves).filter((m) => 'id' in m && m.id === 'B');
+      return {
+        anda: deB.filter((m) => m.kind === 'pose' && m.anim === 'walk').length,
+        // La esquiva no vuelve a casa: la contra parte de donde cae.
+        sale: deB.some((m) => m.kind === 'pose' && m.anim === 'evade' && m.contra === true),
+      };
+    };
+
+    // Mismo alcance: sale de la esquiva pegando y acaba en su sitio.
+    expect(contra('punos', 'punos')).toEqual({ anda: 0, sale: true });
+    // Mas alcance que quien llego: pega desde mas atras, y luego vuelve.
+    expect(contra('punos', 'porra')).toEqual({ anda: 1, sale: true });
+    // Un palmo menos lo cubre la embestida.
+    expect(contra('porra', 'punos')).toEqual({ anda: 1, sale: true });
+    // Contra un arma larga si hay trecho: se anda.
+    expect(contra('chuzo', 'punos')).toEqual({ anda: 2, sale: true });
+    // Si se la tiraron desde lejos, va a por el andando.
+    expect(contra('cascote', 'punos', true)).toEqual({ anda: 2, sale: true });
   });
 
   it('cada impacto de un combo tiene su golpe, y a punos alternan las manos', () => {
@@ -685,8 +745,9 @@ group('planFight', () => {
         spawn('A'),
         spawn('B'),
         { type: 'turn', id: 'A' },
-        { type: 'move', id: 'A', target: 'B' },
-        { type: 'attack', id: 'A', target: 'B', weapon: 'punos' },
+        // Un arma larga: quien contraataca a punos tiene que acercarse.
+        { type: 'drawWeapon', id: 'A', weapon: 'chuzo' },
+        { type: 'attack', id: 'A', target: 'B', weapon: 'chuzo' },
         { type: 'evade', id: 'B' },
         { type: 'counter', id: 'B', target: 'A' },
         { type: 'move', id: 'B', target: 'A' },
@@ -718,12 +779,13 @@ group('planFight', () => {
       const inicios = scene.beats
         .filter((b) => b.moves.some((m) => m.kind === 'pulse'))
         .map((b) => b.at);
-      // Un segundo por ataque del turno (los contraataques y la tanda del
-      // Seguidilla cuentan), y uno si no ataca nadie: sacar un arma, beber.
+      // Un segundo por ataque del turno (la tanda del Seguidilla cuenta entera y
+      // cada contraataque, `CONTRA`), y uno si no ataca nadie: sacar un arma, beber.
       const turnos: number[] = [];
       for (const e of replay.log) {
         if (e.type === 'turn') turnos.push(0);
         else if (e.type === 'attack') turnos.push((turnos.pop() ?? 0) + 1);
+        else if (e.type === 'counter') turnos.push((turnos.pop() ?? 0) - (1 - CONTRA));
       }
 
       for (let i = 1; i < inicios.length; i++) {

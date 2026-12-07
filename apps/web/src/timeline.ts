@@ -9,7 +9,7 @@ import { Container } from 'pixi.js';
 import { mulberry32 } from '@camorra/engine';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { cajaMascota, MANO, type PartName } from './art/parts.js';
-import { animacion, type AnimName, type Variante } from './art/poses.js';
+import { animacion, ESQUIVA_CAE, type AnimName, type Variante } from './art/poses.js';
 import { ESCENARIOS } from './art/escenarios.js';
 import {
   finDeLaEntrada,
@@ -372,7 +372,7 @@ function playAnimation(
   at: number,
   duration: number,
   facing: 1 | -1,
-  variante: Pick<Variante, 'parada' | 'encadena' | 'remata' | 'arma'> = {},
+  variante: Pick<Variante, 'parada' | 'encadena' | 'remata' | 'arma' | 'contra'> = {},
   menosMovimiento = false,
 ): void {
   if (view.rig === null) {
@@ -449,6 +449,28 @@ function playAnimation(
       else tl.to(node, { ...destino, duration: tramo, ease: frame.ease ?? 'power1.inOut' }, desde);
     }
   }
+}
+
+/**
+ * Quien esquiva para contraatacar se queda donde cae (`ESQUIVA_DE_CONTRA`): al
+ * caer, el hueco de la cadera pasa a la raiz en el mismo instante, y no se ve.
+ * Desde ahi, la embestida de la contra recorre ese hueco hasta el rival. Un
+ * bicho no salta al esquivar: no hay nada que pasar.
+ */
+function agazapar(
+  tl: gsap.core.Timeline,
+  view: ActorView,
+  sitio: Sitio,
+  at: number,
+  duration: number,
+): void {
+  const hips = view.rig?.parts.get('hips');
+  const base = view.rig?.base.get('hips');
+  if (hips === undefined || base === undefined) return;
+  const cae = at + duration * ESQUIVA_CAE.t;
+  sitio.x += sitio.facing * ESCALA_ACTOR * ESQUIVA_CAE.x;
+  tl.set(hips, { x: base.x }, cae);
+  tl.set(view.root, { x: sitio.x }, cae);
 }
 
 /** Gesto minimo para quien no tiene articulaciones. */
@@ -642,6 +664,7 @@ function addMove(
       // Andar sin desplazarse (ver `cortar`) seria andar en el sitio.
       if (menosMovimiento && move.anim === 'walk') break;
       playAnimation(tl, view, move.anim, at, duration, sitio.facing, move, menosMovimiento);
+      if (move.anim === 'evade' && move.contra === true) agazapar(tl, view, sitio, at, duration);
       break;
 
     case 'flash':
