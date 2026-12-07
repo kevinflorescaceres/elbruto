@@ -122,6 +122,8 @@ export interface ActorView {
   body: Container;
   /** Solo los luchadores tienen rig; las mascotas van de una pieza. */
   rig: Rig | null;
+  /** La sombra en el suelo: el peleon tumbado la alarga (caso `fall`). */
+  sombra: Graphics;
   /** La barra propia del bicho. Los peleones usan la del marcador, en HTML. */
   hpFill: Container | null;
   /** La barra del marcador, para los peleones. La pone `buildTimeline`. */
@@ -179,6 +181,7 @@ function drawPet(petId: string): Container {
 function sombraDe(actor: Actor): Graphics {
   const g = new Graphics();
   if (actor.appearance !== null) {
+    // 46: lo lee `SOMBRA_DE_PIE` (timeline.ts) para alargarla al caer.
     return g.ellipse(0, 0, 46, 9).fill({ color: aEntero(TRAZO), alpha: 0.22 });
   }
   const { delante, detras } = cajaMascota(actor.petId ?? 'chucho');
@@ -205,12 +208,13 @@ export function drawActor(actor: Actor): ActorView {
     body.addChild(drawPet(actor.petId ?? 'chucho'));
   }
 
-  root.addChild(sombraDe(actor), body);
+  const sombra = sombraDe(actor);
+  root.addChild(sombra, body);
 
   // El luchador usa la barra del marcador, que va en HTML. La mascota lleva la
   // suya encima, que es secundaria y conviene verla junto al bicho.
   if (actor.appearance !== null) {
-    return { root, body, rig, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
+    return { root, body, rig, sombra, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
   }
 
   const { alto } = cajaMascota(actor.petId ?? 'chucho');
@@ -239,7 +243,7 @@ export function drawActor(actor: Actor): ActorView {
   nombre.x = centro - root.x;
 
   root.addChild(barra, nombre);
-  return { root, body, rig, hpFill, hpDom: null, nombre, barra, actor };
+  return { root, body, rig, sombra, hpFill, hpDom: null, nombre, barra, actor };
 }
 
 export function changeWeapon(view: ActorView, weaponId: string): void {

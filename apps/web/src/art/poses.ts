@@ -1012,7 +1012,10 @@ const CRUDAS: Record<AnimName, Animation> = {
    */
   death: {
     frames: [
-      { t: 0, parts: { torso: { rot: 0 }, hips: { rot: 0, y: 0, x: 0, tumbado: 0 }, head: { rot: 0 } } },
+      {
+        t: 0,
+        parts: { torso: { rot: 0 }, hips: { rot: 0, y: 0, x: 0, tumbado: 0 }, head: { rot: 0 } },
+      },
       // Le entra el golpe: la cadera atras y algo abajo (cede, no se levanta),
       // la cabeza se va hacia atras y los brazos, por inercia, hacia delante.
       // Los pies siguen donde estaban: las piernas se inclinan lo que se ha ido la cadera.
@@ -1039,7 +1042,7 @@ const CRUDAS: Record<AnimName, Animation> = {
         t: 0.4,
         ease: 'power2.inOut',
         parts: {
-          hips: { rot: -0.3, y: 14, x: -20 },
+          hips: { rot: -0.3, y: 14, x: -14 },
           torso: { rot: -0.3, giro: 0.5 },
           head: { rot: 0.3 },
           armFront: { rot: 0.5 },
@@ -1062,7 +1065,7 @@ const CRUDAS: Record<AnimName, Animation> = {
         t: 0.72,
         ease: 'power2.in',
         parts: {
-          hips: { rot: -1.5, y: 30, x: -24, tumbado: 1 },
+          hips: { rot: -1.5, y: 30, x: -14, tumbado: 1 },
           torso: { rot: -0.05, giro: 1 },
           head: { rot: 0.3 },
           legBack: { rot: 0.3 },
@@ -1097,7 +1100,7 @@ const CRUDAS: Record<AnimName, Animation> = {
           torso: { rot: -0.05 },
           head: { rot: -0.1 },
           legBack: { rot: 0.08 },
-          legFront: { rot: -0.1 },
+          legFront: { rot: -0.3 },
           armFront: { rot: -0.5 },
           forearmFront: { rot: 0.4 },
           armBack: { rot: -0.05 },

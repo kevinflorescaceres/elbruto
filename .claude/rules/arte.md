@@ -54,7 +54,9 @@ contexto de producto para el trabajo de diseño.
   desde arriba. Los valores de torso, piernas y brazos de los ultimos frames son relativos a esa cadera, y
   `estrellitas` suma su giro para encontrar la cabeza. `tumbado` (en la cadera, se anima como el giro) pone el
   brazo lejano detras del torso y espeja la bota de atras para que las dos miren al cielo: `capaDe` y
-  `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas.
+  `botaEspejada` en `parts.ts`, iguales en el rig de Pixi y en las hojas. Al caer, la sombra se alarga bajo
+  todo el cuerpo (`TUMBADO` en `timeline.ts`, que tambien usa `apartarBichos`), y si el combate acaba poco
+  despues las estrellitas siguen hasta el final (`escena.alFinal`): la foto que se comparte es esa.
 - **El decorado es quieto y va en una cache** (`cacheAsTexture` en `timeline.ts`): se pinta una vez en una
   textura y cada fotograma es un rectangulo. Sin ella la plaza perdia un 20 % de ritmo. Si algun dia se anima
   algo del fondo (la llama de un candil, el agua del muelle), va en una capa aparte, fuera de la cache: dentro,

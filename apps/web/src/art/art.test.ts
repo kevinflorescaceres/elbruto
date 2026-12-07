@@ -189,15 +189,12 @@ group('animaciones', () => {
   });
 
   it('tumbado, el brazo lejano va detras del torso y la bota de atras mira al cielo', () => {
-    const final = ANIMATIONS.death.frames.reduce<Partial<Record<PartName, Pose>>>(
-      (acc, f) => {
-        for (const [name, pose] of Object.entries(f.parts) as [PartName, Pose][]) {
-          acc[name] = { ...acc[name], ...pose };
-        }
-        return acc;
-      },
-      {},
-    );
+    const final = ANIMATIONS.death.frames.reduce<Partial<Record<PartName, Pose>>>((acc, f) => {
+      for (const [name, pose] of Object.entries(f.parts) as [PartName, Pose][]) {
+        acc[name] = { ...acc[name], ...pose };
+      }
+      return acc;
+    }, {});
     const tumbado = final.hips?.tumbado ?? 0;
     const giro = final.torso?.giro ?? 0;
     expect(capaDe('armFront', giro, tumbado)).toBeLessThan(profundidad('torso'));

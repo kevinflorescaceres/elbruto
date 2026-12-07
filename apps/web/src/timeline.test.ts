@@ -99,6 +99,7 @@ vi.mock('./pixiScene.js', async (original) => {
           root,
           body,
           rig: null,
+          sombra: new Container(),
           hpFill: null,
           hpDom: null,
           nombre: null,
@@ -128,9 +129,21 @@ vi.mock('./pixiScene.js', async (original) => {
         torsos: [],
         cabezas: [],
         giro,
+        tumbado: { valor: 0 },
         colors: look.colors,
       };
-      return { root, body, rig, hpFill: null, hpDom: null, nombre: null, barra: null, actor };
+      const sombra = new Container();
+      return {
+        root,
+        body,
+        rig,
+        sombra,
+        hpFill: null,
+        hpDom: null,
+        nombre: null,
+        barra: null,
+        actor,
+      };
     },
   };
 });
