@@ -4,7 +4,7 @@
  * espera ocupa lo mismo que el combate. Antes era una linea de texto, y al
  * llegar el reproductor todo lo de debajo daba un salto.
  */
-import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { Frase, Pie } from './fightScene.js';
 import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir, IconoTexto } from './iconos.js';
 import { CabezaRetrato } from './art/Fighter.js';
@@ -160,6 +160,19 @@ export function EscenaCombate({
   const c = controles;
   const apagado = c === undefined;
   const [leyendo, setLeyendo] = useState(textoAbierto);
+  const escena = useRef<HTMLDivElement>(null);
+  const botonPausa = useRef<HTMLButtonElement>(null);
+  // "Ver otra vez" se va de la barra al pulsarlo, y con el el foco. Ademas, al
+  // acabar la pagina bajo hasta la tarjeta del final y el lienzo quedo arriba,
+  // fuera de la vista (y sin dibujarse). Esto marca que hay que volver a el.
+  const volviendo = useRef(false);
+  useEffect(() => {
+    if (terminado || !volviendo.current) return;
+    volviendo.current = false;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    escena.current?.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+    botonPausa.current?.focus({ preventScroll: true });
+  }, [terminado]);
   useEffect(() => {
     if (textoAbierto) setLeyendo(true);
   }, [textoAbierto]);
@@ -181,50 +194,58 @@ export function EscenaCombate({
     );
   return (
     <div>
-      <Marcador peleones={peleones} barra={barras} />
+      {/* Marcador, lienzo y barra: lo que se encuadra al volver a verlo. */}
+      <div ref={escena}>
+        <Marcador peleones={peleones} barra={barras} />
 
-      <div ref={lienzo} className="lienzo-combate" />
+        <div ref={lienzo} className="lienzo-combate" />
 
-      {/*
-       * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
-       * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con
-       * la misma pinta que las acciones del juego, y "Repetir" se leia como
-       * revancha. Al acabar se queda con el mismo alto y solo "Ver otra vez": si se
-       * quitara, todo lo de debajo subiria de golpe, y volveria a bajar al pulsarlo.
-       */}
-      <div className="reproductor" role="group" aria-label="Controles del combate">
-        {terminado && c !== undefined ? (
-          <button onClick={c.otraVez}>
-            <IconoOtraVez /> Ver otra vez
-          </button>
-        ) : (
-          <>
-            <button disabled={apagado} onClick={c?.pausa}>
-              {c === undefined || c.reproduciendo ? (
-                <>
-                  <IconoPausa /> Pausa
-                </>
-              ) : (
-                <>
-                  <IconoSeguir /> Seguir
-                </>
-              )}
-            </button>
-            {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
+        {/*
+         * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
+         * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con
+         * la misma pinta que las acciones del juego, y "Repetir" se leia como
+         * revancha. Al acabar se queda con el mismo alto y solo "Ver otra vez": si se
+         * quitara, todo lo de debajo subiria de golpe, y volveria a bajar al pulsarlo.
+         */}
+        <div className="reproductor" role="group" aria-label="Controles del combate">
+          {terminado && c !== undefined ? (
             <button
-              disabled={apagado}
-              onClick={c?.acelerar}
-              aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
-              title="Velocidad"
+              onClick={() => {
+                volviendo.current = true;
+                c.otraVez();
+              }}
             >
-              ×{c?.velocidad ?? 1}
+              <IconoOtraVez /> Ver otra vez
             </button>
-            <button disabled={apagado} onClick={c?.alFinal}>
-              Ir al final <IconoAlFinal />
-            </button>
-          </>
-        )}
-        {botonTexto}
+          ) : (
+            <>
+              <button ref={botonPausa} disabled={apagado} onClick={c?.pausa}>
+                {c === undefined || c.reproduciendo ? (
+                  <>
+                    <IconoPausa /> Pausa
+                  </>
+                ) : (
+                  <>
+                    <IconoSeguir /> Seguir
+                  </>
+                )}
+              </button>
+              {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
+              <button
+                disabled={apagado}
+                onClick={c?.acelerar}
+                aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
+                title="Velocidad"
+              >
+                ×{c?.velocidad ?? 1}
+              </button>
+              <button disabled={apagado} onClick={c?.alFinal}>
+                Ir al final <IconoAlFinal />
+              </button>
+            </>
+          )}
+          {botonTexto}
+        </div>
       </div>
 
       {/* Antes del texto: si el lienzo no carga, el aviso dice que esta justo debajo. */}
