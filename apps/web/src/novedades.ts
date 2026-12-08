@@ -53,7 +53,7 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'cambio',
         texto:
-          'Al compartir un combate, el enlace ya no dice quién ganó: muestra los nombres y el nivel de cada uno, y pregunta «¿Quién ganó?». El final se descubre viendo la pelea.',
+          'Al compartir un combate, el enlace ya no dice quién ganó. La vista previa muestra a los peleones de esa pelea, en guardia y frente a frente, con el nivel de cada uno y la pregunta «¿Quién ganó?». El final se descubre viendo la pelea.',
       },
       {
         tipo: 'nuevo',
