@@ -2901,3 +2901,15 @@ function scalePath(d: string, factor: number): string {
     return String(Math.round(scaled * 100) / 100);
   });
 }
+
+/**
+ * El arma que se lleva al retrato: la de mas alcance, que es la que mas luce.
+ * Vive aqui porque es una decision de dibujo, y la tenian copiada la arena y
+ * la ficha.
+ */
+export function armaVisible(ids: string[]): ArmaVista | undefined {
+  const arma = ids.map(getWeapon).sort((a, b) => b.reach - a.reach)[0];
+  return arma === undefined
+    ? undefined
+    : { id: arma.id, category: arma.category, reach: arma.reach };
+}

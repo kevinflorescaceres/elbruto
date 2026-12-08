@@ -8,34 +8,23 @@ import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engin
 import { ESCENARIOS } from './escenarios.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
-  botaEspejada,
-  capaDe,
-  estaTumbado,
-  hombrosGirados,
-  colorOf,
   COLORES_MASCOTA,
   formasMascota,
-  GROSOR,
-  MANO,
   MASCOTAS,
   PALETA,
   PIELES_RETIRADAS,
   lookFrom,
   EXPRESIONES,
   montarCabeza,
-  pasoDeGiro,
   type Expresion,
   type Rasgos,
-  PUNO,
-  TRAZO,
-  weaponShapes,
-  profundidad,
   type Look,
   type PartName,
   type Shape,
   type ArmaVista,
   ATUENDOS,
 } from './parts.js';
+import { figuraDe, shapesToSvg } from './svg.js';
 import {
   animacion,
   ANIMATIONS,
@@ -47,87 +36,10 @@ import {
   type Variante,
 } from './poses.js';
 
-const shapesToSvg = (shapes: Shape[], colors: Look['colors']): string =>
-  shapes
-    .map(
-      (s) =>
-        `<path d="${s.d}" fill="${s.trazo === undefined ? colorOf(s.fill, colors) : 'none'}"` +
-        (s.stroke === false
-          ? ' stroke="none"'
-          : ` stroke="${s.trazo === undefined ? TRAZO : colorOf(s.fill, colors)}"` +
-            ` stroke-width="${s.trazo ?? GROSOR}" stroke-linejoin="round" stroke-linecap="round"`) +
-        '/>',
-    )
-    .join('');
-
-/** Lo que el giro del torso corre en x el hombro de un brazo (0 para lo demas). */
-function hombroCorrido(look: Look, part: PartName, giro: number): number {
-  if (part !== 'armFront' && part !== 'armBack') return 0;
-  const en = (name: PartName) => look.rig.find((p) => p.name === name)?.at[0] ?? 0;
-  const corrido = hombrosGirados(en('armFront'), en('armBack'), giro);
-  return part === 'armFront' ? corrido.delante : corrido.atras;
-}
-
 /** Dibuja el rig en una pose concreta. */
 function figure(name: string, frame: Frame, weapon?: ArmaVista, cara?: Expresion): string {
   const peleon = createBrute(name);
   return figuraDe(lookFrom(peleon.appearance, peleon.slug), frame, weapon, cara);
-}
-
-/** Lo mismo que `figure`, con un `Look` ya montado (una apariencia a mano). */
-function figuraDe(
-  look: Look,
-  frame: Frame,
-  weapon?: ArmaVista,
-  cara: Expresion = 'neutral',
-): string {
-  const arma = weapon === undefined ? [] : weaponShapes(weapon);
-
-  const render = (part: PartName): string => {
-    const spec = look.rig.find((p) => p.name === part);
-    if (spec === undefined) return '';
-    const pose = { ...REST.parts[part], ...frame.parts[part] };
-    // Como en `colocarHombros` (pixiRig.ts): el giro del torso lleva los hombros.
-    const x = spec.at[0] + (pose.x ?? 0) + hombroCorrido(look, part, frame.parts.torso?.giro ?? 0);
-    const y = spec.at[1] + (pose.y ?? 0);
-    // La misma profundidad que `pixiRig.ts`: la forma propia de una parte va a
-    // su altura de Z_ORDER entre sus hijos, y cada hijo a la de `capaDe`, que
-    // mueve los brazos de capa con el giro del torso (enroscado, el de atras
-    // pasa por detras del torso).
-    // La cabeza gira con el torso: el paso lo da la pose del torso.
-    const pasoTorso = pasoDeGiro(frame.parts.torso?.giro ?? REST.parts.torso?.giro ?? 0);
-    // Tumbado, a un cuarto (`Look.cuarto`), como en el rig.
-    const cabeza = estaTumbado(frame.parts.hips?.tumbado ?? 0)
-      ? look.cuarto
-      : look.cabezas[pasoTorso];
-    const propias =
-      part === 'torso'
-        ? look.torsos[pasoDeGiro(pose.giro ?? 0)]
-        : part === 'head' && cabeza !== undefined
-          ? [...cabeza.debajo, ...cabeza.caras[cara], ...cabeza.encima]
-          : look.parts[part];
-    const capas = [
-      ...(propias === undefined
-        ? []
-        : [{ z: profundidad(part), svg: shapesToSvg(propias, look.colors) }]),
-      ...look.rig
-        .filter((p) => p.parent === part)
-        .map((h) => ({
-          z: capaDe(h.name, frame.parts.torso?.giro ?? 0, frame.parts.hips?.tumbado ?? 0),
-          svg: render(h.name),
-        })),
-    ].sort((a, b) => a.z - b.z);
-    return (
-      `<g transform="translate(${x} ${y}) rotate(${((pose.rot ?? 0) * 180) / Math.PI})${botaEspejada(part, frame.parts.hips?.tumbado ?? 0) ? ' scale(-1 1)' : ''}">` +
-      capas.map((c) => c.svg).join('') +
-      (part === 'forearmFront'
-        ? `<g transform="translate(0 16) rotate(${((MANO + (pose.muneca ?? 0)) * 180) / Math.PI})"><g transform="translate(${-(pose.empuna ?? 0)} 0)">${shapesToSvg(arma, look.colors)}</g>${shapesToSvg(PUNO, look.colors)}</g>`
-        : '') +
-      '</g>'
-    );
-  };
-
-  return render('hips');
 }
 
 function sheet(file: string, celdas: { label: string; body: string }[], porFila = 6): void {
