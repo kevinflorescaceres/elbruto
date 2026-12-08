@@ -4,6 +4,7 @@
  * enteraba), y el dueno tenia que volver a la ficha a buscar que hacer. Ahora el
  * resultado va en texto, y debajo una sola accion: la que toca.
  */
+import { AvisarPeleas } from './AvisarPeleas.js';
 import { useMemo, type Ref } from 'react';
 import { Link } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
@@ -171,9 +172,12 @@ export function FinCombate({
               </span>
             </>
           ) : (
-            <span className="apagado">
-              Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
-            </span>
+            <>
+              <span className="apagado">
+                Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
+              </span>
+              <AvisarPeleas modo="boton" />
+            </>
           ))}
       </div>
 

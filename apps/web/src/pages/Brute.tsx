@@ -1,3 +1,4 @@
+import { AvisarPeleas } from '../AvisarPeleas.js';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -324,7 +325,7 @@ export function BrutePage() {
                   <strong>
                     <Cuenta hasta={b.nextResetAt} />
                   </strong>
-                  .
+                  . <AvisarPeleas modo="boton" />
                 </p>
               )}
               <BuscarPelea slug={slug} quedan={b.fightsLeftToday} />

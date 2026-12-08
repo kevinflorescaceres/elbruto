@@ -53,6 +53,11 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'nuevo',
         texto:
+          'Si te quedas sin peleas, puedes pedir que te avisemos cuando vuelvan: a medianoche te llega un aviso al móvil o al ordenador, aunque no tengas Camorra abierto. Actívalo en Opciones o con «Avísame», junto a «Por hoy se acabó». Solo avisa si ese día peleaste.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
           'Los peleones caen con peso: encajan el golpe, se les doblan las rodillas y caen de espaldas. Se quedan tumbados, flojos y con la cara vuelta hacia el cielo, mientras unas estrellitas les dan vueltas sobre la cabeza.',
       },
       {

@@ -13,6 +13,7 @@ import { IconoMenu } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedades.js';
 import { NovedadesModal } from './NovedadesModal.js';
 import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
+import { resincronizarPush } from './push.js';
 
 /** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. En la primera visita, tampoco. */
 function useNovedadSinLeer(): boolean {
@@ -184,6 +185,10 @@ export function Pagina({
   useEffect(() => {
     document.title = titulo === null ? 'Camorra' : `${titulo} · Camorra`;
   }, [titulo]);
+  // Una vez por carga: liga el aviso push de este navegador al guardian de ahora.
+  useEffect(() => {
+    void resincronizarPush();
+  }, []);
   const enlaceVolver = volver !== undefined && (
     <p className="volver">
       <Link to={volver.a}>← {volver.texto}</Link>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AvisarPeleas } from '../AvisarPeleas.js';
 import { guardarOpciones, leerOpciones } from '../opciones.js';
 import { Pagina, useVolverAPortada } from '../ui.js';
 
@@ -50,6 +51,7 @@ export function OpcionesPage() {
             </span>
           </span>
         </label>
+        <AvisarPeleas modo="casilla" />
       </div>
     </Pagina>
   );

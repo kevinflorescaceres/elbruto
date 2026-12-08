@@ -5,7 +5,9 @@
 import type { PushSubscriptionBody } from '@camorra/shared';
 import { api } from './api.js';
 
-export type EstadoPush = 'sin-soporte' | 'instalar' | 'apagado' | 'denegado' | 'activo';
+/** `sin-servidor`: el servidor no tiene claves VAPID. No se ofrece ni se explica nada. */
+export type EstadoPush =
+  'sin-servidor' | 'sin-soporte' | 'instalar' | 'apagado' | 'denegado' | 'activo';
 
 interface Suscripcion {
   endpoint: string;
@@ -36,6 +38,8 @@ export interface EntornoPush {
     serviceWorker?: {
       register(url: string): Promise<Registro>;
       getRegistration(): Promise<Registro | undefined>;
+      /** El registro con el worker ya activo: `subscribe` falla antes. */
+      ready: Promise<Registro>;
     };
   };
   api: {
@@ -68,16 +72,29 @@ async function suscripcionActual(e: EntornoPush): Promise<Suscripcion | null> {
 }
 
 export async function estadoPush(e: EntornoPush = real()): Promise<EstadoPush> {
+  // Sin claves en el servidor no se ofrece nada, tampoco las explicaciones.
+  if ((await e.api.clavePush()).clave === null) return 'sin-servidor';
   const soporte = soportePush(e);
-  if (soporte === 'sin-soporte') return soporte;
-  // Sin claves en el servidor no se ofrece nada, tampoco la ayuda de instalar.
-  if ((await e.api.clavePush()).clave === null) return 'sin-soporte';
-  if (soporte === 'instalar') return soporte;
+  if (soporte !== 'ok') return soporte;
 
   const permiso = e.ventana.Notification!.permission;
   if (permiso === 'denied') return 'denegado';
   if (permiso !== 'granted') return 'apagado';
   return (await suscripcionActual(e)) === null ? 'apagado' : 'activo';
+}
+
+/** Por que no se puede activar, en una linea. Nulo: no hay nada que explicar. */
+export function explicacionPush(estado: EstadoPush): string | null {
+  switch (estado) {
+    case 'sin-soporte':
+      return 'Este navegador no admite avisos. Prueba con Chrome, Firefox o Edge.';
+    case 'denegado':
+      return 'Tu navegador tiene bloqueados los avisos de Camorra; puedes permitirlos en los ajustes del sitio.';
+    case 'instalar':
+      return 'En iPhone, añade Camorra a la pantalla de inicio para recibir avisos.';
+    default:
+      return null;
+  }
 }
 
 /** Clave VAPID en base64url -> bytes, como la pide `subscribe`. */
@@ -95,8 +112,9 @@ export async function activarPush(e: EntornoPush = real()): Promise<EstadoPush> 
   if (permiso !== 'granted') return 'apagado';
 
   const { clave } = await e.api.clavePush();
-  if (clave === null) return 'sin-soporte';
-  const registro = await e.navegador.serviceWorker!.register('/sw.js');
+  if (clave === null) return 'sin-servidor';
+  await e.navegador.serviceWorker!.register('/sw.js');
+  const registro = await e.navegador.serviceWorker!.ready;
   const sub = await registro.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: bytes(clave),

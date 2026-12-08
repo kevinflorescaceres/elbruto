@@ -1,3 +1,4 @@
+import { AvisarPeleas } from '../AvisarPeleas.js';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
@@ -127,9 +128,12 @@ function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
             <BuscarPelea slug={brute.slug} quedan={quedan} />
           </>
         ) : (
-          <span className="apagado">
-            Por hoy se acabó. Vuelven en <Cuenta hasta={brute.nextResetAt} />.
-          </span>
+          <>
+            <span className="apagado">
+              Por hoy se acabó. Vuelven en <Cuenta hasta={brute.nextResetAt} />.
+            </span>
+            <AvisarPeleas modo="boton" />
+          </>
         )}
       </div>
     </div>

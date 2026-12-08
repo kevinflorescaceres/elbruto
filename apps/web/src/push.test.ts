@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   activarPush,
+  explicacionPush,
   estadoPush,
   resincronizarPush,
   soportePush,
@@ -27,6 +28,12 @@ function entorno({
     getSubscription: vi.fn(async () => (suscrito ? sub : null)),
     subscribe: vi.fn(async () => sub),
   };
+  const instalando = {
+    getSubscription: vi.fn(async () => null),
+    subscribe: vi.fn(async () => {
+      throw new Error('no active Service Worker');
+    }),
+  };
   const api = {
     clavePush: vi.fn(async () => ({ clave: 'BAAA' })),
     suscribirPush: vi.fn(async () => ({ ok: true as const })),
@@ -45,8 +52,10 @@ function entorno({
       userAgent: ua,
       standalone,
       serviceWorker: {
-        register: vi.fn(async () => ({ pushManager })),
+        // Recien registrado aun no hay worker activo: suscribir ahi falla en Chrome.
+        register: vi.fn(async () => ({ pushManager: instalando })),
         getRegistration: vi.fn(async () => ({ pushManager })),
+        ready: Promise.resolve({ pushManager }),
       },
     },
     api,
@@ -70,10 +79,21 @@ describe('soportePush', () => {
 });
 
 describe('estadoPush', () => {
-  it('sin clave en el servidor no se ofrece', async () => {
-    const { e, api } = entorno();
-    api.clavePush.mockResolvedValueOnce({ clave: null } as never);
-    expect(await estadoPush(e)).toBe('sin-soporte');
+  it('sin clave en el servidor no se ofrece, ni siquiera en iPhone', async () => {
+    for (const opciones of [{}, { ua: IPHONE, push: false }]) {
+      const { e, api } = entorno(opciones);
+      api.clavePush.mockResolvedValueOnce({ clave: null } as never);
+      expect(await estadoPush(e)).toBe('sin-servidor');
+    }
+  });
+
+  it('un navegador sin push lo dice, no se queda callado', async () => {
+    expect(await estadoPush(entorno({ push: false }).e)).toBe('sin-soporte');
+    expect(explicacionPush('sin-soporte')).toMatch(/navegador no admite/);
+    expect(explicacionPush('denegado')).toMatch(/bloqueados/);
+    expect(explicacionPush('instalar')).toMatch(/pantalla de inicio/);
+    expect(explicacionPush('sin-servidor')).toBeNull();
+    expect(explicacionPush('apagado')).toBeNull();
   });
 
   it('activo solo con permiso y suscripcion', async () => {

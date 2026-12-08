@@ -37,6 +37,11 @@ export function LegalPage() {
         verlos.
       </p>
       <p>
+        Si activas los avisos de peleas, guardamos la dirección de avisos de ese navegador. Los
+        avisos pasan por el servicio de notificaciones de tu navegador (Google, Mozilla o Apple). Se
+        borra al desactivarlos o al borrar tus datos.
+      </p>
+      <p>
         Tu dirección IP la usamos solo para frenar abusos: limitar cuántas peticiones, peleones o
         denuncias llegan desde una misma dirección. Queda en los registros técnicos del servidor y,
         si denuncias un peleón o nos mandas una opinión, se guarda junto a ella. Con las opiniones
