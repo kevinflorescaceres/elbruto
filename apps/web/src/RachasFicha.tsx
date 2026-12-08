@@ -7,7 +7,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { RACHA_VISIBLE } from '@camorra/engine';
+import { escalonRacha, RACHA_VISIBLE } from '@camorra/engine';
+
+const METALES = ['bronce', 'plata', 'oro'] as const;
+type Metal = (typeof METALES)[number];
 import type { BruteProfile } from '@camorra/shared';
 import { segun } from './genero.js';
 
@@ -79,10 +82,24 @@ function useVisto<T extends Element>() {
   return { ref, visto };
 }
 
-function Fila({ que, actual, mejor }: { que: string; actual: number; mejor: number }) {
+function Fila({
+  que,
+  actual,
+  mejor,
+  metal,
+}: {
+  que: string;
+  actual: number;
+  mejor: number;
+  /** El escalon de la racha en curso: tiñe los palotes y la cifra, y se nombra. */
+  metal?: Metal;
+}) {
   return (
-    <li className="tablilla-fila">
-      <span className="tablilla-que">{que}</span>
+    <li className="tablilla-fila" data-metal={metal}>
+      <span className="tablilla-que">
+        {que}
+        {metal !== undefined && <span className="tablilla-metal"> · {metal}</span>}
+      </span>
       <span className="tablilla-cifra">
         <strong>{actual}</strong>
         {mejor > actual && <span className="tablilla-mejor">mejor: {mejor}</span>}
@@ -164,6 +181,7 @@ export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
           {victorias && (
             <Fila
               que="Victorias seguidas"
+              metal={ganando ? METALES[escalonRacha(actual) - 1] : undefined}
               actual={ganando ? actual : 0}
               mejor={Math.max(r.mejorRacha, ganando ? actual : 0)}
             />

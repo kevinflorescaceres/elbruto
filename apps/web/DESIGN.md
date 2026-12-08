@@ -9,6 +9,8 @@ colors:
   papel-hondo: '#e2d3b6'
   madera: '#4a2f1c'
   oro: '#e4c07a'
+  bronce: '#cc8d5b'
+  plata: '#cfcdc6'
   linea: '#8a7860'
   acento: '#7a3a3a'
   acento-hondo: '#5c2b2b'

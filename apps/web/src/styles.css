@@ -10,6 +10,9 @@
   --papel-hondo: #e2d3b6;
   --madera: #4a2f1c;
   --oro: #e4c07a;
+  /* Los metales de la racha: bronce (3), plata (5) y oro (10). Sello y tablilla de la ficha. */
+  --bronce: #cc8d5b;
+  --plata: #cfcdc6;
   --linea: #8a7860;
   --acento: #7a3a3a;
   --acento-hondo: #5c2b2b;
@@ -2306,18 +2309,18 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * El sello de racha: «5 seguidas». Oro y madera porque es algo ganado (The Cartel
- * Rule), nunca verde: el verde es de «Ganó». Tres escalones (3, 5 y 10) que se van
- * llenando de oro hasta ser un cartel. Las rachas de derrotas no llevan sello.
+ * El sello de racha: «5 seguidas». Metal porque es algo ganado (The Cartel Rule),
+ * nunca verde: el verde es de «Ganó». Tres escalones, los mismos que la tablilla de
+ * la ficha: bronce (3), plata (5) y oro (10). Las rachas de derrotas no llevan sello.
  */
 .sello-racha {
   display: inline-block;
   margin-left: var(--e-2);
   padding: 0 var(--e-2);
-  border: var(--borde) solid var(--madera);
+  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
-  background: color-mix(in srgb, var(--oro) 35%, var(--papel-claro));
-  color: var(--madera);
+  background: var(--bronce);
+  color: var(--tinta);
   font-family: var(--letra-titulo);
   font-size: var(--t-meta);
   font-weight: 700;
@@ -2327,13 +2330,11 @@ details.novedad-categoria[open] summary {
 }
 
 .sello-racha[data-escalon='2'] {
-  background: var(--oro);
+  background: var(--plata);
 }
 
 .sello-racha[data-escalon='3'] {
-  border-color: var(--tinta);
-  background: var(--madera);
-  color: var(--oro);
+  background: var(--oro);
 }
 
 /* En la arena, bajo el nombre como la marca de gigante. */
@@ -4134,3 +4135,24 @@ main.ancha,
   }
 }
 
+/*
+ * El metal de la racha de victorias: los palotes, la cifra y el nombre del escalon
+ * pasan del oro de la tablilla a bronce (3), plata (5) u oro (10).
+ */
+.tablilla-fila[data-metal='bronce'] {
+  --metal: var(--bronce);
+}
+
+.tablilla-fila[data-metal='plata'] {
+  --metal: var(--plata);
+}
+
+.tablilla-fila[data-metal='oro'] {
+  --metal: var(--oro);
+}
+
+.tablilla-fila[data-metal] .palotes,
+.tablilla-fila[data-metal] .tablilla-cifra strong,
+.tablilla-metal {
+  color: var(--metal);
+}

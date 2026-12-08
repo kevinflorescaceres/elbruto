@@ -65,6 +65,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'En la ficha, pasa el ratón por un arma, una maña o un bicho y te dice qué hace, sin tener que tocarlo.',
       },
+      {
+        tipo: 'cambio',
+        texto:
+          'Las rachas van en bronce, plata y oro: el sello de racha del ranking y la arena es de bronce a las 3 victorias seguidas, de plata a las 5 y de oro a las 10. En la ficha, los palotes de la racha también.',
+      },
     ],
   },
   {
