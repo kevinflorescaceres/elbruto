@@ -55,6 +55,8 @@ interface Meta {
   description: string;
   /** false cuando la ruta tiene forma valida pero el peleon o combate no existe. */
   found: boolean;
+  /** Ruta de la imagen propia (ogImagen.ts); sin ella, la general de la marca. */
+  image?: string;
 }
 
 const DESCRIPCION_COMBATE = '¿Quién ganó? Entra a ver la pelea.';
@@ -81,6 +83,7 @@ async function metaFor(pathname: string): Promise<Meta> {
         title: `${fight.bruteA.name} contra ${fight.bruteB.name}`,
         description: `${niveles}${DESCRIPCION_COMBATE}`,
         found: true,
+        image: `/og/fight/${fight.id}.png`,
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -102,6 +105,7 @@ async function metaFor(pathname: string): Promise<Meta> {
         title: `${lado('A')} contra ${lado('B')}`,
         description: DESCRIPCION_COMBATE,
         found: true,
+        image: `/og/2v2/${fight.id}.png`,
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -134,7 +138,7 @@ function inject(template: string, meta: Meta, url: string, base: string): string
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${escape(url)}" />`,
-    `<meta property="og:image" content="${escape(base)}/og.png" />`,
+    `<meta property="og:image" content="${escape(base)}${escape(meta.image ?? '/og.png')}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,

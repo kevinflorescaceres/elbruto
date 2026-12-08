@@ -1,5 +1,6 @@
 pnpm-lock.yaml
 dist
+dist-og
 plan.md
 combate.md
 ARTE-Y-TOKENS.md

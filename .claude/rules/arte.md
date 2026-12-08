@@ -19,11 +19,19 @@ contexto de producto para el trabajo de diseño.
   las animaciones como keyframes. Ninguno de los dos sabe de Pixi ni del DOM.
 - **Dos renderers, un origen.** `art/Fighter.tsx` pinta `<svg>` para la ficha y la arena;
   `art/pixiRig.ts` monta el mismo personaje como rig de contenedores para el combate.
-  Si tocas una ruta, cambia en los dos sitios a la vez.
+  Si tocas una ruta, cambia en los dos sitios a la vez. Hay un tercero en texto, `art/svg.ts` (`figuraDe`),
+  que usan las hojas de contacto y la imagen de cada combate: como es lo que comparan las hojas, va al dia con los otros dos.
+- **La imagen de vista previa de cada combate** (`og:image` de `/fight/:id` y `/2v2/:id`) sale de
+  `art/ogCombate.ts`: los peleones del snapshot, en guardia y sin desvelar al ganador. El servidor la rasteriza
+  con resvg (`apps/server/src/ogImagen.ts`) y la sirve con cache de un año. En produccion no hay codigo de la
+  web: `pnpm --filter @camorra/web build` la empaqueta sola en `dist-og/` (esbuild, con motor y `shared` dentro),
+  asi que `ogCombate.ts` y lo que importe **no pueden tirar de React, Pixi ni el DOM**. Las letras van en
+  `apps/server/fuentes/` (TTF sacados de los WOFF latin de `@fontsource`, con su OFL): sin fuentes del sistema,
+  un texto en otra letra no sale en vez de salir mal. Si cambia el arte, las imagenes ya guardadas en Cloudflare no cambian.
 - **`pnpm --filter @camorra/web art <dir>`** escribe hojas de contacto en SVG
   (variedad, poses, golpes, armas, bichos). Es la unica forma de mirar el arte sin navegador:
   usalo antes de dar por buena cualquier ruta nueva. Para verlas como PNG hace falta un
-  rasterizador (`@resvg/resvg-js` en un directorio aparte, no es dependencia del repo).
+  rasterizador: `@resvg/resvg-js` es dependencia de `apps/server`, se puede usar desde ahi.
 - **Las cuatro cabezas comparten la calota** (`CALOTA` en `parts.ts`): solo cambian de la sien
   para abajo. Pelos y sombreros se dibujan una vez contra ella. Un peinado tiene tres capas
   (`detras`, `encima`, `bajoSombrero`) y `montarCabeza(rasgos, sombrero?)` ya sabe ponerle un

@@ -692,6 +692,48 @@ describe('metadatos para compartir', () => {
     expect(page.body).not.toContain('le gano a');
   });
 
+  it.runIf(construido)('el combate trae su propia imagen', async () => {
+    const mine = await newFighter('retratado');
+    const theirs = await newFighter('posante');
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: theirs.slug,
+    });
+    const page = await app.inject({ method: 'GET', url: `/fight/${res.body.fightId}` });
+    expect(page.body).toContain(`/og/fight/${res.body.fightId}.png`);
+  });
+
+  it('la imagen de un combate es un PNG que se guarda para siempre', async () => {
+    const mine = await newFighter('pintado');
+    const theirs = await newFighter('pintora');
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: theirs.slug,
+    });
+
+    const img = await app.inject({ method: 'GET', url: `/og/fight/${res.body.fightId}.png` });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toContain('immutable');
+    // Firma de PNG y su cabecera IHDR: 1200x630.
+    expect(img.rawPayload.subarray(1, 4).toString()).toBe('PNG');
+    expect(img.rawPayload.readUInt32BE(16)).toBe(1200);
+    expect(img.rawPayload.readUInt32BE(20)).toBe(630);
+
+    const nada = await app.inject({ method: 'GET', url: '/og/fight/no-existe.png' });
+    expect(nada.statusCode).toBe(404);
+  });
+
+  it('las imagenes tienen su propio tope por IP', async () => {
+    const limitada = await buildApp({ globalLimit: 100_000, createLimit: 100_000, ogLimit: 2 });
+    try {
+      const pedir = () => limitada.inject({ method: 'GET', url: '/og/2v2/no-existe.png' });
+      expect((await pedir()).statusCode).toBe(404);
+      expect((await pedir()).statusCode).toBe(404);
+      expect((await pedir()).statusCode).toBe(429);
+    } finally {
+      await limitada.close();
+    }
+  });
+
   it.runIf(construido)('la portada tambien lleva metadatos', async () => {
     // @fastify/static servia index.html en "/" y se saltaba la inyeccion.
     const page = await app.inject({ method: 'GET', url: '/' });

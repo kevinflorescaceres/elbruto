@@ -15,6 +15,7 @@ import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
+import { registerOg } from './ogImagen.js';
 import { registerWeb } from './web.js';
 
 export interface AppOptions {
@@ -24,6 +25,8 @@ export interface AppOptions {
   createLimit?: number;
   /** Combates 2v2 por minuto y por IP. No es un limite de juego: solo frena scripts. */
   duoLimit?: number;
+  /** Imagenes de vista previa por minuto y por IP: cada una nueva se dibuja (ogImagen.ts). */
+  ogLimit?: number;
   /** Intentos de entrar, crear cuenta o pedir enlace, por hora y por IP. */
   authLimit?: number;
   /** Envio de los enlaces de acceso. Por defecto, segun RESEND_API_KEY; null, sin correo. */
@@ -88,6 +91,7 @@ export async function buildApp({
   globalLimit = limiteDesde(process.env.RATE_LIMIT_PER_MINUTE, 120),
   createLimit = limiteDesde(process.env.RATE_LIMIT_CREATE_PER_HOUR, 5),
   duoLimit = 10,
+  ogLimit = 20,
   authLimit = 20,
   mailer,
   webDist,
@@ -210,6 +214,7 @@ export async function buildApp({
 
   registerRoutes(app, { createLimit });
   registerDuos(app, { duoLimit });
+  registerOg(app, { ogLimit });
   registerAvisos(app);
   registerPush(app);
   registerAccountRoutes(app, {

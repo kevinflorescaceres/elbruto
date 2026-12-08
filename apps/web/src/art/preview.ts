@@ -24,6 +24,7 @@ import {
   type ArmaVista,
   ATUENDOS,
 } from './parts.js';
+import { RECORTE } from './ogCombate.js';
 import { figuraDe, shapesToSvg } from './svg.js';
 import {
   animacion,
@@ -643,12 +644,7 @@ const og = (): string => {
   // uno los separa del fondo, tambien en la miniatura de un chat.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <defs>
-      <filter id="recorte" x="-10%" y="-10%" width="120%" height="120%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="silueta"/>
-        <feFlood flood-color="#ede3d0"/>
-        <feComposite in2="silueta" operator="in" result="borde"/>
-        <feMerge><feMergeNode in="borde"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
+      ${RECORTE}
     </defs>
     <rect width="1200" height="630" fill="#241f1c"/>
     <rect y="574" width="1200" height="5" fill="#4a423c"/>
