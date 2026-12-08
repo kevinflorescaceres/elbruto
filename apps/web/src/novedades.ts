@@ -56,6 +56,11 @@ export const NOVEDADES: readonly Novedad[] = [
           'Al compartir un combate, el enlace ya no dice quién ganó. La vista previa muestra a los peleones de esa pelea, en guardia y frente a frente, con el nivel de cada uno y la pregunta «¿Quién ganó?». El final se descubre viendo la pelea.',
       },
       {
+        tipo: 'cambio',
+        texto:
+          'El enlace para reclutar dice quién reta: su vista previa muestra a tu peleón en guardia frente a una silueta, la de quien lo recibe, y le pregunta «¿Te atreves?».',
+      },
+      {
         tipo: 'nuevo',
         texto:
           'Si te quedas sin peleas, puedes pedir que te avisemos cuando vuelvan: a medianoche te llega un aviso al móvil o al ordenador, aunque no tengas Camorra abierto. Actívalo en Opciones o con «Avísame», junto a «Por hoy se acabó». Solo avisa si ese día peleaste.',
