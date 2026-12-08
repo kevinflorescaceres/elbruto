@@ -48,6 +48,16 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-09',
+    puntos: [
+      {
+        tipo: 'cambio',
+        texto:
+          'En la ficha, las cuentas pendientes hablan a quien mira: en la tuya, «Son tus hijos» y «Te tienen de hijo»; en la de otro, «Son sus hijos» y «Lo tienen de hijo» (o «La tienen de hija»).',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-08',
     puntos: [
       {

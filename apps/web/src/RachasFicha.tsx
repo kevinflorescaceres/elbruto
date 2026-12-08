@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { RACHA_VISIBLE } from '@camorra/engine';
 import type { BruteProfile } from '@camorra/shared';
+import { segun } from './genero.js';
 
 /** Mas de esto y la pared se llena: se pintan estos y el numero dice el resto. */
 const TOPE_PALOTES = 30;
@@ -126,7 +127,16 @@ function Cuenta({
   );
 }
 
-export function RachasFicha({ b }: { b: BruteProfile }) {
+/**
+ * Las cuentas hablan a quien mira: al dueño, de tu; al visitante, del peleon, con
+ * su genero («Lo tienen de hijo», «La tienen de hija»).
+ */
+export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
+  const g = b.appearance.gender;
+  const hijos = mio ? 'Son tus hijos' : 'Son sus hijos';
+  const padre = mio
+    ? segun(g, 'Te tienen de hijo', 'Te tienen de hija')
+    : segun(g, 'Lo tienen de hijo', 'La tienen de hija');
   const { ref, visto } = useVisto<HTMLElement>();
   const r = b.rachas;
   if (r === null) return null;
@@ -181,8 +191,8 @@ export function RachasFicha({ b }: { b: BruteProfile }) {
         <>
           <h3 className="cuentas-titulo">Cuentas pendientes</h3>
           <div className="cuentas">
-            <Cuenta tipo="domina" titulo="Son tus hijos" filas={r.domina} />
-            <Cuenta tipo="bestia" titulo="Te tienen de hijo" filas={r.bestiaNegra} />
+            <Cuenta tipo="domina" titulo={hijos} filas={r.domina} />
+            <Cuenta tipo="bestia" titulo={padre} filas={r.bestiaNegra} />
           </div>
         </>
       )}

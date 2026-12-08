@@ -355,7 +355,7 @@ export function BrutePage() {
               <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
             </section>
 
-            <RachasFicha b={b} />
+            <RachasFicha b={b} mio={mine} />
 
             <Coleccion titulo="Armas" tiene={b.weapons.length} de={WEAPONS.length}>
               <ul className="armero">
