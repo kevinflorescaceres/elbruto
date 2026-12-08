@@ -165,7 +165,7 @@ function encarar(
 ): void {
   if (sitio.facing === facing) return;
   sitio.facing = facing;
-  tl.set(view.body.scale, { x: facing * ESCALA_ACTOR }, at);
+  fijar(tl, view.body.scale, { x: facing * ESCALA_ACTOR }, at);
 }
 
 /**
@@ -196,7 +196,7 @@ function cortar(
   // Hasta 0 del todo: Pixi aplica la transparencia pieza a pieza, y a medias
   // se ven los brazos a traves del torso.
   tl.to(root, { alpha: 0, duration: fundido }, at);
-  tl.set(root, { x }, at + fundido);
+  fijar(tl, root, { x }, at + fundido);
   tl.to(root, { alpha: 1, duration: fundido }, at + fundido);
 }
 
@@ -258,7 +258,7 @@ function cambiarArma(
   at: number,
 ): void {
   const mano = escena.manos.get(id);
-  if (mano !== undefined) tl.set(mano, { arma }, at);
+  if (mano !== undefined) fijar(tl, mano, { arma }, at);
 }
 
 /** El rotulo del arma se lee entero: vive mas que un numero. */
@@ -327,7 +327,7 @@ function estallido(
     const dx = (lado + atras) * (ABANICO.lejos[i % 7] ?? 40) * sale;
     const giro = ABANICO.giro[i % 7] ?? 2;
     if (o.menosMovimiento) {
-      tl.set(casco, { alpha: 1, x: x + dx * 0.25, y: y + (i % 3) * 3, rotation: giro * 0.2 }, t);
+      fijar(tl, casco, { alpha: 1, x: x + dx * 0.25, y: y + (i % 3) * 3, rotation: giro * 0.2 }, t);
       tl.to(casco, { alpha: 0, duration: u }, t + u * 1.5);
       return;
     }
@@ -357,7 +357,7 @@ function estallido(
     mundo.addChild(gota);
     const lado = (ABANICO.lado[(i + 2) % 7] ?? 0) + atras;
     if (o.menosMovimiento) {
-      tl.set(gota, { alpha: 1, x: x + lado * 10, y: y - 6 }, t);
+      fijar(tl, gota, { alpha: 1, x: x + lado * 10, y: y - 6 }, t);
       tl.to(gota, { alpha: 0, duration: u * 0.6 }, t + u * 0.6);
       return;
     }
@@ -391,6 +391,13 @@ function estallido(
  * sin `immediateRender`, lo pone en la primera pasada pero no tras `restart()`:
  * al ver el combate otra vez, la vasija volaba invisible y sus cascos solo se
  * veian cuando otro tween les tocaba el alpha.
+ *
+ * Y no es un `fromTo` de GSAP: es `desde` fijado en `at` y un `to` desde ahi. El
+ * `fromTo` guarda su inicio en un tween interno que crea al sonar por primera
+ * vez, y si la linea ya paso su ultimo tween (saltar al final) lo coloca pidiendo
+ * `duration()`, que recorre la linea entera: ir al final de un combate largo
+ * costaba el cuadrado de sus eventos. Van en el mismo instante y el fijado entra
+ * antes, asi que el `to` arranca de `desde`; al rebobinar se deshacen al reves.
  */
 function fromTo(
   linea: gsap.core.Timeline,
@@ -399,7 +406,20 @@ function fromTo(
   hasta: gsap.TweenVars,
   at: number,
 ): void {
-  linea.fromTo(objetivo, desde, { ...desde, ...hasta, immediateRender: false }, at);
+  fijar(linea, objetivo, desde, at);
+  linea.to(objetivo, { ...desde, ...hasta, immediateRender: false }, at);
+}
+
+/**
+ * Lo mismo que `timeline.set`, que NO se usa directamente: `set` pasa siempre la
+ * posicion por `_parsePosition`, y este pide `duration()` aunque la posicion sea
+ * un numero. Con la linea a medio montar eso recorre todos sus tweens, asi que
+ * montar un combate largo crecia con el cuadrado de sus eventos. Un `to` de
+ * duracion cero con la posicion en numero entra directo. `immediateRender: false`
+ * es lo que `set` pone por defecto: no se aplica al crearlo, sino al sonar.
+ */
+function fijar(linea: gsap.core.Timeline, objetivo: object, valores: gsap.TweenVars, at: number) {
+  linea.to(objetivo, { ...valores, duration: 0, immediateRender: false }, at);
 }
 
 /**
@@ -454,7 +474,7 @@ function playAnimation(
       // y el pintado elige el torso del paso que toca (`girarTorso`).
       if (pose.giro !== undefined) {
         const giro = { valor: pose.giro };
-        if (tramo === 0) tl.set(view.rig.giro, giro, desde);
+        if (tramo === 0) fijar(tl, view.rig.giro, giro, desde);
         else
           tl.to(
             view.rig.giro,
@@ -466,7 +486,7 @@ function playAnimation(
       // Igual el tumbado de la cadera: lo leen la capa de los brazos y la bota.
       if (pose.tumbado !== undefined) {
         const tumbado = { valor: pose.tumbado };
-        if (tramo === 0) tl.set(view.rig.tumbado, tumbado, desde);
+        if (tramo === 0) fijar(tl, view.rig.tumbado, tumbado, desde);
         else
           tl.to(
             view.rig.tumbado,
@@ -478,7 +498,7 @@ function playAnimation(
       // La mano sube por el mango: el arma se desliza dentro de ella.
       if (pose.empuna !== undefined) {
         const arma = { x: -pose.empuna };
-        if (tramo === 0) tl.set(view.rig.arma, arma, desde);
+        if (tramo === 0) fijar(tl, view.rig.arma, arma, desde);
         else
           tl.to(
             view.rig.arma,
@@ -490,7 +510,7 @@ function playAnimation(
       // La muneca gira la mano del arma, que no es una parte del rig.
       if (pose.muneca !== undefined) {
         const mano = { rotation: MANO + pose.muneca };
-        if (tramo === 0) tl.set(view.rig.hand, mano, desde);
+        if (tramo === 0) fijar(tl, view.rig.hand, mano, desde);
         else
           tl.to(
             view.rig.hand,
@@ -506,7 +526,7 @@ function playAnimation(
       if (Object.keys(destino).length === 0) continue;
 
       // El primer frame se fija de golpe: es el punto de partida del gesto.
-      if (tramo === 0) tl.set(node, destino, desde);
+      if (tramo === 0) fijar(tl, node, destino, desde);
       else tl.to(node, { ...destino, duration: tramo, ease: frame.ease ?? 'power1.inOut' }, desde);
     }
   }
@@ -530,8 +550,8 @@ function agazapar(
   if (hips === undefined || base === undefined) return;
   const cae = at + duration * ESQUIVA_CAE.t;
   sitio.x += sitio.facing * ESCALA_ACTOR * ESQUIVA_CAE.x;
-  tl.set(hips, { x: base.x }, cae);
-  tl.set(view.root, { x: sitio.x }, cae);
+  fijar(tl, hips, { x: base.x }, cae);
+  fijar(tl, view.root, { x: sitio.x }, cae);
 }
 
 /** Donde acaba cada parte: lo ultimo que dice de ella algun frame. */
@@ -650,8 +670,8 @@ function sombraTumbada(
   const destino = { x: centro, duration: hasta - desde, ease: 'power2.in' };
   const escala = { x: radio / SOMBRA_DE_PIE, y: 0.9, duration: hasta - desde, ease: 'power2.in' };
   if (menosMovimiento) {
-    tl.set(view.sombra, { x: centro }, desde);
-    tl.set(view.sombra.scale, { x: escala.x, y: escala.y }, desde);
+    fijar(tl, view.sombra, { x: centro }, desde);
+    fijar(tl, view.sombra.scale, { x: escala.x, y: escala.y }, desde);
     return;
   }
   tl.to(view.sombra, destino, desde);
@@ -688,7 +708,7 @@ function apartarBichos(
     const atras = -sitio.facing;
     const fuera = (atras < 0 ? izquierda : derecha) + atras * (delante + 6);
     const x = Math.min(SIZE.width - delante, Math.max(delante, fuera));
-    if (escena.menosMovimiento) tl.set(bicho.root, { x }, at);
+    if (escena.menosMovimiento) fijar(tl, bicho.root, { x }, at);
     else tl.to(bicho.root, { x, duration: 0.22, ease: 'power3.out' }, at);
     suyo.x = x;
   }
@@ -736,7 +756,7 @@ function apartarCaidos(
     const mueve = salidas[0]?.tope ?? 0;
     if (mueve === 0) continue;
     const x = suyo.x + mueve;
-    if (escena.menosMovimiento) tl.set(otro.root, { x }, at);
+    if (escena.menosMovimiento) fijar(tl, otro.root, { x }, at);
     else tl.to(otro.root, { x, duration: 0.25, ease: 'power3.out' }, at);
     suyo.x += mueve;
   }
@@ -803,7 +823,7 @@ function apartarVivos(
       continue;
     const x = fueraDeCaidos(views, escena, vivo, suyo.x);
     if (x === suyo.x) continue;
-    if (escena.menosMovimiento) tl.set(vivo.root, { x }, at);
+    if (escena.menosMovimiento) fijar(tl, vivo.root, { x }, at);
     else tl.to(vivo.root, { x, duration: 0.3, ease: 'power2.out' }, at);
     suyo.x = x;
   }
@@ -893,7 +913,7 @@ function caeDeEspaldas(
   const tumbado = -facing * Math.PI;
   if (menosMovimiento) {
     // Sin voltereta: se queda patas arriba de golpe, que es lo que cuenta.
-    tl.set(body, { rotation: tumbado }, at + duration * 0.5);
+    fijar(tl, body, { rotation: tumbado }, at + duration * 0.5);
     return;
   }
   const sube = duration * 0.3;
@@ -975,7 +995,7 @@ function addMove(
       // en reposo, apunta adelante y le atravesaba el cuerpo: la chaira asoma
       // un poco y el chuzo le pasa de lado a lado, porque el hueco lo pone el
       // arma del que ataca. Por detras, se lee como un arma que pasa a su lado.
-      tl.set(root, { zIndex: escena.encima++ }, at);
+      fijar(tl, root, { zIndex: escena.encima++ }, at);
       encarar(tl, view, sitio, hacia, at);
       // El rival se vuelve hacia quien llega: un bicho que viene por la espalda
       // no debe encontrarse una guardia mirando al otro lado.
@@ -987,7 +1007,7 @@ function addMove(
       if (menosMovimiento) {
         // La embestida sale de la distancia de golpe: apenas hay trayecto, y un
         // segundo fundido seguido del primero solo parpadea.
-        if (move.kind === 'lunge') tl.set(root, { x: contacto }, at);
+        if (move.kind === 'lunge') fijar(tl, root, { x: contacto }, at);
         else cortar(tl, root, contacto, at, duration);
         break;
       }
@@ -1004,7 +1024,7 @@ function addMove(
       if (move.anim.startsWith('victory')) {
         const x = fueraDeCaidos(views, escena, view, sitio.x);
         if (x !== sitio.x) {
-          if (menosMovimiento) tl.set(root, { x }, at);
+          if (menosMovimiento) fijar(tl, root, { x }, at);
           else tl.to(root, { x, duration: Math.min(0.3, duration * 0.3), ease: 'power2.out' }, at);
           sitio.x = x;
         }
@@ -1015,8 +1035,8 @@ function addMove(
 
     case 'flash':
       // `set` en vez de tween: interpolar un color como entero da colores falsos.
-      tl.set(body, { tint: aclarar(move.color) }, at);
-      tl.set(body, { tint: BLANCO }, at + Math.min(DESTELLO, duration * 0.6));
+      fijar(tl, body, { tint: aclarar(move.color) }, at);
+      fijar(tl, body, { tint: BLANCO }, at + Math.min(DESTELLO, duration * 0.6));
       break;
 
     case 'impact': {
@@ -1037,7 +1057,7 @@ function addMove(
       mundo.addChild(chispa);
       // Aparece de golpe con el contacto y se apaga sola. El `set` es lo que la
       // enciende: el `fromTo` del apagado no la pinta hasta que le toca.
-      tl.set(chispa, { alpha: 1 }, at);
+      fijar(tl, chispa, { alpha: 1 }, at);
       // Se apaga mientras el golpe sigue congelado: si dura mas que el contacto,
       // queda flotando en el aire cuando el puno ya se ha ido.
       tl.to(chispa, { alpha: 0, duration: 0.11, ease: 'power1.in' }, at + 0.04);
@@ -1100,7 +1120,7 @@ function addMove(
       // hueco: en un combo el hueco es corto y se irian antes de poder leerlos.
       // Salta con el golpe y luego se va: el pico lo hace legible, la subida
       // lo saca de en medio antes del siguiente.
-      tl.set(label, { alpha: 1 }, at);
+      fijar(tl, label, { alpha: 1 }, at);
       tl.to(label, { alpha: 0, duration: FLOTA * 0.4, ease: 'power1.in' }, at + FLOTA * 0.6);
       if (!menosMovimiento) {
         fromTo(
@@ -1178,7 +1198,7 @@ function addMove(
       if (revienta && colores !== undefined) {
         const piezas = makeAnicos(move.weapon, colores);
         const reventar = (x: number, y: number, t: number, enSuelo: boolean): void => {
-          tl.set(bala, { alpha: 0 }, t);
+          fijar(tl, bala, { alpha: 0 }, t);
           estallido(tl, mundo, piezas, {
             x,
             y,
@@ -1216,7 +1236,7 @@ function addMove(
         break;
       }
       if (move.falla !== true) {
-        tl.set(bala, { alpha: 0 }, llega);
+        fijar(tl, bala, { alpha: 0 }, llega);
         break;
       }
       // Esquivada: sigue de largo, cae al suelo y se apaga.
@@ -1277,7 +1297,7 @@ function addMove(
           // Con botes, el giro del vuelo no es donde acaba: el bote la sigue
           // girando hasta tumbarla. Sin el, la lanza del muerto quedaba de pie.
           const tumbada = botes > 0 ? Math.round(giro / Math.PI) * Math.PI : giro;
-          tl.set(pieza, { alpha: 1, x, y, rotation: tumbada }, at);
+          fijar(tl, pieza, { alpha: 1, x, y, rotation: tumbada }, at);
           return at;
         }
         const cima = manoY - arriba(alto);
@@ -1404,13 +1424,13 @@ function addMove(
       if (view.rig === null) {
         // El bicho caido se va al fondo de la capa de actores, detras de los
         // vivos y de su dueno, y se tine en vez de transparentarse (ver APAGADO).
-        tl.set(root, { zIndex: 0 }, at + duration * 0.5);
-        tl.set(view.body, { tint: APAGADO }, at + duration * 0.5);
+        fijar(tl, root, { zIndex: 0 }, at + duration * 0.5);
+        fijar(tl, view.body, { tint: APAGADO }, at + duration * 0.5);
         escena.bichosCaidos.add(id);
         // Un bicho que muere encima de un peleon ya tumbado se aparta al caer.
         const fuera = fueraDeCaidos(views, escena, view, sitio.x);
         if (fuera !== sitio.x) {
-          if (menosMovimiento) tl.set(root, { x: fuera }, at);
+          if (menosMovimiento) fijar(tl, root, { x: fuera }, at);
           else tl.to(root, { x: fuera, duration: duration * 0.5, ease: 'power2.out' }, at);
           sitio.x = fuera;
         }
@@ -1421,9 +1441,9 @@ function addMove(
         // El tinte entra en tres pasos al tocar el suelo: interpolar un color
         // como entero da colores falsos (ver `flash`).
         const suelo = at + duration * MUERTE.suelo;
-        tl.set(root, { zIndex: 0 }, at + duration * 0.5);
+        fijar(tl, root, { zIndex: 0 }, at + duration * 0.5);
         CAIDO.forEach((cuanto, i) => {
-          tl.set(view.body, { tint: aclarar(APAGADO, cuanto) }, suelo + i * 0.06);
+          fijar(tl, view.body, { tint: aclarar(APAGADO, cuanto) }, suelo + i * 0.06);
         });
         estrellitas(tl, escena, view, sitio, suelo);
         // Lo ultimo que se mueve: ya quieto, la pierna levantada cede un poco y el
@@ -1487,8 +1507,8 @@ function lineaDeCaras(
     for (const { at, cara } of cambios) {
       const nueva = caras.get(cara);
       if (nueva === undefined || nueva === actual) continue;
-      if (actual !== undefined) linea.set(actual, { alpha: 0 }, at);
-      linea.set(nueva, { alpha: 1 }, at);
+      if (actual !== undefined) fijar(linea, actual, { alpha: 0 }, at);
+      fijar(linea, nueva, { alpha: 1 }, at);
       actual = nueva;
     }
   }
