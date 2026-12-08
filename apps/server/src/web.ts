@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from './db.js';
+import { versionDelDibujo } from './ogImagen.js';
 
 const SITE = 'Camorra';
 
@@ -55,9 +56,21 @@ interface Meta {
   description: string;
   /** false cuando la ruta tiene forma valida pero el peleon o combate no existe. */
   found: boolean;
-  /** Ruta de la imagen propia (ogImagen.ts); sin ella, la general de la marca. */
-  image?: string;
+  /** Imagen propia (ogImagen.ts) y lo que muestra; sin ella, la general de la marca. */
+  image?: { path: string; alt: string };
 }
+
+/** La URL de una imagen de ogImagen.ts, con la version del dibujo para Cloudflare. */
+const imagen = (path: string, alt: string): Meta['image'] => ({
+  path: `${path}?v=${versionDelDibujo()}`,
+  alt,
+});
+
+/** «1 victoria», «3 victorias». */
+const cuenta = (n: number, una: string, varias: string): string => `${n} ${n === 1 ? una : varias}`;
+
+/** Lo que muestra `og.png` (art/preview.ts), para quien no ve la imagen. */
+const ALT_POR_DEFECTO = 'Dos peleones de Camorra a golpes: uno le acierta al otro con un chuzo.';
 
 const DESCRIPCION_COMBATE = '¿Quién ganó? Entra a ver la pelea.';
 
@@ -83,7 +96,10 @@ async function metaFor(pathname: string): Promise<Meta> {
         title: `${fight.bruteA.name} contra ${fight.bruteB.name}`,
         description: `${niveles}${DESCRIPCION_COMBATE}`,
         found: true,
-        image: `/og/fight/${fight.id}.png`,
+        image: imagen(
+          `/og/fight/${fight.id}.png`,
+          `${fight.bruteA.name} y ${fight.bruteB.name}, en guardia, frente a frente.`,
+        ),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -105,7 +121,7 @@ async function metaFor(pathname: string): Promise<Meta> {
         title: `${lado('A')} contra ${lado('B')}`,
         description: DESCRIPCION_COMBATE,
         found: true,
-        image: `/og/2v2/${fight.id}.png`,
+        image: imagen(`/og/2v2/${fight.id}.png`, `${lado('A')} frente a ${lado('B')}, en guardia.`),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -120,7 +136,10 @@ async function metaFor(pathname: string): Promise<Meta> {
         title: `${brute.name} te reta`,
         description: `Pon un nombre, hazte un peleón y pelea contra ${brute.name}, de nivel ${brute.level}.`,
         found: true,
-        image: `/og/reclutar/${brute.slug}.png`,
+        image: imagen(
+          `/og/reclutar/${brute.slug}.png`,
+          `${brute.name}, en guardia, frente a una silueta con una interrogación.`,
+        ),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -132,8 +151,9 @@ async function metaFor(pathname: string): Promise<Meta> {
     if (brute !== null) {
       return {
         title: brute.name,
-        description: `Nivel ${brute.level}, con ${brute.wins} victorias y ${brute.losses} derrotas.`,
+        description: `Nivel ${brute.level}, con ${cuenta(brute.wins, 'victoria', 'victorias')} y ${cuenta(brute.losses, 'derrota', 'derrotas')}.`,
         found: true,
+        image: imagen(`/og/b/${brute.slug}.png`, `${brute.name}, en guardia.`),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -145,6 +165,7 @@ async function metaFor(pathname: string): Promise<Meta> {
 function inject(template: string, meta: Meta, url: string, base: string): string {
   const title = escape(meta.title === SITE ? SITE : `${meta.title} · ${SITE}`);
   const description = escape(meta.description);
+  const alt = escape(meta.image?.alt ?? ALT_POR_DEFECTO);
   const tags = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
@@ -153,10 +174,12 @@ function inject(template: string, meta: Meta, url: string, base: string): string
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${escape(url)}" />`,
-    `<meta property="og:image" content="${escape(base)}${escape(meta.image ?? '/og.png')}" />`,
+    `<meta property="og:image" content="${escape(base)}${escape(meta.image?.path ?? '/og.png')}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${alt}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image:alt" content="${alt}" />`,
   ].join('\n    ');
 
   // El <title> del build se sustituye; el resto se anade antes de cerrar la cabecera.

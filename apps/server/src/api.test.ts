@@ -745,16 +745,46 @@ describe('metadatos para compartir', () => {
     expect(nadie.statusCode).toBe(404);
   });
 
-  it('las imagenes tienen su propio tope por IP', async () => {
+  it('el tope de imagenes cuenta solo las que hay que dibujar', async () => {
+    // Tres peleones nuevos: sus imagenes no estan dibujadas de antes.
+    const slugs = await Promise.all(['tope uno', 'tope dos', 'tope tres'].map(newFighter));
     const limitada = await buildApp({ globalLimit: 100_000, createLimit: 100_000, ogLimit: 2 });
     try {
-      const pedir = () => limitada.inject({ method: 'GET', url: '/og/2v2/no-existe.png' });
-      expect((await pedir()).statusCode).toBe(404);
-      expect((await pedir()).statusCode).toBe(404);
-      expect((await pedir()).statusCode).toBe(429);
+      const pedir = (url: string) => limitada.inject({ method: 'GET', url });
+      // Lo que no existe no se dibuja: no gasta cupo.
+      expect((await pedir('/og/fight/no-existe.png')).statusCode).toBe(404);
+      const [a, b, c] = slugs.map((f) => `/og/b/${f.slug}.png`);
+      expect((await pedir(a!)).statusCode).toBe(200);
+      expect((await pedir(b!)).statusCode).toBe(200);
+      const tercera = await pedir(c!);
+      expect(tercera.statusCode).toBe(429);
+      expect(tercera.headers['cache-control']).toBe('no-store');
+      // La que ya esta dibujada sale aunque se haya agotado el cupo.
+      expect((await pedir(a!)).statusCode).toBe(200);
     } finally {
       await limitada.close();
     }
+  });
+
+  it('la imagen de la ficha se guarda un dia y cambia con el peleon', async () => {
+    const mine = await newFighter('fichado');
+    const url = `/og/b/${mine.slug}.png`;
+    const img = await app.inject({ method: 'GET', url });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['cache-control']).toBe('public, max-age=86400');
+    expect(img.rawPayload.readUInt32BE(16)).toBe(1200);
+  });
+
+  it.runIf(construido)('la imagen va versionada y con texto alternativo', async () => {
+    const mine = await newFighter('alternado');
+    const page = await app.inject({ method: 'GET', url: `/b/${mine.slug}` });
+    expect(page.body).toMatch(new RegExp(`/og/b/${mine.slug}\\.png\\?v=\\w+`));
+    expect(page.body).toContain('og:image:alt');
+    expect(page.body).toContain('en guardia.');
+
+    const portada = await app.inject({ method: 'GET', url: '/' });
+    expect(portada.body).toContain('/og.png"');
+    expect(portada.body).toContain('con un chuzo');
   });
 
   it.runIf(construido)('la portada tambien lleva metadatos', async () => {

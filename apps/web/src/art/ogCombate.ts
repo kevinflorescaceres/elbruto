@@ -28,13 +28,24 @@ export const RECORTE = `<filter id="recorte" x="-10%" y="-10%" width="120%" heig
 
 const SUELO = 570;
 
-/** Donde va cada peleon de un lado, de fuera hacia el centro, y a que escala. */
+/**
+ * WhatsApp a veces no ensena la imagen entera sino un cuadrado recortado del centro
+ * (x de 285 a 915), y muy pequeno. Todo lo que importa va dentro de ese cuadrado: los
+ * peleones juntos, cerca del centro, y grandes; los lados quedan de fondo.
+ */
 const SITIOS = {
-  1: { escala: 3, x: [330] },
-  2: { escala: 2.4, x: [170, 400] },
+  1: { escala: 3.2, x: [400] },
+  2: { escala: 2.7, x: [330, 482] },
 } as const;
 
 const enGuardia = (): Frame => ({ t: 0, parts: { ...COMBATE.parts } });
+
+const figuraDeLuchador = (l: LuchadorOg): string =>
+  figuraDe(lookFrom(l.appearance, l.slug), enGuardia(), armaVisible(l.weapons));
+
+/** Un peleon de pie en x; espejado, mira a la izquierda. */
+const colocar = (figura: string, x: number, escala: number, espejado: boolean): string =>
+  `<g transform="translate(${x} ${SUELO}) scale(${escala})${espejado ? ' scale(-1 1)' : ''}">${figura}</g>`;
 
 function lado(luchadores: LuchadorOg[], derecha: boolean): string {
   const sitio = luchadores.length >= 2 ? SITIOS[2] : SITIOS[1];
@@ -42,15 +53,29 @@ function lado(luchadores: LuchadorOg[], derecha: boolean): string {
     .slice(0, 2)
     .map((l, i) => {
       const x = sitio.x[i] ?? 0;
-      const figura = figuraDe(lookFrom(l.appearance, l.slug), enGuardia(), armaVisible(l.weapons));
       // El lado B, espejado: mira hacia el A.
-      const donde = derecha
-        ? `translate(${1200 - x} ${SUELO}) scale(${sitio.escala}) scale(-1 1)`
-        : `translate(${x} ${SUELO}) scale(${sitio.escala})`;
-      return `<g transform="${donde}">${figura}</g>`;
+      return colocar(figuraDeLuchador(l), derecha ? 1200 - x : x, sitio.escala, derecha);
     })
     .join('');
 }
+
+const titulo = (texto: string, y = 124, tamano = 88): string =>
+  `<text x="600" y="${y}" text-anchor="middle" font-family="Alegreya" font-size="${tamano}"
+          font-weight="800" fill="#f2e8dc">${texto}</text>`;
+
+/** 1200x630, en las letras de la marca (Alegreya y Alegreya Sans): el servidor las carga. */
+const lienzo = (defs: string, cuerpo: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      ${RECORTE}
+      ${defs}
+    </defs>
+    <rect width="1200" height="630" fill="#241f1c"/>
+    <rect y="${SUELO + 4}" width="1200" height="5" fill="#4a423c"/>
+    ${cuerpo}
+    <text x="600" y="612" text-anchor="middle" font-family="Alegreya Sans" font-size="26"
+          font-weight="500" fill="#a89684" letter-spacing="6">CAMORRA</text>
+  </svg>`;
 
 /** La silueta de quien recibe el enlace: un peleon cualquiera, sin cara, del color del suelo. */
 const RIVAL_POR_LLEGAR: Appearance = {
@@ -67,47 +92,46 @@ const RIVAL_POR_LLEGAR: Appearance = {
  * una interrogacion, que es quien lo recibe.
  */
 export function ogRetoSvg(retador: LuchadorOg): string {
-  const sitio = SITIOS[1];
-  const x = sitio.x[0];
-  const suyo = figuraDe(
-    lookFrom(retador.appearance, retador.slug),
-    enGuardia(),
-    armaVisible(retador.weapons),
-  );
+  const { escala, x } = { escala: SITIOS[1].escala, x: SITIOS[1].x[0] };
   const silueta = figuraDe(lookFrom(RIVAL_POR_LLEGAR, 'por-llegar'), enGuardia());
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <defs>
-      ${RECORTE}
-      <filter id="sombra" x="-10%" y="-10%" width="120%" height="120%">
+  return lienzo(
+    `<filter id="sombra" x="-10%" y="-10%" width="120%" height="120%">
         <feFlood flood-color="#3a332e"/>
         <feComposite in2="SourceAlpha" operator="in"/>
-      </filter>
-    </defs>
-    <rect width="1200" height="630" fill="#241f1c"/>
-    <rect y="${SUELO + 4}" width="1200" height="5" fill="#4a423c"/>
-    <g filter="url(#recorte)"><g transform="translate(${x} ${SUELO}) scale(${sitio.escala})">${suyo}</g></g>
-    <g filter="url(#sombra)"><g transform="translate(${1200 - x} ${SUELO}) scale(${sitio.escala}) scale(-1 1)">${silueta}</g></g>
-    <text x="${1200 - x}" y="${SUELO - 250}" text-anchor="middle" font-family="Alegreya" font-size="150"
+      </filter>`,
+    `<g filter="url(#recorte)">${colocar(figuraDeLuchador(retador), x, escala, false)}</g>
+    <g filter="url(#sombra)">${colocar(silueta, 1200 - x, escala, true)}</g>
+    <text x="${1200 - x}" y="${SUELO - 255}" text-anchor="middle" font-family="Alegreya" font-size="150"
           font-weight="800" fill="#a89684">?</text>
-    <text x="600" y="124" text-anchor="middle" font-family="Alegreya" font-size="88"
-          font-weight="800" fill="#f2e8dc">¿Te atreves?</text>
-    <text x="600" y="612" text-anchor="middle" font-family="Alegreya Sans" font-size="26"
-          font-weight="500" fill="#a89684" letter-spacing="6">CAMORRA</text>
-  </svg>`;
+    ${titulo('¿Te atreves?')}`,
+  );
 }
 
-/** 1200x630, en las letras de la marca (Alegreya y Alegreya Sans): el servidor las carga. */
+/** La de un combate: los de cada lado, frente a frente, sin desvelar quien gano. */
 export function ogCombateSvg(a: LuchadorOg[], b: LuchadorOg[]): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <defs>
-      ${RECORTE}
-    </defs>
-    <rect width="1200" height="630" fill="#241f1c"/>
-    <rect y="${SUELO + 4}" width="1200" height="5" fill="#4a423c"/>
-    <g filter="url(#recorte)">${lado(a, false)}${lado(b, true)}</g>
-    <text x="600" y="124" text-anchor="middle" font-family="Alegreya" font-size="88"
-          font-weight="800" fill="#f2e8dc">¿Quién ganó?</text>
-    <text x="600" y="612" text-anchor="middle" font-family="Alegreya Sans" font-size="26"
-          font-weight="500" fill="#a89684" letter-spacing="6">CAMORRA</text>
-  </svg>`;
+  return lienzo(
+    '',
+    `<g filter="url(#recorte)">${lado(a, false)}${lado(b, true)}</g>
+    ${titulo('¿Quién ganó?')}`,
+  );
+}
+
+export interface FichaOg {
+  level: number;
+  wins: number;
+  losses: number;
+}
+
+const cuenta = (n: number, una: string, varias: string): string => `${n} ${n === 1 ? una : varias}`;
+
+/** La de la ficha de un peleon: el solo, en guardia, con su nivel y su historial. */
+export function ogFichaSvg(peleon: LuchadorOg, ficha: FichaOg): string {
+  const historial = `${cuenta(ficha.wins, 'victoria', 'victorias')} · ${cuenta(ficha.losses, 'derrota', 'derrotas')}`;
+  return lienzo(
+    '',
+    `<g filter="url(#recorte)">${colocar(figuraDeLuchador(peleon), 560, 3.4, false)}</g>
+    ${titulo(`Nivel ${ficha.level}`, 96, 76)}
+    <text x="600" y="142" text-anchor="middle" font-family="Alegreya Sans" font-size="32"
+          font-weight="500" fill="#a89684">${historial}</text>`,
+  );
 }

@@ -23,7 +23,10 @@ contexto de producto para el trabajo de diseño.
   que usan las hojas de contacto y la imagen de cada combate: como es lo que comparan las hojas, va al dia con los otros dos.
 - **La imagen de vista previa de cada combate** (`og:image` de `/fight/:id` y `/2v2/:id`) sale de
   `art/ogCombate.ts`: los peleones del snapshot, en guardia y sin desvelar al ganador. La del enlace de reclutar
-  (`/reclutar/:slug`, `ogRetoSvg`) pone al que invita frente a una silueta, y se guarda un dia: el peleon cambia. El servidor la rasteriza
+  (`/reclutar/:slug`, `ogRetoSvg`) pone al que invita frente a una silueta, y la de la ficha (`/b/:slug`, `ogFichaSvg`)
+  al peleon solo con su nivel e historial; esas dos se guardan un dia: el peleon cambia. **WhatsApp a veces las
+  recorta en un cuadrado central (x de 285 a 915) y diminuto**: lo que importa va dentro y grande (`SITIOS`). La URL
+  lleva `?v=` con el hash del paquete (`versionDelDibujo`): un despliegue que cambie el dibujo invalida Cloudflare solo. El servidor la rasteriza
   con resvg (`apps/server/src/ogImagen.ts`) y la sirve con cache de un año. En produccion no hay codigo de la
   web: `pnpm --filter @camorra/web build` la empaqueta sola en `dist-og/` (esbuild, con motor y `shared` dentro),
   asi que `ogCombate.ts` y lo que importe **no pueden tirar de React, Pixi ni el DOM**. Las letras van en

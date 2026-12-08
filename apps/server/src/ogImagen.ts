@@ -7,11 +7,12 @@
  * que la web empaqueta al construirse. En desarrollo y en los tests se usa el
  * codigo fuente, asi que lo que se prueba es lo que se dibuja.
  */
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import type { Appearance } from '@camorra/engine';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { prisma } from './db.js';
 
 export interface LuchadorOg {
@@ -24,6 +25,13 @@ export interface LuchadorOg {
 interface Dibujos {
   ogCombateSvg: (a: LuchadorOg[], b: LuchadorOg[]) => string;
   ogRetoSvg: (retador: LuchadorOg) => string;
+  ogFichaSvg: (peleon: LuchadorOg, ficha: FichaOg) => string;
+}
+
+export interface FichaOg {
+  level: number;
+  wins: number;
+  losses: number;
 }
 
 const WEB = resolve(import.meta.dirname, '../../web');
@@ -67,27 +75,80 @@ export const ogCombatePng = (a: LuchadorOg[], b: LuchadorOg[]): Promise<Buffer |
 export const ogRetoPng = (retador: LuchadorOg): Promise<Buffer | null> =>
   png((d) => d.ogRetoSvg(retador));
 
+export const ogFichaPng = (peleon: LuchadorOg, ficha: FichaOg): Promise<Buffer | null> =>
+  png((d) => d.ogFichaSvg(peleon, ficha));
+
+let version: string | undefined;
+
+/**
+ * Va en la URL de cada imagen (`?v=`): Cloudflare guarda por URL entera, asi que si
+ * un despliegue cambia el dibujo, la URL cambia y las imagenes viejas dejan de
+ * servirse solas. Sale del paquete; en desarrollo no hay paquete y no hace falta.
+ */
+export function versionDelDibujo(): string {
+  version ??=
+    existsSync(FUENTE) || !existsSync(PAQUETE)
+      ? 'dev'
+      : createHash('sha256').update(readFileSync(PAQUETE)).digest('hex').slice(0, 10);
+  return version;
+}
+
 /** Las ultimas dibujadas, por si varios rastreadores piden la misma a la vez. */
 const recientes = new Map<string, Buffer>();
 const MAX_RECIENTES = 50;
 
-/** Un combate no cambia: su imagen se guarda para siempre. Un peleon si (armas, atuendo). */
+/** Un combate no cambia: su imagen se guarda para siempre. Un peleon si (armas, atuendo, nivel). */
 const PARA_SIEMPRE = 'public, max-age=31536000, immutable';
 const UN_DIA = 'public, max-age=86400';
 
 /**
- * `dibujar` da null si no existe lo pedido. `clave` identifica el dibujo: si lo
- * que sale en el cambia, la clave tambien.
+ * Cuantas imagenes nuevas dibuja cada IP por minuto. Solo cuentan las que hay que
+ * dibujar: las que ya estan en `recientes` no cuestan nada, y el rastreador de
+ * WhatsApp sale de pocas IPs, asi que contarlo todo lo dejaria sin imagen justo
+ * cuando mas se comparte.
  */
+function topeDeDibujos(max: number, ventanaMs = 60_000): (ip: string) => boolean {
+  const cuentas = new Map<string, { n: number; hasta: number }>();
+  return (ip) => {
+    const ahora = Date.now();
+    let cuenta = cuentas.get(ip);
+    if (cuenta === undefined || cuenta.hasta <= ahora) {
+      // Que el mapa no crezca sin fin con IPs que ya no vuelven.
+      if (cuentas.size > 10_000) {
+        for (const [k, v] of cuentas) if (v.hasta <= ahora) cuentas.delete(k);
+      }
+      cuenta = { n: 0, hasta: ahora + ventanaMs };
+      cuentas.set(ip, cuenta);
+    }
+    cuenta.n += 1;
+    return cuenta.n <= max;
+  };
+}
+
+interface Pedido {
+  /** Identifica el dibujo: si lo que sale en el cambia, la clave tambien. */
+  clave: string;
+  png: () => Promise<Buffer | null>;
+}
+
+/** `buscar` da null si no existe lo pedido. */
 async function servir(
+  request: FastifyRequest,
   reply: FastifyReply,
-  cache: string,
-  dibujar: () => Promise<{ clave: string; png: () => Promise<Buffer | null> } | null>,
+  { cache, puedeDibujar }: { cache: string; puedeDibujar: (ip: string) => boolean },
+  buscar: () => Promise<Pedido | null>,
 ): Promise<FastifyReply> {
-  const pedido = await dibujar();
+  const pedido = await buscar();
   if (pedido === null) return reply.code(404).send({ error: 'Eso no existe' });
   let imagen = recientes.get(pedido.clave);
   if (imagen === undefined) {
+    if (!puedeDibujar(request.ip)) {
+      return reply
+        .code(429)
+        .header('Retry-After', '60')
+        .header('Cache-Control', 'no-store')
+        .send({ error: 'Demasiadas imágenes seguidas. Espera un rato y vuelve a probar.' });
+    }
     const dibujada = await pedido.png();
     if (dibujada === null) return reply.code(404).send({ error: 'Sin imagen' });
     imagen = dibujada;
@@ -108,15 +169,17 @@ const luchador = (snapshot: unknown): LuchadorOg => {
 };
 
 /**
- * `og:image` de los combates y del enlace de reclutar. Las rutas las pone `metaFor` (web.ts). Con tope
- * propio: dibujar bloquea el proceso ~100 ms, y sin el, pedir muchos combates
- * distintos seria una forma barata de ocuparlo. Los rastreadores piden una por
- * enlace, y Cloudflare sirve las que ya tiene sin llegar aqui.
+ * `og:image` de los combates, la ficha y el enlace de reclutar. Las rutas las pone
+ * `metaFor` (web.ts). Dibujar bloquea el proceso ~100 ms: sin tope, pedir muchas
+ * imagenes distintas seria una forma barata de ocuparlo (`topeDeDibujos`).
  */
 export function registerOg(app: FastifyInstance, { ogLimit }: { ogLimit: number }): void {
-  const limite = { config: { rateLimit: { max: ogLimit, timeWindow: '1 minute' } } };
-  app.get<{ Params: { id: string } }>('/og/fight/:id.png', limite, (request, reply) =>
-    servir(reply, PARA_SIEMPRE, async () => {
+  const puedeDibujar = topeDeDibujos(ogLimit);
+  const siempre = { cache: PARA_SIEMPRE, puedeDibujar };
+  const unDia = { cache: UN_DIA, puedeDibujar };
+
+  app.get<{ Params: { id: string } }>('/og/fight/:id.png', (request, reply) =>
+    servir(request, reply, siempre, async () => {
       const fight = await prisma.fight.findUnique({
         where: { id: request.params.id },
         select: { snapshotA: true, snapshotB: true },
@@ -129,8 +192,8 @@ export function registerOg(app: FastifyInstance, { ogLimit }: { ogLimit: number 
     }),
   );
 
-  app.get<{ Params: { id: string } }>('/og/2v2/:id.png', limite, (request, reply) =>
-    servir(reply, PARA_SIEMPRE, async () => {
+  app.get<{ Params: { id: string } }>('/og/2v2/:id.png', (request, reply) =>
+    servir(request, reply, siempre, async () => {
       const fight = await prisma.teamFight.findUnique({
         where: { id: request.params.id },
         include: { members: { orderBy: [{ side: 'asc' }, { slot: 'asc' }] } },
@@ -142,8 +205,8 @@ export function registerOg(app: FastifyInstance, { ogLimit }: { ogLimit: number 
     }),
   );
 
-  app.get<{ Params: { slug: string } }>('/og/reclutar/:slug.png', limite, (request, reply) =>
-    servir(reply, UN_DIA, async () => {
+  app.get<{ Params: { slug: string } }>('/og/reclutar/:slug.png', (request, reply) =>
+    servir(request, reply, unDia, async () => {
       const brute = await prisma.brute.findUnique({
         where: { slug: request.params.slug },
         select: { slug: true, appearance: true, weapons: true },
@@ -152,6 +215,29 @@ export function registerOg(app: FastifyInstance, { ogLimit }: { ogLimit: number 
       const retador = luchador(brute);
       // En la clave va lo que se ve: si estrena atuendo o arma, se dibuja de nuevo.
       return { clave: `reclutar/${JSON.stringify(retador)}`, png: () => ogRetoPng(retador) };
+    }),
+  );
+
+  app.get<{ Params: { slug: string } }>('/og/b/:slug.png', (request, reply) =>
+    servir(request, reply, unDia, async () => {
+      const brute = await prisma.brute.findUnique({
+        where: { slug: request.params.slug },
+        select: {
+          slug: true,
+          appearance: true,
+          weapons: true,
+          level: true,
+          wins: true,
+          losses: true,
+        },
+      });
+      if (brute === null) return null;
+      const peleon = luchador(brute);
+      const ficha = { level: brute.level, wins: brute.wins, losses: brute.losses };
+      return {
+        clave: `b/${JSON.stringify([peleon, ficha])}`,
+        png: () => ogFichaPng(peleon, ficha),
+      };
     }),
   );
 }
