@@ -170,6 +170,7 @@ export function Pagina({
   cabecera,
   pegada,
   sinAvisos,
+  ancha,
 }: {
   children: ReactNode;
   volver?: { a: string; texto: string };
@@ -178,6 +179,8 @@ export function Pagina({
   pegada?: boolean;
   /** Sin los avisos al entrar (peleas recibidas y novedades): el combate y la propia /novedades. */
   sinAvisos?: boolean;
+  /** Mas ancho que el texto corrido: la ficha, con su escenario al lado de los datos. */
+  ancha?: boolean;
 }) {
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
@@ -225,6 +228,7 @@ export function Pagina({
               'cabecera',
               cabecera.extra === undefined ? '' : 'con-extra',
               cabecera.compacta === true ? 'compacta' : '',
+              ancha === true ? 'ancha' : '',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -243,7 +247,13 @@ export function Pagina({
             </div>
           </section>
         )}
-        <main className={pegada === true ? 'pegada' : undefined}>
+        <main
+          className={
+            [pegada === true ? 'pegada' : '', ancha === true ? 'ancha' : '']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+        >
           {cabecera === undefined && enlaceVolver}
           {children}
         </main>

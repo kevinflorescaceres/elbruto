@@ -1597,55 +1597,12 @@ details.novedad-categoria[open] summary {
   font-size: var(--t-apoyo);
 }
 
-/*
- * La chapita que lleva al glosario: se pulsa, asi que lleva canto de tinta y se
- * hunde (The Se-Hunde Rule). Sin subrayado: el canto ya dice que se toca.
- */
-.chip-enlace {
-  border-color: var(--tinta);
-  color: var(--tinta);
-  text-decoration: none;
-  box-shadow: var(--sombra-pieza);
-  transition:
-    transform 180ms ease-out,
-    box-shadow 180ms ease-out;
-}
-
-@media (hover: hover) {
-  .chip-enlace:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--sombra-pieza-alta);
-  }
-}
-
-.chip-enlace:active {
-  transform: translateY(2px);
-  box-shadow: var(--sombra-pieza-pulsada);
-  transition-duration: 60ms;
-}
-
-/* Como los botones: sin desplazarse, el canto que cambia ya dice que se pulso. */
-@media (prefers-reduced-motion: reduce) {
-  .chip-enlace,
-  .chip-enlace:hover,
-  .chip-enlace:active {
-    transition: none;
-    transform: none;
-  }
-}
-
 .equipo-glosario {
   margin: var(--e-3) 0 0;
   font-size: var(--t-apoyo);
 }
 
-/*
- * Un bicho en la ficha: su dibujo, a su tamano, y el nombre al lado. Sin flex: la
- * linea base de la chapita es la del nombre, y la frase de al lado cae a su altura
- * (con flex, la base era el pie del dibujo). El dibujo se apoya en el fondo de la
- * linea, que da para el mas grande: todas las chapitas miden lo mismo.
- */
-.chip-bicho .bicho {
+.bicho {
   display: inline-block;
   vertical-align: bottom;
   margin-right: var(--e-1);
@@ -3499,4 +3456,395 @@ a.boton {
 
 .aviso-modal-resto {
   margin: var(--e-3) 0 0;
+}
+
+/* --- Ficha: el escenario que acompana y la coleccion ---
+ * A la izquierda, el peleon en escena (pegado al bajar, en escritorio); a la derecha,
+ * sus cifras y todo lo que se puede tener, con lo que falta en hueco. Tocar una pieza
+ * se la ensena hacer en el escenario y la explica en la cartela de debajo.
+ */
+
+main.ancha,
+.cabecera.ancha .cabecera-dentro {
+  max-width: 72rem;
+}
+
+.ficha-dos {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.ficha-tramo {
+  display: grid;
+  gap: var(--e-6);
+}
+
+.ficha-col-datos {
+  display: grid;
+  gap: var(--e-8);
+  align-content: start;
+  min-width: 0;
+}
+
+.ficha-bloque {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.escena-pegada {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.escena {
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  overflow: hidden;
+  background: var(--papel-hondo);
+}
+
+.escena-lienzo {
+  aspect-ratio: 600 / 500;
+  display: grid;
+  place-items: end center;
+}
+
+.escena-lienzo canvas {
+  display: block;
+}
+
+/* El retrato quieto, mientras llega el lienzo o si no puede haberlo: de pie en el suelo. */
+.escena-retrato {
+  display: contents;
+}
+
+.escena-retrato > svg {
+  margin-bottom: 14%;
+  max-height: 70%;
+  width: auto;
+}
+
+.cartela {
+  display: grid;
+  gap: var(--e-1);
+  align-content: start;
+  min-height: 5.5rem;
+  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+}
+
+.cartela-vacia {
+  align-content: center;
+  border-color: var(--papel-hondo);
+  background: var(--papel-hondo);
+  color: var(--apagado);
+}
+
+.cartela p {
+  margin: 0;
+}
+
+.cartela-nombre {
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  font-size: var(--t-h3);
+  line-height: 1.15;
+}
+
+.cartela-falta .cartela-nombre {
+  color: var(--apagado);
+}
+
+.cartela-resumen {
+  font-size: var(--t-apoyo);
+}
+
+.cartela-glosario {
+  white-space: nowrap;
+}
+
+.coleccion {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.coleccion-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-3);
+  margin: 0;
+  font-size: var(--t-h2);
+}
+
+.coleccion-cuenta {
+  font-family: var(--letra-cuerpo);
+  font-weight: 400;
+  font-size: var(--t-apoyo);
+  font-variant-numeric: tabular-nums;
+  color: var(--apagado);
+}
+
+.armero,
+.baraja,
+.perrera {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.armero {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+
+.baraja {
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--e-3) var(--e-2);
+}
+
+.perrera {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Una pieza del armero o un bicho: se pulsa, asi que lleva canto y se hunde. */
+.pieza-armero,
+.naipe {
+  width: 100%;
+  height: 100%;
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  box-shadow: var(--sombra-pieza);
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out,
+    rotate 180ms ease-out;
+}
+
+.pieza-armero {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: var(--e-1);
+  min-height: 6.5rem;
+  padding: var(--e-2);
+}
+
+.pieza-dibujo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3.5rem;
+}
+
+.pieza-dibujo svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.pieza-nombre {
+  font-size: var(--t-meta);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* El naipe de una maña: marco fino por dentro, el palo arriba y el nombre en medio. */
+.naipe {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  aspect-ratio: 5 / 7;
+  padding: var(--e-2) var(--e-2) var(--e-3);
+  box-shadow:
+    inset 0 0 0 4px var(--papel-claro),
+    inset 0 0 0 5px var(--linea),
+    var(--sombra-pieza);
+}
+
+.naipe-palo {
+  justify-self: start;
+  padding-left: var(--e-1);
+  font-size: var(--t-marca);
+  color: var(--apagado);
+}
+
+.naipe-nombre {
+  align-self: center;
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  font-size: var(--t-cuerpo);
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* La baraja, un poco desordenada sobre la mesa. */
+.baraja li:nth-child(3n + 1) .naipe {
+  rotate: -1.5deg;
+}
+
+.baraja li:nth-child(3n + 2) .naipe {
+  rotate: 1deg;
+}
+
+/* Lo que aun no tiene: hueco de borde discontinuo y el dibujo en sombra. No se hunde. */
+.pieza-armero.falta,
+.naipe.falta {
+  border-style: dashed;
+  border-color: var(--linea);
+  background: var(--papel-hondo);
+  box-shadow: none;
+  color: var(--apagado);
+}
+
+.falta .pieza-dibujo svg {
+  filter: brightness(0);
+  opacity: 0.2;
+}
+
+.naipe.falta .naipe-nombre {
+  font-weight: 700;
+}
+
+/* Lo elegido: borde de vino entero, como la fila marcada del glosario. */
+.pieza-armero[aria-pressed='true'],
+.naipe[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--acento);
+  outline: var(--borde) solid var(--acento);
+  outline-offset: 0;
+}
+
+@media (hover: hover) {
+  /* Sin el vino del boton comun: la pieza se levanta, no cambia de color. */
+  .pieza-armero:hover:not(:disabled),
+  .naipe:hover:not(:disabled) {
+    background: var(--papel-claro);
+    color: var(--tinta);
+  }
+
+  .pieza-armero.falta:hover:not(:disabled),
+  .naipe.falta:hover:not(:disabled) {
+    background: var(--papel-hondo);
+    color: var(--apagado);
+  }
+
+  .pieza-armero.tiene:hover,
+  .naipe.tiene:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-pieza-alta);
+  }
+
+  .naipe.tiene:hover {
+    rotate: 0deg;
+    box-shadow:
+      inset 0 0 0 4px var(--papel-claro),
+      inset 0 0 0 5px var(--linea),
+      var(--sombra-pieza-alta);
+  }
+}
+
+.pieza-armero.tiene:active,
+.naipe.tiene:active {
+  transform: translateY(2px);
+  box-shadow: var(--sombra-pieza-pulsada);
+  transition-duration: 60ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pieza-armero,
+  .naipe {
+    transition: none;
+  }
+
+  .pieza-armero.tiene:hover,
+  .naipe.tiene:hover,
+  .pieza-armero.tiene:active,
+  .naipe.tiene:active {
+    transform: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  /* Pegados arriba, el escenario recortado por el suelo y la cartela en dos lineas. */
+  .escena-pegada {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: var(--e-2);
+    margin-inline: calc(-1 * var(--e-4));
+    padding: var(--e-2) var(--e-4);
+    background: var(--papel);
+    box-shadow: 0 6px 14px -8px rgb(36 31 28 / 45%);
+  }
+
+  .escena-lienzo {
+    aspect-ratio: 600 / 440;
+  }
+
+  .escena-lienzo canvas {
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  .cartela {
+    min-height: 0;
+    padding: var(--e-2) var(--e-3);
+  }
+
+  .cartela-nombre {
+    font-size: var(--t-cuerpo);
+  }
+
+  .cartela-resumen {
+    font-size: var(--t-meta);
+  }
+}
+
+@media (min-width: 48rem) {
+  /* Dos columnas: el escenario, con su cartela y la accion, pegado a la izquierda
+     toda la ficha; la coleccion y lo demas, a la derecha. */
+  .ficha-dos {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--e-8);
+    align-items: start;
+  }
+
+  .ficha-tramo {
+    display: contents;
+  }
+
+  .escena-pegada {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: var(--e-4);
+  }
+
+  .ficha-coleccion {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ficha-resto {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  /* Que el escenario, su cartela y la accion quepan en la ventana al bajar. */
+  .escena {
+    max-width: calc((100vh - 20rem) * 600 / 560);
+    width: 100%;
+    justify-self: center;
+  }
 }

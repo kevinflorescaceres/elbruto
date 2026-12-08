@@ -14,9 +14,11 @@ import {
   ESQUIVA_CAE,
   MUERTE,
   type AnimName,
+  type Frame,
   type Pose,
   type Variante,
 } from './art/poses.js';
+import type { Rig } from './art/pixiRig.js';
 import { ESCENARIOS } from './art/escenarios.js';
 import {
   finDeLaEntrada,
@@ -426,7 +428,7 @@ function fijar(linea: gsap.core.Timeline, objetivo: object, valores: gsap.TweenV
  * Toca una animacion del rig estirando sus keyframes a lo que dure el evento.
  * Las mascotas no tienen rig: se les hace un gesto equivalente de una pieza.
  */
-function playAnimation(
+export function playAnimation(
   tl: gsap.core.Timeline,
   view: ActorView,
   anim: AnimName,
@@ -458,6 +460,20 @@ function playAnimation(
   // turno de ataque: ahi empieza el del golpe, y el rival lo acusa en el acto.
   // La recuperacion sigue sonando por encima del turno siguiente.
   if (contacto !== undefined) duration = duration / contacto;
+  tocarFrames(tl, view.rig, frames, at, duration);
+}
+
+/**
+ * Los keyframes de una animacion sobre el rig, estirados a `duration`. Lo usa
+ * `playAnimation` y la ficha, que tiene gestos propios que no son del combate.
+ */
+export function tocarFrames(
+  tl: gsap.core.Timeline,
+  rig: Rig,
+  frames: readonly Frame[],
+  at: number,
+  duration: number,
+): void {
   for (let i = 0; i < frames.length; i++) {
     const frame = frames[i];
     if (frame === undefined) continue;
@@ -466,30 +482,26 @@ function playAnimation(
     const tramo = i === 0 ? 0 : (frame.t - (previo?.t ?? 0)) * duration;
 
     for (const [name, pose] of Object.entries(frame.parts)) {
-      const node = view.rig.parts.get(name as PartName);
-      const base = view.rig.base.get(name as PartName);
+      const node = rig.parts.get(name as PartName);
+      const base = rig.base.get(name as PartName);
       if (node === undefined || base === undefined) continue;
 
       // El giro del torso no es una propiedad del contenedor: lo anima el rig
       // y el pintado elige el torso del paso que toca (`girarTorso`).
       if (pose.giro !== undefined) {
         const giro = { valor: pose.giro };
-        if (tramo === 0) fijar(tl, view.rig.giro, giro, desde);
+        if (tramo === 0) fijar(tl, rig.giro, giro, desde);
         else
-          tl.to(
-            view.rig.giro,
-            { ...giro, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
-            desde,
-          );
+          tl.to(rig.giro, { ...giro, duration: tramo, ease: frame.ease ?? 'power1.inOut' }, desde);
       }
 
       // Igual el tumbado de la cadera: lo leen la capa de los brazos y la bota.
       if (pose.tumbado !== undefined) {
         const tumbado = { valor: pose.tumbado };
-        if (tramo === 0) fijar(tl, view.rig.tumbado, tumbado, desde);
+        if (tramo === 0) fijar(tl, rig.tumbado, tumbado, desde);
         else
           tl.to(
-            view.rig.tumbado,
+            rig.tumbado,
             { ...tumbado, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
             desde,
           );
@@ -498,25 +510,17 @@ function playAnimation(
       // La mano sube por el mango: el arma se desliza dentro de ella.
       if (pose.empuna !== undefined) {
         const arma = { x: -pose.empuna };
-        if (tramo === 0) fijar(tl, view.rig.arma, arma, desde);
+        if (tramo === 0) fijar(tl, rig.arma, arma, desde);
         else
-          tl.to(
-            view.rig.arma,
-            { ...arma, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
-            desde,
-          );
+          tl.to(rig.arma, { ...arma, duration: tramo, ease: frame.ease ?? 'power1.inOut' }, desde);
       }
 
       // La muneca gira la mano del arma, que no es una parte del rig.
       if (pose.muneca !== undefined) {
         const mano = { rotation: MANO + pose.muneca };
-        if (tramo === 0) fijar(tl, view.rig.hand, mano, desde);
+        if (tramo === 0) fijar(tl, rig.hand, mano, desde);
         else
-          tl.to(
-            view.rig.hand,
-            { ...mano, duration: tramo, ease: frame.ease ?? 'power1.inOut' },
-            desde,
-          );
+          tl.to(rig.hand, { ...mano, duration: tramo, ease: frame.ease ?? 'power1.inOut' }, desde);
       }
 
       const destino: Record<string, number> = {};

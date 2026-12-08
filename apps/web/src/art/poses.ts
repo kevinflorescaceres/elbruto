@@ -395,6 +395,115 @@ const DE_FRENTE: Frame['parts'] = {
 const SAL_VICTORIA = 0x5a1e;
 
 /** Las poses de victoria, una por combate (`victoriaDe`). */
+/**
+ * Las chulerias de la ficha: lo que hace el peleon de frente, en reposo, de vez en
+ * cuando. Salen del reposo (`REST`) y vuelven a el: los ceros del primer y el ultimo
+ * frame son colgar recto. Nunca despegan los pies del suelo. El brazo libre es el
+ * de atras; el del arma, el de delante.
+ */
+export const CHULERIAS_FICHA = {
+  /** «Ven aqui»: el brazo libre fuera y el antebrazo llamando, tres veces. */
+  ven: {
+    frames: [
+      {
+        t: 0,
+        parts: {
+          armBack: { rot: 0 },
+          forearmBack: { rot: 0 },
+          armFront: { rot: 0 },
+          head: { rot: 0 },
+        },
+      },
+      {
+        t: 0.2,
+        ease: 'power2.out',
+        parts: {
+          armBack: { rot: 1.25 },
+          forearmBack: { rot: 0.4 },
+          armFront: { rot: -0.12 },
+          head: { rot: 0.1 },
+        },
+      },
+      { t: 0.32, parts: { forearmBack: { rot: 1.9 } } },
+      { t: 0.44, parts: { forearmBack: { rot: 0.5 } } },
+      { t: 0.56, parts: { forearmBack: { rot: 1.9 } } },
+      { t: 0.68, parts: { forearmBack: { rot: 0.5 } } },
+      { t: 0.8, parts: { forearmBack: { rot: 1.9 } } },
+      {
+        t: 1,
+        ease: 'power2.inOut',
+        parts: {
+          armBack: { rot: 0 },
+          forearmBack: { rot: 0 },
+          armFront: { rot: 0 },
+          head: { rot: 0 },
+        },
+      },
+    ],
+  },
+
+  /** Se sacude el polvo del hombro, con la nariz para otro lado. */
+  polvo: {
+    frames: [
+      { t: 0, parts: { armBack: { rot: 0 }, forearmBack: { rot: 0 }, head: { rot: 0 } } },
+      {
+        t: 0.22,
+        ease: 'power2.out',
+        parts: { armBack: { rot: -1.3 }, forearmBack: { rot: -2.6 }, head: { rot: -0.12 } },
+      },
+      { t: 0.34, parts: { armBack: { rot: -1.0 }, forearmBack: { rot: -2.3 } } },
+      { t: 0.46, parts: { armBack: { rot: -1.3 }, forearmBack: { rot: -2.6 } } },
+      { t: 0.58, parts: { armBack: { rot: -1.0 }, forearmBack: { rot: -2.3 } } },
+      { t: 0.7, parts: { armBack: { rot: -1.3 }, forearmBack: { rot: -2.6 } } },
+      {
+        t: 1,
+        ease: 'power2.inOut',
+        parts: { armBack: { rot: 0 }, forearmBack: { rot: 0 }, head: { rot: 0 } },
+      },
+    ],
+  },
+
+  /** Soberbio: el arma (o el puño) al hombro y la otra mano atusandose la barbilla. */
+  soberbio: {
+    frames: [
+      {
+        t: 0,
+        parts: {
+          armFront: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          armBack: { rot: 0 },
+          forearmBack: { rot: 0 },
+          head: { rot: 0 },
+        },
+      },
+      {
+        t: 0.2,
+        ease: 'power2.out',
+        parts: { armFront: { rot: -0.9 }, forearmFront: { rot: -2.2, muneca: -0.6 } },
+      },
+      {
+        t: 0.35,
+        ease: 'power2.out',
+        parts: { armBack: { rot: -0.55 }, forearmBack: { rot: -2.45 }, head: { rot: -0.18 } },
+      },
+      { t: 0.5, parts: { forearmBack: { rot: -2.3 } } },
+      { t: 0.6, parts: { forearmBack: { rot: -2.45 } } },
+      { t: 0.7, parts: { forearmBack: { rot: -2.3 } } },
+      {
+        t: 1,
+        ease: 'power2.inOut',
+        parts: {
+          armFront: { rot: 0 },
+          forearmFront: { rot: 0, muneca: 0 },
+          armBack: { rot: 0 },
+          forearmBack: { rot: 0 },
+          head: { rot: 0 },
+        },
+      },
+    ],
+  },
+} satisfies Record<string, Animation>;
+
 export const VICTORIAS = ['victory', 'victoryBiceps', 'victorySalto', 'victoryChulo'] as const;
 
 /**

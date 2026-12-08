@@ -1,5 +1,5 @@
 import { AvisarPeleas } from '../AvisarPeleas.js';
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -7,8 +7,11 @@ import {
   getPet,
   getSkill,
   getWeapon,
+  PETS,
   puedeAtacar,
   RACHA_VISIBLE,
+  SKILLS,
+  WEAPONS,
   type Gender,
 } from '@camorra/engine';
 import { SelloRacha } from '../SelloRacha.js';
@@ -16,6 +19,8 @@ import { selloDeRacha } from '../rachas.js';
 import { segun } from '../genero.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
+import { Arma } from '../art/Arma.js';
+import type { Gesto } from '../escenaFicha.js';
 import { Cuenta } from '../Cuenta.js';
 import type { BruteProfile } from '@camorra/shared';
 import {
@@ -38,10 +43,16 @@ import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
-import { anclaGlosario, type DesdeFicha, type TipoGlosario } from '../glosario.js';
+import { anclaGlosario, type DesdeFicha } from '../glosario.js';
 
-/** Px por unidad de dibujo del bicho en su chip: el jabali sale a la altura de la letra. */
-const ESCALA_CHIP = 0.3;
+// El escenario lleva Pixi: se baja aparte, y hasta entonces se ve el retrato quieto.
+const EscenaFichaLienzo = lazy(() =>
+  import('../EscenaFicha.js').then((m) => ({ default: m.EscenaFichaLienzo })),
+);
+
+/** Px por unidad de dibujo de las piezas del armero y de los bichos echados. */
+const ESCALA_ARMERO = 1.7;
+const ESCALA_PERRERA = 0.9;
 
 function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
   const [open, setOpen] = useState(false);
@@ -150,12 +161,54 @@ function Desafio({ rival }: { rival: BruteProfile }) {
   );
 }
 
+/** El unico corte de la hoja (DESIGN.md): a partir de el, escenario y datos van en dos columnas. */
+const DOS_COLUMNAS = '(min-width: 48rem)';
+
+function useEsAncho(): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      const consulta = window.matchMedia(DOS_COLUMNAS);
+      consulta.addEventListener('change', avisar);
+      return () => consulta.removeEventListener('change', avisar);
+    },
+    () => window.matchMedia(DOS_COLUMNAS).matches,
+  );
+}
+
+type Seleccion =
+  | { tipo: 'arma'; id: string; tiene: boolean }
+  | { tipo: 'mana'; id: string; tiene: boolean }
+  | { tipo: 'bicho'; id: string; tiene: boolean; indice: number };
+
 export function BrutePage() {
   const { slug = '' } = useParams();
   const brute = useBrute(slug);
   const { mio: mine, sabido: saberDeQuienEs } = useIsMine(slug);
   const history = useQuery({ queryKey: ['fights', slug], queryFn: () => api.fights(slug) });
   const volver = useVolverAPortada();
+  const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
+  const [gesto, setGesto] = useState<{ g: Gesto; vez: number } | null>(null);
+  const ancho = useEsAncho();
+
+  // Soltar lo elegido: con Escape, o tocando fuera de la coleccion y del escenario.
+  // El bicho de pie vuelve a echarse.
+  useEffect(() => {
+    if (seleccion === null) return;
+    const soltar = () => setSeleccion(null);
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') soltar();
+    };
+    const fuera = (e: PointerEvent) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest('.ficha-coleccion, .escena-pegada') === null) soltar();
+    };
+    document.addEventListener('keydown', tecla);
+    document.addEventListener('pointerdown', fuera);
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      document.removeEventListener('pointerdown', fuera);
+    };
+  }, [seleccion]);
 
   if (brute.isPending)
     return (
@@ -179,136 +232,50 @@ export function BrutePage() {
   const enlaceRecluta = `${window.location.origin}/reclutar/${slug}`;
   // Para que «Volver» del glosario traiga de vuelta a esta ficha.
   const desde: DesdeFicha = { ficha: b.slug, nombre: b.name };
+  const enMano = armaVisible(b.weapons)?.id ?? 'punos';
 
-  return (
-    <Pagina
-      volver={volver}
-      cabecera={{
-        titulo: b.name,
-        bajada: (
-          <>
-            {/* La experiencia ya va en su barra: aqui sobraba repetida. */}
-            Nivel {b.level} · {record(b.wins, b.losses)}
-            {b.isBot && ` · ${segun(b.appearance.gender, 'peleón', 'peleona')} de la casa`}
-          </>
-        ),
-      }}
-    >
-      <Tarjeta className="ficha">
-        <div className="ficha-cuerpo">
-          <div className="retrato">
-            <Fighter
-              appearance={b.appearance}
-              slug={b.slug}
-              weapon={armaVisible(b.weapons)}
-              height={170}
-            />
-          </div>
+  const tocar = (s: Seleccion) => {
+    setSeleccion(s);
+    if (!s.tiene || s.tipo === 'bicho') return;
+    const g: Gesto = { tipo: s.tipo, id: s.id };
+    setGesto((antes) => ({ g, vez: (antes?.vez ?? 0) + 1 }));
+  };
+  // El bicho elegido (si es suyo) se pone de pie mientras siga elegido.
+  const bichoEnPie = seleccion?.tipo === 'bicho' && seleccion.tiene ? seleccion.indice : null;
+  const elegido = (tipo: Seleccion['tipo'], id: string) =>
+    seleccion !== null && seleccion.tipo === tipo && seleccion.id === id;
 
-          <div className="ficha-datos">
-            <div className="estadisticas">
-              <Estadistica etiqueta="Vida" valor={b.maxHp} />
-              <EstadisticasEnCombate brute={b} />
-            </div>
-            <QueHaceCadaCifra />
+  // El nombre lo lleva el escenario entero: el retrato de dentro no se anuncia otra vez.
+  const retrato = (
+    <span className="escena-retrato" aria-hidden>
+      <Fighter
+        appearance={b.appearance}
+        slug={b.slug}
+        weapon={armaVisible(b.weapons)}
+        height={300}
+      />
+    </span>
+  );
 
-            <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
-
-            <RachasFicha b={b} />
-
-            <dl className="equipo">
-              <dt>Armas</dt>
-              <dd>
-                <Equipo
-                  desde={desde}
-                  vacio="Solo los puños"
-                  items={b.weapons.map((id) => {
-                    const weapon = getWeapon(id);
-                    return {
-                      tipo: 'arma',
-                      id,
-                      key: id,
-                      nombre: weapon.name,
-                      resumen: describeWeapon(weapon),
-                    };
-                  })}
-                />
-              </dd>
-              <dt>Mañas</dt>
-              <dd>
-                <Equipo
-                  desde={desde}
-                  vacio="Ninguna"
-                  items={b.skills.map((id) => {
-                    const skill = getSkill(id);
-                    return {
-                      tipo: 'mana',
-                      id,
-                      key: id,
-                      nombre: skill.name,
-                      resumen: describeSkill(skill),
-                    };
-                  })}
-                />
-              </dd>
-              <dt>Bichos</dt>
-              <dd>
-                <Equipo
-                  desde={desde}
-                  vacio="Ninguno"
-                  items={b.pets.map((id, i) => {
-                    const pet = getPet(id);
-                    return {
-                      tipo: 'bicho',
-                      id,
-                      key: `${id}-${i}`,
-                      // Dibujado, a su tamano: el chucho mas chico que el jabali.
-                      nombre: (
-                        <>
-                          <Bicho id={id} escala={ESCALA_CHIP} />
-                          {pet.name}
-                        </>
-                      ),
-                      resumen:
-                        i === b.pets.length - 1 ? (
-                          <>
-                            {describePet(pet)}
-                            <CuentaDeBichos b={b} mio={mine} />
-                          </>
-                        ) : (
-                          describePet(pet)
-                        ),
-                    };
-                  })}
-                />
-              </dd>
-            </dl>
-            <p className="equipo-glosario">
-              <Link to="/glosario" state={desde}>
-                Todas las armas, mañas y bichos
-              </Link>
-            </p>
-          </div>
-        </div>
-      </Tarjeta>
-
+  // Desafiar o pelear: en escritorio, bajo el escenario que acompana; en el movil,
+  // tras la coleccion, y la tarjeta de pelear pegada al pie.
+  const acciones = (
+    <>
       {saberDeQuienEs && !mine && <Desafio rival={b} />}
-
-      {mine && b.pendingOutfit && <EstrenarRopa brute={b} />}
 
       {mine && (
         // En el movil va pegada al pie: lo que se viene a hacer cada dia quedaba
-        // debajo del pliegue, tras el retrato y las cifras.
+        // debajo del pliegue, tras el escenario.
         <Tarjeta className="ficha-accion">
           {/* Mientras se refresca, lo cacheado puede estar viejo: ensenar el boton
-              de pelear cuando ya hay mejora pendiente lleva a un 409 sin sentido. */}
+                de pelear cuando ya hay mejora pendiente lleva a un 409 sin sentido. */}
           {brute.isFetching ? (
             <p className="apagado">Comprobando…</p>
           ) : b.pendingLevelUp ? (
             <>
               <p>Tienes una mejora sin elegir. Hasta que la elijas no puedes pelear.</p>
               {/* Un enlace con forma de boton, no un boton dentro de un enlace: anidados
-                  son dos paradas de tabulador y un lector de pantalla los anuncia dos veces. */}
+                    son dos paradas de tabulador y un lector de pantalla los anuncia dos veces. */}
               <Link to={`/b/${slug}/level-up`} className="boton principal">
                 Elegir mejora
               </Link>
@@ -333,64 +300,316 @@ export function BrutePage() {
           )}
         </Tarjeta>
       )}
+    </>
+  );
 
-      {mine && (
-        <Tarjeta hundida>
-          <h3>Recluta gente</h3>
-          <p className="apagado">
-            Cada peleón que entre con tu enlace te da <strong>una pelea diaria más</strong>, hasta
-            seis. A quien recluta no le cuesta nada.
-          </p>
-          <code className="enlace-url">{enlaceRecluta}</code>
-          <div className="fila enlace-recluta">
-            <CompartirEnlace
-              url={enlaceRecluta}
-              titulo="Camorra"
-              texto={`Hazte un peleón en Camorra y pelea contra ${b.name}:`}
-              dondeCopiar="de aquí arriba"
+  return (
+    <Pagina
+      ancha
+      volver={volver}
+      cabecera={{
+        compacta: true,
+        titulo: b.name,
+        bajada: (
+          <>
+            {/* La experiencia ya va en su barra: aqui sobraba repetida. */}
+            Nivel {b.level} · {record(b.wins, b.losses)}
+            {b.isBot && ` · ${segun(b.appearance.gender, 'peleón', 'peleona')} de la casa`}
+          </>
+        ),
+      }}
+    >
+      <div className="ficha-dos">
+        {/* En el movil, escenario y cartela se quedan arriba mientras se recorre la
+            coleccion, y se sueltan al acabar ella: el tramo es lo que los sostiene. */}
+        <div className="ficha-tramo">
+          <div className="escena-pegada">
+            <div
+              className="escena"
+              role="img"
+              aria-label={segun(b.appearance.gender, 'Retrato del peleón', 'Retrato de la peleona')}
             >
-              <span className="apagado">
-                {b.pupils === 0
-                  ? 'Todavía no has reclutado a nadie.'
-                  : `${b.pupils} reclutado${b.pupils === 1 ? '' : 's'}.`}
-              </span>
-            </CompartirEnlace>
+              <Suspense fallback={<div className="escena-lienzo">{retrato}</div>}>
+                <EscenaFichaLienzo
+                  appearance={b.appearance}
+                  slug={b.slug}
+                  name={b.name}
+                  arma={enMano}
+                  pets={b.pets}
+                  gesto={gesto}
+                  bichoEnPie={bichoEnPie}
+                  retrato={retrato}
+                />
+              </Suspense>
+            </div>
+            <Cartela seleccion={seleccion} b={b} desde={desde} mio={mine} />
+            {ancho && acciones}
           </div>
-        </Tarjeta>
-      )}
+          <div className="ficha-col-datos ficha-coleccion">
+            {mine && b.pendingOutfit && <EstrenarRopa brute={b} />}
 
-      <h2>Peleas</h2>
-      {history.data?.fights.length === 0 && <p className="apagado">Todavía no ha peleado.</p>}
-      {history.data !== undefined && history.data.fights.length > 0 && (
-        <ul className="historial">
-          {history.data.fights.map((fight) => (
-            <li key={fight.id}>
-              <Link to={`/fight/${fight.id}`}>
-                <Resultado gano={fight.won} />
-                <span className="historial-rival">
-                  contra {fight.opponent.name}{' '}
-                  <span className="apagado">(nivel {fight.opponent.level})</span>
-                </span>
-                {fight.rachaCortada !== null && <RachaCortada racha={fight.rachaCortada} />}
-                <span className="historial-rol">{fight.atacaste ? 'Atacó' : 'Defendió'}</span>
-                <time dateTime={fight.createdAt}>{cuando(fight.createdAt)}</time>
+            <section className="ficha-bloque" aria-label="Cifras">
+              <div className="estadisticas">
+                <Estadistica etiqueta="Vida" valor={b.maxHp} />
+                <EstadisticasEnCombate brute={b} />
+              </div>
+              <QueHaceCadaCifra />
+              <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
+              <RachasFicha b={b} />
+            </section>
+
+            <Coleccion titulo="Armas" tiene={b.weapons.length} de={WEAPONS.length}>
+              <ul className="armero">
+                <li>
+                  <button
+                    type="button"
+                    className="pieza-armero tiene"
+                    aria-pressed={elegido('arma', 'punos')}
+                    onClick={() => tocar({ tipo: 'arma', id: 'punos', tiene: true })}
+                  >
+                    <span className="pieza-dibujo">
+                      <Arma id="punos" escala={ESCALA_ARMERO} />
+                    </span>
+                    <span className="pieza-nombre">Puños</span>
+                  </button>
+                </li>
+                {WEAPONS.map((w) => {
+                  const tiene = b.weapons.includes(w.id);
+                  return (
+                    <li key={w.id}>
+                      <button
+                        type="button"
+                        className={tiene ? 'pieza-armero tiene' : 'pieza-armero falta'}
+                        aria-pressed={elegido('arma', w.id)}
+                        onClick={() => tocar({ tipo: 'arma', id: w.id, tiene })}
+                      >
+                        <span className="pieza-dibujo">
+                          <Arma id={w.id} escala={ESCALA_ARMERO} />
+                        </span>
+                        <span className="pieza-nombre">
+                          {w.name}
+                          {!tiene && <span className="solo-lector"> (no la tiene)</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Coleccion>
+
+            <Coleccion titulo="Mañas" tiene={b.skills.length} de={SKILLS.length}>
+              <ul className="baraja">
+                {SKILLS.map((sk) => {
+                  const tiene = b.skills.includes(sk.id);
+                  return (
+                    <li key={sk.id}>
+                      <button
+                        type="button"
+                        className={tiene ? 'naipe tiene' : 'naipe falta'}
+                        aria-pressed={elegido('mana', sk.id)}
+                        onClick={() => tocar({ tipo: 'mana', id: sk.id, tiene })}
+                      >
+                        <span className="naipe-palo">
+                          {sk.type === 'pasiva' ? 'Pasiva' : 'Activa'}
+                        </span>
+                        <span className="naipe-nombre">{sk.name}</span>
+                        {!tiene && <span className="solo-lector"> (no la tiene)</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Coleccion>
+
+            <Coleccion titulo="Bichos" tiene={new Set(b.pets).size} de={PETS.length}>
+              <ul className="perrera">
+                {PETS.map((p) => {
+                  const cuantos = b.pets.filter((id) => id === p.id).length;
+                  const tiene = cuantos > 0;
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className={tiene ? 'pieza-armero tiene' : 'pieza-armero falta'}
+                        aria-pressed={elegido('bicho', p.id)}
+                        onClick={() =>
+                          tocar({ tipo: 'bicho', id: p.id, tiene, indice: b.pets.indexOf(p.id) })
+                        }
+                      >
+                        <span className="pieza-dibujo">
+                          <Bicho id={p.id} escala={ESCALA_PERRERA} echado />
+                        </span>
+                        <span className="pieza-nombre">
+                          {p.name}
+                          {cuantos > 1 && ` ×${cuantos}`}
+                          {!tiene && <span className="solo-lector"> (no lo tiene)</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <CuentaDeBichos b={b} mio={mine} />
+            </Coleccion>
+
+            <p className="equipo-glosario">
+              <Link to="/glosario" state={desde}>
+                Todas las armas, mañas y bichos, con sus cifras
               </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Denunciar el nombre de tu propio peleon no tiene sentido. */}
-      {!mine && (
-        <div className="denuncia">
-          <Denuncia slug={slug} gender={b.appearance.gender} />
+            </p>
+          </div>
         </div>
-      )}
+
+        {!ancho && acciones}
+
+        <div className="ficha-col-datos ficha-resto">
+          {mine && (
+            <Tarjeta hundida>
+              <h3>Recluta gente</h3>
+              <p className="apagado">
+                Cada peleón que entre con tu enlace te da <strong>una pelea diaria más</strong>,
+                hasta seis. A quien recluta no le cuesta nada.
+              </p>
+              <code className="enlace-url">{enlaceRecluta}</code>
+              <div className="fila enlace-recluta">
+                <CompartirEnlace
+                  url={enlaceRecluta}
+                  titulo="Camorra"
+                  texto={`Hazte un peleón en Camorra y pelea contra ${b.name}:`}
+                  dondeCopiar="de aquí arriba"
+                >
+                  <span className="apagado">
+                    {b.pupils === 0
+                      ? 'Todavía no has reclutado a nadie.'
+                      : `${b.pupils} reclutado${b.pupils === 1 ? '' : 's'}.`}
+                  </span>
+                </CompartirEnlace>
+              </div>
+            </Tarjeta>
+          )}
+
+          <h2>Peleas</h2>
+          {history.data?.fights.length === 0 && <p className="apagado">Todavía no ha peleado.</p>}
+          {history.data !== undefined && history.data.fights.length > 0 && (
+            <ul className="historial">
+              {history.data.fights.map((fight) => (
+                <li key={fight.id}>
+                  <Link to={`/fight/${fight.id}`}>
+                    <Resultado gano={fight.won} />
+                    <span className="historial-rival">
+                      contra {fight.opponent.name}{' '}
+                      <span className="apagado">(nivel {fight.opponent.level})</span>
+                    </span>
+                    {fight.rachaCortada !== null && <RachaCortada racha={fight.rachaCortada} />}
+                    <span className="historial-rol">{fight.atacaste ? 'Atacó' : 'Defendió'}</span>
+                    <time dateTime={fight.createdAt}>{cuando(fight.createdAt)}</time>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* Denunciar el nombre de tu propio peleon no tiene sentido. */}
+          {!mine && (
+            <div className="denuncia">
+              <Denuncia slug={slug} gender={b.appearance.gender} />
+            </div>
+          )}
+        </div>
+      </div>
     </Pagina>
   );
 }
 
-/** Lo que lleva, con lo que hace al lado. Tocarlo lleva a su entrada del glosario. */
+/** Un apartado de la coleccion: su titulo con lo que lleva de lo que hay. */
+function Coleccion({
+  titulo,
+  tiene,
+  de,
+  children,
+}: {
+  titulo: string;
+  tiene: number;
+  de: number;
+  children: ReactNode;
+}) {
+  return (
+    <section className="coleccion" aria-label={titulo}>
+      <h2 className="coleccion-titulo">
+        {titulo}{' '}
+        <span className="coleccion-cuenta">
+          {tiene} de {de}
+        </span>
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Lo elegido, dicho junto al escenario: su nombre, que hace y, si no lo tiene,
+ * que aun le falta. Se anuncia al lector de pantalla al cambiar.
+ */
+function Cartela({
+  seleccion,
+  b,
+  desde,
+  mio,
+}: {
+  seleccion: Seleccion | null;
+  b: BruteProfile;
+  desde: DesdeFicha;
+  mio: boolean;
+}) {
+  if (seleccion === null)
+    return (
+      <p className="cartela cartela-vacia" aria-live="polite">
+        Toca un arma, una maña o un bicho y {b.name} te lo enseña.
+      </p>
+    );
+
+  const { nombre, resumen, ancla } = (() => {
+    if (seleccion.tipo === 'arma') {
+      const w = getWeapon(seleccion.id);
+      return {
+        nombre: w.name,
+        resumen: describeWeapon(w),
+        ancla: seleccion.id === 'punos' ? null : anclaGlosario('arma', w.id),
+      };
+    }
+    if (seleccion.tipo === 'mana') {
+      const sk = getSkill(seleccion.id);
+      return { nombre: sk.name, resumen: describeSkill(sk), ancla: anclaGlosario('mana', sk.id) };
+    }
+    const p = getPet(seleccion.id);
+    return { nombre: p.name, resumen: describePet(p), ancla: anclaGlosario('bicho', p.id) };
+  })();
+
+  const femenina = seleccion.tipo !== 'bicho';
+  const falta = mio
+    ? `Aún no ${femenina ? 'la' : 'lo'} tienes.`
+    : `Aún no ${femenina ? 'la' : 'lo'} tiene.`;
+
+  return (
+    <div className={seleccion.tiene ? 'cartela' : 'cartela cartela-falta'} aria-live="polite">
+      <p className="cartela-nombre">{nombre}</p>
+      <p className="cartela-resumen">
+        {!seleccion.tiene && <strong>{falta} </strong>}
+        {/* Las frases de las armas no acaban en punto: sin el, el enlace parecia seguir la frase. */}
+        {/[.!?)]$/.test(resumen) ? resumen : `${resumen}.`}
+        {ancla !== null && (
+          <>
+            {' '}
+            <Link className="cartela-glosario" to={`/glosario#${ancla}`} state={desde}>
+              En el glosario
+            </Link>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Lo que los bichos le han quitado al Aguante, dicho donde estan los bichos: la
  * celda de la cifra no tiene sitio en el movil. Con poco Aguante el bicho cuesta
@@ -405,34 +624,6 @@ function CuentaDeBichos({ b, mio }: { b: BruteProfile; mio: boolean }) {
     ? `(tenías ${b.endurance} de Aguante: ${varios ? 'te dejan' : 'te deja'} en ${queda})`
     : `(tenía ${b.endurance} de Aguante: ${varios ? 'lo dejan' : 'lo deja'} en ${queda})`;
   return <span className="cuenta-bichos">{texto}</span>;
-}
-
-function Equipo({
-  items,
-  vacio,
-  desde,
-}: {
-  items: { tipo: TipoGlosario; id: string; key: string; nombre: ReactNode; resumen: ReactNode }[];
-  vacio: string;
-  desde: DesdeFicha;
-}) {
-  if (items.length === 0) return <span className="apagado">{vacio}</span>;
-  return (
-    <ul className="manas">
-      {items.map((item) => (
-        <li key={item.key}>
-          <Link
-            to={`/glosario#${anclaGlosario(item.tipo, item.id)}`}
-            state={desde}
-            className={item.tipo === 'bicho' ? 'chip chip-enlace chip-bicho' : 'chip chip-enlace'}
-          >
-            {item.nombre}
-          </Link>
-          <span className="apagado">{item.resumen}</span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function ListaRachas({
