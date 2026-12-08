@@ -34,7 +34,7 @@ export function OpcionesPage() {
             </span>
           </span>
         </label>
-        <label className="opcion">
+        <label className="ajuste">
           <input
             type="checkbox"
             checked={opciones.peleasAlEntrar}

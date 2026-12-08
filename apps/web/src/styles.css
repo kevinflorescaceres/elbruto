@@ -3325,7 +3325,7 @@ a.boton {
   gap: var(--e-1);
 }
 
-.opcion + .opcion {
+.ajuste + .ajuste {
   margin-top: var(--e-4);
 }
 
