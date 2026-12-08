@@ -7,6 +7,9 @@ import type { Gender } from '@camorra/engine';
 import {
   type FeedbackBody,
   avisoPeleasSchema,
+  pushClaveResponse,
+  pushSubscriptionBody,
+  type PushSubscriptionBody,
   bruteProfileSchema,
   claimResponse,
   loginLinkPreview,
@@ -107,6 +110,11 @@ export const api = {
   avisoPeleas: () =>
     call(avisoPeleasSchema, '/avisos/peleas', undefined, { timeoutMs: AVISO_TIMEOUT_MS }),
   marcarPeleasVistas: (hasta: string) => call(okResponse, '/avisos/peleas/vistas', post({ hasta })),
+
+  clavePush: () => call(pushClaveResponse, '/push/clave'),
+  suscribirPush: (sub: PushSubscriptionBody) =>
+    call(okResponse, '/push/suscripcion', post(pushSubscriptionBody.parse(sub))),
+  bajaPush: (endpoint: string) => call(okResponse, '/push/baja', post({ endpoint })),
 
   levelUp: (slug: string) => call(levelUpSchema, `/brutes/${slug}/level-up`),
   chooseLevelUp: (slug: string, choiceIndex: 0 | 1) =>
