@@ -51,6 +51,11 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-09',
     puntos: [
       {
+        tipo: 'nuevo',
+        texto:
+          'Ficha nueva: el peleón está en escena, de frente y respirando, y de vez en cuando se luce; sus bichos, echados a sus pies, respiran y se rascan. Toca un arma y la empuña y la usa; toca una maña y hace su gesto; toca un bicho y se levanta en guardia. Las rachas se llevan a palotes, como en la pared de la taberna, con lo que falta para la mejor marca en sombra. Ahí también están todas las armas, mañas y bichos del juego: lo que aún no tienes, en sombra.',
+      },
+      {
         tipo: 'cambio',
         texto:
           'En la ficha, las cuentas pendientes hablan a quien mira: en la tuya, «Son tus hijos» y «Te tienen de hijo»; en la de otro, «Son sus hijos» y «Lo tienen de hijo» (o «La tienen de hija»).',
@@ -75,11 +80,6 @@ export const NOVEDADES: readonly Novedad[] = [
   {
     fecha: '2026-12-08',
     puntos: [
-      {
-        tipo: 'nuevo',
-        texto:
-          'Ficha nueva: el peleón está en escena, de frente y respirando, y de vez en cuando se luce; sus bichos, echados a sus pies, respiran y se rascan. Toca un arma y la empuña y la usa; toca una maña y hace su gesto; toca un bicho y se levanta en guardia. Las rachas se llevan a palotes, como en la pared de la taberna, con lo que falta para la mejor marca en sombra. Ahí también están todas las armas, mañas y bichos del juego: lo que aún no tienes, en sombra.',
-      },
       {
         tipo: 'nuevo',
         texto:
