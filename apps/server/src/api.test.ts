@@ -722,6 +722,29 @@ describe('metadatos para compartir', () => {
     expect(nada.statusCode).toBe(404);
   });
 
+  it.runIf(construido)('el enlace de reclutar dice quien reta y trae su imagen', async () => {
+    const mine = await newFighter('reclutador');
+    const page = await app.inject({ method: 'GET', url: `/reclutar/${mine.slug}` });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('te reta');
+    expect(page.body).toContain(`/og/reclutar/${mine.slug}.png`);
+
+    const nadie = await app.inject({ method: 'GET', url: '/reclutar/no-existe' });
+    expect(nadie.statusCode).toBe(404);
+  });
+
+  it('la imagen de reclutar se guarda un dia: el peleon puede cambiar', async () => {
+    const mine = await newFighter('retador');
+    const img = await app.inject({ method: 'GET', url: `/og/reclutar/${mine.slug}.png` });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toBe('public, max-age=86400');
+    expect(img.rawPayload.readUInt32BE(16)).toBe(1200);
+
+    const nadie = await app.inject({ method: 'GET', url: '/og/reclutar/no-existe.png' });
+    expect(nadie.statusCode).toBe(404);
+  });
+
   it('las imagenes tienen su propio tope por IP', async () => {
     const limitada = await buildApp({ globalLimit: 100_000, createLimit: 100_000, ogLimit: 2 });
     try {

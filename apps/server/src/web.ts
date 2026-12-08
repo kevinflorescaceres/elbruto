@@ -111,6 +111,21 @@ async function metaFor(pathname: string): Promise<Meta> {
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
   }
 
+  // Lo que mas hace crecer el juego: que se vea quien reta, no la tarjeta de siempre.
+  const recluta = /^\/reclutar\/([\w-]+)$/.exec(pathname);
+  if (recluta?.[1] !== undefined) {
+    const brute = await prisma.brute.findUnique({ where: { slug: recluta[1] } });
+    if (brute !== null) {
+      return {
+        title: `${brute.name} te reta`,
+        description: `Pon un nombre, hazte un peleón y pelea contra ${brute.name}, de nivel ${brute.level}.`,
+        found: true,
+        image: `/og/reclutar/${brute.slug}.png`,
+      };
+    }
+    return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
+  }
+
   const ficha = /^\/b\/([\w-]+)$/.exec(pathname);
   if (ficha?.[1] !== undefined) {
     const brute = await prisma.brute.findUnique({ where: { slug: ficha[1] } });

@@ -1,6 +1,6 @@
 /**
- * La imagen de vista previa de un combate (`og:image`): los peleones de verdad,
- * en guardia y frente a frente, sin desvelar quien gano. Sale como texto SVG y
+ * Las imagenes de vista previa (`og:image`) de un combate y del enlace de reclutar:
+ * los peleones de verdad, en guardia; en un combate, sin desvelar quien gano. Sale como texto SVG y
  * el servidor la rasteriza (`apps/server/src/ogImagen.ts`).
  *
  * El servidor de produccion no tiene las dependencias de la web: este archivo
@@ -50,6 +50,50 @@ function lado(luchadores: LuchadorOg[], derecha: boolean): string {
       return `<g transform="${donde}">${figura}</g>`;
     })
     .join('');
+}
+
+/** La silueta de quien recibe el enlace: un peleon cualquiera, sin cara, del color del suelo. */
+const RIVAL_POR_LLEGAR: Appearance = {
+  body: 1,
+  head: 0,
+  hair: 0,
+  skinColor: 0,
+  hairColor: 0,
+  clothColor: 0,
+};
+
+/**
+ * La del enlace de reclutar: el que invita, en guardia, frente a una silueta con
+ * una interrogacion, que es quien lo recibe.
+ */
+export function ogRetoSvg(retador: LuchadorOg): string {
+  const sitio = SITIOS[1];
+  const x = sitio.x[0];
+  const suyo = figuraDe(
+    lookFrom(retador.appearance, retador.slug),
+    enGuardia(),
+    armaVisible(retador.weapons),
+  );
+  const silueta = figuraDe(lookFrom(RIVAL_POR_LLEGAR, 'por-llegar'), enGuardia());
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      ${RECORTE}
+      <filter id="sombra" x="-10%" y="-10%" width="120%" height="120%">
+        <feFlood flood-color="#3a332e"/>
+        <feComposite in2="SourceAlpha" operator="in"/>
+      </filter>
+    </defs>
+    <rect width="1200" height="630" fill="#241f1c"/>
+    <rect y="${SUELO + 4}" width="1200" height="5" fill="#4a423c"/>
+    <g filter="url(#recorte)"><g transform="translate(${x} ${SUELO}) scale(${sitio.escala})">${suyo}</g></g>
+    <g filter="url(#sombra)"><g transform="translate(${1200 - x} ${SUELO}) scale(${sitio.escala}) scale(-1 1)">${silueta}</g></g>
+    <text x="${1200 - x}" y="${SUELO - 250}" text-anchor="middle" font-family="Alegreya" font-size="150"
+          font-weight="800" fill="#a89684">?</text>
+    <text x="600" y="124" text-anchor="middle" font-family="Alegreya" font-size="88"
+          font-weight="800" fill="#f2e8dc">¿Te atreves?</text>
+    <text x="600" y="612" text-anchor="middle" font-family="Alegreya Sans" font-size="26"
+          font-weight="500" fill="#a89684" letter-spacing="6">CAMORRA</text>
+  </svg>`;
 }
 
 /** 1200x630, en las letras de la marca (Alegreya y Alegreya Sans): el servidor las carga. */

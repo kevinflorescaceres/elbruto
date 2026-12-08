@@ -22,7 +22,8 @@ contexto de producto para el trabajo de diseño.
   Si tocas una ruta, cambia en los dos sitios a la vez. Hay un tercero en texto, `art/svg.ts` (`figuraDe`),
   que usan las hojas de contacto y la imagen de cada combate: como es lo que comparan las hojas, va al dia con los otros dos.
 - **La imagen de vista previa de cada combate** (`og:image` de `/fight/:id` y `/2v2/:id`) sale de
-  `art/ogCombate.ts`: los peleones del snapshot, en guardia y sin desvelar al ganador. El servidor la rasteriza
+  `art/ogCombate.ts`: los peleones del snapshot, en guardia y sin desvelar al ganador. La del enlace de reclutar
+  (`/reclutar/:slug`, `ogRetoSvg`) pone al que invita frente a una silueta, y se guarda un dia: el peleon cambia. El servidor la rasteriza
   con resvg (`apps/server/src/ogImagen.ts`) y la sirve con cache de un año. En produccion no hay codigo de la
   web: `pnpm --filter @camorra/web build` la empaqueta sola en `dist-og/` (esbuild, con motor y `shared` dentro),
   asi que `ogCombate.ts` y lo que importe **no pueden tirar de React, Pixi ni el DOM**. Las letras van en
