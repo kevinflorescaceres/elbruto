@@ -53,6 +53,11 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'nuevo',
         texto:
+          'Ficha nueva: el peleón está en escena, de frente y respirando, y de vez en cuando se luce; sus bichos, echados a sus pies, respiran y se rascan. Toca un arma y la empuña y la usa; toca una maña y hace su gesto; toca un bicho y se levanta en guardia. Ahí también están todas las armas, mañas y bichos del juego: lo que aún no tienes, en sombra.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
           'Si te quedas sin peleas, puedes pedir que te avisemos cuando vuelvan: a medianoche te llega un aviso al móvil o al ordenador, aunque no tengas Camorra abierto. Actívalo en Opciones o con «Avísame», junto a «Por hoy se acabó». Solo avisa si ese día peleaste.',
       },
       {
