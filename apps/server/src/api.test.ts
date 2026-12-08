@@ -648,7 +648,9 @@ describe('detras de un proxy', () => {
     const antes = process.env.TRUST_PROXY;
     process.env.TRUST_PROXY = '127.0.0.1,173.245.48.0/20';
     const suyo = await buildApp({ createLimit: 1 });
-    process.env.TRUST_PROXY = antes;
+    // Asignar undefined guardaria el texto "undefined", y los buildApp de despues fallarian.
+    if (antes === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = antes;
     const crear = (cadena: string) =>
       suyo.inject({
         method: 'POST',
@@ -685,7 +687,104 @@ describe('metadatos para compartir', () => {
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.body).toContain('og:title');
     expect(page.body).toContain('og:image');
-    expect(page.body).toContain('le gano a');
+    // Sin spoiler: la descripcion no revela quien gano.
+    expect(page.body).toContain('Nivel 1 contra nivel 1. ¿Quién ganó?');
+    expect(page.body).not.toContain('le gano a');
+  });
+
+  it.runIf(construido)('el combate trae su propia imagen', async () => {
+    const mine = await newFighter('retratado');
+    const theirs = await newFighter('posante');
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: theirs.slug,
+    });
+    const page = await app.inject({ method: 'GET', url: `/fight/${res.body.fightId}` });
+    expect(page.body).toContain(`/og/fight/${res.body.fightId}.png`);
+  });
+
+  it('la imagen de un combate es un PNG que se guarda para siempre', async () => {
+    const mine = await newFighter('pintado');
+    const theirs = await newFighter('pintora');
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: theirs.slug,
+    });
+
+    const img = await app.inject({ method: 'GET', url: `/og/fight/${res.body.fightId}.png` });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toContain('immutable');
+    // Firma de PNG y su cabecera IHDR: 1200x630.
+    expect(img.rawPayload.subarray(1, 4).toString()).toBe('PNG');
+    expect(img.rawPayload.readUInt32BE(16)).toBe(1200);
+    expect(img.rawPayload.readUInt32BE(20)).toBe(630);
+
+    const nada = await app.inject({ method: 'GET', url: '/og/fight/no-existe.png' });
+    expect(nada.statusCode).toBe(404);
+  });
+
+  it.runIf(construido)('el enlace de reclutar dice quien reta y trae su imagen', async () => {
+    const mine = await newFighter('reclutador');
+    const page = await app.inject({ method: 'GET', url: `/reclutar/${mine.slug}` });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('te reta');
+    expect(page.body).toContain(`/og/reclutar/${mine.slug}.png`);
+
+    const nadie = await app.inject({ method: 'GET', url: '/reclutar/no-existe' });
+    expect(nadie.statusCode).toBe(404);
+  });
+
+  it('la imagen de reclutar se guarda un dia: el peleon puede cambiar', async () => {
+    const mine = await newFighter('retador');
+    const img = await app.inject({ method: 'GET', url: `/og/reclutar/${mine.slug}.png` });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toBe('public, max-age=86400');
+    expect(img.rawPayload.readUInt32BE(16)).toBe(1200);
+
+    const nadie = await app.inject({ method: 'GET', url: '/og/reclutar/no-existe.png' });
+    expect(nadie.statusCode).toBe(404);
+  });
+
+  it('el tope de imagenes cuenta solo las que hay que dibujar', async () => {
+    // Tres peleones nuevos: sus imagenes no estan dibujadas de antes.
+    const slugs = await Promise.all(['tope uno', 'tope dos', 'tope tres'].map(newFighter));
+    const limitada = await buildApp({ globalLimit: 100_000, createLimit: 100_000, ogLimit: 2 });
+    try {
+      const pedir = (url: string) => limitada.inject({ method: 'GET', url });
+      // Lo que no existe no se dibuja: no gasta cupo.
+      expect((await pedir('/og/fight/no-existe.png')).statusCode).toBe(404);
+      const [a, b, c] = slugs.map((f) => `/og/b/${f.slug}.png`);
+      expect((await pedir(a!)).statusCode).toBe(200);
+      expect((await pedir(b!)).statusCode).toBe(200);
+      const tercera = await pedir(c!);
+      expect(tercera.statusCode).toBe(429);
+      expect(tercera.headers['cache-control']).toBe('no-store');
+      // La que ya esta dibujada sale aunque se haya agotado el cupo.
+      expect((await pedir(a!)).statusCode).toBe(200);
+    } finally {
+      await limitada.close();
+    }
+  });
+
+  it('la imagen de la ficha se guarda un dia y cambia con el peleon', async () => {
+    const mine = await newFighter('fichado');
+    const url = `/og/b/${mine.slug}.png`;
+    const img = await app.inject({ method: 'GET', url });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['cache-control']).toBe('public, max-age=86400');
+    expect(img.rawPayload.readUInt32BE(16)).toBe(1200);
+  });
+
+  it.runIf(construido)('la imagen va versionada y con texto alternativo', async () => {
+    const mine = await newFighter('alternado');
+    const page = await app.inject({ method: 'GET', url: `/b/${mine.slug}` });
+    expect(page.body).toMatch(new RegExp(`/og/b/${mine.slug}\\.png\\?v=\\w+`));
+    expect(page.body).toContain('og:image:alt');
+    expect(page.body).toContain('en guardia.');
+
+    const portada = await app.inject({ method: 'GET', url: '/' });
+    expect(portada.body).toContain('/og.png"');
+    expect(portada.body).toContain('con un chuzo');
   });
 
   it.runIf(construido)('la portada tambien lleva metadatos', async () => {

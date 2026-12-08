@@ -56,6 +56,8 @@ COPY packages/engine packages/engine
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 COPY --from=web /app/apps/web/dist apps/web/dist
+# El dibujo de la imagen de cada combate, empaquetado con lo suyo (ogImagen.ts).
+COPY --from=web /app/apps/web/dist-og apps/web/dist-og
 RUN corepack install
 
 # Sin root: si alguien rompe el proceso, no es root dentro del contenedor. El

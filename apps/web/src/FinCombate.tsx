@@ -74,6 +74,7 @@ export function EnlacesCombate({
       <CompartirEnlace
         url={enlaceDelCombate(window.location.origin, replay.id)}
         titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
+        texto={`${replay.snapshotA.name} contra ${replay.snapshotB.name}. ¿Quién ganó?`}
         dondeCopiar="de la barra de direcciones"
         textos={{ compartir: 'Compartir el combate', copiar: 'Copiar el enlace del combate' }}
         discreto

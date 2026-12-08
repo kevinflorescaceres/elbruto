@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from './db.js';
+import { versionDelDibujo } from './ogImagen.js';
 
 const SITE = 'Camorra';
 
@@ -55,7 +56,23 @@ interface Meta {
   description: string;
   /** false cuando la ruta tiene forma valida pero el peleon o combate no existe. */
   found: boolean;
+  /** Imagen propia (ogImagen.ts) y lo que muestra; sin ella, la general de la marca. */
+  image?: { path: string; alt: string };
 }
+
+/** La URL de una imagen de ogImagen.ts, con la version del dibujo para Cloudflare. */
+const imagen = (path: string, alt: string): Meta['image'] => ({
+  path: `${path}?v=${versionDelDibujo()}`,
+  alt,
+});
+
+/** «1 victoria», «3 victorias». */
+const cuenta = (n: number, una: string, varias: string): string => `${n} ${n === 1 ? una : varias}`;
+
+/** Lo que muestra `og.png` (art/preview.ts), para quien no ve la imagen. */
+const ALT_POR_DEFECTO = 'Dos peleones de Camorra a golpes: uno le acierta al otro con un chuzo.';
+
+const DESCRIPCION_COMBATE = '¿Quién ganó? Entra a ver la pelea.';
 
 async function metaFor(pathname: string): Promise<Meta> {
   const combate = /^\/fight\/([\w-]+)$/.exec(pathname);
@@ -65,12 +82,24 @@ async function metaFor(pathname: string): Promise<Meta> {
       include: { bruteA: true, bruteB: true },
     });
     if (fight !== null) {
-      const gana = fight.winnerId === fight.bruteAId ? fight.bruteA : fight.bruteB;
-      const pierde = fight.winnerId === fight.bruteAId ? fight.bruteB : fight.bruteA;
+      // La descripcion no dice quien gano: el suspenso es lo que hace entrar. Los
+      // niveles al pelear (no los de hoy) dan el gancho sin desvelar el final.
+      const nivel = (snapshot: unknown): number | undefined =>
+        (snapshot as { level?: number }).level;
+      const nivelA = nivel(fight.snapshotA);
+      const nivelB = nivel(fight.snapshotB);
+      const niveles =
+        nivelA !== undefined && nivelB !== undefined
+          ? `Nivel ${nivelA} contra nivel ${nivelB}. `
+          : '';
       return {
         title: `${fight.bruteA.name} contra ${fight.bruteB.name}`,
-        description: `${gana.name} le gano a ${pierde.name}. Mira como fue.`,
+        description: `${niveles}${DESCRIPCION_COMBATE}`,
         found: true,
+        image: imagen(
+          `/og/fight/${fight.id}.png`,
+          `${fight.bruteA.name} y ${fight.bruteB.name}, en guardia, frente a frente.`,
+        ),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -88,11 +117,29 @@ async function metaFor(pathname: string): Promise<Meta> {
           .filter((m) => m.side === side)
           .map((m) => (m.snapshot as { name?: string }).name ?? '')
           .join(' y ');
-      const gana = lado(fight.winner);
       return {
         title: `${lado('A')} contra ${lado('B')}`,
-        description: `Ganan ${gana}. Mira cómo fue.`,
+        description: DESCRIPCION_COMBATE,
         found: true,
+        image: imagen(`/og/2v2/${fight.id}.png`, `${lado('A')} frente a ${lado('B')}, en guardia.`),
+      };
+    }
+    return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
+  }
+
+  // Lo que mas hace crecer el juego: que se vea quien reta, no la tarjeta de siempre.
+  const recluta = /^\/reclutar\/([\w-]+)$/.exec(pathname);
+  if (recluta?.[1] !== undefined) {
+    const brute = await prisma.brute.findUnique({ where: { slug: recluta[1] } });
+    if (brute !== null) {
+      return {
+        title: `${brute.name} te reta`,
+        description: `Pon un nombre, hazte un peleón y pelea contra ${brute.name}, de nivel ${brute.level}.`,
+        found: true,
+        image: imagen(
+          `/og/reclutar/${brute.slug}.png`,
+          `${brute.name}, en guardia, frente a una silueta con una interrogación.`,
+        ),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -104,8 +151,9 @@ async function metaFor(pathname: string): Promise<Meta> {
     if (brute !== null) {
       return {
         title: brute.name,
-        description: `Nivel ${brute.level}, con ${brute.wins} victorias y ${brute.losses} derrotas.`,
+        description: `Nivel ${brute.level}, con ${cuenta(brute.wins, 'victoria', 'victorias')} y ${cuenta(brute.losses, 'derrota', 'derrotas')}.`,
         found: true,
+        image: imagen(`/og/b/${brute.slug}.png`, `${brute.name}, en guardia.`),
       };
     }
     return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
@@ -117,6 +165,7 @@ async function metaFor(pathname: string): Promise<Meta> {
 function inject(template: string, meta: Meta, url: string, base: string): string {
   const title = escape(meta.title === SITE ? SITE : `${meta.title} · ${SITE}`);
   const description = escape(meta.description);
+  const alt = escape(meta.image?.alt ?? ALT_POR_DEFECTO);
   const tags = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
@@ -125,10 +174,12 @@ function inject(template: string, meta: Meta, url: string, base: string): string
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${escape(url)}" />`,
-    `<meta property="og:image" content="${escape(base)}/og.png" />`,
+    `<meta property="og:image" content="${escape(base)}${escape(meta.image?.path ?? '/og.png')}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${alt}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image:alt" content="${alt}" />`,
   ].join('\n    ');
 
   // El <title> del build se sustituye; el resto se anade antes de cerrar la cabecera.

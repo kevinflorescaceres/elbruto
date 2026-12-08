@@ -69,6 +69,21 @@ export const NOVEDADES: readonly Novedad[] = [
         texto: 'Tras el golpe final, el ganador ya no vuelve a su sitio: se queda donde pegó.',
       },
       {
+        tipo: 'cambio',
+        texto:
+          'Al compartir un combate, el enlace ya no dice quién ganó. La vista previa muestra a los peleones de esa pelea, en guardia y frente a frente, con el nivel de cada uno y la pregunta «¿Quién ganó?». El final se descubre viendo la pelea.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'El enlace para reclutar dice quién reta: su vista previa muestra a tu peleón en guardia frente a una silueta, la de quien lo recibe, y le pregunta «¿Te atreves?».',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'El enlace a la ficha de un peleón también tiene su imagen: él en guardia, con su nivel, sus victorias y sus derrotas. Y las vistas previas se ven mejor cuando WhatsApp las recorta en cuadrado.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'En las peleas 2v2, los caídos ya no acaban uno encima del otro, y nadie se queda de pie sobre un caído. Si un peleón cae donde ya hay un bicho caído, el bicho se aparta.',
