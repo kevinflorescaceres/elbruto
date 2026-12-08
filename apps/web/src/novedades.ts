@@ -61,6 +61,11 @@ export const NOVEDADES: readonly Novedad[] = [
           'El enlace para reclutar dice quién reta: su vista previa muestra a tu peleón en guardia frente a una silueta, la de quien lo recibe, y le pregunta «¿Te atreves?».',
       },
       {
+        tipo: 'cambio',
+        texto:
+          'El enlace a la ficha de un peleón también tiene su imagen: él en guardia, con su nivel, sus victorias y sus derrotas. Y las vistas previas se ven mejor cuando WhatsApp las recorta en cuadrado.',
+      },
+      {
         tipo: 'nuevo',
         texto:
           'Si te quedas sin peleas, puedes pedir que te avisemos cuando vuelvan: a medianoche te llega un aviso al móvil o al ordenador, aunque no tengas Camorra abierto. Actívalo en Opciones o con «Avísame», junto a «Por hoy se acabó». Solo avisa si ese día peleaste.',
