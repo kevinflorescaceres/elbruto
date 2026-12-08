@@ -9,6 +9,7 @@ import Fastify, {
 } from 'fastify';
 import { registerAccountRoutes } from './account.js';
 import { registerAvisos } from './avisos.js';
+import { registerPush } from './push.js';
 import { registerDuos } from './duos.js';
 import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
@@ -210,6 +211,7 @@ export async function buildApp({
   registerRoutes(app, { createLimit });
   registerDuos(app, { duoLimit });
   registerAvisos(app);
+  registerPush(app);
   registerAccountRoutes(app, {
     authLimit,
     mailer: mailer === undefined ? mailerFromEnv(app.log) : mailer,

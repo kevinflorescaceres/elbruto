@@ -44,6 +44,8 @@ env:
     PUBLIC_URL: https://camorra.florescaceres.cl
     # Remitente de los enlaces de acceso. Su dominio tiene que estar verificado en Resend.
     MAIL_FROM: "Camorra <no-reply@florescaceres.cl>"
+    # Contacto que va en los avisos push (VAPID): el servicio push escribe aqui si abusamos.
+    VAPID_SUBJECT: "mailto:camorra@florescaceres.cl"
     # Solo por Cloudflare: lo que no llega a kamal-proxy desde un borde de TRUST_PROXY recibe
     # 403 (menos /api/health, el healthcheck). No va en el firewall porque el VPS lo comparten
     # apps que no pasan por Cloudflare. Para volver a la nube gris, quitar esto antes.
@@ -61,6 +63,9 @@ env:
     - NTFY_URL
     # Enlaces de acceso por correo (Resend). Vacio: no se envian (503), el resto va igual.
     - RESEND_API_KEY
+    # Avisos push de «tus peleas han vuelto». Vacias: no hay avisos ni se ofrecen.
+    - VAPID_PUBLIC_KEY
+    - VAPID_PRIVATE_KEY
 
 accessories:
   db:

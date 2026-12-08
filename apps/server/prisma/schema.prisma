@@ -23,9 +23,24 @@ model Keeper {
   brutes     Brute[]
   sessions   Session[]
   loginLinks LoginLink[]
+  pushSubs   PushSubscription[]
 
   teamFightsRetados   TeamFight[] @relation("teamFightChallenger")
   teamFightsRecibidos TeamFight[] @relation("teamFightRival")
+}
+
+/// Un navegador que pidio el aviso push de peleas. `endpoint` identifica al
+/// dispositivo: si otro guardian lo da de alta, pasa a ese guardian.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  keeperId  String
+  keeper    Keeper   @relation(fields: [keeperId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([keeperId])
 }
 
 /// Un navegador con la cookie de un guardian. Solo guardamos el hash del token.
