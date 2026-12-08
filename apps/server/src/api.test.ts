@@ -648,7 +648,9 @@ describe('detras de un proxy', () => {
     const antes = process.env.TRUST_PROXY;
     process.env.TRUST_PROXY = '127.0.0.1,173.245.48.0/20';
     const suyo = await buildApp({ createLimit: 1 });
-    process.env.TRUST_PROXY = antes;
+    // Asignar undefined guardaria el texto "undefined", y los buildApp de despues fallarian.
+    if (antes === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = antes;
     const crear = (cadena: string) =>
       suyo.inject({
         method: 'POST',
