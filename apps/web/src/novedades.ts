@@ -78,6 +78,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'La contra sale de la esquiva: quien contraataca ya no vuelve a su sitio deslizándose ni da pasos en el sitio antes de pegar.',
       },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Los combates largos se preparan antes, e «Ir al final» ya no se queda pensando: el tiempo que tardaban crecía mucho más deprisa que la pelea.',
+      },
     ],
   },
   {
