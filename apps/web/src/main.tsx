@@ -24,6 +24,8 @@ import { ErrorBoundary } from './ErrorBoundary.js';
 // usan (ARTE-Y-TOKENS.md §2.2). SIL OFL, anotada en CREDITS.md.
 import '@fontsource/alegreya/700.css';
 import '@fontsource/alegreya/800.css';
+// Solo para algun titulo en cursiva (las cuentas pendientes de la ficha).
+import '@fontsource/alegreya/700-italic.css';
 import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';

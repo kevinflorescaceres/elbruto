@@ -9,13 +9,10 @@ import {
   getWeapon,
   PETS,
   puedeAtacar,
-  RACHA_VISIBLE,
   SKILLS,
   WEAPONS,
   type Gender,
 } from '@camorra/engine';
-import { SelloRacha } from '../SelloRacha.js';
-import { selloDeRacha } from '../rachas.js';
 import { segun } from '../genero.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
@@ -36,6 +33,7 @@ import {
   useVolverAPortada,
 } from '../ui.js';
 import { cuando, RachaCortada, Resultado } from '../historial.js';
+import { RachasFicha } from '../RachasFicha.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
@@ -355,8 +353,9 @@ export function BrutePage() {
               </div>
               <QueHaceCadaCifra />
               <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
-              <RachasFicha b={b} />
             </section>
+
+            <RachasFicha b={b} />
 
             <Coleccion titulo="Armas" tiene={b.weapons.length} de={WEAPONS.length}>
               <ul className="armero">
@@ -624,90 +623,4 @@ function CuentaDeBichos({ b, mio }: { b: BruteProfile; mio: boolean }) {
     ? `(tenías ${b.endurance} de Aguante: ${varios ? 'te dejan' : 'te deja'} en ${queda})`
     : `(tenía ${b.endurance} de Aguante: ${varios ? 'lo dejan' : 'lo deja'} en ${queda})`;
   return <span className="cuenta-bichos">{texto}</span>;
-}
-
-function ListaRachas({
-  titulo,
-  filas,
-}: {
-  titulo: string;
-  filas: { name: string; slug: string; racha: number }[];
-}) {
-  if (filas.length === 0) return null;
-  return (
-    <>
-      <dt>{titulo}</dt>
-      <dd>
-        <ul>
-          {filas.map((f) => (
-            <li key={f.slug}>
-              <Link to={`/b/${f.slug}`}>{f.name}</Link>{' '}
-              <span className="apagado">({Math.abs(f.racha)} seguidas)</span>
-            </li>
-          ))}
-        </ul>
-      </dd>
-    </>
-  );
-}
-
-/**
- * Racha actual, mejores marcas y con quien hay cuentas pendientes. Nada para bots.
- * Una fila por dato; la mejor marca solo si supera a la actual.
- */
-function RachasFicha({ b }: { b: BruteProfile }) {
-  const r = b.rachas;
-  if (r === null) return null;
-  const ganando = selloDeRacha(b.racha) !== null;
-  const perdiendo = b.racha !== null && b.racha <= -RACHA_VISIBLE;
-  const actual = b.racha ?? 0;
-  const mejorRacha = r.mejorRacha >= RACHA_VISIBLE && r.mejorRacha > actual;
-  const matagigantes = r.matagigantes >= RACHA_VISIBLE;
-  const mejorMatagigantes =
-    r.mejorMatagigantes >= RACHA_VISIBLE && r.mejorMatagigantes > r.matagigantes;
-  const hayAlgo =
-    ganando ||
-    perdiendo ||
-    mejorRacha ||
-    matagigantes ||
-    mejorMatagigantes ||
-    r.domina.length > 0 ||
-    r.bestiaNegra.length > 0;
-  if (!hayAlgo) return null;
-  return (
-    <dl className="equipo ficha-rachas">
-      {(ganando || perdiendo) && (
-        <>
-          <dt>Racha</dt>
-          <dd>
-            {ganando ? (
-              <SelloRacha racha={b.racha} />
-            ) : (
-              <span className="apagado">{-actual} derrotas seguidas</span>
-            )}
-          </dd>
-        </>
-      )}
-      {mejorRacha && (
-        <>
-          <dt>Mejor racha</dt>
-          <dd>{r.mejorRacha} victorias seguidas</dd>
-        </>
-      )}
-      {matagigantes && (
-        <>
-          <dt>Matagigantes</dt>
-          <dd>{r.matagigantes} gigantes tumbados seguidos</dd>
-        </>
-      )}
-      {mejorMatagigantes && (
-        <>
-          <dt>Mejor matagigantes</dt>
-          <dd>{r.mejorMatagigantes} gigantes tumbados seguidos</dd>
-        </>
-      )}
-      <ListaRachas titulo="Domina a" filas={r.domina} />
-      <ListaRachas titulo="Bestia negra" filas={r.bestiaNegra} />
-    </dl>
-  );
 }

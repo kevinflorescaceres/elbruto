@@ -2336,24 +2336,10 @@ details.novedad-categoria[open] summary {
   color: var(--oro);
 }
 
-/* En la ficha va solo en su fila; en la arena, bajo el nombre como la marca de gigante. */
-.ficha-rachas .sello-racha {
-  margin-left: 0;
-}
-
+/* En la arena, bajo el nombre como la marca de gigante. */
 .rival-datos > .sello-racha {
   align-self: flex-start;
   margin: 0 0 var(--e-1);
-}
-
-.ficha-rachas {
-  margin: var(--e-4) 0;
-}
-
-.ficha-rachas ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .fin-nivel {
@@ -3846,5 +3832,246 @@ main.ancha,
     max-width: calc((100vh - 20rem) * 600 / 560);
     width: 100%;
     justify-self: center;
+  }
+}
+
+/*
+ * Las rachas de la ficha, a palotes como en la pared de la taberna. Lo ganado va en
+ * una tablilla de madera clavada, con los palotes de oro (The Cartel Rule); lo que
+ * falta para la mejor marca, en sombra. Las cuentas con otros peleones, en tinta.
+ * No se pulsa nada: sin canto ni sombra de pieza.
+ */
+.rachas-ficha {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.tablilla {
+  position: relative;
+  display: grid;
+  gap: var(--e-3);
+  margin: 0;
+  padding: var(--e-4) var(--e-5);
+  list-style: none;
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--madera);
+  color: var(--oro);
+}
+
+/* Los dos clavos de arriba. */
+.tablilla::before,
+.tablilla::after {
+  content: '';
+  position: absolute;
+  top: var(--e-2);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--oro) 45%, var(--tinta));
+}
+
+.tablilla::before {
+  left: var(--e-2);
+}
+
+.tablilla::after {
+  right: var(--e-2);
+}
+
+.tablilla-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'que cifra' 'palotes cifra';
+  align-items: center;
+  gap: var(--e-1) var(--e-3);
+}
+
+.tablilla-fila + .tablilla-fila {
+  padding-top: var(--e-3);
+  border-top: 1px solid color-mix(in srgb, var(--oro) 25%, var(--madera));
+}
+
+.tablilla-que {
+  grid-area: que;
+  font-size: var(--t-meta);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--oro) 80%, var(--papel-claro));
+}
+
+.tablilla-cifra {
+  grid-area: cifra;
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablilla-cifra strong {
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h2);
+  line-height: 1;
+}
+
+.tablilla-mejor {
+  font-size: var(--t-meta);
+  color: color-mix(in srgb, var(--oro) 70%, var(--madera));
+}
+
+.tablilla .palotes {
+  grid-area: palotes;
+}
+
+.tablilla .palotes-grupo {
+  height: 34px;
+}
+
+.palotes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-2);
+  vertical-align: middle;
+  color: inherit;
+}
+
+.palotes-grupo {
+  height: 24px;
+  overflow: visible;
+}
+
+.palote {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.palote-falta {
+  opacity: 0.38;
+  stroke-width: 1.8;
+  stroke-dasharray: 0.16 0.08;
+}
+
+.rachas-mala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-3);
+  margin: 0;
+  color: var(--apagado);
+}
+
+.cuentas-titulo {
+  margin: var(--e-3) 0 0;
+  font-size: var(--t-h3);
+  font-style: italic;
+}
+
+.cuentas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  align-items: start;
+  gap: var(--e-4);
+}
+
+/* Cada cuenta, una hoja con su placa clavada arriba, algo torcida. */
+.cuenta {
+  padding: 0 var(--e-4) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+}
+
+.cuenta-domina {
+  border-color: var(--madera);
+  background: var(--papel-claro);
+  color: var(--madera);
+}
+
+.cuenta-bestia {
+  background: color-mix(in srgb, var(--tinta) 7%, var(--papel));
+  color: var(--tinta);
+}
+
+.cuenta-placa {
+  display: inline-block;
+  margin: calc(-1 * var(--e-3)) 0 var(--e-2);
+  padding: var(--e-1) var(--e-3);
+  border-radius: var(--radio);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cuenta-domina .cuenta-placa {
+  background: var(--madera);
+  color: var(--oro);
+  transform: rotate(-1.5deg);
+}
+
+.cuenta-bestia .cuenta-placa {
+  background: var(--tinta);
+  color: var(--papel-claro);
+  transform: rotate(1.5deg);
+}
+
+.cuenta ul {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cuenta li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-3);
+}
+
+.cuenta a {
+  overflow-wrap: anywhere;
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  color: inherit;
+}
+
+.cuenta-veces {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta-veces strong {
+  font-size: var(--t-apoyo);
+}
+
+.cuenta-veces .palotes-grupo {
+  height: 18px;
+}
+
+/* La primera vez que asoma, se rayan uno detras de otro. */
+@media (prefers-reduced-motion: no-preference) {
+  .rachas-ficha .palote:not(.palote-falta) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .rachas-ficha[data-visto] .palote:not(.palote-falta) {
+    animation: rayar 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: calc(var(--i) * 70ms + 150ms);
+  }
+}
+
+@keyframes rayar {
+  to {
+    stroke-dashoffset: 0;
   }
 }
