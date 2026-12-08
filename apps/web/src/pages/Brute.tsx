@@ -48,7 +48,7 @@ const EscenaFichaLienzo = lazy(() =>
   import('../EscenaFicha.js').then((m) => ({ default: m.EscenaFichaLienzo })),
 );
 
-/** Px por unidad de dibujo de las piezas del armero y de los bichos echados. */
+/** Px por unidad de dibujo de las piezas del armero y de los bichos de la perrera. */
 const ESCALA_ARMERO = 1.7;
 const ESCALA_PERRERA = 0.9;
 
@@ -436,7 +436,7 @@ export function BrutePage() {
                         }
                       >
                         <span className="pieza-dibujo">
-                          <Bicho id={p.id} escala={ESCALA_PERRERA} echado />
+                          <Bicho id={p.id} escala={ESCALA_PERRERA} />
                         </span>
                         <span className="pieza-nombre">
                           {p.name}

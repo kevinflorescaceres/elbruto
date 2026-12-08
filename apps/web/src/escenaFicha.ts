@@ -47,6 +47,12 @@ const SUELO = Math.round(LIENZO_FICHA.height * 0.8);
  */
 const PISA = SUELO + 18;
 
+/**
+ * El tercer bicho no cabe en la fila: se echa un plano mas adelante, mas cerca de
+ * quien mira, y se pinta por delante de todo.
+ */
+const PISA_DELANTE = SUELO + 52;
+
 /** Px de lienzo por unidad de dibujo. El de combate es 1.75 en un lienzo de 420 de alto. */
 const ESCALA = 2.8;
 
@@ -65,15 +71,21 @@ const MARGEN = 12;
 /**
  * Donde se echa cada bicho: el primero delante del peleon, pegado al borde derecho;
  * el segundo detras, pegado al izquierdo, fuera de la esquiva (que lleva la cadera
- * 34 unidades atras: si no, el peleon le caia encima); el tercero junto al primero.
- * Se mide cada uno, que el jabali ocupa el doble que el chucho.
+ * 34 unidades atras: si no, el peleon le caia encima); el tercero, que entre el
+ * peleon y el primero no cabe, un plano mas adelante (`PISA_DELANTE`), centrado en
+ * ese hueco. Se mide cada uno, que el jabali ocupa el doble que el chucho.
  */
 function sitioDeBicho(petId: string, i: number, delantero: number): number {
   const { delante, detras } = cajaMascota(petId, true);
-  if (i === 0) return LIENZO_FICHA.width - MARGEN - delante * ESCALA_BICHO;
+  // Los de la derecha van vueltos (ver `miraAlPeleon`): el hocico, a la izquierda.
+  if (i === 0) return LIENZO_FICHA.width - MARGEN - detras * ESCALA_BICHO;
   if (i === 1) return MARGEN + detras * ESCALA_BICHO;
-  return delantero - detras * ESCALA_BICHO - 8;
+  const hueco = (LIENZO_FICHA.width * SITIO_PELEON + delantero) / 2;
+  return hueco + ((delante - detras) / 2) * ESCALA_BICHO;
 }
+
+/** Todos miran al peleon: solo el de la izquierda (el segundo) mira a la derecha. */
+const miraAlPeleon = (i: number): 1 | -1 => (i === 1 ? 1 : -1);
 
 const COLOR = {
   maña: 0xccaa33,
@@ -185,15 +197,18 @@ interface BichoVista {
   anca: Container;
   dePie: Container;
   enPie: boolean;
+  /** La altura a la que pisa: la fila, o el plano de delante. */
+  pisa: number;
 }
 
 /**
  * Un bicho a los pies del peleon: echado, con el anca aparte para rascarse, y de pie
  * (el dibujo del combate) para cuando se le elige. Una sola sombra para los dos.
  */
-function montarBicho(petId: string, x: number): BichoVista {
+function montarBicho(petId: string, x: number, pisa: number, mira: 1 | -1): BichoVista {
   const root = new Container();
-  root.position.set(x, PISA);
+  root.position.set(x, pisa);
+  root.scale.x = mira;
   const { delante, detras } = cajaMascota(petId, true);
   const sombra = new Graphics()
     .ellipse(
@@ -232,7 +247,7 @@ function montarBicho(petId: string, x: number): BichoVista {
   respira.scale.set(ESCALA_BICHO);
   respira.addChild(echado, dePie);
   root.addChild(sombra, respira);
-  return { root, respira, echado, anca, dePie, enPie: false };
+  return { root, respira, echado, anca, dePie, enPie: false, pisa };
 }
 
 export function montarEscenaFicha(
@@ -259,12 +274,19 @@ export function montarEscenaFicha(
   const delantero =
     primero === undefined
       ? LIENZO_FICHA.width
-      : sitioDeBicho(primero, 0, 0) - cajaMascota(primero, true).detras * ESCALA_BICHO;
+      : sitioDeBicho(primero, 0, 0) - cajaMascota(primero, true).delante * ESCALA_BICHO;
   const bichos = pets.map((id, i) =>
-    montarBicho(id, sitioDeBicho(id, puesto.indexOf(i), delantero)),
+    montarBicho(
+      id,
+      sitioDeBicho(id, puesto.indexOf(i), delantero),
+      puesto.indexOf(i) === 2 ? PISA_DELANTE : PISA,
+      miraAlPeleon(puesto.indexOf(i)),
+    ),
   );
-  // Los de detras van antes que el peleon; el de delante, despues.
-  for (const [i, b] of bichos.entries()) if (i !== puesto[0]) stage.addChild(b.root);
+  // El de detras va antes que el peleon; el de delante y el del plano de delante, despues.
+  const tercero = bichos[puesto[2] ?? -1];
+  for (const [i, b] of bichos.entries())
+    if (i !== puesto[0] && i !== puesto[2]) stage.addChild(b.root);
 
   const view: ActorView = drawActor({
     id: 'yo',
@@ -285,6 +307,7 @@ export function montarEscenaFicha(
   stage.addChild(view.root);
   const delante = bichos[puesto[0] ?? -1];
   if (delante !== undefined) stage.addChild(delante.root);
+  if (tercero !== undefined) stage.addChild(tercero.root);
 
   let arma = datos.arma;
   const rig = view.rig;
@@ -349,10 +372,10 @@ export function montarEscenaFicha(
       }
       // Se levanta (o se echa) de un respingo: sube un poco y cae ya cambiado.
       const tl = gsap.timeline();
-      tl.to(b.root, { y: PISA - 12, duration: 0.12, ease: 'power2.out' }, 0);
+      tl.to(b.root, { y: b.pisa - 12, duration: 0.12, ease: 'power2.out' }, 0);
       tl.set(b.echado, { alpha: enPie ? 0 : 1 }, 0.1);
       tl.set(b.dePie, { alpha: enPie ? 1 : 0 }, 0.1);
-      tl.to(b.root, { y: PISA, duration: 0.16, ease: 'power2.in' }, 0.12);
+      tl.to(b.root, { y: b.pisa, duration: 0.16, ease: 'power2.in' }, 0.12);
     }
   }
 

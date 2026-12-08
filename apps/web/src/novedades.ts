@@ -55,6 +55,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'En la ficha, las cuentas pendientes hablan a quien mira: en la tuya, «Son tus hijos» y «Te tienen de hijo»; en la de otro, «Son sus hijos» y «Lo tienen de hijo» (o «La tienen de hija»).',
       },
+      {
+        tipo: 'cambio',
+        texto:
+          'En la ficha, los bichos miran a su peleón, y si tiene tres, el tercero se echa un poco más adelante para que no se pisen. En la colección de bichos salen de pie.',
+      },
     ],
   },
   {
