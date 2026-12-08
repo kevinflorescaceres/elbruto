@@ -60,6 +60,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'En la ficha, los bichos miran a su peleón, y si tiene tres, el tercero se echa un poco más adelante para que no se pisen. En la colección de bichos salen de pie.',
       },
+      {
+        tipo: 'nuevo',
+        texto:
+          'En la ficha, pasa el ratón por un arma, una maña o un bicho y te dice qué hace, sin tener que tocarlo.',
+      },
     ],
   },
   {

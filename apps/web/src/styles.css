@@ -4075,3 +4075,62 @@ main.ancha,
     stroke-dashoffset: 0;
   }
 }
+
+/*
+ * La pista de cada pieza: su resumen, en un papel que asoma encima al pasar el raton
+ * o al llegar con el teclado. Tarda un poco en salir, para no parpadear al cruzar
+ * la coleccion. Sin raton no sale: tocar la pieza ya lo cuenta en la cartela.
+ */
+.armero > li,
+.baraja > li,
+.perrera > li {
+  position: relative;
+}
+
+.pista {
+  display: none;
+}
+
+@media (hover: hover) {
+  .pista {
+    display: block;
+    position: absolute;
+    bottom: calc(100% + var(--e-2));
+    left: 50%;
+    z-index: 5;
+    width: max-content;
+    max-width: min(17rem, 70vw);
+    padding: var(--e-2) var(--e-3);
+    border: var(--borde) solid var(--tinta);
+    border-radius: var(--radio);
+    background: var(--papel-claro);
+    box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+    color: var(--tinta);
+    font-size: var(--t-apoyo);
+    line-height: 1.35;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 4px);
+    transition:
+      opacity 140ms ease-out,
+      transform 140ms ease-out,
+      visibility 0s linear 140ms;
+  }
+
+  li:hover > .pista,
+  li:has(> :focus-visible) > .pista {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition-delay: 250ms, 250ms, 0s;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .pista {
+    transform: translate(-50%, 0);
+  }
+}
+

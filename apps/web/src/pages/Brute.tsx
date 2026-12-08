@@ -364,6 +364,7 @@ export function BrutePage() {
                     type="button"
                     className="pieza-armero tiene"
                     aria-pressed={elegido('arma', 'punos')}
+                    aria-describedby="pista-arma-punos"
                     onClick={() => tocar({ tipo: 'arma', id: 'punos', tiene: true })}
                   >
                     <span className="pieza-dibujo">
@@ -371,6 +372,7 @@ export function BrutePage() {
                     </span>
                     <span className="pieza-nombre">Puños</span>
                   </button>
+                  <Pista id="pista-arma-punos" texto={describeWeapon(getWeapon('punos'))} />
                 </li>
                 {WEAPONS.map((w) => {
                   const tiene = b.weapons.includes(w.id);
@@ -380,6 +382,7 @@ export function BrutePage() {
                         type="button"
                         className={tiene ? 'pieza-armero tiene' : 'pieza-armero falta'}
                         aria-pressed={elegido('arma', w.id)}
+                        aria-describedby={`pista-arma-${w.id}`}
                         onClick={() => tocar({ tipo: 'arma', id: w.id, tiene })}
                       >
                         <span className="pieza-dibujo">
@@ -390,6 +393,7 @@ export function BrutePage() {
                           {!tiene && <span className="solo-lector"> (no la tiene)</span>}
                         </span>
                       </button>
+                      <Pista id={`pista-arma-${w.id}`} texto={describeWeapon(w)} />
                     </li>
                   );
                 })}
@@ -406,6 +410,7 @@ export function BrutePage() {
                         type="button"
                         className={tiene ? 'naipe tiene' : 'naipe falta'}
                         aria-pressed={elegido('mana', sk.id)}
+                        aria-describedby={`pista-mana-${sk.id}`}
                         onClick={() => tocar({ tipo: 'mana', id: sk.id, tiene })}
                       >
                         <span className="naipe-palo">
@@ -414,6 +419,7 @@ export function BrutePage() {
                         <span className="naipe-nombre">{sk.name}</span>
                         {!tiene && <span className="solo-lector"> (no la tiene)</span>}
                       </button>
+                      <Pista id={`pista-mana-${sk.id}`} texto={describeSkill(sk)} />
                     </li>
                   );
                 })}
@@ -431,6 +437,7 @@ export function BrutePage() {
                         type="button"
                         className={tiene ? 'pieza-armero tiene' : 'pieza-armero falta'}
                         aria-pressed={elegido('bicho', p.id)}
+                        aria-describedby={`pista-bicho-${p.id}`}
                         onClick={() =>
                           tocar({ tipo: 'bicho', id: p.id, tiene, indice: b.pets.indexOf(p.id) })
                         }
@@ -444,6 +451,7 @@ export function BrutePage() {
                           {!tiene && <span className="solo-lector"> (no lo tiene)</span>}
                         </span>
                       </button>
+                      <Pista id={`pista-bicho-${p.id}`} texto={describePet(p)} />
                     </li>
                   );
                 })}
@@ -521,6 +529,19 @@ export function BrutePage() {
 }
 
 /** Un apartado de la coleccion: su titulo con lo que lleva de lo que hay. */
+/**
+ * El resumen de una pieza, al pasar el raton o al llegar con el teclado: para mirar
+ * lo que tiene sin tocar pieza por pieza. En pantallas tactiles no sale: ahi tocar
+ * ya lo explica en la cartela.
+ */
+function Pista({ id, texto }: { id: string; texto: string }) {
+  return (
+    <span className="pista" id={id} role="tooltip">
+      {texto}
+    </span>
+  );
+}
+
 function Coleccion({
   titulo,
   tiene,
