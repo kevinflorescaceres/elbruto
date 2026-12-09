@@ -48,6 +48,15 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-10',
+    puntos: [
+      {
+        tipo: 'arreglo',
+        texto: 'En guardia, la barba larga ya no tapa el brazo que cruza el pecho.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-09',
     puntos: [
       {

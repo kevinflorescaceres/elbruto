@@ -296,6 +296,9 @@ export function hombrosGirados(
  */
 export const Z_LEJANO = Z_DELANTE - 0.25;
 
+/** El brazo de atras con el torso girado al rival: cruza el pecho por delante de la cabeza y su barba. */
+export const Z_CRUZADO = profundidad('head') + 0.5;
+
 /** Si el brazo del arma, con este giro, es el lejano (ver `Z_LEJANO`). */
 export function brazoDelanteLejano(giro: number): boolean {
   return (GIROS[pasoDeGiro(giro)] ?? 0) > 0;
@@ -308,7 +311,13 @@ export function brazoDelanteLejano(giro: number): boolean {
  * dibujaban al mismo peleon mirando a lados distintos.
  */
 export function capaDe(name: PartName, giro = 0, tumbado = 0): number {
-  if (name === 'armBack') return brazoAtrasDelante(giro) ? Z_DELANTE : profundidad(name);
+  if (name === 'armBack') {
+    if (!brazoAtrasDelante(giro)) return profundidad(name);
+    // Girado al rival (la guardia), cruza el pecho: va sobre la cabeza, o la
+    // barba larga, que cuelga de ella, le tapaba el brazo. De frente sigue bajo
+    // la cabeza y bajo el del arma, como siempre.
+    return brazoDelanteLejano(giro) ? Z_CRUZADO : Z_DELANTE;
+  }
   // Tumbado de perfil, el brazo cercano (tirado hacia nosotros) pasa por
   // delante de la cara: la cabeza va sobre el torso pero bajo ese brazo.
   if (name === 'head' && estaTumbado(tumbado)) return (profundidad('torso') + Z_DELANTE) / 2;

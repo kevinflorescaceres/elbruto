@@ -270,6 +270,8 @@ group('animaciones', () => {
     for (const giro of [0.5, 1]) {
       expect(capaDe('armBack', giro)).toBeGreaterThan(capaDe('armFront', giro));
       expect(capaDe('armFront', giro)).toBeGreaterThan(torso);
+      // El cercano cruza el pecho por delante de la barba, que cuelga de la cabeza.
+      expect(capaDe('armBack', giro)).toBeGreaterThan(cabeza);
     }
     // Enroscado hacia atras (cargando la tranca o el cruzado): el de atras se
     // aleja, detras del torso; el del arma, encima del torso pero nunca de la cara.
