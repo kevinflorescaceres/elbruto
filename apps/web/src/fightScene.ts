@@ -521,7 +521,7 @@ function filaDeBichos(log: readonly FightEvent[]): Record<'A' | 'B', string[]> {
  * alterna las manos (uno-dos): el segundo es un cruzado del brazo de atras, y
  * el tercero vuelve al de delante. Con arma pega siempre la mano que la lleva.
  */
-function attackAnim(weaponId: string, serie = 0): AnimName {
+export function attackAnim(weaponId: string, serie = 0): AnimName {
   if (weaponId.startsWith('pet:')) return 'attackRapida';
   if (weaponId === 'punos') return serie % 2 === 1 ? 'attackCruzado' : 'attackRapida';
   switch (getWeapon(weaponId).category) {

@@ -292,6 +292,16 @@ sheet(
   3,
 );
 
+// 4b. Echadas, como descansan en la ficha.
+sheet(
+  `${salida}/bichos-echados.svg`,
+  Object.keys(MASCOTAS).map((id) => ({
+    label: id,
+    body: shapesToSvg(formasMascota(id, true), COLORES_MASCOTA),
+  })),
+  3,
+);
+
 // 5. Caras: las piezas nuevas, variando una cosa cada vez.
 const cara = (campos: Partial<Appearance>, label: string) => {
   const look = lookFrom(

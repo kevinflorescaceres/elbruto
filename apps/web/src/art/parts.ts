@@ -2648,6 +2648,100 @@ export const MASCOTAS: Record<string, Shape[]> = {
   ],
 };
 
+/**
+ * Las mismas mascotas, echadas: tumbadas sobre la barriga con la cabeza alta, las
+ * manos estiradas delante y la pata de atras recogida bajo el anca. Las pinta la
+ * ficha, a los pies de su peleon; en el combate siempre van de pie. Mismo sistema
+ * que `MASCOTAS` (pies en y=0, mirando a la derecha) y mismas reglas de trazo. El
+ * orden: lo del otro lado primero, luego cuerpo, anca y la mano de este lado.
+ */
+export const MASCOTAS_ECHADAS: Record<string, Shape[]> = {
+  chucho: [
+    // El rabo, enroscado en el suelo.
+    { d: 'M -24 -5 Q -32 -4 -33 -9 Q -33 -12 -30 -11 Q -29 -7 -23 -8 Z', fill: 'pelajeClaro' },
+    { d: 'M 4 -6 L 20 -5 L 20 -1 L 4 -1 Z', fill: 'pelajeClaroHondo' },
+    { d: 'M 10 -30 L 11 -40 L 17 -32 Z', fill: 'pelajeClaro' },
+    {
+      d: 'M 3 -15 L 7 -26 Q 8 -33 15 -33 Q 20 -33 21 -28 L 27 -26 Q 29 -25 28 -22 L 21 -21 Q 16 -19 12 -20 L 9 -12 Z',
+      fill: 'pelajeClaro',
+    },
+    {
+      d: 'M -24 -8 Q -24 -18 -14 -19 L 2 -20 Q 10 -20 11 -12 Q 11 -4 4 -2 L -18 -1 Q -24 -2 -24 -8 Z',
+      fill: 'pelajeClaro',
+    },
+    // El anca: la pata de atras recogida, que asoma sobre el cuerpo.
+    {
+      d: 'M -22 -4 Q -22 -15 -13 -15 Q -6 -15 -6 -7 Q -6 -1 -12 0 L -20 0 Q -22 -1 -22 -4 Z',
+      fill: 'pelajeClaro',
+    },
+    { d: 'M 2 -4 L 22 -3 Q 24 -1 22 0 L 2 0 Z', fill: 'pelajeClaro' },
+    {
+      d: 'M 10 -30 Q 13 -34 17 -31 Q 17 -27 13 -26 Q 10 -27 10 -30 Z',
+      fill: 'cuero',
+      stroke: false,
+    },
+    { d: 'M 19 -29 a 1.4 1.4 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    { d: 'M 26.5 -25.5 a 1.7 1.7 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+  ],
+
+  mastin: [
+    { d: 'M -30 -8 Q -40 -8 -42 -3 Q -41 0 -38 -1 Q -37 -5 -29 -4 Z', fill: 'pelajeGris' },
+    { d: 'M 6 -7 L 26 -6 L 26 -1 L 6 -2 Z', fill: 'pelajeGrisHondo' },
+    {
+      d: 'M 4 -21 L 7 -31 Q 9 -37 17 -37 Q 23 -37 25 -33 L 33 -32 Q 36 -31 36 -27 L 36 -23 Q 36 -20 33 -20 L 32 -16 Q 29 -13 26 -16 L 24 -19 Q 17 -18 13 -20 L 10 -12 Z',
+      fill: 'pelajeGris',
+    },
+    {
+      d: 'M -32 -12 Q -32 -26 -20 -27 L 2 -30 Q 14 -32 17 -20 Q 19 -5 9 -2 Q -4 -1 -24 -1 Q -32 -2 -32 -12 Z',
+      fill: 'pelajeGris',
+    },
+    {
+      d: 'M -30 -6 Q -30 -20 -19 -20 Q -10 -20 -9 -10 Q -9 -1 -17 0 L -27 0 Q -30 -1 -30 -6 Z',
+      fill: 'pelajeGris',
+    },
+    { d: 'M 4 -6 L 29 -5 Q 32 -3 30 0 L 4 0 Z', fill: 'pelajeGris' },
+    { d: 'M 2 -31 L 9 -33 L 14 -16 L 7 -14 Z', fill: 'cuero' },
+    { d: 'M 10.5 -14.5 a 2.2 2.2 0 1 0 0.1 0 Z', fill: 'metal' },
+    { d: 'M 12 -35 Q 18 -37 20 -33 L 17 -24 Q 15 -23 14 -25 Z', fill: 'pelajeGrisHondo' },
+    { d: 'M 22.5 -33 a 1.5 1.5 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+    { d: 'M 34 -28 a 1.9 1.9 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+  ],
+
+  // El jabali echado apoya la jeta en el suelo: la cabeza ya iba baja.
+  jabali: [
+    { d: 'M -29 -16 Q -34 -15 -34 -9 L -32 -8 Q -32 -13 -28 -13 Z', fill: 'pelajeHosco' },
+    { d: 'M 8 -5 L 22 -4 L 22 0 L 8 -1 Z', fill: 'pelajeHoscoHondo' },
+    {
+      d: 'M -16 -24 L -14 -31 L -10 -27 L -7 -34 L -4 -30 L 0 -37 L 3 -32 L 7 -37 L 9 -31 L 13 -34 L 13 -24 Z',
+      fill: 'pelajeHosco',
+    },
+    { d: 'M 13 -29 L 11 -38 L 18 -32 Z', fill: 'pelajeHosco' },
+    {
+      d: 'M -30 -11 Q -31 -20 -22 -23 Q -8 -32 4 -33 Q 14 -33 16 -22 L 16 -10 Q 14 -2 6 -1 L -22 -1 Q -30 -2 -30 -11 Z',
+      fill: 'pelajeHosco',
+    },
+    {
+      d: 'M -29 -5 Q -29 -16 -20 -16 Q -12 -16 -12 -8 Q -12 -1 -18 0 L -26 0 Q -29 -1 -29 -5 Z',
+      fill: 'pelajeHosco',
+    },
+    { d: 'M 4 -5 L 18 -4 Q 20 -2 18 0 L 4 0 Z', fill: 'pelajeHosco' },
+    {
+      d: 'M 9 -28 Q 18 -32 24 -24 L 32 -15 Q 34 -12 32 -9 L 27 -8 Q 20 -7 14 -10 Q 8 -15 9 -28 Z',
+      fill: 'pelajeHosco',
+    },
+    { d: 'M 29 -17 Q 36 -16 36 -11 Q 36 -6 31 -6 Q 28 -9 29 -17 Z', fill: 'jeta' },
+    { d: 'M 22 -9 Q 30 -8 31 -21 Q 34 -16 33 -10 Q 31 -5 22 -6 Z', fill: 'trapo' },
+    { d: 'M 20 -24 a 1.9 1.9 0 1 0 0.1 0 Z', fill: 'trapo', stroke: false },
+    { d: 'M 20 -23.6 a 1 1 0 1 0 0.1 0 Z', fill: 'oscuro', stroke: false },
+  ],
+};
+
+/**
+ * Cual de las formas de `MASCOTAS_ECHADAS` es el anca (la pata de atras recogida):
+ * la ficha la mueve aparte para que el bicho se rasque.
+ */
+export const ANCA_ECHADA: Record<string, number> = { chucho: 5, mastin: 4, jabali: 5 };
+
 /** Ninguna mascota usa los tintes del peleon, pero `colorOf` los pide. */
 export const COLORES_MASCOTA: Look['colors'] = {
   piel: PALETA.trapo,
@@ -2676,8 +2770,9 @@ function escalarRuta(d: string, k: number): string {
 }
 
 /** Las formas de una mascota al tamano con que sale en escena. Las piden los dos renderers. */
-export function formasMascota(id: string): Shape[] {
-  const shapes = MASCOTAS[id] ?? MASCOTAS['chucho'] ?? [];
+export function formasMascota(id: string, echado = false): Shape[] {
+  const tabla = echado ? MASCOTAS_ECHADAS : MASCOTAS;
+  const shapes = tabla[id] ?? tabla['chucho'] ?? [];
   const k = ESCALA_MASCOTA[id] ?? 1;
   return k === 1 ? shapes : shapes.map((s) => ({ ...s, d: escalarRuta(s.d, k) }));
 }
@@ -2696,8 +2791,8 @@ export interface CajaMascota {
  * encima de la cabeza y se reparte el sitio cuando hay varias. Los puntos de
  * arco son ojos, siempre dentro de la silueta, y no cuentan.
  */
-export function cajaMascota(id: string): CajaMascota {
-  const shapes = formasMascota(id);
+export function cajaMascota(id: string, echado = false): CajaMascota {
+  const shapes = formasMascota(id, echado);
   let izq = 0;
   let der = 0;
   let arriba = 0;
