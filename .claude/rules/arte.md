@@ -43,8 +43,9 @@ contexto de producto para el trabajo de diseño.
 - **Las animaciones se solapan** (la vuelta de un golpe suena encima del siguiente), y las hojas
   de contacto las pintan sueltas. Nada que dependa de "cuando acaba esta animacion" vale: la capa
   de cada brazo sale del giro del torso en cada fotograma (`capaDe`, la misma en los tres renderers:
-  de frente, los dos brazos delante del torso; enroscado, el de atras detras; el del arma nunca
-  tapa la cara). Igual los hombros: adonde los lleva el giro lo pone el pintado (`colocarHombros`
+  de frente, los dos brazos delante del torso; enroscado, el de atras detras; girado al rival, como en
+  la guardia, el de atras cruza el pecho por encima de la cabeza, o la barba larga le tapaba el brazo
+  (`Z_CRUZADO`); el del arma nunca tapa la cara). Igual los hombros: adonde los lleva el giro lo pone el pintado (`colocarHombros`
   en el rig, `hombroCorrido` en las hojas), y la `x` de un brazo en una pose es solo lo que da de si
   el hombro. Lo que pase entre golpes se prueba en `timeline.test.ts`, que monta el combate y lo muestrea.
 - **Legible en las poses que se sostienen, libre en los pasos.** La carga, el contacto (que se congela)
