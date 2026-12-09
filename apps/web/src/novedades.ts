@@ -128,6 +128,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'Los combates largos se preparan antes, e «Ir al final» ya no se queda pensando: el tiempo que tardaban crecía mucho más deprisa que la pelea.',
       },
+      {
+        tipo: 'arreglo',
+        texto:
+          '«Ver otra vez» te lleva de vuelta a la pelea: la pantalla sube hasta el combate, que antes volvía a empezar arriba, fuera de la vista.',
+      },
     ],
   },
   {
