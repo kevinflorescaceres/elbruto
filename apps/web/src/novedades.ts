@@ -65,6 +65,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'Quien cae con un arma en la mano la suelta y el arma cae, casi sin girar, y rebota un par de veces en el suelo. Antes daba un saltito hacia arriba y varias vueltas.',
       },
+      {
+        tipo: 'arreglo',
+        texto:
+          'En teléfonos chicos, la ficha deja más sitio para ver las cosas: el escenario de arriba ocupa menos, y la tarjeta de «Buscar pelea» ya no te sigue al bajar cuando no quedan peleas.',
+      },
     ],
   },
   {
