@@ -2920,6 +2920,252 @@ a.boton {
   margin-top: var(--e-2);
 }
 
+/*
+ * Buscar y ordenar: una linea sin marco por encima de las tarjetas. Los campos
+ * van sin fondo y con el borde en --linea, para que no compitan con ellas.
+ *
+ * Movil primero: la base es la pantalla tactil y estrecha (44 px para el dedo,
+ * 16 px de letra, la busqueda en una lupa y la flecha de invertir sin texto).
+ * Desde 30rem aparece el campo; desde 48rem, el texto del sentido; con raton, los campos encogen.
+ */
+.peleones-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+  margin-bottom: var(--e-4);
+}
+
+.campo-discreto {
+  /* Relleno lateral, compartido con la flecha del selector. */
+  --campo-x: var(--e-3);
+  /* 16 px o mas: con menos, Safari en el movil acerca la pagina al enfocar. */
+  font-size: max(16px, var(--t-apoyo));
+  min-height: 44px;
+  padding: var(--e-1) var(--campo-x);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: transparent;
+  color: var(--tinta);
+}
+
+.campo-discreto:hover {
+  border-color: var(--tinta-suave);
+}
+
+.campo-discreto::placeholder {
+  color: var(--tinta-suave);
+  opacity: 1;
+}
+
+/*
+ * Con la busqueda abierta en el movil, el campo ocupa su fila y el orden baja a
+ * la siguiente. Los dos crecen, pero la busqueda mucho mas: en una fila se lleva
+ * el sitio que sobra, y el orden solo se estira cuando queda solo en la suya.
+ */
+.peleones-buscar {
+  flex: 999 1 0;
+  min-width: 8rem;
+}
+
+/*
+ * En el movil la busqueda va recogida en una lupa y el orden cabe al lado.
+ * Al abrirla, el campo ocupa la fila y el orden baja a la siguiente.
+ */
+.peleones-buscar {
+  display: none;
+}
+
+.busqueda-abierta .peleones-buscar {
+  display: block;
+}
+
+.busqueda-abierta .peleones-lupa {
+  display: none;
+}
+
+.peleones-lupa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .peleones-lupa:hover:not(:disabled) {
+    background: transparent;
+    color: var(--tinta);
+  }
+}
+
+.icono-lupa {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* El orden y su sentido, juntos: se leen como una sola pieza. */
+.peleones-orden {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--e-1);
+}
+
+.peleones-orden > label {
+  display: flex;
+  flex: 1 1 auto;
+}
+
+.peleones-orden .selector {
+  flex: 1 1 auto;
+}
+
+.peleones-sentido {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-width: 44px;
+  font-family: inherit;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Sin sitio para el texto: queda la flecha, y el nombre accesible lo dice. */
+.peleones-sentido-texto {
+  display: none;
+}
+
+@media (hover: hover) {
+  .peleones-sentido:hover:not(:disabled) {
+    background: transparent;
+    color: var(--tinta);
+  }
+}
+
+.flecha-sentido {
+  width: 0.75em;
+  height: 0.75em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease-out;
+}
+
+.flecha-sentido.invertida {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flecha-sentido {
+    transition: none;
+  }
+}
+
+/* Select nativo con la flecha propia: la del sistema no casa con el papel. */
+.selector {
+  appearance: none;
+  font-family: inherit;
+  padding-right: calc(var(--campo-x) * 2 + 0.6em);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--tinta-suave) 50%),
+    linear-gradient(135deg, var(--tinta-suave) 50%, transparent 50%);
+  background-position:
+    right calc(var(--campo-x) + 0.3em) center,
+    right var(--campo-x) center;
+  background-size: 0.3em 0.3em;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.selector option {
+  background: var(--papel-claro);
+  color: var(--tinta);
+}
+
+/*
+ * La equis de borrar, en la tinta de la pagina y no en el azul del sistema. Se
+ * dibuja a 0.8em pero la zona para el dedo es mayor.
+ */
+.peleones-buscar::-webkit-search-cancel-button {
+  appearance: none;
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: calc(var(--e-1) * -1);
+  cursor: pointer;
+  background: var(--tinta-suave);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")
+    center / 0.8em no-repeat;
+}
+
+.peleones-vacio {
+  margin: var(--e-4) 0;
+}
+
+/* Con sitio: el campo a la vista, sin estirarse de mas. */
+@media (min-width: 30rem) {
+  /* El campo siempre a la vista: la lupa sobra. */
+  .peleones-buscar {
+    display: block;
+  }
+
+  .peleones-lupa {
+    display: none;
+  }
+
+  .peleones-controles {
+    column-gap: var(--e-4);
+  }
+
+  /* La busqueda deja de estirarse y el orden se va a la derecha, a su medida. */
+  .peleones-buscar {
+    flex-basis: 12rem;
+    max-width: 18rem;
+  }
+
+  .peleones-orden {
+    flex-grow: 0;
+    margin-left: auto;
+  }
+}
+
+/*
+ * El sentido escrito, solo en escritorio: con «Más antiguos primero» al lado, la
+ * fila no cabe hasta pasados los 600 px, y antes el orden se iba a otra fila.
+ */
+@media (min-width: 48rem) {
+  .peleones-sentido-texto {
+    display: inline;
+  }
+}
+
+/*
+ * Con raton no hace falta la medida del dedo: mas bajos y con la letra de apoyo,
+ * para que no igualen a los botones de las tarjetas. Ni hay zoom de Safari.
+ */
+@media (pointer: fine) {
+  .campo-discreto {
+    --campo-x: var(--e-2);
+    min-height: 34px;
+    font-size: var(--t-apoyo);
+    padding-block: 2px;
+  }
+
+  .peleones-sentido,
+  .peleones-lupa {
+    min-width: 34px;
+  }
+}
+
 .lista-peleones {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
