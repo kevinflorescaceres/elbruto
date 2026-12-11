@@ -31,6 +31,8 @@ const cuerpos = vi.hoisted(() => new Map<string, { scale: { x: number } }>());
 
 /** Lo que se lanza o salta (proyectiles, armas sueltas, cascos y gotas), en orden de creacion. */
 const piezas = vi.hoisted(() => [] as { alpha: number }[]);
+/** Las armas enteras que salen de la mano (lanzadas o soltadas), en orden de creacion. */
+const armasSueltas = vi.hoisted(() => [] as import('pixi.js').Container[]);
 
 /** El decorado de cada combate montado, para mirar su cache. */
 const decorados = vi.hoisted(() => [] as import('pixi.js').Container[]);
@@ -68,6 +70,7 @@ vi.mock('./pixiScene.js', async (original) => {
     makeArmaSuelta: () => {
       const c = new Container();
       piezas.push(c);
+      armasSueltas.push(c);
       return c;
     },
     makeArmaRota: () =>
@@ -632,5 +635,53 @@ group('buildTimeline', () => {
     expect(clases.revienta).toBeGreaterThanOrEqual(2);
     expect(clases.falla).toBeGreaterThanOrEqual(2);
     expect(clases.suelto).toBeGreaterThanOrEqual(2);
+  });
+
+  it('al morir, el arma cae de la mano sin subir, casi sin girar, bota dos veces y queda plana', () => {
+    let vistas = 0;
+    for (let seed = 0; seed < 80 && vistas < 3; seed++) {
+      armasSueltas.length = 0;
+      const scene = planFight(fight(seed));
+      const beat = scene.beats.find((b) =>
+        b.moves.some((m) => m.kind === 'toss' && m.muere === true && m.rota !== true),
+      );
+      if (beat === undefined) continue;
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      // El peleon que muere acaba el combate: su arma es la ultima que se crea.
+      const arma = armasSueltas.at(-1);
+      if (arma === undefined) throw new Error(`semilla ${seed}: sin arma suelta`);
+      const donde = `semilla ${seed}`;
+      let desde: number | null = null;
+      let antes: number | null = null;
+      let bajando = true;
+      let botes = 0;
+      for (let t = beat.at; t <= beat.at + beat.duration * 3; t += 1 / 60) {
+        tl.time(t);
+        if (arma.alpha === 0) continue;
+        desde ??= arma.y;
+        // En Pixi la y crece hacia abajo: subir es quedar por encima de la mano.
+        expect(arma.y, `${donde}, t ${t.toFixed(3)}`).toBeGreaterThanOrEqual(desde - 0.01);
+        // Hasta tocar el suelo por primera vez, soltada y no lanzada: casi no gira.
+        if (botes === 0) expect(Math.abs(arma.rotation), donde).toBeLessThanOrEqual(0.5);
+        if (antes !== null) {
+          if (bajando && arma.y < antes - 0.01) {
+            botes++;
+            bajando = false;
+          } else if (!bajando && arma.y > antes + 0.01) {
+            bajando = true;
+          }
+        }
+        antes = arma.y;
+      }
+      expect(desde, `${donde}: el arma no se ve`).not.toBeNull();
+      expect(botes, donde).toBe(2);
+      // Quieta y tumbada: a giro 0 (o media vuelta) el arma esta plana.
+      const resto = Math.abs(arma.rotation) % Math.PI;
+      expect(Math.min(resto, Math.PI - resto), donde).toBeLessThan(0.01);
+      vistas++;
+      tl.kill();
+    }
+    expect(vistas).toBe(3);
   });
 });

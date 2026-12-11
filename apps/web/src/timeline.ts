@@ -1295,17 +1295,22 @@ function addMove(
         fondo = 0,
         // Botes contra el suelo al caer. Devuelve cuando se queda quieta.
         botes = 0,
+        // Con botes, el giro con que se queda quieta. Sin el, los botes siguen
+        // el giro del vuelo, frenando, y acaba donde caiga.
+        quieta?: number,
       ): number => {
         const y = suelo - arriba(fondo);
         if (menosMovimiento) {
           // Con botes, el giro del vuelo no es donde acaba: el bote la sigue
           // girando hasta tumbarla. Sin el, la lanza del muerto quedaba de pie.
-          const tumbada = botes > 0 ? Math.round(giro / Math.PI) * Math.PI : giro;
+          const tumbada = botes > 0 ? (quieta ?? Math.round(giro / Math.PI) * Math.PI) : giro;
           fijar(tl, pieza, { alpha: 1, x, y, rotation: tumbada }, at);
           return at;
         }
+        // Sin `alto` no sube: se suelta y cae desde la mano, sin la media
+        // parabola de subida (la raiz de abajo dividiria por cero).
         const cima = manoY - arriba(alto);
-        const sube = vuelo / (1 + Math.sqrt((y - cima) / (manoY - cima)));
+        const sube = alto > 0 ? vuelo / (1 + Math.sqrt((y - cima) / (manoY - cima))) : 0;
         fromTo(
           tl,
           pieza,
@@ -1313,8 +1318,12 @@ function addMove(
           { x, rotation: giro, duration: vuelo, ease: 'none' },
           at,
         );
-        fromTo(tl, pieza, { y: manoY }, { y: cima, duration: sube, ease: 'power2.out' }, at);
-        tl.to(pieza, { y, duration: vuelo - sube, ease: 'power2.in' }, at + sube);
+        if (sube > 0) {
+          fromTo(tl, pieza, { y: manoY }, { y: cima, duration: sube, ease: 'power2.out' }, at);
+          tl.to(pieza, { y, duration: vuelo - sube, ease: 'power2.in' }, at + sube);
+        } else {
+          fromTo(tl, pieza, { y: manoY }, { y, duration: vuelo, ease: 'power2.in' }, at);
+        }
 
         // Cada bote es otra parabola, mas baja: sube un 28% de lo que cayo y
         // cada uno siguiente un 30% del anterior. Su tiempo sale de su altura,
@@ -1327,12 +1336,16 @@ function addMove(
         let vx = (x - desdeX) / vuelo;
         let vg = giro / vuelo;
         let h = caida * 0.28;
+        // Con `quieta`, cada bote gira su parte de lo que falta, la primera la
+        // mayor (0.4 de la anterior, como el freno de abajo).
+        const pesos = Array.from({ length: botes }, (_, b) => 0.4 ** b);
+        const total = pesos.reduce((a, w) => a + w, 0);
         for (let b = 0; b < botes; b++) {
           vx *= 0.45;
           vg *= 0.4;
           const dura = 2 * bajada * Math.sqrt(h / caida);
           px += vx * dura;
-          pg += vg * dura;
+          pg += quieta === undefined ? vg * dura : ((quieta - giro) * (pesos[b] ?? 0)) / total;
           tl.to(pieza, { x: px, rotation: pg, duration: dura, ease: 'none' }, t);
           tl.to(pieza, { y: y - h, duration: dura / 2, ease: 'power2.out' }, t);
           tl.to(pieza, { y, duration: dura / 2, ease: 'power2.in' }, t + dura / 2);
@@ -1349,11 +1362,14 @@ function addMove(
         arma.scale.x *= sitio.facing;
         mundo.addChild(arma);
         if (move.muere === true) {
-          // Al morir, los brazos se van hacia delante con el golpe y el arma
-          // con ellos: sale alta, hacia el rival, y cae delante de los pies,
-          // con un bote. Hacia atras caia encima del cuerpo tumbado.
+          // Al morir, la mano la suelta: no sube, cae desde la mano. Lleva el
+          // impulso de los brazos, que se van hacia delante con el golpe, y cae
+          // delante de los pies. Hacia atras caia encima del cuerpo tumbado;
+          // saltando hacia arriba parecia que la lanzaba. Apenas gira al caer
+          // (soltada, no lanzada), bota dos veces y se queda plana: a giro 0
+          // el arma ya esta tumbada.
           const delante = sitio.facing;
-          vuela(arma, sitio.x, sitio.x + delante * 55, 30, delante * (Math.PI * 1.5 + 0.3), 0, 1);
+          vuela(arma, sitio.x, sitio.x + delante * 55, 0, delante * 0.35, 0, 2, 0);
           break;
         }
         vuela(arma, sitio.x, sitio.x + atras * 80, 24, atras * (Math.PI * 2 + 0.3));
