@@ -51,6 +51,11 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-11',
     puntos: [
       {
+        tipo: 'nuevo',
+        texto:
+          'Con cinco peleones o más, «Mis peleones» deja buscarlos por nombre y ordenarlos: por jugar (los que tienen una mejora o peleas pendientes, primero), por nivel, nombre, victorias, racha o antigüedad, en un sentido o en el otro. El orden elegido se recuerda.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'Quien cae con un arma en la mano la suelta y el arma cae, casi sin girar, y rebota un par de veces en el suelo. Antes daba un saltito hacia arriba y varias vueltas.',

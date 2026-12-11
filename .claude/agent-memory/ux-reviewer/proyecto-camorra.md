@@ -47,4 +47,9 @@ Hallazgos abiertos:
 - Enlaces del modal por debajo de 44 px (26 y 14 de alto). Primera visita: un changelog antes de ver el juego.
 - Impeccable da low-contrast en p.cabecera-bajada (madera): falso positivo, el fondo real es oscuro.
 
+**Revision 2026-12-11 (rama feat/orden-peleones, buscar/ordenar en «Mis peleones»):** APROBADO. Para verla:
+mockear `**/api/me` con 6 perfiles reales (script base en el scratchpad de la sesion; la base no tiene jugador
+con 5+). Impeccable detect no ve los controles (sin mock sale la portada de visitante). --linea sobre --papel 3,34.
+Sus tres avisos (foco de «Ver todos», live con «0 peleones», equis de ~13 px) se arreglaron en el mismo PR (#97).
+
 **How to apply:** revisar si siguen abiertos antes de repetirlos.

@@ -1,5 +1,5 @@
 import { AvisarPeleas } from '../AvisarPeleas.js';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { createBrute, getSkill } from '@camorra/engine';
@@ -23,6 +23,17 @@ import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { Escenario } from '../Escenario.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
+import {
+  filtrarPeleones,
+  guardarOrden,
+  leerOrden,
+  MINIMO_PARA_ORDENAR,
+  type Eleccion,
+  type Orden,
+  ORDENES,
+  ordenarPeleones,
+  sentido,
+} from '../ordenPeleones.js';
 
 /*
  * Dos peleones de muestra, sacados del motor igual que cualquier otro: la cara
@@ -140,17 +151,172 @@ function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
   );
 }
 
+/**
+ * Buscar y ordenar, en una linea por encima de la lista. Discreta a proposito:
+ * lo que importa son las tarjetas, y esto solo esta para llegar antes a una.
+ */
+function ControlesPeleones({
+  buscador,
+  texto,
+  setTexto,
+  eleccion,
+  setEleccion,
+}: {
+  buscador: RefObject<HTMLInputElement | null>;
+  texto: string;
+  setTexto: (texto: string) => void;
+  eleccion: Eleccion;
+  setEleccion: (eleccion: Eleccion) => void;
+}) {
+  const { orden, inversa } = eleccion;
+  /*
+   * En el movil (menos de 30rem) la busqueda espera recogida en una lupa, para
+   * que el orden quepa en la misma fila. Con texto escrito se queda abierta: se
+   * ve que esta filtrando. Con mas ancho la lupa no se ensena
+   * y esto no cambia nada (lo decide el CSS).
+   */
+  const [abierta, setAbierta] = useState(false);
+  const desplegada = abierta || texto !== '';
+  const recienAbierta = useRef(false);
+  useEffect(() => {
+    if (!abierta || !recienAbierta.current) return;
+    recienAbierta.current = false;
+    buscador.current?.focus();
+  }, [abierta, buscador]);
+
+  return (
+    <div className={desplegada ? 'peleones-controles busqueda-abierta' : 'peleones-controles'}>
+      <button
+        type="button"
+        className="campo-discreto peleones-lupa"
+        aria-label="Buscar peleón por nombre"
+        onClick={() => {
+          recienAbierta.current = true;
+          setAbierta(true);
+        }}
+      >
+        <svg className="icono-lupa" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="6.75" cy="6.75" r="4.75" />
+          <path d="M10.25 10.25 14 14" />
+        </svg>
+      </button>
+      <input
+        ref={buscador}
+        type="search"
+        className="campo-discreto peleones-buscar"
+        aria-label="Buscar peleón por nombre"
+        placeholder="Buscar…"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        // Solo se recoge vacia: si no, «Ver todos» la cerraria justo cuando le
+        // devuelve el foco.
+        onBlur={(e) => {
+          if (e.target.value === '') setAbierta(false);
+        }}
+        enterKeyHint="search"
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <div className="peleones-orden">
+        {/* Las opciones ya dicen «Por nivel», «Por nombre»: la etiqueta, solo para el lector. */}
+        <label>
+          <span className="solo-lector">Ordenar por</span>
+          <select
+            className="campo-discreto selector"
+            value={orden}
+            // Otro orden empieza en su sentido natural: «Por nivel», de mayor a menor.
+            onChange={(e) => setEleccion({ orden: e.target.value as Orden, inversa: false })}
+          >
+            {ORDENES.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.texto}
+              </option>
+            ))}
+          </select>
+        </label>
+        {/*
+         * El sentido escrito en el escritorio; en el movil solo la flecha, y el
+         * nombre accesible empieza por el texto visible.
+         */}
+        <button
+          type="button"
+          className="campo-discreto peleones-sentido"
+          aria-label={`${sentido(eleccion)}. Invertir el orden`}
+          onClick={() => setEleccion({ orden, inversa: !inversa })}
+        >
+          <svg
+            className={inversa ? 'flecha-sentido invertida' : 'flecha-sentido'}
+            viewBox="0 0 12 12"
+            aria-hidden="true"
+          >
+            <path d="M6 1.5v9M2.5 7 6 10.5 9.5 7" />
+          </svg>
+          <span className="peleones-sentido-texto">{sentido(eleccion)}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal: boolean }) {
+  const [texto, setTexto] = useState('');
+  const [eleccion, setEleccion] = useState<Eleccion>(() => leerOrden());
+  const buscador = useRef<HTMLInputElement>(null);
+  // Solo en la portada de quien ya juega y con lista larga: con pocos, estorba.
+  const conControles = principal && brutes.length >= MINIMO_PARA_ORDENAR;
+  const visibles = conControles
+    ? ordenarPeleones(filtrarPeleones(brutes, texto), eleccion.orden, eleccion.inversa)
+    : brutes;
+  const buscando = conControles && texto.trim() !== '';
+
   // Quien ya juega llega aqui primero: entonces el titulo va en el cartel de la
   // pagina y aqui no se repite.
   return (
     <section className={principal ? 'mis-peleones' : 'mis-peleones portada-seccion'}>
       {!principal && <h2>Mis peleones</h2>}
-      <div className="lista-peleones">
-        {brutes.map((brute) => (
-          <TarjetaPeleon key={brute.slug} brute={brute} />
-        ))}
-      </div>
+      {conControles && (
+        <ControlesPeleones
+          buscador={buscador}
+          texto={texto}
+          setTexto={setTexto}
+          eleccion={eleccion}
+          setEleccion={(nueva) => {
+            setEleccion(nueva);
+            guardarOrden(nueva);
+          }}
+        />
+      )}
+      {/* Al filtrar, el lector de pantalla oye cuantos quedan. */}
+      <p className="solo-lector" aria-live="polite">
+        {buscando &&
+          (visibles.length === 0
+            ? 'Ningún peleón se llama así'
+            : visibles.length === 1
+              ? 'Un peleón'
+              : `${visibles.length} peleones`)}
+      </p>
+      {visibles.length > 0 ? (
+        <div className="lista-peleones">
+          {visibles.map((brute) => (
+            <TarjetaPeleon key={brute.slug} brute={brute} />
+          ))}
+        </div>
+      ) : (
+        <p className="apagado peleones-vacio">
+          Ninguno se llama así.{' '}
+          {/* El boton desaparece al pulsarlo: el foco vuelve a la busqueda, no al vacio. */}
+          <button
+            type="button"
+            className="boton-texto"
+            onClick={() => {
+              setTexto('');
+              buscador.current?.focus();
+            }}
+          >
+            Ver todos
+          </button>
+        </p>
+      )}
     </section>
   );
 }
