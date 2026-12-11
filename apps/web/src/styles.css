@@ -799,6 +799,12 @@ time {
   margin-top: var(--e-4);
 }
 
+/* El titulo recibe el foco al entrar en la ficha (tabindex -1) para que el lector
+   empiece aqui; no es un control, y el anillo al cargar parecia un error. */
+.estrenar-ropa h3:focus {
+  outline: none;
+}
+
 button {
   font-family: var(--letra-titulo);
   font-weight: 700;

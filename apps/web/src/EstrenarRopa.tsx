@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { campoDeApariencia, OUTFIT_DE_SIEMPRE } from '@camorra/engine';
 import type { BruteProfile } from '@camorra/shared';
@@ -8,6 +8,35 @@ import { Boton, TarjetaBoton, Tarjeta } from './ui.js';
 import { api } from './api.js';
 
 const ALTO_FIGURA = 110;
+const HOLGURA = 16;
+/** Sin cambios de alto durante este rato, la ficha ya se ha asentado. */
+const CALMA_MS = 150;
+/** Si nunca se asienta (un lienzo que no carga), se baja igual pasado esto. */
+const TOPE_MS = 2000;
+
+/**
+ * Trae la tarjeta a la vista y le pasa el foco al titulo. En el movil el escenario
+ * va pegado arriba y la taparia: se baja hasta justo debajo de el. En escritorio
+ * va en la otra columna y no tapa nada.
+ */
+function llevarHasta(titulo: HTMLElement) {
+  titulo.focus({ preventScroll: true });
+  const tarjeta = titulo.closest('.estrenar-ropa');
+  if (tarjeta === null) return;
+  const caja = tarjeta.getBoundingClientRect();
+  const pegada = document.querySelector('.escena-pegada')?.getBoundingClientRect();
+  const tapa =
+    pegada !== undefined && pegada.left < caja.right && caja.left < pegada.right
+      ? pegada.height
+      : 0;
+  const arriba = tapa + HOLGURA;
+  if (caja.top >= arriba && caja.bottom <= window.innerHeight) return;
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({
+    top: window.scrollY + caja.top - arriba,
+    behavior: quieto ? 'auto' : 'smooth',
+  });
+}
 
 /**
  * La eleccion unica de un peleon creado antes de los atuendos: estrenar el que
@@ -17,6 +46,35 @@ const ALTO_FIGURA = 110;
 export function EstrenarRopa({ brute: b }: { brute: BruteProfile }) {
   const queryClient = useQueryClient();
   const [elegida, setElegida] = useState<'old' | 'new' | null>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  // Con la eleccion pendiente, la ficha lleva hasta aqui al entrar. Se espera a que
+  // deje de cambiar de alto (la letra y el escenario cargan despues): un
+  // desplazamiento suave a medias se cortaba y se quedaba corto. Si para entonces
+  // ya se ha movido la pagina, no se le quita.
+  useEffect(() => {
+    const el = titulo.current;
+    if (el === null) return;
+    const desde = window.scrollY;
+    let calma: number | undefined;
+    const ir = () => {
+      terminar();
+      if (window.scrollY === desde) llevarHasta(el);
+    };
+    const observador = new ResizeObserver(() => {
+      window.clearTimeout(calma);
+      calma = window.setTimeout(ir, CALMA_MS);
+    });
+    const tope = window.setTimeout(ir, TOPE_MS);
+    const terminar = () => {
+      observador.disconnect();
+      window.clearTimeout(calma);
+      window.clearTimeout(tope);
+    };
+    observador.observe(el.closest('.ficha-dos') ?? document.body);
+    const pegada = document.querySelector('.escena-pegada');
+    if (pegada !== null) observador.observe(pegada);
+    return terminar;
+  }, []);
   const choose = useMutation({
     mutationFn: (keep: 'old' | 'new') => api.chooseOutfit(b.slug, keep),
     onSuccess: async ({ brute }) => {
@@ -51,7 +109,9 @@ export function EstrenarRopa({ brute: b }: { brute: BruteProfile }) {
 
   return (
     <Tarjeta className="estrenar-ropa">
-      <h3>Ropa nueva</h3>
+      <h3 ref={titulo} tabIndex={-1}>
+        Ropa nueva
+      </h3>
       <p className="apagado">
         Ahora cada peleón viste según su nombre, y a {b.name} le {plural ? 'tocan' : 'toca'}{' '}
         {nuevo.conArticulo}. Puede {plural ? 'estrenarlos' : 'estrenarlo'} o seguir como hasta hoy.
