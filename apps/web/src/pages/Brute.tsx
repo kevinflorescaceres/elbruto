@@ -264,7 +264,15 @@ export function BrutePage() {
       {mine && (
         // En el movil va pegada al pie: lo que se viene a hacer cada dia quedaba
         // debajo del pliegue, tras el escenario.
-        <Tarjeta className="ficha-accion">
+        // Sin peleas ni mejora no hay nada que hacer: no se pega al pie, que en un
+        // movil chico robaba media pantalla para un boton apagado.
+        <Tarjeta
+          className={
+            !brute.isFetching && !b.pendingLevelUp && b.fightsLeftToday === 0
+              ? 'ficha-accion quieta'
+              : 'ficha-accion'
+          }
+        >
           {/* Mientras se refresca, lo cacheado puede estar viejo: ensenar el boton
                 de pelear cuando ya hay mejora pendiente lleva a un 409 sin sentido. */}
           {brute.isFetching ? (

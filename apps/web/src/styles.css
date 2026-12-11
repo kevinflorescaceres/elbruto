@@ -2567,6 +2567,11 @@ details.novedad-categoria[open] summary {
     flex: 1 1 12rem;
     margin: 0;
   }
+
+  .ficha-accion.quieta {
+    position: static;
+    box-shadow: none;
+  }
 }
 
 /* --- Ranking (ARTE-Y-TOKENS.md §2.5) --- */
@@ -4027,18 +4032,35 @@ main.ancha,
     box-shadow: 0 6px 14px -8px rgb(36 31 28 / 45%);
   }
 
+  /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
+     por arriba y por abajo, el peleon entero en medio. */
   .escena-lienzo {
+    position: relative;
+    width: 100%;
+    max-height: 30svh;
     aspect-ratio: 600 / 440;
   }
 
+  /* Absoluto: el 100 % de alto no se resuelve contra un alto sacado del aspect-ratio,
+     y el lienzo se salia por abajo en vez de recortarse con object-fit. */
   .escena-lienzo canvas {
+    position: absolute;
+    inset: 0;
     object-fit: cover;
-    object-position: 50% 0;
+    object-position: 50% 55%;
   }
 
   .cartela {
     min-height: 0;
     padding: var(--e-2) var(--e-3);
+  }
+
+  /* Que el foco de teclado no caiga bajo lo pegado: arriba el escenario y su
+     cartela (como mucho 30svh mas dos lineas), abajo la tarjeta de pelear. */
+  .pieza-armero,
+  .naipe {
+    scroll-margin-top: calc(30svh + 7rem);
+    scroll-margin-bottom: 7rem;
   }
 
   .cartela-nombre {
@@ -4047,6 +4069,30 @@ main.ancha,
 
   .cartela-resumen {
     font-size: var(--t-meta);
+  }
+}
+
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  /* Telefono apaisado: no hay alto para pegar nada arriba. Suelto, el escenario
+     entero y estrecho en vez de una franja recortada. */
+  .escena-pegada {
+    position: static;
+    box-shadow: none;
+  }
+
+  .escena {
+    width: 100%;
+    max-width: calc(85svh * 600 / 440);
+    justify-self: center;
+  }
+
+  .escena-lienzo {
+    max-height: none;
+  }
+
+  .pieza-armero,
+  .naipe {
+    scroll-margin-top: 0;
   }
 }
 
