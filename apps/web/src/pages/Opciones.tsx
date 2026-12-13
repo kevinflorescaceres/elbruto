@@ -13,7 +13,7 @@ export function OpcionesPage() {
       volver={volver}
       cabecera={{
         titulo: 'Opciones',
-        bajada: 'Se guardan en este navegador. No hace falta cuenta.',
+        bajada: 'Casi todas se guardan en este navegador. No hace falta cuenta.',
       }}
     >
       <div className="tarjeta">
@@ -47,7 +47,7 @@ export function OpcionesPage() {
           <span>
             <strong>Avisarme de las peleas que tuve mientras no estaba</strong>
             <span className="apagado">
-              Si otros jugadores atacaron a tus luchadores, te lo contamos en una ventana al entrar.
+              Si otros jugadores atacaron a tus peleones, te lo contamos en una ventana al entrar.
             </span>
           </span>
         </label>

@@ -1,6 +1,6 @@
 import { AvisarPeleas } from '../AvisarPeleas.js';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
@@ -182,7 +182,26 @@ export function BrutePage() {
   const { slug = '' } = useParams();
   const brute = useBrute(slug);
   const { mio: mine, sabido: saberDeQuienEs } = useIsMine(slug);
-  const history = useQuery({ queryKey: ['fights', slug], queryFn: () => api.fights(slug) });
+  const history = useInfiniteQuery({
+    queryKey: ['fights', slug],
+    queryFn: ({ pageParam }) => api.fights(slug, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (ultima) => ultima.nextCursor ?? undefined,
+  });
+  const peleas = history.data?.pages.flatMap((p) => p.fights) ?? [];
+  // El boton se desactiva al cargar (y desaparece si no quedan mas): el foco iria a <body>.
+  // Se lleva a la primera pelea nueva, que es donde sigue la lectura.
+  const [enfocarPelea, setEnfocarPelea] = useState<number | null>(null);
+  const verMasPeleas = async () => {
+    const antes = peleas.length;
+    await history.fetchNextPage();
+    setEnfocarPelea(antes);
+  };
+  useEffect(() => {
+    if (enfocarPelea === null) return;
+    document.querySelectorAll<HTMLAnchorElement>('.historial li > a')[enfocarPelea]?.focus();
+    setEnfocarPelea(null);
+  }, [enfocarPelea, peleas.length]);
   const volver = useVolverAPortada();
   const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
   const [gesto, setGesto] = useState<{ g: Gesto; vez: number } | null>(null);
@@ -504,10 +523,12 @@ export function BrutePage() {
           )}
 
           <h2>Peleas</h2>
-          {history.data?.fights.length === 0 && <p className="apagado">Todavía no ha peleado.</p>}
-          {history.data !== undefined && history.data.fights.length > 0 && (
+          {history.data !== undefined && peleas.length === 0 && (
+            <p className="apagado">Todavía no ha peleado.</p>
+          )}
+          {peleas.length > 0 && (
             <ul className="historial">
-              {history.data.fights.map((fight) => (
+              {peleas.map((fight) => (
                 <li key={fight.id}>
                   <Link to={`/fight/${fight.id}`}>
                     <Resultado gano={fight.won} />
@@ -522,6 +543,11 @@ export function BrutePage() {
                 </li>
               ))}
             </ul>
+          )}
+          {history.hasNextPage && (
+            <Boton onClick={() => void verMasPeleas()} disabled={history.isFetchingNextPage}>
+              {history.isFetchingNextPage ? 'Cargando…' : 'Ver más peleas'}
+            </Boton>
           )}
 
           {/* Denunciar el nombre de tu propio peleon no tiene sentido. */}

@@ -94,7 +94,9 @@ export function CambiarClave({ titulo }: { titulo: string }) {
               maxLength={PASSWORD_MAX}
               value={actual}
               onChange={(e) => setActual(e.target.value)}
-              aria-describedby="clave-actual-ayuda"
+              aria-describedby={
+                cambiar.error ? 'clave-actual-ayuda clave-nueva-error' : 'clave-actual-ayuda'
+              }
               aria-invalid={cambiar.error !== null}
               required
             />

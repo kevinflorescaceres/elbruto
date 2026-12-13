@@ -417,9 +417,15 @@ export function TarjetaBoton({
   onClick,
   alPasar,
   seleccionada,
+  bloqueada,
 }: {
   children: ReactNode;
   disabled?: boolean;
+  /**
+   * No se puede elegir, pero sigue en el orden del Tab para leer por que
+   * (`aria-disabled`): con `disabled` el motivo no se alcanzaba con teclado.
+   */
+  bloqueada?: boolean;
   onClick: () => void;
   /** Elegida pero sin confirmar (arena, subida de nivel). */
   seleccionada?: boolean;
@@ -430,8 +436,9 @@ export function TarjetaBoton({
     <button
       className="tarjeta tarjeta-boton"
       disabled={disabled}
+      aria-disabled={bloqueada || undefined}
       aria-pressed={seleccionada}
-      onClick={onClick}
+      onClick={bloqueada ? undefined : onClick}
       onPointerEnter={() => alPasar?.(true)}
       onPointerLeave={() => alPasar?.(false)}
       onFocus={() => alPasar?.(true)}

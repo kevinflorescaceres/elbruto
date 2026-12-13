@@ -16,7 +16,7 @@ import { Bicho } from '../art/Bicho.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
 import type { ArmaVista } from '../art/parts.js';
-import { api } from '../api.js';
+import { api, ApiError } from '../api.js';
 import { describeSkill, describeWeapon } from '../skillText.js';
 
 // Los mismos nombres que la ficha: antes era una copia aparte y podian divergir.
@@ -130,13 +130,17 @@ export function LevelUpPage() {
     },
   });
 
-  if (pending.error)
+  // 404 o 403: no hay mejora pendiente (o no es tuyo); lo demas es un fallo y hay que decirlo.
+  if (pending.error) {
+    const nada = pending.error instanceof ApiError && [403, 404].includes(pending.error.status);
     return (
       <Pagina>
-        <h1>Nada que elegir</h1>
+        <h1>{nada ? 'Nada que elegir' : 'No se ha podido cargar la mejora'}</h1>
+        {!nada && <p className="apagado">Revisa la conexión y vuelve a probar.</p>}
         <Link to={`/b/${slug}`}>Volver a la ficha</Link>
       </Pagina>
     );
+  }
   if (pending.isPending)
     return (
       <Pagina>
@@ -206,6 +210,13 @@ export function LevelUpPage() {
               </TarjetaBoton>
             ))}
           </div>
+          {choose.error && (
+            <p className="error" role="alert">
+              {choose.error instanceof ApiError
+                ? choose.error.message
+                : 'No se ha podido guardar. Revisa la conexión y vuelve a probar.'}
+            </p>
+          )}
           {elegida !== null && (
             <Confirmar disabled={choose.isPending} onClick={() => choose.mutate(elegida)}>
               {choose.isPending ? 'Guardando…' : `Quedarme con ${opciones[elegida]?.title ?? ''}`}

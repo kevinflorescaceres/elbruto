@@ -171,7 +171,8 @@ function Retar({ peleones, nivelMinimo }: { peleones: DuoBrute[]; nivelMinimo: n
           return (
             <TarjetaBoton
               key={p.slug}
-              disabled={fijo || no !== null || pelear.isPending}
+              disabled={fijo || pelear.isPending}
+              bloqueada={no !== null}
               seleccionada={elegidos.includes(p.slug)}
               onClick={() => alternar(p.slug)}
             >

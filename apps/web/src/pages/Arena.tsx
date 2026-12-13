@@ -55,14 +55,31 @@ export function ArenaPage() {
     },
   });
 
-  if (opponents.error)
+  // Solo un 403 quiere decir que no es tuyo; un 404, un limite o la red caida son otra cosa.
+  if (opponents.error) {
+    const estado = opponents.error instanceof ApiError ? opponents.error.status : 0;
+    const [titulo, texto] =
+      estado === 403
+        ? ['Aquí no pintas nada', 'Solo el dueño de un peleón puede buscarle pelea.']
+        : estado === 404
+          ? [
+              'Ese peleón no existe',
+              'Puede que el enlace esté mal copiado o que lo hayan retirado.',
+            ]
+          : estado === 429
+            ? [
+                'Demasiadas vueltas',
+                'Has buscado rivales muchas veces seguidas. Espera un momento y vuelve a entrar.',
+              ]
+            : ['No se han podido traer los rivales', 'Revisa la conexión y vuelve a probar.'];
     return (
       <Pagina>
-        <h1>Aquí no pintas nada</h1>
-        <p className="apagado">Solo el dueño de un peleón puede buscarle pelea.</p>
+        <h1>{titulo}</h1>
+        <p className="apagado">{texto}</p>
         <Link to={`/b/${slug}`}>Volver a la ficha</Link>
       </Pagina>
     );
+  }
 
   return (
     <Pagina
@@ -93,12 +110,6 @@ export function ArenaPage() {
           </button>
         ))}
       </div>
-      {fight.error && (
-        <p className="error">
-          {fight.error instanceof ApiError ? fight.error.message : 'No se ha podido pelear'}
-        </p>
-      )}
-
       {opponents.isPending && <p className="apagado">Buscando…</p>}
       {opponents.data !== undefined && rivales.length === 0 && (
         <p className="apagado">Nadie de tu nivel por aquí.</p>
@@ -154,6 +165,12 @@ export function ArenaPage() {
       {!opponents.hasNextPage && (opponents.data?.pages.length ?? 0) > 1 && (
         <p className="apagado mas-rivales">
           {soloBots ? 'No hay más bots de tu nivel.' : 'No hay nadie más de tu nivel.'}
+        </p>
+      )}
+      {/* Junto al boton que lo provoca: arriba quedaba fuera de la vista. */}
+      {fight.error && (
+        <p className="error" role="alert">
+          {fight.error instanceof ApiError ? fight.error.message : 'No se ha podido pelear'}
         </p>
       )}
       {elegido !== null && (
