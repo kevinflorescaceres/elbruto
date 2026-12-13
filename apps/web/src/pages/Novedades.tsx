@@ -19,9 +19,11 @@ export function NovedadesPage() {
           <CuerpoNovedad novedad={n} nivel={2} />
         </section>
       ))}
-      <p className="novedad-reportar">
-        ¿Una idea, un fallo, algo que no te convence? Cuéntanoslo. <Opinar />
-      </p>
+      {/* El boton monta un <dialog>: no puede ir dentro de un <p>. */}
+      <div className="novedad-reportar">
+        <p>¿Una idea, un fallo, algo que no te convence? Cuéntanoslo.</p>
+        <Opinar />
+      </div>
     </Pagina>
   );
 }

@@ -99,7 +99,7 @@ export function AvisoPeleasModal({ alTerminar }: { alTerminar: () => void }) {
       <h2 id="aviso-peleas-titulo" ref={titulo} tabIndex={-1}>
         Mientras no estabas
       </h2>
-      <p className="apagado">Otros jugadores atacaron a tus luchadores.</p>
+      <p className="apagado">Otros jugadores atacaron a tus peleones.</p>
       <ul className="historial">
         {aviso.peleas.map((p) => (
           <li key={p.id}>

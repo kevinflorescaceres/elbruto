@@ -84,7 +84,7 @@ export function RankingPage() {
       volver={volver}
       cabecera={{
         titulo: 'Los más temidos',
-        bajada: `${ranking.data.total} peleones en la calle. Los bots de la casa no cuentan.`,
+        bajada: bajadaRanking(ranking.data.total, ranking.data.brutes.length),
       }}
     >
       {ranking.data.brutes.length === 0 ? (
@@ -126,4 +126,11 @@ export function RankingPage() {
       )}
     </Pagina>
   );
+}
+
+/** La lista trae los primeros (la API corta en 50): decir cuantos se ven si no son todos. */
+function bajadaRanking(total: number, vistos: number): string {
+  const calle = `${total} peleones en la calle`;
+  if (vistos >= total) return `${calle}. Los bots de la casa no cuentan.`;
+  return `${calle}; aquí, los ${vistos} primeros. Los bots de la casa no cuentan.`;
 }

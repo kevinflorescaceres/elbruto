@@ -281,6 +281,19 @@ time {
   color: var(--oro);
 }
 
+/* La unica salida explicita media 15 px de alto: la zona de toque crece a 44 sin mover nada,
+   como la de «Opina». */
+.volver a {
+  position: relative;
+}
+
+.volver a::after {
+  content: '';
+  position: absolute;
+  /* El enlace es inline: su caja mide 1em (la letra), no la linea. */
+  inset: calc((1em - var(--toque)) / 2) calc(var(--e-2) * -1);
+}
+
 .cabecera a:focus-visible {
   outline-color: var(--oro);
 }
@@ -521,8 +534,17 @@ time {
 }
 
 .duo-equipo .tarjeta-boton:disabled svg,
-.duo-equipo .tarjeta-boton:disabled .rival-nombre {
+.duo-equipo .tarjeta-boton:disabled .rival-nombre,
+.duo-equipo .tarjeta-boton[aria-disabled='true'] svg,
+.duo-equipo .tarjeta-boton[aria-disabled='true'] .rival-nombre {
   opacity: 0.5;
+}
+
+/* Bloqueada: se enfoca para leer el motivo, pero no se levanta ni se hunde. */
+.tarjeta-boton[aria-disabled='true'] {
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .duo-motivo {
@@ -651,7 +673,7 @@ time {
 
 @media (hover: hover) {
   /* El texto apagado se perdia sobre el acento. */
-  .tarjeta-boton:hover:not(:disabled) .apagado {
+  .tarjeta-boton:hover:not(:disabled, [aria-disabled='true']) .apagado {
     color: inherit;
   }
 }
@@ -819,7 +841,7 @@ button {
 
 /* Solo con raton: en tactil el hover se queda pegado despues de tocar. */
 @media (hover: hover) {
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--acento);
     color: var(--papel-claro);
   }
@@ -1365,6 +1387,10 @@ details.novedad-categoria[open] summary {
   align-items: center;
 }
 
+.novedad-reportar p {
+  margin: 0;
+}
+
 /* Opina con su bocadillo: el icono centrado con el texto. */
 .boton.opinar {
   display: inline-flex;
@@ -1561,7 +1587,7 @@ details.novedad-categoria[open] summary {
 
 @media (hover: hover) {
   .boton:not(.opinar-barra):hover:not(:disabled),
-  .tarjeta-boton:hover:not(:disabled) {
+  .tarjeta-boton:hover:not(:disabled, [aria-disabled='true']) {
     transform: translateY(-1px);
     box-shadow: var(--sombra-pieza-alta);
   }
@@ -1569,7 +1595,7 @@ details.novedad-categoria[open] summary {
 
 /* Va tras el hover para ganarle: se pulsa con el raton encima. */
 .boton:not(.opinar-barra):active:not(:disabled),
-.tarjeta-boton:active:not(:disabled) {
+.tarjeta-boton:active:not(:disabled, [aria-disabled='true']) {
   transform: translateY(2px);
   box-shadow: var(--sombra-pieza-pulsada);
   transition-duration: 60ms;
@@ -2688,6 +2714,14 @@ details.novedad-categoria[open] summary {
   border-top: var(--borde) solid var(--tinta);
 }
 
+/* La barra de abajo tapaba la fila con el foco (WCAG 2.4.11): el navegador deja ese hueco al
+   desplazar. Solo cuando la barra esta fija (movil). */
+@media (max-width: 47.99rem) {
+  html:has(.rk-propia) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
 .rk-propia .rk-fila {
   max-width: 52rem;
   margin: 0 auto;
@@ -3528,6 +3562,16 @@ a.boton {
 
 .ajuste + .ajuste {
   margin-top: var(--e-4);
+}
+
+/* Con un modal abierto la pagina de detras no se mueve: ni la rueda sobre la penumbra ni el scroll
+   que se encadena al llegar al final del dialogo. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
+
+dialog {
+  overscroll-behavior: contain;
 }
 
 /* Modales al entrar (peleas recibidas y novedades): una pieza de papel sobre la pagina en penumbra. */

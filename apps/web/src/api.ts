@@ -95,7 +95,11 @@ export const api = {
   claim: (token: string) => call(claimResponse, '/claim', post({ token })),
 
   brute: (slug: string) => call(bruteProfileSchema, `/brutes/${slug}`),
-  fights: (slug: string) => call(fightListSchema, `/brutes/${slug}/fights`),
+  fights: (slug: string, cursor?: string) =>
+    call(
+      fightListSchema,
+      `/brutes/${slug}/fights${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`,
+    ),
   /** `excluir`: los ya vistos, para pedir otra tanda sin repetirlos. */
   opponents: (slug: string, soloBots = false, excluir: string[] = []) => {
     const query = new URLSearchParams();

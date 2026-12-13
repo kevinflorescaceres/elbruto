@@ -4,7 +4,7 @@
  * sitio al juego. Se guarda en la tabla `Feedback` y avisa por ntfy; la pagina y el
  * tamano de pantalla van solos, para no pedirselos al jugador.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 import { api, ApiError } from './api.js';
@@ -41,6 +41,8 @@ function porQueFallo(error: Error): string {
 
 export function Opinar({ className }: { className?: string }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  // Puede haber dos en la misma pagina (barra y texto): ids propios de cada uno.
+  const id = useId();
   const { pathname, search } = useLocation();
   const [mensaje, setMensaje] = useState('');
   const [contacto, setContacto] = useState('');
@@ -77,8 +79,8 @@ export function Opinar({ className }: { className?: string }) {
         Opina
       </button>
 
-      <dialog ref={dialogo} className="reporte" aria-labelledby="reporte-titulo">
-        <h2 id="reporte-titulo">¿Qué te parece Camorra?</h2>
+      <dialog ref={dialogo} className="reporte" aria-labelledby={`${id}-titulo`}>
+        <h2 id={`${id}-titulo`}>¿Qué te parece Camorra?</h2>
         {enviar.isSuccess ? (
           <>
             <p>Recibido. Gracias: cada mensaje se lee.</p>
@@ -95,9 +97,9 @@ export function Opinar({ className }: { className?: string }) {
               enviar.mutate();
             }}
           >
-            <label htmlFor="reporte-mensaje">Cuéntanos lo que quieras</label>
+            <label htmlFor={`${id}-mensaje`}>Cuéntanos lo que quieras</label>
             <textarea
-              id="reporte-mensaje"
+              id={`${id}-mensaje`}
               value={mensaje}
               onChange={(e) => setMensaje(e.target.value)}
               rows={5}
@@ -106,11 +108,11 @@ export function Opinar({ className }: { className?: string }) {
               required
               autoFocus
             />
-            <label htmlFor="reporte-contacto">
+            <label htmlFor={`${id}-contacto`}>
               Correo o usuario para responderte <span className="apagado">(opcional)</span>
             </label>
             <input
-              id="reporte-contacto"
+              id={`${id}-contacto`}
               value={contacto}
               onChange={(e) => setContacto(e.target.value)}
               maxLength={200}

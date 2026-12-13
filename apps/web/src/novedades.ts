@@ -48,6 +48,36 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-13',
+    puntos: [
+      {
+        tipo: 'arreglo',
+        texto:
+          'El historial de la ficha ya no se queda en las últimas 20 peleas: «Ver más peleas» trae las anteriores.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Si algo falla en la arena o al subir de nivel, ahora se dice qué ha pasado y junto al botón que lo provocó. Antes cualquier fallo decía «Aquí no pintas nada» o «Nada que elegir», o no se veía.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Con una ventana abierta (novedades, «Opina», el aviso de peleas), la página de detrás ya no se mueve al hacer scroll.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'En el 2v2, las parejas que todavía no pueden pelear se alcanzan con el teclado, para leer por qué. El ranking dice cuántos peleones enseña cuando no caben todos, y en el móvil la barra de abajo ya no tapa la fila elegida.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Los enlaces para volver de arriba de cada página se pulsan mejor en el móvil, y el «Opina» de la página de novedades vuelve a tener sus campos bien rotulados.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-11',
     puntos: [
       {
