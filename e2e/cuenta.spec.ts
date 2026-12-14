@@ -34,7 +34,7 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await expect(movil).toHaveURL(/\/entrar$/);
   await expect(movil.getByText(`Con este enlace creas la cuenta ${correo}`)).toBeVisible();
   // Es el navegador que pidio la cuenta: su peleon va con ella sin preguntar.
-  await expect(movil.getByRole('checkbox')).toHaveCount(0);
+  await expect(movil.getByRole('radio')).toHaveCount(0);
   await movil.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(movil.getByRole('heading', { name: 'Ya estás dentro' })).toBeVisible();
   await movil.getByRole('link', { name: 'Mis peleones' }).click();
@@ -58,14 +58,26 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await ordenador.getByRole('button', { name: 'Ya tengo cuenta: entrar' }).click();
   await expect(ordenador.getByRole('heading', { name: 'Entrar', exact: true })).toBeFocused();
 
-  // El suyo solo se va con la cuenta si se marca; despues estan los dos.
-  const adoptar = ordenador.getByRole('checkbox', {
-    name: `Pasar a ${local}, que está en este navegador, a esta cuenta`,
+  // Con peleones sin cuenta hay que elegir: sin respuesta no entra, y el foco va a la pregunta.
+  const pregunta = ordenador.getByRole('group', {
+    name: `${local} está en este navegador, fuera de cualquier cuenta.`,
   });
+  const adoptar = pregunta.getByRole('radio', { name: `Pasar a ${local} a esta cuenta` });
+  const dejar = pregunta.getByRole('radio', { name: `Dejar a ${local} fuera de la cuenta` });
   await expect(adoptar).not.toBeChecked();
-  await adoptar.check();
+  await expect(dejar).not.toBeChecked();
   await ordenador.getByLabel('Correo', { exact: true }).fill(correo);
   await ordenador.getByLabel('Contraseña', { exact: true }).fill(clave);
+  await ordenador.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(ordenador.getByRole('alert')).toHaveText(
+    `Elige qué hacer con ${local} antes de entrar.`,
+  );
+  await expect(adoptar).toBeFocused();
+  await expect(ordenador).toHaveURL(/\/cuenta/);
+
+  // Elegido pasarlo, despues estan los dos.
+  await adoptar.check();
+  await expect(ordenador.getByRole('alert')).toHaveCount(0);
   await ordenador.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(ordenador).toHaveURL(/\/$/);
   await expect(ordenador.getByText(nombre).first()).toBeVisible();

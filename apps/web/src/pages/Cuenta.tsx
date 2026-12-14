@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PASSWORD_MAX, PASSWORD_MIN, type meSchema } from '@camorra/shared';
 import type { z } from 'zod';
 import { api } from '../api.js';
-import { mensajeDeError, modoDesdeUrl, textoAdopcion, type Modo } from '../cuenta.js';
+import { mensajeDeError, modoDesdeUrl, textosAdopcion, type Modo } from '../cuenta.js';
 import { borrarPendientes } from '../enlacesPendientes.js';
 import { useCuenta, useMe } from '../hooks.js';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
@@ -34,28 +34,75 @@ export function Fallo({ error, id }: { error: Error | null; id?: string }) {
 }
 
 /**
- * Antes de entrar: si este navegador tiene peleones sin cuenta, se pregunta si
- * se van con ella. Sin marcar, se quedan fuera y vuelven con su enlace.
+ * Antes de entrar: si este navegador tiene peleones sin cuenta, hay que elegir si
+ * se van con ella (ver `textosAdopcion`). `lista()` dice si ya se puede entrar; si
+ * falta elegir, lo avisa y lleva el foco a la pregunta. Con `activa` a false no
+ * se pregunta (el enlace ya es de este guardian: no hay nada que adoptar).
  */
-export function ElegirAdopcion({
-  adoptar,
-  setAdoptar,
-}: {
-  adoptar: boolean;
-  setAdoptar: (v: boolean) => void;
-}) {
-  const texto = textoAdopcion(useMe().data);
-  if (texto === null) return null;
+export function useAdopcion(activa = true) {
+  const me = useMe().data;
+  const textos = activa ? textosAdopcion(me) : null;
+  const [eleccion, setEleccion] = useState<boolean | null>(null);
+  const [avisar, setAvisar] = useState(false);
+  const primeraRef = useRef<HTMLInputElement>(null);
+  return {
+    textos,
+    eleccion,
+    avisar,
+    primeraRef,
+    adoptar: eleccion === true,
+    elegir: (v: boolean) => {
+      setEleccion(v);
+      setAvisar(false);
+    },
+    lista: (): boolean => {
+      if (textos === null || eleccion !== null) return true;
+      setAvisar(true);
+      primeraRef.current?.focus();
+      return false;
+    },
+  };
+}
+
+type Adopcion = ReturnType<typeof useAdopcion>;
+
+export function ElegirAdopcion({ adopcion }: { adopcion: Adopcion }) {
+  const { textos, eleccion, avisar, primeraRef, elegir } = adopcion;
+  if (textos === null) return null;
   return (
-    <div className="aviso-adopcion">
+    <fieldset
+      className="aviso-adopcion"
+      aria-describedby={avisar ? 'adopcion-ayuda adopcion-falta' : 'adopcion-ayuda'}
+    >
+      <legend>{textos.pregunta}</legend>
       <label className="casilla">
-        <input type="checkbox" checked={adoptar} onChange={(e) => setAdoptar(e.target.checked)} />
-        {texto}
+        <input
+          ref={primeraRef}
+          type="radio"
+          name="adoptar"
+          checked={eleccion === true}
+          onChange={() => elegir(true)}
+        />
+        {textos.pasar}
       </label>
-      <p className="ayuda apagado">
-        Si no lo marcas, se quedan fuera de la cuenta y vuelven con su enlace de recuperación.
+      <label className="casilla">
+        <input
+          type="radio"
+          name="adoptar"
+          checked={eleccion === false}
+          onChange={() => elegir(false)}
+        />
+        {textos.dejar}
+      </label>
+      <p id="adopcion-ayuda" className="ayuda apagado">
+        {textos.ayuda}
       </p>
-    </div>
+      {avisar && (
+        <p id="adopcion-falta" className="ayuda error" role="alert">
+          {textos.falta}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -184,12 +231,12 @@ function Fuera() {
   const cambiado = useRef(false);
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
-  const [adoptar, setAdoptar] = useState(false);
+  const adopcion = useAdopcion();
   const navigate = useNavigate();
   const alEntrar = useAlEntrar();
 
   const acceder = useMutation({
-    mutationFn: () => api.login(email, clave, adoptar),
+    mutationFn: () => api.login(email, clave, adopcion.adoptar),
     onSuccess: async (me) => {
       await alEntrar(me);
       await navigate('/');
@@ -219,7 +266,7 @@ function Fuera() {
     e.preventDefault();
     if (modo === 'enlace') pedirEnlace.mutate();
     else if (modo === 'crear') pedirCuenta.mutate(email.trim());
-    else acceder.mutate();
+    else if (adopcion.lista()) acceder.mutate();
   };
 
   const titulo = { entrar: 'Entrar', crear: 'Crear cuenta', enlace: 'Entrar sin contraseña' }[modo];
@@ -234,7 +281,7 @@ function Fuera() {
         <h2 ref={tituloRef} tabIndex={-1}>
           {titulo}
         </h2>
-        {modo === 'entrar' && <ElegirAdopcion adoptar={adoptar} setAdoptar={setAdoptar} />}
+        {modo === 'entrar' && <ElegirAdopcion adopcion={adopcion} />}
         {modo === 'crear' && (
           <p className="apagado">
             Los peleones de este navegador pasan a tu cuenta. Tu correo solo se usa para mandarte

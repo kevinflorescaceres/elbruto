@@ -2,20 +2,18 @@
  * El enlace de acceso del correo. No entra al abrirse: los antivirus del correo
  * abren los enlaces para revisarlos y lo gastarian. Entrar es un boton.
  */
-import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useTokenOculto } from '../tokenOculto.js';
 import { useCuenta } from '../hooks.js';
 import { Boton, Pagina, Tarjeta } from '../ui.js';
-import { CambiarClave, ElegirAdopcion, Fallo, useAlEntrar } from './Cuenta.js';
+import { CambiarClave, ElegirAdopcion, Fallo, useAdopcion, useAlEntrar } from './Cuenta.js';
 
 export function EntrarPage() {
   const token = useTokenOculto('entrar');
   const alEntrar = useAlEntrar();
   const { cuenta } = useCuenta();
-  const [adoptar, setAdoptar] = useState(false);
   // A que cuenta lleva, antes de gastarlo: quien abre un enlace que le han pasado
   // ve que no es su correo.
   const vista = useQuery({
@@ -24,8 +22,9 @@ export function EntrarPage() {
     retry: false,
     enabled: token !== '',
   });
+  const adopcion = useAdopcion(vista.data !== undefined && !vista.data.tuyo);
   const entrar = useMutation({
-    mutationFn: () => api.useLoginLink(token, adoptar),
+    mutationFn: () => api.useLoginLink(token, adopcion.adoptar),
     onSuccess: alEntrar,
   });
 
@@ -57,9 +56,7 @@ export function EntrarPage() {
             <strong>{vista.data.email}</strong> en este navegador. Si no es tu correo, no sigas.
           </p>
         )}
-        {vista.data !== undefined && !vista.data.tuyo && (
-          <ElegirAdopcion adoptar={adoptar} setAdoptar={setAdoptar} />
-        )}
+        <ElegirAdopcion adopcion={adopcion} />
         {vista.isPending && token !== '' && <p className="apagado">Comprobando el enlace…</p>}
         {/* Sin token: /entrar abierto a mano, o un historial sin su estado. */}
         {token === '' && (
@@ -73,7 +70,9 @@ export function EntrarPage() {
           <div className="fila">
             <Boton
               tipo="principal"
-              onClick={() => entrar.mutate()}
+              onClick={() => {
+                if (adopcion.lista()) entrar.mutate();
+              }}
               disabled={entrar.isPending || vista.data === undefined}
             >
               Entrar

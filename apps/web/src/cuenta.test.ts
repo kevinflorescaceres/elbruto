@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api.js';
-import { mensajeDeError, modoDesdeUrl, textoAdopcion } from './cuenta.js';
+import { mensajeDeError, modoDesdeUrl, textosAdopcion } from './cuenta.js';
 
 describe('modo de /cuenta desde la URL', () => {
   it('lee crear y enlace, y por defecto entrar', () => {
@@ -33,19 +33,30 @@ describe('mensajes de error de la cuenta', () => {
 
 const peleon = (name: string) => ({ name }) as { name: string };
 
-describe('aviso de que los peleones del navegador pasan a la cuenta', () => {
+describe('pregunta por los peleones del navegador al entrar', () => {
   it('nada sin peleones o con cuenta ya abierta', () => {
-    expect(textoAdopcion(undefined)).toBeNull();
-    expect(textoAdopcion({ brutes: [], account: null })).toBeNull();
-    expect(textoAdopcion({ brutes: [peleon('Ana')], account: { email: 'k@x.cl' } })).toBeNull();
+    expect(textosAdopcion(undefined)).toBeNull();
+    expect(textosAdopcion({ brutes: [], account: null })).toBeNull();
+    expect(textosAdopcion({ brutes: [peleon('Ana')], account: { email: 'k@x.cl' } })).toBeNull();
   });
 
-  it('nombra al unico y cuenta a varios', () => {
-    expect(textoAdopcion({ brutes: [peleon('Ana')], account: null })).toBe(
-      'Pasar a Ana, que está en este navegador, a esta cuenta',
-    );
-    expect(textoAdopcion({ brutes: [peleon('Ana'), peleon('Leo')], account: null })).toBe(
-      'Pasar a esta cuenta los 2 peleones de este navegador',
-    );
+  it('nombra al unico', () => {
+    expect(textosAdopcion({ brutes: [peleon('Ana')], account: null })).toEqual({
+      pregunta: 'Ana está en este navegador, fuera de cualquier cuenta.',
+      pasar: 'Pasar a Ana a esta cuenta',
+      dejar: 'Dejar a Ana fuera de la cuenta',
+      ayuda: 'Fuera de la cuenta, solo vuelve con su enlace de recuperación.',
+      falta: 'Elige qué hacer con Ana antes de entrar.',
+    });
+  });
+
+  it('cuenta a varios', () => {
+    expect(textosAdopcion({ brutes: [peleon('Ana'), peleon('Leo')], account: null })).toEqual({
+      pregunta: 'Hay 2 peleones en este navegador, fuera de cualquier cuenta.',
+      pasar: 'Pasar los 2 a esta cuenta',
+      dejar: 'Dejarlos fuera de la cuenta',
+      ayuda: 'Fuera de la cuenta, solo vuelven con su enlace de recuperación.',
+      falta: 'Elige qué hacer con los 2 peleones antes de entrar.',
+    });
   });
 });
