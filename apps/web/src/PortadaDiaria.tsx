@@ -295,24 +295,29 @@ function TuDia({
   turno: Turno | null;
 }) {
   const cerrada = new Date(hoy.cierraA).getTime() <= Date.now();
+  const mio = hoy.mios[0];
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-tu-dia">
       <Letrero id="hoy-tu-dia">Tu día</Letrero>
+      {/* Lo que se mira de un vistazo, en la pizarra (estilo tiza, como las cifras de la
+          ficha): el puesto en oro, los dias seguidos y lo que queda de tabla. Las frases
+          de debajo dicen que hacer con ello. */}
+      <dl className="tiza-cifras hoy-tiza">
+        {/* Sin puesto, dicho en palabras: una raya en oro se leia como adorno. */}
+        <div className={mio === undefined ? 'tiza-vida hoy-tiza-hora' : 'tiza-vida'}>
+          <dt>Puesto hoy</dt>
+          <dd>{mio === undefined ? 'sin puesto' : `${mio.rank}.º`}</dd>
+        </div>
+        <div>
+          <dt>Días seguidos</dt>
+          <dd>{dias.seguidos}</dd>
+        </div>
+        <div className="hoy-tiza-hora">
+          <dt>{sinPeleas ? 'Vuelven las peleas' : 'Cierra la tabla'}</dt>
+          <dd>{cerrada ? 'cerrada' : <Cuenta hasta={hoy.cierraA} />}</dd>
+        </div>
+      </dl>
       <div className="tarjeta hoy-tu-dia">
-        <p className="hoy-cierre">
-          {cerrada ? (
-            'La tabla de hoy ya ha cerrado.'
-          ) : (
-            <>
-              La tabla de hoy se cierra
-              {sinPeleas ? ', y vuelven las peleas,' : ''} en{' '}
-              <strong>
-                <Cuenta hasta={hoy.cierraA} />
-              </strong>
-              .
-            </>
-          )}
-        </p>
         <PuestoDeHoy hoy={hoy} sinPeleas={sinPeleas} />
         <p className="hoy-dias">{textoDias(dias)}</p>
         {turno !== null && <RivalDelDia turno={turno} />}

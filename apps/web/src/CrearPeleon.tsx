@@ -169,7 +169,8 @@ export function FormularioNombre({
   create,
   aviso,
 }: {
-  titulo: string;
+  /** Sin titulo (null), va suelto, sin tarjeta: dentro de un modal, que ya lo titula. */
+  titulo: string | null;
   name: string;
   setName: (n: string) => void;
   gender: Gender | null;
@@ -181,9 +182,8 @@ export function FormularioNombre({
   // Con el nombre bien, lo unico que falta es el sexo: la ayuda lo dice.
   const faltaSexo = ayuda.valido && gender === null;
   const textoAyuda = faltaSexo ? 'Elige si es hombre o mujer.' : ayuda.texto;
-  return (
-    <Tarjeta>
-      <h2>{titulo}</h2>
+  const cuerpo = (
+    <>
       {aviso !== null && <p className="apagado recluta-texto">{aviso}</p>}
       <label htmlFor="nombre-peleon" className="etiqueta">
         {/* Generico hasta que se elige: entonces ya es un peleon concreto. */}
@@ -239,6 +239,13 @@ export function FormularioNombre({
             : 'No se ha podido crear. Inténtalo otra vez.'}
         </p>
       )}
+    </>
+  );
+  if (titulo === null) return cuerpo;
+  return (
+    <Tarjeta>
+      <h2>{titulo}</h2>
+      {cuerpo}
     </Tarjeta>
   );
 }
@@ -250,7 +257,7 @@ export function FormularioNombre({
  * crear va a la portada con el recien creado: ahi esta el enlace de recuperacion,
  * que se ensena una sola vez.
  */
-export function CrearAqui({ titulo, aviso }: { titulo: string; aviso: string }) {
+export function CrearAqui({ titulo, aviso }: { titulo: string | null; aviso: string | null }) {
   const navigate = useNavigate();
   const { name, setName, gender, setGender, ayuda, create } = useCrearPeleon(undefined, (brute) => {
     void navigate('/', { state: { creado: brute } });

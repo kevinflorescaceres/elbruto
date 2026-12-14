@@ -114,3 +114,19 @@ menu a 2a fila; 1280: Opina a 2a fila durante ~2,6 s) y todo baja 34-44 px (CLS 
 del esqueleto empiezan ~150-180 px mas arriba que las filas (letrero dentro de main, la cabecera real va fuera);
 ficha 1280: esqueleto en columna estrecha y corto, la real es ancha (CLS 0,81 con el pie); el arranque sale sobre el
 fondo por defecto y cambia al de la hora al llegar el JS.
+
+**Revision 2026-12-14 (rama feat/bar-porteno-ficha, .ficha-izq sticky + .ficha-desliza con scroll propio):** APROBADO con avisos.
+Sesion: POST /api/account/login desde page.evaluate con la cuenta local que da quien llama, y guardar storageState.
+Peleon propio para probar: pancho-mordisco (sin historial local: mockear su GET .../fights con el de asdghhh).
+Rachas: mockear GET /api/brutes/asdghhh anadiendo rachas {mejorRacha, matagigantes, mejorMatagigantes, domina, bestiaNegra}.
+Impeccable: exit 0; advisories hard-offset-shadow, rayas y low-contrast 4,4 en el boton Opina de la barra.
+Abiertos: dueno a 1280x680/720, 1366x768, 1536x730: la columna quieta pasa del alto de la ventana (zona de 250 px,
+se ven 155-243) y el final de la lista queda bajo el pliegue; 1024x600 dueno: «Buscar pelea» en y=731 (escena 436 px
+a todo el ancho); desafio del visitante solo tras ~1100 px de scroll interno; «¿Y tu?» h2 frente a «Desafiar» h3;
+en el movil el rotulo del gesto («Revire») queda cortado arriba de la escena (previo).
+Vueltas siguientes (mismo dia): reservas por caso con --reserva; foco de la region arreglado (sin mascara en
+:focus-visible). Cartela flotante sobre el pie del escenario: abiertos que tapa del torso para abajo (52 % del alto
+a 1280 y 360), Escape con el foco en la equis deja el foco en body, al elegir un bicho a 1280x800 la columna ya se
+solto (escena top -125). «¿Y tu?» en modal: bien (foco al campo, Escape vuelve al boton). /hoy: .hoy-destacada solo
+sale con destacadas; mockear GET /api/hoy con destacadas [{id,tipo,ganador{name,slug,level},perdedor,racha}].
+Ojo: mi calculo de contraste en el navegador no entiende color(srgb 0-1) (sale de color-mix): convertir a mano.

@@ -95,6 +95,28 @@ export const NOVEDADES: readonly Novedad[] = [
           'Los peleones se asoman por una ventana de madera. En la portada da a la bahía, con los cerros y el ascensor y el cielo de la hora que sea; la primera vez que entras, se abren los postigos.',
       },
       {
+        tipo: 'cambio',
+        sujeto: 'Ficha',
+        texto:
+          'las rachas y las peleas pasan bajo el peleón. En el ordenador esa columna se queda quieta y el historial se desplaza dentro, así que el peleón no se pierde de vista mientras miras lo que tiene. Si no tienes peleón, «Crear el mío» lo crea ahí mismo.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Tu día',
+        texto:
+          'se lee de un vistazo en una pizarra: tu puesto de hoy, los días seguidos y lo que le queda a la tabla.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'En el ordenador, la barra de arriba se queda a mano al bajar. En la arena, junto a tus cifras sale tu nivel, para compararlo con el de cada rival.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Las peleas para ver de la portada vuelven a leerse: el texto salía claro sobre fondo claro.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'Camorra abre antes: la portada llega medio segundo más rápido con una conexión lenta, y mientras carga una página se ve su forma en vez de un «Cargando…».',

@@ -691,8 +691,16 @@ arriba. Una pantalla no se da por buena si falla un punto.
 ### Ficha
 
 - Ventana con el peleón y su nivel; «Buscar pelea» dorado a todo lo ancho con las peleas que quedan debajo.
-- Experiencia en medidor; «Cifras» aparte, en la pizarra, con la vida; la colección completa; el historial entero (paginado).
-- En el móvil, «Buscar pelea» a la vista sin scroll.
+- Experiencia en medidor; «Cifras» aparte, en la pizarra, con la vida; la colección completa bajo un solo
+  letrero, «Lo que tiene» (Armas, Mañas y Bichos van debajo, en rótulo con su cuenta); el historial entero (paginado).
+- En escritorio, la columna del peleón se queda quieta toda la ficha, del alto de la ventana: ventana,
+  cartela y la acción arriba («Buscar pelea» del dueño, o el desafío del visitante); debajo, Rachas y Peleas
+  (letreros) en una zona con su propio desplazamiento, alcanzable con el teclado. A la derecha, lo que tiene,
+  Recluta y Denunciar. Con la ventana baja (menos de 34rem sin acción, 43rem con «Buscar pelea» y 45rem con el desafío o «¿Y tú?»), nada queda
+  quieto y la ventana se achica para que la acción entre en la primera pantalla. El borde de abajo de la zona
+  se desvanece, para que se lea que sigue.
+- En el móvil, la ventana arriba mientras se recorre lo que tiene; «Buscar pelea» pegado al pie, a la vista
+  sin scroll (el desafío, en ese mismo sitio, sin pegar); después Rachas, Peleas, Recluta y Denunciar.
 
 ### Combate
 

@@ -12,7 +12,7 @@ const METALES = ['bronce', 'plata', 'oro'] as const;
 type Metal = (typeof METALES)[number];
 import type { BruteProfile } from '@camorra/shared';
 import { segun } from './genero.js';
-import { useVisto } from './ui.js';
+import { Letrero, useVisto } from './ui.js';
 
 /** Mas de esto y la pared se llena: se pintan estos y el numero dice el resto. */
 const TOPE_PALOTES = 30;
@@ -153,9 +153,7 @@ export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
       ref={ref}
       data-visto={visto || undefined}
     >
-      <h2 className="coleccion-titulo" id="rachas-titulo">
-        Rachas
-      </h2>
+      <Letrero id="rachas-titulo">Rachas</Letrero>
 
       {(victorias || gigantes) && (
         <ul className="tablilla">
