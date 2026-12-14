@@ -52,4 +52,32 @@ mockear `**/api/me` con 6 perfiles reales (script base en el scratchpad de la se
 con 5+). Impeccable detect no ve los controles (sin mock sale la portada de visitante). --linea sobre --papel 3,34.
 Sus tres avisos (foco de «Ver todos», live con «0 peleones», equis de ~13 px) se arreglaron en el mismo PR (#97).
 
+**Revision 2026-12-14 (worktree ../elbruto-portada, rama feat/portada-diaria, portada con sesion):** APROBADO con avisos.
+Servidor de prod local en :3300 guarda index.html en memoria: tras un rebuild sirve un JS que da 404 (pagina en
+blanco). Truco: en Playwright servir `/` y `/assets/*` desde apps/web/dist con ctx.route (script lib.cjs en el
+scratchpad). Impeccable detect sobre esa URL da exit 0 con la pagina en blanco: no cuenta como pasada.
+Avisos abiertos: boton unico lleva al peleon con mas peleas y «Tu dia» habla del mejor colocado (otro);
+CTA a 1031-1394 px en movil; fila propia fuera del top sin separacion ni «Tu peleon» (en /ranking va en
+.rk-propia); «El ranking de siempre» 17 px de alto; «Mis peleones» en la nav lleva a «Hoy en la calle»;
+sin peleas aun promete «N victorias mas»; «se cierra en ya mismo».
+
+**Revision 2026-12-14 (rama feat/bar-porteno-modal, Modal.tsx unico, PR 2a de «Bar porteno»):** NO APROBADO.
+Liston: apps/web/.impeccable/design-full.md («### Modal» y «## Liston de calidad por pantalla»). Vite :5173 sin API;
+/dev/combate/:semilla (y ?modo=2v2) sirve sin datos; mockear `**/api/me` con brutes:[] saca el «¿Y tu?».
+Impeccable detect en /dev/combate da exit 1 (timeout de navegacion: el lienzo no deja networkidle) y no ve modales cerrados.
+Contraste: oro sobre pizarra 4,30 (vale solo como texto grande/icono); crema/pizarra 7,83; madera/crema 6,23.
+Abiertos: «¿Y tu?» en el modal a 360: Hombre/Mujer tapa 29 px de «Crear» (.campo-nombre, form 256 px);
+foco a body al cerrar el final (el abridor «Ir al final»/«Ver el resultado» se desmonta) y tras «Ver la pelea
+otra vez»; Opina enviado: foco a body con el dialogo abierto y «Recibido» sin role=status; enlaces de novedades
+17/26 px (sigue de 2026-12-03); «Ver el resultado» visible durante la repeticion.
+
+**Revision 2026-12-14 (misma rama, fin de combate «Medidor» con FinCombate/MedidorFin):** APROBADO con avisos.
+/dev/combate/42?dueno=sube|gano|perdio|agotado|visita siembra la cache (no hace falta mockear me). Para fotogramas
+de la secuencia: pausar document.getAnimations() y fijar currentTime. Cerrados de la revision anterior: foco al
+cerrar (va a «Resultado») y tras «Ver la pelea otra vez» (va a Pausa); Hombre/Mujer del «¿Y tu?»; «Ver el resultado».
+Abiertos: chispas con fill both dejan .modal-cuerpo con scroll lateral (+55 px a 360, +47 a 1440) y ese cuerpo
+entra en el orden de Tab; clip-path de .medidor-fin-nuevo en % de su propio ancho (lo ganado se ve 3-4 veces mayor);
+en el movil el Tab del pie va «Ver la pelea otra vez» antes que el dorado (column-reverse); chispas casi invisibles.
+Contraste: suave/pizarra 6,53; oro-claro/pizarra 6,05; tinta/oro 7,02. Cabe sin scroll incluso a 360x640.
+
 **How to apply:** revisar si siguen abiertos antes de repetirlos.

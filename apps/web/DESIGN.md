@@ -208,7 +208,7 @@ Elevation:
 Don't:
 - Don't usar fondos de tablas de madera: la madera es marco, nunca superficie.
 - Don't usar rosados ni colores chillones; el atardecer se queda en oro y madera.
-- Don't colgar de cadenas nada que no sea un letrero (The Colgado Rule).
+- Don't colgar de cadenas nada que no sea un letrero (The Colgado Rule; el «¡Nivel N!» del final es un letrero).
 - Don't usar verde o rojo fuera de los sellos de resultado y la barra de vida (The Ganó-Perdió Rule).
 - Don't poner un cartel «X contra Y» sobre el combate: ya lo dice el marcador.
 - Don't usar Abril Fatface en texto corrido ni Alfa Slab One fuera de la marca (The Una-Voz Rule).
