@@ -99,7 +99,12 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
 
   if (entradas.length === 0) return null;
 
-  const cerrar = () => dialogo.current?.close();
+  // La vista se guarda al pulsar, no solo en el evento close: ese llega en otra tarea, y
+  // si la pagina esta ocupada y el jugador se va antes, el modal volvia a salir.
+  const cerrar = () => {
+    marcarVista();
+    dialogo.current?.close();
+  };
 
   return (
     <dialog
