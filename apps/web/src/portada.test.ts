@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BruteProfile } from '@camorra/shared';
-import { peleonDeHoy, razonDeHoy, victoriasParaPodio, type FilaHoy } from './portada.js';
+import { peleonDeHoy, razonDeHoy, textoDias, victoriasParaPodio, type FilaHoy } from './portada.js';
 
 function p(slug: string, extra: Partial<BruteProfile> = {}): BruteProfile {
   return {
@@ -130,5 +130,33 @@ describe('razonDeHoy', () => {
         2,
       ),
     ).toMatch(/^A medianoche tus peleones/);
+  });
+});
+
+describe('textoDias', () => {
+  it('sin racha invita a empezarla', () => {
+    expect(textoDias({ seguidos: 0, mejor: 0, jugoHoy: false })).toBe(
+      'Pelea hoy y empieza una racha de días seguidos.',
+    );
+  });
+
+  it('con la racha de ayer viva, pide pelear hoy', () => {
+    expect(textoDias({ seguidos: 4, mejor: 4, jugoHoy: false })).toBe(
+      'Llevas 4 días seguidos peleando. Pelea hoy para no perder la racha.',
+    );
+    expect(textoDias({ seguidos: 1, mejor: 1, jugoHoy: false })).toMatch(/^Ayer peleaste\./);
+  });
+
+  it('hoy ya cuenta', () => {
+    expect(textoDias({ seguidos: 5, mejor: 5, jugoHoy: true })).toBe(
+      'Hoy ya cuenta: llevas 5 días seguidos peleando.',
+    );
+    expect(textoDias({ seguidos: 1, mejor: 1, jugoHoy: true })).toMatch(/^Hoy empieza tu racha/);
+  });
+
+  it('recuerda la mejor si era mas larga', () => {
+    expect(textoDias({ seguidos: 2, mejor: 9, jugoHoy: true })).toMatch(
+      /Tu mejor racha: 9 días\.$/,
+    );
   });
 });

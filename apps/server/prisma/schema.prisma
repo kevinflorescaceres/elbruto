@@ -19,6 +19,11 @@ model Keeper {
   createdAt         DateTime  @default(now())
   /// Hasta aqui vio el aviso de peleas recibidas. Nulo: nunca lo ha visto.
   peleasVistasHasta DateTime?
+  /// Dias de juego seguidos con alguna pelea 1v1 (la racha de volver cada dia).
+  diasSeguidos      Int       @default(0)
+  mejorDiasSeguidos Int       @default(0)
+  /// Ultimo dia de juego "YYYY-MM-DD" con pelea. Nulo: nunca ha peleado.
+  ultimoDiaJugado   String?
 
   brutes     Brute[]
   sessions   Session[]

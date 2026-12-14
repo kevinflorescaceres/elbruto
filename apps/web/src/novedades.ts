@@ -56,6 +56,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'la portada abre con la tabla del día: quién ha ganado más peleas hoy, las peleas que merece la pena ver (batacazos y rachas cortadas) y un solo botón para ir a pelear con el peleón que más peleas tiene por delante. La tabla se cierra a medianoche y vuelve a empezar.',
       },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Días seguidos',
+        texto:
+          'la portada cuenta cuántos días seguidos llevas peleando. Basta una pelea al día para alargar la racha; si te saltas uno, vuelve a empezar.',
+      },
     ],
   },
   {

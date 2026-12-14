@@ -376,7 +376,11 @@ describe('cambiar la clave y salir', () => {
     const { browser, slug } = await conCuenta('kevin@ejemplo.cl');
     const res = await browser.call('POST', '/api/account/logout');
     expect(res.status).toBe(200);
-    expect((await browser.call('GET', '/api/me')).body).toEqual({ brutes: [], account: null });
+    expect((await browser.call('GET', '/api/me')).body).toEqual({
+      brutes: [],
+      account: null,
+      dias: { seguidos: 0, mejor: 0, jugoHoy: false },
+    });
 
     // Salir dos veces no falla.
     expect((await browser.call('POST', '/api/account/logout')).status).toBe(200);

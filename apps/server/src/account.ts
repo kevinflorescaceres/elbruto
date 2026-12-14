@@ -29,6 +29,7 @@ import { soltarReclutasPropios } from './reclutas.js';
 import { bloqueado, olvidarFallos, registrarFallo } from './intentos.js';
 import { hashPassword, necesitaRehash, verifyPassword } from './password.js';
 import { bruteInclude, HttpError } from './routes.js';
+import { diasDe, SIN_DIAS } from './diasSeguidos.js';
 
 export const LOGIN_LINK_TTL_MS = 30 * 60 * 1000;
 
@@ -81,18 +82,19 @@ async function meDe(
   keeperId: string | null,
   session: { porEnlace: boolean; createdAt: Date } | null = null,
 ) {
-  if (keeperId === null) return { brutes: [], account: null };
+  if (keeperId === null) return { brutes: [], account: null, dias: SIN_DIAS };
   const keeper = await prisma.keeper.findUnique({
     where: { id: keeperId },
     include: { brutes: { include: bruteInclude, orderBy: { createdAt: 'asc' } } },
   });
-  if (keeper === null) return { brutes: [], account: null };
+  if (keeper === null) return { brutes: [], account: null, dias: SIN_DIAS };
   return {
     brutes: keeper.brutes.map((row) => rowToProfile(row)),
     account:
       keeper.email === null
         ? null
         : { email: keeper.email, cambiarSinClave: cambiarSinClave(session) },
+    dias: diasDe(keeper),
   };
 }
 

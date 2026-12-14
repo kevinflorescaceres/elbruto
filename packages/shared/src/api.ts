@@ -143,6 +143,12 @@ export const meSchema = z.object({
   brutes: z.array(bruteProfileSchema),
   /** Nulo si este navegador no ha entrado con una cuenta. */
   account: accountSchema.nullable(),
+  /** Dias seguidos peleando: la racha viva, la mejor y si hoy ya cuenta. */
+  dias: z.object({
+    seguidos: z.number().int().nonnegative(),
+    mejor: z.number().int().nonnegative(),
+    jugoHoy: z.boolean(),
+  }),
 });
 
 // --- POST /api/brutes ---

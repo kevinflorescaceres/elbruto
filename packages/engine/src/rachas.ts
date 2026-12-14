@@ -148,3 +148,28 @@ export function reproducirRachas(peleas: readonly PeleaHistorica[]): {
 
   return { peleones, rivales, antes };
 }
+
+// --- Dias seguidos peleando (de un guardian, no de un peleon) ---
+// Los dias son "YYYY-MM-DD" del dia de juego; quien llama calcula hoy y ayer.
+
+/** La racha tras pelear hoy: igual si ya peleo hoy, +1 si peleo ayer, 1 si no. */
+export function siguientesDiasSeguidos(
+  dias: number,
+  ultimoDia: string | null,
+  hoy: string,
+  ayer: string,
+): number {
+  if (ultimoDia === hoy) return dias;
+  if (ultimoDia === ayer) return dias + 1;
+  return 1;
+}
+
+/** La racha que sigue viva: la de hoy o la de ayer, que aun se puede alargar. Si no, 0. */
+export function diasSeguidosVivos(
+  dias: number,
+  ultimoDia: string | null,
+  hoy: string,
+  ayer: string,
+): number {
+  return ultimoDia === hoy || ultimoDia === ayer ? dias : 0;
+}
