@@ -14,7 +14,7 @@ import {
   type Fila,
   type Tabla,
 } from '../glosario.js';
-import { Pagina } from '../ui.js';
+import { Letrero, Pagina } from '../ui.js';
 
 /** El dibujo del bicho, a la misma escala que en las chapitas de la ficha. */
 const ESCALA_BICHO = 0.3;
@@ -158,7 +158,7 @@ export function GlosarioPage() {
 function Seccion({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
     <section id={id} tabIndex={-1} className="glosario-seccion" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>{titulo}</h2>
+      <Letrero id={`${id}-titulo`}>{titulo}</Letrero>
       {children}
     </section>
   );

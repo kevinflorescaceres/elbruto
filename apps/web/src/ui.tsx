@@ -236,7 +236,11 @@ export function Pagina({
             <div className="cabecera-dentro">
               <div className="cabecera-texto">
                 {enlaceVolver}
-                <h1>{cabecera.titulo}</h1>
+                {cabecera.compacta === true ? (
+                  <h1>{cabecera.titulo}</h1>
+                ) : (
+                  <Letrero nivel={1}>{cabecera.titulo}</Letrero>
+                )}
                 {cabecera.bajada !== undefined && (
                   <p className="cabecera-bajada">{cabecera.bajada}</p>
                 )}
@@ -449,20 +453,91 @@ export function TarjetaBoton({
   );
 }
 
-/** Barra de progreso: experiencia o vida. */
-export function Barra({ de, entre, etiqueta }: { de: number; entre: number; etiqueta?: string }) {
-  const parte = entre > 0 ? Math.max(0, Math.min(1, de / entre)) : 0;
+/** Marca algo como visto la primera vez que asoma en pantalla (una sola vez). */
+export function useVisto<T extends Element>(umbral = 0.3) {
+  const ref = useRef<T>(null);
+  const [visto, setVisto] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null || visto) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisto(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) setVisto(true);
+      },
+      { threshold: umbral },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visto, umbral]);
+  return { ref, visto };
+}
+
+/**
+ * Letrero de lata colgado de dos cadenas (DESIGN.md, Letrero colgado): el titulo de la
+ * pagina y los de seccion sobre el muro. Se columpia una vez, al asomar. Solo para
+ * letreros (The Colgado Rule): un titulo dentro de una tarjeta o un modal no cuelga.
+ */
+export function Letrero({
+  nivel = 2,
+  id,
+  children,
+  cuenta,
+}: {
+  nivel?: 1 | 2;
+  id?: string;
+  children: ReactNode;
+  /** Una cuenta corta dentro del letrero, en rotulo («4 de 15»). Una frase va fuera. */
+  cuenta?: ReactNode;
+}) {
+  const { ref, visto } = useVisto<HTMLHeadingElement>(0.6);
+  const Titulo = nivel === 1 ? 'h1' : 'h2';
   return (
-    <div>
-      {etiqueta !== undefined && (
-        <div className="barra-cabecera apagado">
-          <span>{etiqueta}</span>
-          <span className="barra-cifras">
-            {de} / {entre}
-          </span>
-        </div>
-      )}
-      <div className="barra" role="img" aria-label={`${etiqueta ?? 'Progreso'}: ${de} de ${entre}`}>
+    <Titulo
+      ref={ref}
+      id={id}
+      className={`letrero letrero-${nivel === 1 ? 'pagina' : 'seccion'}`}
+      data-visto={visto || undefined}
+    >
+      {children}
+      {cuenta !== undefined && <span className="letrero-cuenta">{cuenta}</span>}
+    </Titulo>
+  );
+}
+
+/**
+ * Medidor (DESIGN.md, Medidor): nombre en rotulo, cifra a la derecha y barra en pildora
+ * con filete. La experiencia en oro (la vida de la ficha va en cifra, en la pizarra).
+ */
+export function Medidor({
+  nombre,
+  valor,
+  maximo,
+  detalle,
+  tipo,
+}: {
+  nombre: string;
+  valor: number;
+  maximo: number;
+  /** Lo que sigue a la cifra, en pequeno («de 500 para el nivel 8»). */
+  detalle?: string;
+  tipo: 'vida' | 'xp';
+}) {
+  const parte = maximo > 0 ? Math.max(0, Math.min(1, valor / maximo)) : 0;
+  return (
+    <div className={`medidor medidor-${tipo}`}>
+      <div className="medidor-fila">
+        <span className="medidor-nombre">{nombre}</span>
+        <span className="medidor-valor">
+          {valor}
+          {detalle !== undefined && <small> {detalle}</small>}
+        </span>
+      </div>
+      {/* La barra repite lo que ya dice la fila: el lector la salta. */}
+      <div className="medidor-barra" aria-hidden="true">
         <div style={{ width: `${parte * 100}%` }} />
       </div>
     </div>

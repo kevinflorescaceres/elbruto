@@ -85,6 +85,11 @@ export const NOVEDADES: readonly Novedad[] = [
           'el resultado cae en una ventana al acabar la pelea, con lo ganado y lo que toca hacer. Desde ahí se vuelve a ver la pelea, y si la cierras, «Ver el resultado» la abre otra vez.',
       },
       {
+        tipo: 'cambio',
+        texto:
+          'Los títulos cuelgan de cadenas como letreros de lata. En la ficha, la experiencia tiene su medidor y la vida va con las demás cifras, escritas con tiza en una pizarra.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'El historial de la ficha ya no se queda en las últimas 20 peleas: «Ver más peleas» trae las anteriores.',

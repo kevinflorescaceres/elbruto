@@ -5,7 +5,6 @@
  * para igualar la mejor marca, en sombra. Debajo, las cuentas pendientes con otros
  * peleones, en tinta. Nada para bots: el servidor no manda sus rachas.
  */
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { escalonRacha, RACHA_VISIBLE } from '@camorra/engine';
 
@@ -13,6 +12,7 @@ const METALES = ['bronce', 'plata', 'oro'] as const;
 type Metal = (typeof METALES)[number];
 import type { BruteProfile } from '@camorra/shared';
 import { segun } from './genero.js';
+import { useVisto } from './ui.js';
 
 /** Mas de esto y la pared se llena: se pintan estos y el numero dice el resto. */
 const TOPE_PALOTES = 30;
@@ -61,25 +61,6 @@ function Palotes({ llenos, hasta = llenos }: { llenos: number; hasta?: number })
   for (let desde = 0; desde < total; desde += 5)
     grupos.push(<Grupo key={desde} desde={desde} llenos={Math.min(llenos, total)} total={total} />);
   return <span className="palotes">{grupos}</span>;
-}
-
-/** Marca la seccion como vista la primera vez que asoma: ahi se rayan los palotes. */
-function useVisto<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [visto, setVisto] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (el === null || visto) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) setVisto(true);
-      },
-      { threshold: 0.3 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [visto]);
-  return { ref, visto };
 }
 
 function Fila({
