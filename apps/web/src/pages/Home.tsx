@@ -22,6 +22,7 @@ import { segun } from '../genero.js';
 import { FormularioNombre, useCrearPeleon } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { Escenario } from '../Escenario.js';
+import { Ventana } from '../Ventana.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
@@ -479,15 +480,17 @@ export function Home() {
             ),
             // Decorativa: el nombre ya va en el texto, o son de muestra.
             extra: (
-              <Escenario
-                className="portada-escena"
-                figuras={escena.map((brute) => ({
-                  appearance: brute.appearance,
-                  slug: brute.slug,
-                  weapon: armaVisible(brute.weapons),
-                  nombre: brute.name,
-                }))}
-              />
+              <Ventana className="portada-ventana">
+                <Escenario
+                  className="portada-escena"
+                  figuras={escena.map((brute) => ({
+                    appearance: brute.appearance,
+                    slug: brute.slug,
+                    weapon: armaVisible(brute.weapons),
+                    nombre: brute.name,
+                  }))}
+                />
+              </Ventana>
             ),
           };
 

@@ -90,6 +90,11 @@ export const NOVEDADES: readonly Novedad[] = [
           'Los títulos cuelgan de cadenas como letreros de lata. En la ficha, la experiencia tiene su medidor y la vida va con las demás cifras, escritas con tiza en una pizarra.',
       },
       {
+        tipo: 'cambio',
+        texto:
+          'Los peleones se asoman por una ventana de madera. En la portada da a la bahía, con los cerros y el ascensor y el cielo de la hora que sea; la primera vez que entras, se abren los postigos.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'El historial de la ficha ya no se queda en las últimas 20 peleas: «Ver más peleas» trae las anteriores.',
