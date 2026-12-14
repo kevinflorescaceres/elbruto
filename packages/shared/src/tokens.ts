@@ -1,5 +1,5 @@
 /**
- * Tokens de interfaz (ARTE-Y-TOKENS.md §2.2). Un solo sitio para los valores
+ * Tokens de interfaz (`apps/web/DESIGN.md`). Un solo sitio para los valores
  * que comparten la interfaz y el arte.
  *
  * La direccion es que manda la paleta del arte: `tinta` es el mismo trazo con

@@ -1245,7 +1245,7 @@ const CABEZAS: Shape[][] = [
  * en los dos ojos (la luz viene de un sitio), asi que no va por `parDeOjos`, que
  * lo pondria en espejo. Es lo que deja ver los ojos en las pieles oscuras, donde
  * la tinta no pasa de 2,5:1. Nunca se pone luz alrededor de un rasgo
- * (ARTE-Y-TOKENS.md §1.5).
+ * (ARTE.md §5).
  */
 function brillosDePupila(y: number, r: number): Shape[] {
   return [-7.9, 6.1].map((x) => ({ d: circulo(x, y, r), fill: 'trapo', stroke: false }));
@@ -2846,7 +2846,7 @@ const pickFrom = <T>(list: readonly T[], index: number): T => {
  * Pieles retiradas, y con cual se pintan mientras. La 4 ('#6f4529') hasta que el
  * dibujo deje leer cejas, boca y brazos sobre ella: la tinta no pasa de 2:1 y ni
  * trazos mas gruesos, ni brillos, ni otro contorno lo arreglaron
- * (ARTE-Y-TOKENS.md §1.5). El motor la sigue sorteando y la apariencia guardada no
+ * (ARTE.md §5). El motor la sigue sorteando y la apariencia guardada no
  * cambia: al quitarla de aqui, todos los que la tienen la recuperan, tambien los
  * creados mientras.
  */
@@ -2864,7 +2864,7 @@ function pielDe(skinColor: number): string {
 export function lookFrom(appearance: Appearance, slug: string): Look {
   const ropa = pickFrom(PALETA.ropa, appearance.clothColor);
   // Si la faja sale del mismo color que el jubon, desaparece dentro: se coge la
-  // siguiente de la lista (ARTE-Y-TOKENS.md §1.6).
+  // siguiente de la lista (ARTE.md §6).
   const iFaja = appearance.clothColor2 ?? clothColor2For(slug);
   const faja =
     pickFrom(PALETA.ropa, iFaja) === ropa

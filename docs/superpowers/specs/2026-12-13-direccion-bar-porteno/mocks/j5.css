@@ -1,0 +1,105 @@
+/* Combate y ranking en el estilo del bar porteño */
+.encabezado { margin-top: 64px; }
+.encabezado p.bajada { margin: 14px 0 0; color: var(--suave); font-size: 15px; }
+/* Combate: marcador + lienzo + reproductor son un solo aparato */
+.aparato { margin-top: 26px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px #6b4a2e, 0 0 0 4px #c9a14a, 0 0 0 6px var(--tinta), 0 14px 30px #000a; }
+.marcador { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px 18px; background: #2a2420; }
+.vida { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.vida.der { grid-template-columns: 1fr auto; } .vida.der .cabeza { order: 2; } .vida.der .datos { text-align: right; }
+.vida .cabeza { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: #3b3128; box-shadow: 0 0 0 2px #c9a14a; position: relative; }
+.vida .cabeza > div { position: absolute; width: 140%; height: 230%; left: -20%; top: -6%; }
+.vida .nombre { font: 700 17px/1.2 var(--fx); text-transform: uppercase; color: var(--tarjeta); }
+.vida .nombre small { font: 400 13px/1 var(--fr); letter-spacing: .1em; color: var(--suave); margin-left: 8px; }
+.vida .barra { margin-top: 6px; height: 18px; } .vida .barra i { --c: #b5483a; }
+.vida.der .barra i { margin-left: auto; }
+.contra { font: 400 22px/1 var(--ft); color: var(--acento); }
+.lienzo { position: relative; height: 430px; }
+.lienzo .bar { height: 100%; border-radius: 0; box-shadow: none; }
+.lienzo .bar .p { height: 64%; width: 24%; }
+.golpe { position: absolute; z-index: 4; left: 47%; top: 150px; padding: 8px 16px 10px; background: #d8a046; color: #22262a; font: 400 30px/1 var(--ft); border-radius: 4px; transform: rotate(-4deg); box-shadow: 0 6px 12px #0008; }
+.golpe::before, .golpe::after { content: ''; position: absolute; top: -22px; width: 2px; height: 22px; background: repeating-linear-gradient(#a59a86 0 4px, #5c554a 4px 6px); }
+.golpe::before { left: 14px; } .golpe::after { right: 14px; }
+.dano { position: absolute; z-index: 4; font: 400 34px/1 var(--ft); color: #f3e7cf; text-shadow: 0 3px 0 #9a3a2c, 0 0 12px #000; }
+.reproductor { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 12px; background: #2a2420; border-top: 2px solid #c9a14a; }
+.reproductor button { display: inline-flex; align-items: center; gap: 8px; font: 400 16px/1 var(--fr); letter-spacing: .1em; text-transform: uppercase; padding: 12px 18px; border-radius: 8px; border: 0; cursor: pointer;
+  color: var(--tarjeta); background: #3d342c; box-shadow: inset 0 0 0 2px #c9a14a88, 0 3px 0 #15110e; }
+.reproductor button:hover { background: #4a3f35; }
+.narracion { margin-top: 14px; }
+.narracion .tira .clave { font-size: 16px; }
+.narracion .tira .txt b { text-transform: none; font-weight: 400; }
+.narracion .tira .txt b strong { font-weight: 700; color: #9a3a2c; }
+.estado { margin: 40px 0 10px; font: 400 14px/1 var(--fr); letter-spacing: .14em; text-transform: uppercase; color: var(--suave); text-align: center; }
+/* Fin del combate */
+.fin { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 26px; align-items: center; }
+.fin h2 { margin: 0; font: 400 clamp(44px, 6vw, 72px)/1 var(--ft); color: var(--acento); }
+.fin .cronica { margin: 12px 0 0; font-size: 18px; color: var(--tarjeta); max-width: 52ch; }
+.fin .logros { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.fin .logros span { background: var(--tarjeta); color: var(--tinta); font: 700 14px/1 var(--fx); padding: 9px 12px; border-radius: 3px; border-left: 8px solid #d8a046; }
+.fin .logros span.nivel { border-left-color: #b5483a; }
+.fin .pelear p { color: var(--suave); }
+.compartir { margin-top: 12px; text-align: center; } .compartir a { color: var(--acento); }
+/* Ranking */
+.rk { margin-top: 22px; padding: 18px; border-radius: 12px; background: var(--hondo); box-shadow: 0 0 0 3px #6b4a2e, 0 0 0 4px #c9a14a, 0 0 0 6px var(--tinta), 0 10px 24px #0008; }
+.rk-cab { display: grid; grid-template-columns: 64px 1fr 220px; gap: 12px; padding: 0 14px 10px; font: 400 13px/1 var(--fr); letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+.rk-cab span:last-child { text-align: right; }
+.rk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rk-fila { display: grid; grid-template-columns: 64px 1fr 220px; gap: 12px; align-items: center; min-height: 66px; text-decoration: none; background: var(--tarjeta); color: var(--tinta); border-radius: 3px; box-shadow: 0 2px 4px #0006; overflow: hidden; }
+.rk-fila:hover { outline: 3px solid var(--acento); }
+.rk-puesto { align-self: stretch; display: grid; place-items: center; background: var(--clave); color: var(--tarjeta); font: 400 22px/1 var(--fr); }
+.rk-fila.podio1 .rk-puesto, .rk-fila.podio2 .rk-puesto, .rk-fila.podio3 .rk-puesto { background: #3b3128; }
+.medalla { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font: 400 20px/1 var(--ft); color: #22262a; background: #d8a046; box-shadow: 0 0 0 3px #22262a; }
+.podio2 .medalla { background: #c9c3b6; } .podio3 .medalla { background: #b07a4a; }
+.rk-nombre { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rk-nombre .mini { width: 42px; height: 52px; flex: none; }
+.rk-nombre b { font: 700 18px/1.2 var(--fx); text-transform: uppercase; }
+.rk-nombre .yo { font: 400 14px/1 var(--fx); color: var(--tinta2); text-transform: none; }
+.racha { margin-left: 4px; font: 400 13px/1 var(--fr); letter-spacing: .08em; text-transform: uppercase; color: #9a3a2c; border: 2px solid currentColor; border-radius: 4px; padding: 4px 7px; transform: rotate(-3deg); white-space: nowrap; }
+.rk-marcador { text-align: right; padding-right: 16px; }
+.rk-marcador b { display: block; font: 700 18px/1.1 var(--fx); }
+.rk-marcador span { font-size: 14px; color: var(--tinta2); }
+.rk-propia { position: sticky; bottom: 12px; margin-top: 16px; }
+.rk-propia .rk-fila { box-shadow: 0 0 0 3px #d8a046, 0 8px 18px #000a; }
+.rk-propia .rk-puesto { background: #d8a046; color: #22262a; }
+.mas { margin: 18px 0 0; text-align: center; } .mas button { font: 400 16px/1 var(--fr); letter-spacing: .1em; text-transform: uppercase; padding: 12px 20px; border-radius: 8px; border: 0; cursor: pointer; color: var(--tarjeta); background: #3d342c; box-shadow: inset 0 0 0 2px #c9a14a88; }
+@media (max-width: 820px) {
+  .marcador { grid-template-columns: 1fr; gap: 10px; } .contra { text-align: center; }
+  .lienzo { height: 330px; } .lienzo .bar .p { width: 40%; } .golpe { font-size: 22px; left: 30%; top: 120px; }
+  .fin { grid-template-columns: minmax(0, 1fr); }
+  .rk-cab { display: none; } .rk-fila { grid-template-columns: 52px 1fr; } .rk-marcador { grid-column: 2; text-align: left; padding: 0 0 10px; margin-top: -8px; }
+  .rk-marcador b { display: inline; margin-right: 8px; } .rk-nombre .mini { display: none; } .rk-nombre { padding-top: 10px; flex-wrap: wrap; gap: 6px 10px; }
+}
+
+/* El titulo de pagina tambien cuelga */
+h1.seccion.colgado { display: inline-flex; position: relative; margin-top: 70px; padding: 10px 20px 12px; background: #d8a046; color: #22262a; border-radius: 4px; box-shadow: 0 6px 12px #0007; transform-origin: 50% -30px; }
+h1.seccion.colgado small { color: #4a3a22; }
+h1.seccion.colgado::before, h1.seccion.colgado::after { content: ''; position: absolute; top: -30px; width: 2px; height: 30px; background: repeating-linear-gradient(#a59a86 0 4px, #5c554a 4px 6px); }
+h1.seccion.colgado::before { left: 22px; } h1.seccion.colgado::after { right: 22px; }
+h1.seccion.colgado { font: 400 34px/1 var(--ft); margin-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) { h1.seccion.colgado { animation: columpio 1.4s cubic-bezier(.2, .9, .3, 1.4) both .2s; } }
+.fin .logros span.subida { border-left-color: #b5483a; }
+@media (max-width: 820px) {
+  .marcador { grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; } .contra { display: none; }
+  .vida { gap: 6px; } .vida .cabeza { width: 38px; height: 38px; } .vida .nombre { font-size: 14px; } .vida .nombre small { display: block; margin: 2px 0 0; }
+  .lienzo .bar .p.izq { left: 4% !important; } .lienzo .bar .p.der { left: auto !important; right: 4%; }
+  .golpe { left: 50%; transform: translateX(-50%) rotate(-4deg); top: 158px; font-size: 20px; } .dano { left: auto !important; right: 8%; top: 200px !important; font-size: 28px; }
+  .rk-marcador span .largo { display: none; }
+}
+/* Fin del combate como modal */
+.fin-modal { border: 0; padding: 0; background: transparent; max-width: min(860px, calc(100vw - 28px)); width: 100%; color: inherit; }
+.fin-modal::backdrop { background: rgba(20, 14, 10, .62); backdrop-filter: blur(3px); }
+.fin-modal .fin { margin: 0; position: relative; }
+.fin-modal .cerrar { grid-column: 1 / -1; justify-self: center; background: none; border: 0; padding: 6px; font: inherit; font-size: 15px; color: var(--acento); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .fin-modal[open] { animation: cae .7s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: 50% -40px; }
+  .fin-modal[open]::backdrop { animation: oscurece .4s ease-out both; }
+  @keyframes cae { 0% { opacity: 0; transform: translateY(-40px) rotate(-3deg); } 60% { transform: translateY(6px) rotate(1deg); } 100% { opacity: 1; transform: none; } }
+  @keyframes oscurece { from { opacity: 0; } }
+}
+.ver-final { text-align: center; margin-top: 18px; }
+.boton-sec { font: 400 16px/1 var(--fr); letter-spacing: .1em; text-transform: uppercase; padding: 12px 20px; border-radius: 8px; border: 0; cursor: pointer; color: var(--tarjeta); background: #3d342c; box-shadow: inset 0 0 0 2px #c9a14a88; }
+.aparato { margin-top: 34px; }
+/* La marca como antes: placa de lata con remaches, sin cadenas, en slab */
+.marca { font-family: 'Alfa Slab One', serif !important; animation: none !important; transform: none !important; }
+.marca::before, .marca::after { content: none !important; }
+.fin-modal { padding: 10px; overflow: visible; }
+.fin-modal h2:focus { outline: none; }

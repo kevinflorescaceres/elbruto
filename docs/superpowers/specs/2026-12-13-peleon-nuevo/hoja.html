@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>hoja</title>
+<style>body{margin:0;background:#ddd;font:12px sans-serif}.f{display:flex;flex-wrap:wrap;gap:4px;padding:6px}svg{background:#f4f1ea}</style>
+<body><div id="r"></div><script src="peleon.js"></script><script>
+let h='';for(const estilo of ['plumon','grabado']){h+='<div class="f">';for(const p of ELENCO){h+=`<svg width="200" height="280" viewBox="-10 0 220 280">${peleon({...p,estilo,pose:'guardia'})}</svg>`}h+='</div>'}
+h+='<div class="f">';for(const pose of ['guardia','golpe','recibe','reposo'])h+=`<svg width="200" height="280" viewBox="-10 0 220 280">${peleon({...ELENCO[0],estilo:'tinta',pose})}</svg>`;h+='</div>';
+document.getElementById('r').innerHTML=h;</script>

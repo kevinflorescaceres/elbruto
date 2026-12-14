@@ -245,8 +245,10 @@ escala de `:root` y aquí. La escala es 12 · 14 · 15 · 17 · 19 · 21 · 25 �
 Una columna centrada de 52rem como mucho, con 16 px de margen lateral y 64 px de aire al pie. Cada
 pantalla abre con el cartel de madera a todo lo ancho bajo la barra superior, y lo de debajo es papel.
 
-- **Un solo punto de corte, 48rem.** Por debajo, móvil; por encima, escritorio. No hay otro ancho, salvo
-  un ajuste para pantallas muy estrechas (24rem).
+- **Un punto de corte principal, 48rem.** Por debajo, móvil; por encima, escritorio. Hay tres ajustes
+  más, cada uno para un caso concreto: los botones del reproductor en 320 px (`max-width: 24rem`), el
+  buscador de «Mis peleones» cuando hay sitio (`min-width: 30rem`) y el móvil apaisado (`max-width: 47.99rem and max-height: 30rem`). Un ajuste nuevo
+  dice en un comentario qué caso resuelve.
 - **Espaciado en múltiplos de 4** (4 a 64 px). Un título lleva más aire encima que debajo: 40 px sobre
   un h2 y 24 px sobre un h3.
 - **Nunca scroll lateral.** El marcador y la ventana de combate miden 100vw; la página recorta con
@@ -254,6 +256,26 @@ pantalla abre con el cartel de madera a todo lo ancho bajo la barra superior, y 
 - **Zonas de toque de 44 px** en todos los botones y en los enlaces de la barra, aunque se vean más
   pequeños.
 - El hover solo existe con ratón (`hover: hover`): en táctil se quedaría pegado.
+
+### Ranking en el móvil
+
+Lista densa de tres columnas, no tarjetas ni scroll horizontal: un ranking se recorre buscando, no
+leyendo (entran 13 filas en 390 px; con tarjetas, 7).
+
+- Un solo panel con todas las filas, separador de 2 px. Columnas: **puesto** (34 px, a la derecha, en
+  tinta suave), **nombre** (crece, con `ellipsis`: los nombres llegan a 20 caracteres) y **nivel con
+  récord apilados**, a la derecha.
+- Cada fila entera es el enlace.
+- **Barra fija al pie con el puesto propio** («Tu peleón»), fuera del scroll y con el formato de las
+  filas. Su puesto sale de la ficha y desempata igual que la lista (`puestoDe` en `routes.ts`). Sin
+  peleón, no se pinta.
+- Por encima de 48rem, la tabla de cuatro columnas, con la fila propia al pie en papel hundido. Los tres
+  primeros llevan el puesto en cartel. Sin retratos.
+
+### Ficha en el móvil
+
+Estadísticas en una fila de tarjetas estrechas. Sin hacer: retrato pequeño junto al nombre y botón de
+pelea fijo abajo.
 
 ## Elevation & Depth
 
@@ -310,6 +332,10 @@ Piezas de madera y papel que se pulsan.
 - **Apagado:** papel hundido con letra y borde de lápiz, sin opacidad y sin canto: se ve en espera, no
   roto.
 - **Enlaces que parecen botón:** `<Link className="boton">`, nunca un botón dentro de un enlace.
+- **Sin estilos en línea**, salvo anchos que salen de los datos (barras): `style={{}}` no lleva nada más.
+- Los componentes base viven en `ui.tsx` (`Boton`, `Tarjeta`, `Chips`, `Estadistica`, `Barra`,
+  `Pagina`, `TarjetaBoton`); los propios del juego, en su archivo (`Escenario`, `NadieAqui`,
+  `EscenaCombate`, `CompartirEnlace`, `Resultado`).
 
 ### Chips
 
@@ -360,8 +386,9 @@ madera) y, en pequeño, los nombres en el escenario, el podio del ranking y el n
 
 ### El marcador y el escenario
 
-El combate vive sobre papel hundido, con la barra de vida en verde de vida. Los textos del lienzo usan
-las dos Alegreya y la tinta de la paleta.
+El combate vive sobre papel hundido (no sobre el papel de la página: con el mismo color no se leía como
+superficie propia), con la barra de vida en verde de vida. Los valores del lienzo están en `LIENZO`
+(`packages/shared/src/tokens.ts`). Los textos del lienzo usan las dos Alegreya y la tinta de la paleta.
 
 Cada combate pasa en un sitio con nombre (`art/escenarios.ts`, ocho, elegido por la semilla). La cámara
 está un poco alzada: el fondo acaba en y = 262, por encima de los pies (357), y el suelo es un plano que
@@ -390,7 +417,7 @@ el relevo en el mismo punto. Ni madera ni oro: el sitio no se gana (The Cartel R
 - **Don't** usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).
 - **Don't** usar verde o rojo fuera de los resultados.
 - **Don't** dar sombras blandas a tarjetas en reposo (The Sin-Neblina Rule).
-- **Don't** añadir otro punto de corte: el único es 48rem.
+- **Don't** añadir un punto de corte sin decir en un comentario qué caso resuelve: el principal es 48rem.
 - **Don't** hacer modo oscuro sin rehacer antes el arte.
 - **Don't** copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de
   personaje (plan.md §11).

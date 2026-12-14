@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camorra · J5 Bar porteño · combate</title><link rel="stylesheet" href="base5.css"><link rel="stylesheet" href="j.css"><link rel="stylesheet" href="j2.css"><link rel="stylesheet" href="j3.css"><link rel="stylesheet" href="j4.css"><link rel="stylesheet" href="j5.css"></head>
+<body><div class="pagina">
+<header class="cabecera"><p class="marca"><a href="#">Camorra</a></p>
+<nav aria-label="Principal" data-escalon><a href="#">Mis peleones</a><a href="#">Ranking</a><a href="#">Glosario</a></nav></header>
+<main>
+<h1 class="solo-lector">El Tila contra Chascón</h1>
+<section class="aparato" aria-label="Combate">
+  <div class="marcador">
+    <div class="vida"><div class="cabeza"><div data-hoy="p0"></div></div><div class="datos"><span class="nombre">El Tila<small>nivel 7</small></span><div class="barra" role="img" aria-label="Vida de El Tila: 58 de 92"><i style="--v:63%"></i></div></div></div>
+    <span class="contra">contra</span>
+    <div class="vida der"><div class="cabeza"><div data-hoy="p7"></div></div><div class="datos"><span class="nombre">Chascón<small>nivel 8</small></span><div class="barra" role="img" aria-label="Vida de Chascón: 31 de 88"><i style="--v:35%"></i></div></div></div>
+  </div>
+  <div class="lienzo">
+    <div class="bar"><div class="boiserie"></div><div class="espejo">Camorra</div><div class="repisa" data-repisa="16"></div><div class="piso"></div>
+      <div class="p izq" style="left:26%" data-hoy="p0" data-v="guardia"></div>
+      <div class="p der" style="left:48%" data-hoy="p7" data-v="guardia" data-espejo></div>
+    </div>
+    <p class="golpe">¡Zancadilla!</p>
+    <p class="dano" style="left:66%;top:250px">−12</p>
+  </div>
+  <div class="reproductor" role="group" aria-label="Controles del combate">
+    <button type="button">❚❚ Pausa</button><button type="button" aria-label="Velocidad por 2">×2</button><button type="button">Ir al final ▶▶</button><button type="button">Leer el combate</button>
+  </div>
+</section>
+<div class="narracion"><div class="tira"><span class="clave">▶</span><div class="txt"><b>El Tila le mete una <strong>zancadilla</strong> a Chascón, que se va al suelo: −12.</b></div></div></div>
+
+
+<dialog class="fin-modal" id="fin" aria-labelledby="fin-t"><div class="fin panel">
+  <div role="status">
+    <h2 id="fin-t" tabindex="-1" autofocus>Ganaste</h2>
+    <p class="cronica">El Tila tumbó a Chascón con una zancadilla y lo remató con la banqueta cuando ya no se levantaba.</p>
+    <div class="logros"><span>+18 de experiencia</span><span class="subida">¡Sube a nivel 8!</span><span>4 ganadas seguidas</span></div>
+  </div>
+  <div>
+    <div class="pelear"><button class="boton" type="button">Elegir mejora</button><p>Te quedan <b>3</b> peleas hoy</p></div>
+    <p class="compartir"><a href="#">Copiar el enlace de este combate</a></p>
+  </div>
+<button class="cerrar" type="button" onclick="document.getElementById('fin').close()">Ver la pelea otra vez</button></div></dialog>
+<p class="ver-final"><button type="button" class="boton-sec" onclick="document.getElementById('fin').showModal()">Ver cómo termina</button></p>
+</main>
+</div><nav class="titulos" aria-label="Fondo y escena (solo maqueta)">
+<div class="grupo"><span>Fondo</span><a data-k="hora" href="auto">Según la hora</a><a data-k="hora" href="fijo">Fijo</a></div>
+<div class="grupo"><span>Ver hora</span><a data-k="hora" href="8">Mañana</a><a data-k="hora" href="13">Mediodía</a><a data-k="hora" href="19">Atardecer</a><a data-k="hora" href="23">Noche</a></div>
+</nav><script>document.addEventListener('DOMContentLoaded',()=>{const q=new URLSearchParams(location.search);const hv=q.get('hora')||'auto';const h=hv!=='auto'&&hv!=='fijo'?+hv:new Date().getHours();const f=hv==='fijo'?'m':h>=6&&h<11?'amanecer':h>=11&&h<17?'3':h>=17&&h<21?'1':'4';document.body.classList.add('fondo-'+f);const nombre={amanecer:'mañana (amanecer)','3':'mediodía (azulejo)','1':'atardecer','4':'noche de puerto',m:'fijo (muro descascarado)'}[f];document.body.insertAdjacentHTML('beforeend','<p class="reloj">'+(hv==='fijo'?'Fondo fijo: muro descascarado':'Son las '+h+' h: '+nombre)+'</p>');document.documentElement.classList.remove('titulo-2','titulo-3');document.documentElement.classList.add('titulo-1');document.querySelectorAll('.titulos a').forEach(a=>{const k=a.dataset.k,v=a.getAttribute('href');const p=new URLSearchParams(location.search);a.toggleAttribute('aria-current',(p.get(k)||(k==='hora'?'auto':'puerto'))===v);p.set(k,v);a.href='?'+p.toString();})});</script><script src="feria.js"></script><script src="j4.js"></script><script src="peleones-hoy.js"></script><script src="hoy.js"></script><script>document.addEventListener("DOMContentLoaded",()=>{if(new URLSearchParams(location.search).get("fin")!=="no")setTimeout(()=>document.getElementById("fin").showModal(),1600)})</script></body></html>

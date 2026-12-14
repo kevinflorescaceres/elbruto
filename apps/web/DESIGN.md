@@ -161,7 +161,7 @@ Don't:
 - Don't usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).
 - Don't usar verde o rojo fuera de los resultados.
 - Don't dar sombras blandas a tarjetas en reposo (The Sin-Neblina Rule).
-- Don't añadir otro punto de corte: el único es 48rem.
+- Don't añadir un punto de corte sin decir en un comentario qué caso resuelve: el principal es 48rem.
 - Don't hacer modo oscuro sin rehacer antes el arte.
 - Don't copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de
 Do:

@@ -1,0 +1,39 @@
+/* J2 «Bar porteño» sin calamina: muro pintado liso, ventana a la bahia, letreros de lata. Letras intercambiables. */
+@import url('https://fonts.googleapis.com/css2?family=Shrikhand&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@500;600&family=Big+Shoulders+Stencil+Display:wght@800;900&family=Big+Shoulders+Text:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=DM+Serif+Display&family=Work+Sans:wght@400;600;700&display=swap');
+:root { --fondo: #2b3a42; --panel: #33454e; --hondo: #24323a;
+  --ft: 'Alfa Slab One', serif; --fx: 'Courier Prime', monospace; --fr: 'Fjalla One', sans-serif; --mayus: uppercase; --fx-peso: 700; --ft-peso: 400; --fx-tam: 17px; }
+.letra-b { --ft: 'Shrikhand', serif; --fx: 'Barlow', sans-serif; --fr: 'Barlow Condensed', sans-serif; --mayus: none; --fx-tam: 17px; }
+.letra-c { --ft: 'Big Shoulders Stencil Display', sans-serif; --ft-peso: 900; --fx: 'IBM Plex Mono', monospace; --fr: 'Big Shoulders Text', sans-serif; --fx-peso: 600; --fx-tam: 16px; }
+.letra-d { --ft: 'DM Serif Display', serif; --fx: 'Work Sans', sans-serif; --fr: 'Work Sans', sans-serif; --mayus: none; --fx-tam: 17px; }
+body { background: var(--fondo) radial-gradient(120% 60% at 50% 0, rgba(255,255,255,.05), transparent 70%); font-family: var(--fx); font-size: var(--fx-tam); }
+.marca, .titulo, h2.seccion, .boton, .nivel b { font-family: var(--ft); font-weight: var(--ft-peso); }
+nav, .etq, .tecla, .rotulo, .tira .clave, h2.seccion small, .cuenta-peleas, .cuenta-peleas b, .sello, .nivel { font-family: var(--fr); }
+.tira .txt b, .campo, .lleva span { font-family: var(--fx); font-weight: var(--fx-peso); text-transform: var(--mayus); }
+.letra-c .titulo { font-size: clamp(36px, 5vw, 58px); letter-spacing: .01em; } .letra-c h2.seccion { font-size: 34px; } .letra-c .marca { font-size: 40px; }
+.letra-d .titulo { font-size: clamp(34px, 4.6vw, 52px); }
+.panel, .lista { background-image: none; }
+/* Coleccion */
+.coleccion { margin-top: 18px; padding: 20px; border-radius: 12px; background: var(--hondo); box-shadow: 0 0 0 4px var(--borde), 0 0 0 6px var(--tinta); }
+.coleccion h3 { margin: 0 0 14px; font: 400 24px/1 var(--ft); font-weight: var(--ft-peso); display: flex; align-items: baseline; gap: 12px; }
+.coleccion h3 small { font: 400 15px/1 var(--fr); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+.coleccion + .coleccion { margin-top: 22px; }
+.armero { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 10px; }
+.pieza { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; height: 100%; padding: 10px 6px 8px; border: 0; border-radius: 4px; cursor: pointer; font: inherit;
+  background: var(--tarjeta); color: var(--tinta); box-shadow: 0 2px 4px #0006; }
+.pieza .dib { height: 62px; width: 100%; display: grid; place-items: center; } .pieza .dib svg { max-height: 62px; max-width: 88%; }
+.pieza .nom { font: var(--fx-peso) 13px/1.15 var(--fx); text-transform: var(--mayus); text-align: center; }
+.pieza.falta { background: transparent; color: var(--suave); box-shadow: inset 0 0 0 2px #ffffff26; }
+.pieza.falta .dib { filter: grayscale(1) brightness(.75); opacity: .5; }
+.pieza:hover { outline: 3px solid var(--acento); }
+.baraja { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.baraja .tira { width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit; }
+.baraja .tira .clave { font-size: 11px; letter-spacing: .06em; writing-mode: vertical-rl; transform: rotate(180deg); width: 30px; }
+.baraja .tira .txt { padding-left: 40px; min-height: 54px; display: flex; flex-direction: column; justify-content: center; }
+.baraja .falta { background: transparent; color: var(--suave); box-shadow: inset 0 0 0 2px #ffffff26; }
+.baraja .falta .clave { background: #ffffff14; color: var(--suave); }
+.baraja .falta .txt span { color: var(--suave); }
+.vertodo { margin: 16px 0 0; } .vertodo a { color: var(--acento); }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* Selector de letras (solo maqueta) */
+.letras { position: fixed; z-index: 10; right: 14px; bottom: 14px; display: flex; gap: 6px; padding: 8px; border-radius: 10px; background: #111c; font: 600 13px/1 system-ui, sans-serif; }
+.letras a { color: #eee; text-decoration: none; padding: 8px 10px; border-radius: 6px; } .letras a[aria-current] { background: var(--acento); color: #222; }
