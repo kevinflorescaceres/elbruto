@@ -6,6 +6,7 @@ import { SelloRacha } from '../SelloRacha.js';
 import { FilaRanking, Marcador } from '../FilaRanking.js';
 import { segun } from '../genero.js';
 import { Boton, Pagina, useVolverAPortada } from '../ui.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 export function RankingPage() {
   const ranking = useQuery({ queryKey: ['ranking'], queryFn: api.ranking });
@@ -24,8 +25,8 @@ export function RankingPage() {
 
   if (ranking.isPending)
     return (
-      <Pagina>
-        <p className="apagado">Cargando…</p>
+      <Pagina esperando="letrero">
+        <Esqueleto forma="lista" />
       </Pagina>
     );
 

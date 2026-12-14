@@ -97,6 +97,11 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'arreglo',
         texto:
+          'Camorra abre antes: la portada llega medio segundo más rápido con una conexión lenta, y mientras carga una página se ve su forma en vez de un «Cargando…».',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
           'El historial de la ficha ya no se queda en las últimas 20 peleas: «Ver más peleas» trae las anteriores.',
       },
       {
