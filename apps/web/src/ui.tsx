@@ -47,7 +47,7 @@ function EnlaceTuyo() {
     return <NavLink to={`/b/${unico.slug}`}>{unico.name}</NavLink>;
   return (
     <NavLink to="/" end>
-      {brutes.length === 0 ? 'Haz el tuyo' : 'Mis peleones'}
+      {brutes.length === 0 ? 'Haz el tuyo' : 'Hoy'}
     </NavLink>
   );
 }
@@ -60,14 +60,14 @@ function EnlaceCuenta() {
 }
 
 /**
- * La vuelta a la portada, con un solo nombre: «Mis peleones» si los tienes (es lo
- * que ensena la portada) y «Portada» si no. Antes el visitante leia «Mis peleones»
+ * La vuelta a la portada, con un solo nombre: «Hoy» si tienes peleones (la
+ * portada abre con lo de hoy) y «Portada» si no. Antes el visitante leia «Mis peleones»
  * sin tener ninguno, y la misma vuelta se llamaba de tres formas.
  */
 export function useVolverAPortada(): { a: string; texto: string } {
   const me = useMe();
   const tiene = (me.data?.brutes.length ?? 0) > 0;
-  return { a: '/', texto: tiene ? 'Mis peleones' : 'Portada' };
+  return { a: '/', texto: tiene ? 'Hoy' : 'Portada' };
 }
 
 /**

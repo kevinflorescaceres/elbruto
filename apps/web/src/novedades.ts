@@ -48,6 +48,17 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-14',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Hoy en la calle',
+        texto:
+          'la portada abre con la tabla del día: quién ha ganado más peleas hoy, las peleas que merece la pena ver (batacazos y rachas cortadas) y un solo botón para ir a pelear con el peleón que más peleas tiene por delante. La tabla se cierra a medianoche y vuelve a empezar.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-13',
     puntos: [
       {

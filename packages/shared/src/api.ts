@@ -298,6 +298,45 @@ export const rankingSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 
+// --- GET /api/hoy ---
+/** Un peleon en la tabla del dia: victorias y derrotas solo de hoy. */
+const filaHoySchema = z.object({
+  rank: z.number().int().positive(),
+  name: z.string(),
+  slug: z.string(),
+  level: z.number().int().positive(),
+  wins: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+});
+
+const ladoDestacadaSchema = z.object({
+  name: z.string(),
+  slug: z.string(),
+  level: z.number().int().positive(),
+});
+
+export const destacadaSchema = z.object({
+  id: z.string(),
+  /** batacazo: gano el de menos nivel contra un gigante. racha: corto una racha visible. */
+  tipo: z.enum(['batacazo', 'racha']),
+  ganador: ladoDestacadaSchema,
+  perdedor: ladoDestacadaSchema,
+  /** La racha que se corto, solo en las de tipo racha. */
+  racha: z.number().int().positive().nullable(),
+});
+
+export const hoySchema = z.object({
+  /** Los que mas han ganado hoy, solo con alguna victoria. */
+  ranking: z.array(filaHoySchema),
+  /** Peleones de jugadores (no bots) que han peleado hoy. */
+  participantes: z.number().int().nonnegative(),
+  /** Los peleones de quien pregunta que han peleado hoy, con su puesto. */
+  mios: z.array(filaHoySchema),
+  destacadas: z.array(destacadaSchema),
+  /** Cuando se cierra el dia (y vuelven las peleas). */
+  cierraA: z.iso.datetime(),
+});
+
 // --- POST /api/reports (PLAN.md §11) ---
 export const reportBody = z.object({
   slug: z.string().min(1),
@@ -335,3 +374,5 @@ export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
+export type Hoy = z.infer<typeof hoySchema>;
+export type Destacada = z.infer<typeof destacadaSchema>;

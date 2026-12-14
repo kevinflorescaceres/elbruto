@@ -3,44 +3,9 @@ import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useMe } from '../hooks.js';
 import { SelloRacha } from '../SelloRacha.js';
+import { FilaRanking, Marcador } from '../FilaRanking.js';
 import { segun } from '../genero.js';
-import { Boton, Pagina, record, useVolverAPortada } from '../ui.js';
-
-interface Fila {
-  rank: number;
-  name: string;
-  slug: string;
-  level: number;
-  wins: number;
-  losses: number;
-  racha?: number | null;
-}
-
-/** Nivel y récord apilados: es lo que permite pasar de cuatro columnas a tres. */
-function Marcador({ fila }: { fila: Fila }) {
-  return (
-    <span className="rk-marcador">
-      <span className="rk-nivel">Nivel {fila.level}</span>
-      <span className="apagado">{record(fila.wins, fila.losses)}</span>
-    </span>
-  );
-}
-
-function FilaRanking({ fila, mia }: { fila: Fila; mia: boolean }) {
-  // La fila entera es el enlace: a 390 px el objetivo tactil es la fila.
-  return (
-    <Link to={`/b/${fila.slug}`} className={mia ? 'rk-fila mia' : 'rk-fila'}>
-      <span className="rk-puesto">
-        {fila.rank <= 3 ? <span className="cartel">{fila.rank}</span> : fila.rank}
-      </span>
-      <span className="rk-nombre rk-con-sello">
-        <span className="rk-nombre-texto">{fila.name}</span>
-        <SelloRacha racha={fila.racha ?? null} />
-      </span>
-      <Marcador fila={fila} />
-    </Link>
-  );
-}
+import { Boton, Pagina, useVolverAPortada } from '../ui.js';
 
 export function RankingPage() {
   const ranking = useQuery({ queryKey: ['ranking'], queryFn: api.ranking });

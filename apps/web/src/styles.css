@@ -4498,3 +4498,126 @@ main.ancha,
 .tablilla-metal {
   color: var(--metal);
 }
+
+/* --- Portada de quien ya juega: lo de hoy (PortadaDiaria.tsx) --- */
+
+.hoy-bloque + .hoy-bloque {
+  margin-top: var(--e-8);
+}
+
+/* La barra fija de /ranking no existe aqui: sin el hueco de abajo. */
+.hoy-bloque .rk-panel {
+  margin-bottom: 0;
+}
+
+.hoy-nota {
+  margin: 0 0 var(--e-2);
+}
+
+/* El mejor de los mios fuera de la tabla: aparte, para no leerse como el siguiente. */
+.hoy-bloque .hoy-propia {
+  margin-top: var(--e-2);
+}
+
+/* Titulo y nota a la izquierda; el enlace al ranking general, pequeno, a la derecha. */
+.hoy-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-3);
+  margin-bottom: var(--e-2);
+}
+
+.hoy-cabecera h2 {
+  margin-bottom: 0;
+}
+
+.hoy-cabecera .hoy-nota {
+  margin: var(--e-1) 0 0;
+}
+
+/* Los enlaces de al lado de un titulo: pequenos, pero con 24 px de alto para el dedo (WCAG 2.5.8). */
+.hoy-enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: var(--t-meta);
+}
+
+/* Destino de «Ver todos mis peleones»: el titulo no queda pegado al borde de arriba. */
+#mis-peleones {
+  scroll-margin-top: var(--e-6);
+}
+
+/* El boton unico: una fila, no una tarjeta alta. */
+.hoy-turno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2) var(--e-3);
+  margin-bottom: 0;
+  padding-block: var(--e-2);
+}
+
+.hoy-turno-ficha {
+  align-items: center;
+}
+
+.hoy-destacadas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--e-2);
+}
+
+.hoy-destacada {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'tipo ver'
+    'texto ver';
+  align-items: center;
+  column-gap: var(--e-3);
+  padding: var(--e-2) var(--e-3);
+  color: inherit;
+  text-decoration: none;
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+}
+
+.hoy-destacada:hover {
+  background: var(--papel-hondo);
+}
+
+.hoy-destacada-tipo {
+  grid-area: tipo;
+  font-size: var(--t-meta);
+  color: var(--tinta-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hoy-destacada-texto {
+  grid-area: texto;
+}
+
+.hoy-destacada-ver {
+  grid-area: ver;
+  color: var(--tinta-suave);
+}
+
+.hoy-tu-dia {
+  margin-bottom: 0;
+}
+
+.hoy-tu-dia p {
+  margin: 0;
+}
+
+.hoy-tu-dia p + p {
+  margin-top: var(--e-2);
+}

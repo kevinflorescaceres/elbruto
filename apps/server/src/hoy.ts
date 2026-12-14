@@ -1,0 +1,119 @@
+/**
+ * La portada de quien ya juega: quien gana mas hoy, las peleas de hoy que hay
+ * que ver y cuando se cierra el dia. Solo consulta: no decide nada del juego.
+ * No crea guardian: sin cookie, `mios` va vacio.
+ */
+import type { FastifyInstance } from 'fastify';
+import type { Hoy } from '@camorra/shared';
+import { inicioDelDia, nextReset, prisma } from './db.js';
+import { elegirDestacadas, type PeleaDelDia } from './destacadas.js';
+import { currentKeeperId } from './keeper.js';
+
+/** Filas de la tabla del dia: pocas, para que el boton de pelear quede cerca. */
+export const HOY_MAX = 5;
+/**
+ * Cuantas peleas de hoy, las mas recientes, se miran para elegir destacadas.
+ * ponytail: con mucho trafico, guardar las destacadas al terminar cada pelea.
+ */
+const PELEAS_MIRADAS = 500;
+
+interface FilaSql {
+  slug: string;
+  name: string;
+  level: number;
+  keeperId: string | null;
+  wins: number;
+  losses: number;
+  rank: number;
+}
+
+interface PeleaSql {
+  id: string;
+  createdAt: Date;
+  ganoA: boolean;
+  rachaAntesA: number;
+  rachaAntesB: number;
+  nivelA: number;
+  nivelB: number;
+  nameA: string;
+  slugA: string;
+  botA: boolean;
+  nameB: string;
+  slugB: string;
+  botB: boolean;
+}
+
+export function registerHoy(app: FastifyInstance): void {
+  app.get('/api/hoy', async (request): Promise<Hoy> => {
+    const desde = inicioDelDia();
+    const keeperId = await currentKeeperId(request);
+
+    // Cada pelea cuenta para los dos lados: defender y ganar tambien es ganar.
+    // El orden es el de la tabla; el slug solo deshace empates para que sea estable.
+    const [tabla, peleas] = await Promise.all([
+      prisma.$queryRaw<FilaSql[]>`
+        WITH lados AS (
+          SELECT "bruteAId" AS id, "winnerId" = "bruteAId" AS gano
+          FROM "Fight" WHERE "createdAt" >= ${desde}
+          UNION ALL
+          SELECT "bruteBId", "winnerId" = "bruteBId"
+          FROM "Fight" WHERE "createdAt" >= ${desde}
+        ),
+        tabla AS (
+          SELECT b.slug, b.name, b.level, b."keeperId",
+            (COUNT(*) FILTER (WHERE l.gano))::int AS wins,
+            (COUNT(*) FILTER (WHERE NOT l.gano))::int AS losses
+          FROM lados l JOIN "Brute" b ON b.id = l.id
+          WHERE NOT b."isBot"
+          GROUP BY b.id
+        )
+        SELECT *, (ROW_NUMBER() OVER (ORDER BY wins DESC, losses ASC, level ASC, slug ASC))::int AS rank
+        FROM tabla ORDER BY rank`,
+      // Los niveles, los de la pelea: los snapshots, no el nivel de hoy.
+      prisma.$queryRaw<PeleaSql[]>`
+        SELECT f.id, f."createdAt", f."winnerId" = f."bruteAId" AS "ganoA",
+          f."rachaAntesA", f."rachaAntesB",
+          (f."snapshotA"->>'level')::int AS "nivelA", (f."snapshotB"->>'level')::int AS "nivelB",
+          a.name AS "nameA", a.slug AS "slugA", a."isBot" AS "botA",
+          b.name AS "nameB", b.slug AS "slugB", b."isBot" AS "botB"
+        FROM "Fight" f
+        JOIN "Brute" a ON a.id = f."bruteAId"
+        JOIN "Brute" b ON b.id = f."bruteBId"
+        WHERE f."createdAt" >= ${desde}
+        ORDER BY f."createdAt" DESC
+        LIMIT ${PELEAS_MIRADAS}`,
+    ]);
+
+    const fila = ({ rank, name, slug, level, wins, losses }: FilaSql) => ({
+      rank,
+      name,
+      slug,
+      level,
+      wins,
+      losses,
+    });
+
+    return {
+      ranking: tabla
+        .filter((f) => f.wins > 0)
+        .slice(0, HOY_MAX)
+        .map(fila),
+      participantes: tabla.length,
+      mios: keeperId === null ? [] : tabla.filter((f) => f.keeperId === keeperId).map(fila),
+      destacadas: elegirDestacadas(peleas.map(aPeleaDelDia)),
+      cierraA: nextReset().toISOString(),
+    };
+  });
+}
+
+function aPeleaDelDia(p: PeleaSql): PeleaDelDia {
+  return {
+    id: p.id,
+    createdAt: p.createdAt,
+    ganoA: p.ganoA,
+    a: { name: p.nameA, slug: p.slugA, level: p.nivelA, isBot: p.botA },
+    b: { name: p.nameB, slug: p.slugB, level: p.nivelB, isBot: p.botB },
+    rachaAntesA: p.rachaAntesA,
+    rachaAntesB: p.rachaAntesB,
+  };
+}

@@ -109,6 +109,7 @@ function Desafio({ rival }: { rival: BruteProfile }) {
     mutationFn: (mio: string) => api.startFight(mio, rival.slug),
     onSuccess: async (res) => {
       await queryClient.invalidateQueries({ queryKey: ['me'] });
+      await queryClient.invalidateQueries({ queryKey: ['hoy'] });
       await queryClient.invalidateQueries({ queryKey: ['brute', rival.slug] });
       await navigate(`/fight/${res.fightId}`);
     },
