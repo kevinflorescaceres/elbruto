@@ -1,6 +1,6 @@
 ---
 name: desplegar
-description: Úsala cuando Kevin pida desplegar Camorra a producción (kamal deploy), publicar el release de novedades, o cuando un despliegue tarde, falle o haya que comprobar que salió bien.
+description: Úsala cuando Kevin pida desplegar Camorra a producción o a staging (kamal deploy), publicar el release de novedades, o cuando un despliegue tarde, falle o haya que comprobar que salió bien.
 ---
 
 # Desplegar Camorra
@@ -29,6 +29,28 @@ kamal deploy                      # cada despliegue
 kamal app logs -f                 # logs de la app
 kamal accessory exec backup --reuse "sh backup.sh"   # backup a mano
 ```
+
+## Staging
+
+`https://camorra-staging.florescaceres.cl`. Todo lo de abajo vale igual añadiendo `-d staging` a cada
+orden de `kamal` y cambiando el dominio en las comprobaciones. Diferencias:
+
+- `config/deploy.staging.yml` se funde encima de `deploy.yml`; los secretos salen de
+  `.kamal/secrets.staging` (con destino, `.kamal/secrets` no se lee). Servicio `camorra-staging`:
+  contenedores, imagen y Postgres (`camorra-staging-db`) propios; no toca nada de producción.
+- Se despliega desde la **rama de integración** de turno (hoy `integracion/bar-porteno`), no desde
+  `main`: trabaja en un worktree de esa rama al día con `origin`. Los PRs de la serie apuntan a ella;
+  cuando la serie está lista, un PR de la integración a `main` y se despliega producción como siempre.
+  Si `main` avanza, se mergea `main` en la integración (no rebase: la rama es compartida).
+- Sin backups, sin ntfy y con `NO_INDEX` (`X-Robots-Tag: noindex`). La base se puede tirar y rehacer.
+- No hace falta entrada de novedades para desplegar a staging, ni release de GitHub.
+- Primera vez (o tras borrar la base): `kamal accessory boot db -d staging`, luego
+  `kamal deploy -d staging`. No `kamal setup -d staging`: arrancaría también `backup` (inofensivo, sin
+  credenciales, pero inútil). Los bots salen de `kamal app exec -d staging --reuse "pnpm seed"` si
+  Kevin lo pide.
+- Fuera del repo: `~/.config/camorra/staging-postgres-password` y el certificado de origen de
+  Cloudflare `~/.config/camorra/staging-origin-{cert,key}.pem` (el de producción no cubre el
+  subdominio). En Cloudflare, registro A `camorra-staging` → IP del VPS, con la nube naranja.
 
 ## Antes
 

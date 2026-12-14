@@ -80,6 +80,12 @@ Produccion: `https://camorra.florescaceres.cl`, en un VPS compartido con otras a
 Kamal construye desde el **commit** HEAD: lo no commiteado no se despliega. Cómo desplegar, dónde
 están los secretos, los accessories (`db`, `backup`) y los comandos: skill `desplegar`.
 
+**Staging:** `https://camorra-staging.florescaceres.cl`, destino `staging` de Kamal (`-d staging`):
+`config/deploy.staging.yml` encima de `deploy.yml`, `.kamal/secrets.staging`, servicio y base propios
+(`camorra-staging-db`), sin backups y con `NO_INDEX`. Se despliega desde la rama de integracion de turno
+(hoy `integracion/bar-porteno`), que es donde se mergean los PRs de una serie grande; la serie entra en
+`main` con un solo PR al final. Detalle en la skill `desplegar`.
+
 **Detras del proxy de Cloudflare (nube naranja, SSL Full strict):** apagar la nube naranja deja la app
 sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Con `EXIGIR_PROXY` la app
 responde 403 a lo que no llega por Cloudflare. Detalle en

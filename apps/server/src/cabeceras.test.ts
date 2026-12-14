@@ -24,3 +24,20 @@ it('manda CSP, sin iframes ajenos, sin Referer y sin adivinar tipos', async () =
   expect(String(res.headers['strict-transport-security'])).toContain('max-age=31536000');
   expect(String(res.headers['permissions-policy'])).toContain('camera=()');
 });
+
+it('sin NO_INDEX no pide que no se indexe', async () => {
+  const res = await app.inject({ url: '/api/health' });
+  expect(res.headers['x-robots-tag']).toBeUndefined();
+});
+
+it('con NO_INDEX (staging) pide que no se indexe nada', async () => {
+  process.env.NO_INDEX = 'true';
+  const staging = await buildApp();
+  try {
+    const res = await staging.inject({ url: '/api/health' });
+    expect(res.headers['x-robots-tag']).toBe('noindex, nofollow');
+  } finally {
+    delete process.env.NO_INDEX;
+    await staging.close();
+  }
+});
