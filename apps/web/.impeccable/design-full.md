@@ -614,6 +614,24 @@ cadenas y quieta. La alternativa que se probó: colgada de dos cadenas, columpi�
 - El fondo de la hora es una capa fija aparte (un `::before` con `position: fixed`), no
   `background-attachment: fixed`: en el móvil esa propiedad o no funciona o repinta en cada scroll.
 
+### Esperas
+
+- **Nada de «Cargando…» suelto.** Mientras llegan los datos se ve la forma de la página
+  (`Esqueleto.tsx`): letrero de lata apagado, tiras crema al 22 % y, en la portada y la ficha, la ventana con
+  los postigos echados. Late despacio (1,6 s) y aparece a los 300 ms, para que una espera corta no parpadee;
+  con «reducir movimiento», quieta. Para el lector de pantalla es un `role="status"` con «Cargando…».
+- **La cabecera también espera** (`Pagina esperando`): el letrero apagado y sin texto, o las líneas de la
+  cabecera compacta de la ficha y el combate, en su sitio. El esqueleto mide al menos una pantalla, para que
+  el pie no suba y salga despedido. Una espera que sigue a otra sale ya, sin los 300 ms, y el foco pasa de la
+  espera a la página (no cae a `body`).
+- **Antes del JS**, en la portada, `index.html` ya trae la ventana cerrada en medio del muro (`.arranque`).
+  La primera ventana que se monta después abre los postigos: la espera acaba abriéndose. Las demás rutas
+  no tienen ventana que abrir y el servidor la quita (`arranqueDe` en `web.ts`): solo queda el muro.
+- **Letras de reserva a medida** (`Fjalla respaldo`, `Abril respaldo`, `Alfa respaldo`, con `size-adjust`):
+  mientras llegan las de verdad, el texto ocupa lo mismo y la barra superior no se parte en dos filas.
+- Lo que hace que no haga falta esperar: `/me` viaja dentro del HTML, las letras del texto se precargan y
+  el servidor anuncia el trozo de JS de cada página (ver `apps/server/src/web.ts`).
+
 ## Do's and Don'ts
 
 ### Do:

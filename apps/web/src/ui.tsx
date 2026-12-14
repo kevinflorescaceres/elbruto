@@ -3,7 +3,16 @@
  * dejen de resolver cada hueco con un `style={{}}` suelto: todo lo visual sale
  * de los tokens y de aqui.
  */
-import { useCallback, useEffect, useId, useReducer, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
@@ -163,6 +172,62 @@ export interface Cabecera {
   compacta?: boolean;
 }
 
+/**
+ * Donde estaba el foco cuando una pagina de espera dio paso a la de verdad. Son dos
+ * arboles distintos: sin esto el foco caia a <body> y el teclado volvia al principio.
+ */
+let focoTrasEspera: string | null = null;
+
+function apuntarFoco(): void {
+  const activo = document.activeElement;
+  if (activo === null || activo === document.body) return;
+  focoTrasEspera =
+    activo instanceof HTMLAnchorElement && activo.getAttribute('href') !== null
+      ? `a[href="${CSS.escape(activo.getAttribute('href') ?? '')}"]`
+      : '#contenido';
+}
+
+function devolverFoco(): void {
+  if (focoTrasEspera === null) return;
+  const selector = focoTrasEspera;
+  focoTrasEspera = null;
+  if (document.activeElement !== null && document.activeElement !== document.body) return;
+  const destino =
+    document.querySelector<HTMLElement>(selector) ?? document.getElementById('contenido');
+  destino?.focus();
+}
+
+/** La cabecera mientras se espera: su sitio y su forma, sin texto (Esqueleto.tsx). */
+function CabeceraVacia({ forma, ancha }: { forma: 'letrero' | 'compacta'; ancha: boolean }) {
+  return (
+    <section
+      className={[
+        'cabecera',
+        'cabecera-vacia',
+        forma === 'compacta' ? 'compacta' : '',
+        ancha ? 'ancha' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-hidden
+    >
+      <div className="cabecera-dentro">
+        <div className="cabecera-texto">
+          {forma === 'letrero' ? (
+            <div className="letrero letrero-pagina esq-letrero-colgado">{'\u00a0'}</div>
+          ) : (
+            <>
+              <div className="esq-linea esq-volver" />
+              <div className="esq-linea esq-titulo" />
+            </>
+          )}
+          <div className="esq-linea esq-bajada" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Barra superior de madera y contenedor. Envuelve cada pantalla. */
 export function Pagina({
   children,
@@ -171,6 +236,7 @@ export function Pagina({
   pegada,
   sinAvisos,
   ancha,
+  esperando,
 }: {
   children: ReactNode;
   volver?: { a: string; texto: string };
@@ -181,7 +247,15 @@ export function Pagina({
   sinAvisos?: boolean;
   /** Mas ancho que el texto corrido: la ficha, con su escenario al lado de los datos. */
   ancha?: boolean;
+  /**
+   * Pagina de espera: pinta el hueco de la cabecera que vendra (con letrero, o la
+   * compacta de la ficha y el combate) y, al irse, deja el foco a la siguiente.
+   */
+  esperando?: 'letrero' | 'compacta';
 }) {
+  const espera = esperando !== undefined;
+  useLayoutEffect(() => (espera ? apuntarFoco : undefined), [espera]);
+  useEffect(devolverFoco, []);
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
   const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : null;
@@ -222,6 +296,9 @@ export function Pagina({
       </header>
       {/* El salto lleva al titulo: el cartel va fuera de <main> porque cruza la pagina. */}
       <div id="contenido" tabIndex={-1}>
+        {cabecera === undefined && esperando !== undefined && (
+          <CabeceraVacia forma={esperando} ancha={ancha === true} />
+        )}
         {cabecera !== undefined && (
           <section
             className={[

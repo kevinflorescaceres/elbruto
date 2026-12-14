@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { esRutaDelFrontend, registerWeb } from './web.js';
+import { arranqueDe, datosIniciales, esRutaDelFrontend, precargas, registerWeb } from './web.js';
 
 // Un build de mentira: lo justo para ver como sirve los ficheros estaticos.
 const dist = mkdtempSync(join(tmpdir(), 'camorra-dist-'));
@@ -86,4 +86,45 @@ it('conoce cada pagina que declara el router de la web', () => {
   for (const ruta of rutas) {
     expect(esRutaDelFrontend(ruta.replace(/:\w+/g, 'x-1')), ruta).toBe(true);
   }
+});
+
+it('los datos del HTML no se pueden cerrar desde un nombre', () => {
+  // Un peleon puede llamarse como quiera: si su nombre cerrara el bloque, lo que
+  // siguiera seria HTML de la pagina.
+  const bloque = datosIniciales({ brutes: [{ name: '</script><img src=x onerror=alert(1)>' }] });
+  expect(bloque.match(/<\/script>/g)).toHaveLength(1);
+  expect(bloque.endsWith('</script>')).toBe(true);
+  const json = /<script[^>]*>(.*)<\/script>$/s.exec(bloque)?.[1] ?? '';
+  expect(JSON.parse(json)).toEqual({
+    me: { brutes: [{ name: '</script><img src=x onerror=alert(1)>' }] },
+  });
+});
+
+it('la ventana cerrada del arranque sale solo en la portada', () => {
+  // El index.html de verdad: si alguien quita las marcas, la ventana saldria en todas.
+  const html = readFileSync(resolve(import.meta.dirname, '../../web/index.html'), 'utf8');
+  expect(arranqueDe(html, '/')).toBe(html);
+  for (const ruta of ['/b/el-tila', '/ranking', '/fight/abc', '/no-existe']) {
+    const fuera = arranqueDe(html, ruta);
+    expect(fuera).not.toContain('arranque-ventana');
+    expect(fuera).not.toContain('class="postigo');
+    // Queda el aviso para el lector de pantalla, que es lo que espera Esqueleto.tsx.
+    expect(fuera).toContain('<div class="arranque" role="status">');
+    expect(fuera).toContain('Cargando…');
+  }
+});
+
+it('anuncia el trozo de la pagina de la ruta, sin repetir lo del trozo principal', () => {
+  const manifiesto = {
+    'index.html': { file: 'assets/index-a.js', isEntry: true, imports: ['_comun.js'] },
+    '_comun.js': { file: 'assets/comun-b.js' },
+    '_ficha.js': { file: 'assets/ficha-dep-c.js', imports: ['_comun.js'] },
+    'src/pages/Brute.tsx': { file: 'assets/Brute-d.js', imports: ['_ficha.js', '_comun.js'] },
+  };
+  expect(precargas(manifiesto, '/b/el-tila')).toEqual([
+    '<link rel="modulepreload" crossorigin href="/assets/Brute-d.js" />',
+    '<link rel="modulepreload" crossorigin href="/assets/ficha-dep-c.js" />',
+  ]);
+  // La portada va en el trozo principal: nada que anunciar.
+  expect(precargas(manifiesto, '/')).toEqual([]);
 });

@@ -18,6 +18,7 @@ import { useBrute } from '../hooks.js';
 import type { ArmaVista } from '../art/parts.js';
 import { api, ApiError } from '../api.js';
 import { describeSkill, describeWeapon } from '../skillText.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 // Los mismos nombres que la ficha: antes era una copia aparte y podian divergir.
 const STAT_NAMES: Record<string, string> = Object.fromEntries(
@@ -144,7 +145,7 @@ export function LevelUpPage() {
   if (pending.isPending)
     return (
       <Pagina>
-        <p className="apagado">Cargando…</p>
+        <Esqueleto forma="lista" />
       </Pagina>
     );
 

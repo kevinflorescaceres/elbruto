@@ -37,6 +37,7 @@ import {
   ordenarPeleones,
   sentido,
 } from '../ordenPeleones.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 /*
  * Dos peleones de muestra, sacados del motor igual que cualquier otro: la cara
@@ -442,7 +443,7 @@ export function Home() {
   if (me.isPending) {
     return (
       <Pagina>
-        <p className="apagado">Cargando…</p>
+        <Esqueleto forma="portada" />
       </Pagina>
     );
   }

@@ -12,7 +12,22 @@
     <title>Camorra</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Lo que se ve mientras baja el JS: la ventana con los postigos echados (styles.css,
+         .arranque). React lo sustituye al montar, y la ventana de la portada los abre.
+         Solo la portada abre una ventana: en las demas rutas el servidor quita lo que va
+         entre las marcas (web.ts, arranqueDe) y queda el muro. -->
+    <div id="root">
+      <div class="arranque" role="status">
+        <span class="solo-lector">Cargando…</span>
+        <!-- ventana-arranque -->
+        <div class="ventana cerrada arranque-ventana" aria-hidden="true">
+          <div class="ventana-vista"></div>
+          <div class="postigo izq"></div>
+          <div class="postigo der"></div>
+        </div>
+        <!-- /ventana-arranque -->
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
