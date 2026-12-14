@@ -1,76 +1,112 @@
 ---
 name: Camorra
-description: Peleas de taberna en papel y tinta, con la madera y el oro reservados para lo que se gana.
+description: Un bar porteño de Valparaíso con la bahía por la ventana; tiras crema a máquina sobre pizarra y madera, y oro para la acción de cada pantalla.
 colors:
   tinta: '#241f1c'
-  tinta-suave: '#4a3b2c'
-  papel: '#ede3d0'
-  papel-claro: '#f7efdc'
-  papel-hondo: '#e2d3b6'
-  madera: '#4a2f1c'
-  oro: '#e4c07a'
-  bronce: '#cc8d5b'
-  plata: '#cfcdc6'
-  linea: '#8a7860'
-  acento: '#7a3a3a'
-  acento-hondo: '#5c2b2b'
-  gana: '#3f5c3f'
-  pierde: '#7a3a3a'
-  vida: '#5f7245'
+  tinta-suave: '#55585a'
+  crema: '#ede3cc'
+  suave: '#c9d3d2'
+  pizarra: '#33454e'
+  pizarra-honda: '#24323a'
+  noche: '#232a31'
+  carbon: '#2a2420'
+  carbon-claro: '#3d342c'
+  clave: '#2f4a5e'
+  clave-honda: '#1b2c38'
+  madera: '#6b4a2e'
+  madera-honda: '#3b2519'
+  filete: '#c9a14a'
+  oro: '#d8a046'
+  oro-claro: '#f0c36a'
+  oro-hondo: '#8f6627'
+  plata: '#c9c3b6'
+  bronce: '#c08a58'
+  oxido: '#b5483a'
+  pierde: '#9a4a35'
+  gana: '#2f5f3a'
+  cadena: '#a59a86'
+  cadena-honda: '#5c554a'
 typography:
   display:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: 'clamp(34px, 26px + 2.6vw, 56px)'
-    fontWeight: 800
-    lineHeight: 1.02
-    letterSpacing: '-0.015em'
-  headline:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '34px'
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: '-0.01em'
-  title:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '25px'
-    fontWeight: 800
-    lineHeight: 1.15
-  title-small:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '21px'
-    fontWeight: 800
-    lineHeight: 1.15
-  lead:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
-    fontSize: '19px'
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: 'clamp(30px, 22px + 2.4vw, 46px)'
     fontWeight: 400
+    lineHeight: 1.05
+  headline:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '34px'
+    fontWeight: 400
+    lineHeight: 1
+  title:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '28px'
+    fontWeight: 400
+    lineHeight: 1
+  title-small:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '22px'
+    fontWeight: 400
+    lineHeight: 1.1
+  cifra:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '34px'
+    fontWeight: 400
+    lineHeight: 1
   body:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
     fontSize: '17px'
     fontWeight: 400
     lineHeight: 1.5
   body-small:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
     fontSize: '15px'
     fontWeight: 400
-  label:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
-    fontSize: '14px'
+    lineHeight: 1.45
+  dato:
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
+    fontSize: '18px'
+    fontWeight: 700
+    lineHeight: 1.25
+  campo:
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
+    fontSize: '22px'
+    fontWeight: 700
+    lineHeight: 1
+  rotulo:
+    fontFamily: "'Fjalla One', 'Arial Narrow', sans-serif"
+    fontSize: '15px'
     fontWeight: 400
-  label-titulo:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '14px'
-    fontWeight: 700
-  label-marca:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '12px'
-    fontWeight: 700
-  button:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '17px'
-    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: '0.14em'
+  rotulo-chico:
+    fontFamily: "'Fjalla One', 'Arial Narrow', sans-serif"
+    fontSize: '13px'
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: '0.1em'
+  boton:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '26px'
+    fontWeight: 400
+    lineHeight: 1
+  boton-secundario:
+    fontFamily: "'Fjalla One', 'Arial Narrow', sans-serif"
+    fontSize: '16px'
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: '0.1em'
+  marca:
+    fontFamily: "'Alfa Slab One', Georgia, serif"
+    fontSize: '34px'
+    fontWeight: 400
+    lineHeight: 1
 rounded:
-  radio: '3px'
+  tira: '3px'
+  letrero: '4px'
+  tecla: '8px'
+  boton: '10px'
+  panel: '12px'
+  pildora: '999px'
 spacing:
   e-1: '4px'
   e-2: '8px'
@@ -83,341 +119,555 @@ spacing:
   e-12: '48px'
   e-16: '64px'
 components:
-  boton:
-    backgroundColor: '{colors.papel-hondo}'
+  boton-dorado:
+    backgroundColor: '{colors.oro}'
     textColor: '{colors.tinta}'
-    typography: '{typography.button}'
-    rounded: '{rounded.radio}'
-    padding: '8px 16px'
+    typography: '{typography.boton}'
+    rounded: '{rounded.boton}'
+    padding: '18px'
+    height: '64px'
+  boton-secundario:
+    backgroundColor: '{colors.carbon-claro}'
+    textColor: '{colors.crema}'
+    typography: '{typography.boton-secundario}'
+    rounded: '{rounded.tecla}'
+    padding: '12px 20px'
     height: '44px'
-  boton-hover:
-    backgroundColor: '{colors.acento}'
-    textColor: '{colors.papel-claro}'
-  boton-principal:
-    backgroundColor: '{colors.acento}'
-    textColor: '{colors.papel-claro}'
-    typography: '{typography.button}'
-    rounded: '{rounded.radio}'
-    padding: '8px 16px'
-    height: '44px'
-  boton-principal-hover:
-    backgroundColor: '{colors.acento-hondo}'
-  boton-apagado:
-    backgroundColor: '{colors.papel-hondo}'
-    textColor: '{colors.linea}'
-  tarjeta:
-    backgroundColor: '{colors.papel-claro}'
+  tecla:
+    backgroundColor: '{colors.pizarra-honda}'
+    textColor: '{colors.crema}'
+    typography: '{typography.rotulo}'
+    rounded: '{rounded.tecla}'
+    padding: '16px 10px'
+    height: '52px'
+  tira:
+    backgroundColor: '{colors.crema}'
     textColor: '{colors.tinta}'
-    rounded: '{rounded.radio}'
-    padding: '16px'
+    typography: '{typography.dato}'
+    rounded: '{rounded.tira}'
+    padding: '8px 12px 8px 64px'
+  tira-clave:
+    backgroundColor: '{colors.clave}'
+    textColor: '{colors.crema}'
+    typography: '{typography.rotulo}'
+    width: '52px'
+  panel:
+    backgroundColor: '{colors.pizarra}'
+    textColor: '{colors.crema}'
+    rounded: '{rounded.panel}'
+    padding: '22px'
+  panel-hondo:
+    backgroundColor: '{colors.pizarra-honda}'
+    textColor: '{colors.crema}'
+    rounded: '{rounded.panel}'
+    padding: '18px'
   campo:
-    backgroundColor: '{colors.papel-claro}'
+    backgroundColor: '{colors.crema}'
     textColor: '{colors.tinta}'
-    typography: '{typography.body}'
-    rounded: '{rounded.radio}'
-    padding: '8px 12px'
-  chip:
-    backgroundColor: '{colors.papel-hondo}'
+    typography: '{typography.campo}'
+    rounded: '{rounded.tira}'
+    padding: '14px'
+  letrero:
+    backgroundColor: '{colors.oro}'
     textColor: '{colors.tinta}'
-    typography: '{typography.body-small}'
-    rounded: '{rounded.radio}'
-    padding: '2px 8px'
-  cartel:
-    backgroundColor: '{colors.madera}'
-    textColor: '{colors.oro}'
-    typography: '{typography.label-titulo}'
-    rounded: '{rounded.radio}'
-    padding: '2px 8px'
-  barra-superior:
-    backgroundColor: '{colors.madera}'
-    textColor: '{colors.oro}'
-    height: '44px'
+    typography: '{typography.title}'
+    rounded: '{rounded.letrero}'
+    padding: '10px 20px 12px'
+  marca:
+    backgroundColor: '{colors.oro}'
+    textColor: '{colors.tinta}'
+    typography: '{typography.marca}'
+    rounded: '{rounded.letrero}'
+    padding: '10px 22px 12px'
 ---
+
+<!--
+Sistema «Bar porteño», aprobado el 2026-12-13 (Fase 0.3) y aplicado por partes en la 0.4: la base
+(tokens, letras, fondo de la hora, botones, tiras, campos, barra y marca) va primero; los componentes
+propios (letrero colgado, medidores, ventana del peleón, modal único) y cada pantalla, en PRs
+siguientes. Fuente y maquetas: docs/superpowers/specs/2026-12-13-direccion-bar-porteno/.
+-->
 
 # Design System: Camorra
 
 ## Overview
 
-**Creative North Star: "El tablero de la timba"**
+**Creative North Star: «El bar porteño»**
 
-Una mesa de apuestas en la trastienda de una taberna: madera oscura, fichas de oro y, encima, el papel
-donde se apunta quién ganó y quién perdió. La interfaz es ese papel. Papel claro, tinta casi negra y
-esquinas casi rectas, con el mismo trazo con el que se dibujan los peleones: la interfaz y el arte son
-una sola pluma. La madera con letra de oro es el color de lo que se gana, y sale poco.
+Un bar de Valparaíso a media tarde: muro gastado, ventana a la bahía con los cerros y el ascensor, piso de
+baldosas a cuadros, letreros de lata colgados de cadenas, el espejo pintado y la pizarra. Es una cantina
+chilena de hoy, no una taberna de época. La interfaz es lo que hay sobre la barra: tiras de papel crema
+escritas a máquina, paneles de pizarra con marco de madera y filete dorado, y botones gruesos que se hunden
+como teclas de rocola.
 
-Los controles son piezas de la mesa: se ven recios, con borde de tinta, y se notan al tocarlos. Lo que
-se pulsa tiene peso y se hunde. El resto se queda callado para que el combate sea lo que se mira. La
-densidad es la de un juego de móvil que se abre desde un enlace: una columna, cifras en columna para
-comparar de un vistazo y nada que obligue a leer instrucciones.
+La página es oscura y cambia con la hora del teléfono. Lo claro es lo que se lee: las tiras crema. El
+peleón vive en una ventana con marco de madera, con la bahía detrás. El oro marca la acción de cada
+pantalla y lo que se gana; nada chillón, nada rosado.
+
+El tono es socarrón y seco, como la voz de `PRODUCT.md`. Nada de caricatura de pobreza ni de lo infantil:
+los objetos del bar están cuidados y gastados por el uso, no rotos.
 
 **Key Characteristics:**
 
-- Papel y tinta en todo; madera y oro solo en la barra superior, el cartel de cada pantalla y los
-  carteles de lo ganado.
-- Bordes de tinta de 2 px y esquinas de 3 px en tarjetas, botones, campos y chips.
-- Dos letras de la misma familia: Alegreya para títulos, cifras y botones; Alegreya Sans para leer.
-- Un solo punto de corte (48rem) y zonas de toque de 44 px.
-- Sin modo oscuro: el arte no lo tiene.
+- Fondo oscuro con grano y manchas de pintura, que sigue la hora (amanecer, azulejo, atardecer, noche de
+  puerto) o queda fijo si se elige en Opciones.
+- Tiras crema con un bloque de color a la izquierda: la unidad de contenido de todo el juego.
+- Paneles de pizarra con doble borde: madera, filete dorado y tinta.
+- Cuatro letras: Abril Fatface (letrero), Courier Prime (a máquina), Fjalla One (rótulos) y Alfa Slab One
+  (solo la marca).
+- Un solo botón dorado por pantalla, grueso y con canto, que se hunde al pulsar.
+- Letreros de sección colgados de cadenas, que se columpian al aparecer.
+- Movimiento con un momento propio (la apertura de la portada) y el resto sobrio; quieto con «reducir
+  movimiento».
 
 ## Colors
 
-Una paleta de papel envejecido y tinta, sacada del propio arte de los peleones, con un rojo de vino para
-actuar y la madera y el oro para premiar.
+Pizarra azul, madera y crema sobre un fondo de noche; oro moderado para actuar y premiar, rojo óxido
+solo para la vida y para perder.
 
 ### Primary
 
-- **Rojo de vino** (acento): las acciones principales («Buscar pelea», «Crear») y el anillo de foco. Es
-  uno de los colores de ropa que pueden llevar los peleones.
-- **Vino hondo** (acento-hondo): el rojo de vino al pasar el ratón por un botón principal.
+- **Oro de letrero** (oro, `#d8a046`): el botón dorado (la acción de la pantalla), los letreros de
+  sección, la barra de experiencia, la medalla del primer puesto, la marca y el anillo de foco sobre
+  oscuro. Con **oro claro** (`#f0c36a`) arriba hace el degradado del botón, y **oro hondo** (`#8f6627`) es su
+  canto.
+- **Filete dorado** (filete, `#c9a14a`): la línea fina de los marcos (paneles, ventana, medallones,
+  medidores). Es una línea, nunca un relleno.
 
 ### Secondary
 
-- **Madera de mostrador** (madera): la barra superior, el cartel con el título de cada pantalla y los
-  carteles de lo ganado.
-- **Oro de ficha** (oro): la letra sobre la madera (marca, enlaces de la barra, nombres en el
-  escenario, podio del ranking) y la selección de texto.
+- **Pizarra** (pizarra, `#33454e`) y **pizarra honda** (pizarra-honda, `#24323a`): los paneles; la honda,
+  para los que contienen listas (ranking, colección, historial) y para las teclas en reposo.
+- **Azul de clave** (clave, `#2f4a5e`; **clave honda**, `#1b2c38`): el bloque de la izquierda de cada tira
+  y del campo. Dice qué es la tira (un número, una inicial, un icono).
+- **Madera** (madera, `#6b4a2e`; **madera honda**, `#3b2519`): marcos de la ventana y de los paneles, y el
+  zócalo de la escena. **Sin fondos de tablas de madera** en ninguna superficie.
 
 ### Tertiary
 
-- **Verde de partida ganada** (gana) y **rojo de partida perdida** (pierde): solo en «Ganó» y
-  «Perdió», siempre con la palabra.
-- **Verde de vida** (vida): el relleno de la barra de vida, en el lienzo y en el marcador.
+- **Rojo óxido** (oxido, `#b5483a`): el relleno de la barra de vida. No es color de texto (4,2:1 sobre
+  crema).
+- **Perdió** (pierde, `#9a4a35`, 4,8:1 sobre crema) y **Ganó** (gana, `#2f5f3a`, 5,8:1): solo en los sellos
+  de resultado, siempre con la palabra.
+- **Plata** (`#c9c3b6`) y **bronce** (`#c08a58`, 5,4:1 con tinta): segundo y tercer puesto, y los escalones de racha por
+  debajo del oro.
 
 ### Neutral
 
-- **Tinta** (tinta): texto, bordes y contornos. Es el trazo del arte.
-- **Tinta corrida** (tinta-suave): texto secundario, ayudas y detalle.
-- **Papel de pliego** (papel): el fondo de la página.
-- **Papel nuevo** (papel-claro): tarjetas y campos, lo que se apoya sobre la página.
-- **Papel hundido** (papel-hondo): superficies hundidas: el lienzo del combate, el panel del retrato,
-  las barras, los chips y el botón secundario.
-- **Lápiz** (linea): bordes suaves, separadores y el estado apagado.
+- **Tinta** (tinta, `#241f1c`): el texto sobre crema y oro, y el contorno de los peleones. Es el mismo
+  `TRAZO` del arte: la interfaz y el dibujo comparten pluma. (Las maquetas usaban `#22262a`; se queda la
+  tinta del arte para no tocar al peleón).
+- **Tinta corrida** (tinta-suave, `#55585a`): texto secundario sobre crema.
+- **Crema** (crema, `#ede3cc`): las tiras, los campos y el texto principal sobre oscuro.
+- **Gris de muro** (suave, `#c9d3d2`): texto secundario, rótulos y enlaces de la barra sobre oscuro.
+- **Noche** (noche, `#232a31`): el color de base del fondo, debajo de las capas de cada hora.
+- **Carbón** (carbon, `#2a2420`; **carbón claro**, `#3d342c`): el aparato del combate (marcador y
+  reproductor) y el botón secundario.
+- **Cadena** (`#a59a86` y `#5c554a`): los eslabones de los letreros colgados.
+
+### Fondos de la hora
+
+El fondo de la página no es un color: es una capa fija con grano (`feTurbulence`, 9 % de opacidad) y
+manchas radiales sobre un degradado vertical. Se elige por la hora local al cargar y al volver a la pestaña:
+
+| Franja      | Horas   | Degradado (arriba → abajo)      | Manchas                              | Cielo de la ventana (`--cielo1..3`) |
+| ----------- | ------- | ------------------------------- | ------------------------------------ | ----------------------------------- |
+| Amanecer    | 6-11    | `#4a4a48` → `#323a42` → `#232a31` | luz dorada baja arriba, gris azulado | `#8fa6b2`, `#e9c891`, `#f6e2b4`       |
+| Azulejo     | 11-17   | `#24403b` → `#1a2b28`           | dibujo de azulejo crema al 6 %       | `#6f9bb8`, `#a9c8d6`, `#dfe7df`       |
+| Atardecer   | 17-21   | `#3a3128` → `#2b3338` → `#1f262c` | madera, oro, verde agua, al 14-30 %  | `#4f5866`, `#d9a05a`, `#f2d08e`       |
+| Noche       | 21-6    | `#1b2533` → `#121922` → `#1d2a33` | luces lejanas en hilera al pie       | `#121a2a`, `#24324a`, `#3c4a5e`       |
+| Fijo (muro) | Opción  | `#3a3631` → `#25292a`           | manchas de pintura descascarada      | el del atardecer                    |
+
+Los valores exactos de cada capa están en `mocks/j4.css` (`body.fondo-amanecer`, `.fondo-3`, `.fondo-1`,
+`.fondo-4`, `.fondo-m`). Pasan a variables de `:root` al aplicar: también los colores de las manchas, con
+`color-mix` sobre los tokens cuando se pueda.
 
 ### Named Rules
 
-**The Cartel Rule.** La madera con letra de oro es el color de lo que se gana: la barra superior, el
-cartel de la pantalla, los nombres en el escenario, el podio y el nivel al subir. Nunca decora. Las
-rachas de victorias tienen dos escalones por debajo del oro: bronce (3 seguidas) y plata (5); el oro
-queda para las 10. Así en el sello de racha (ranking y arena) y en la tablilla de la ficha.
+**The Un-Dorado Rule.** Cada pantalla tiene un solo botón dorado: su acción («Crear», «Buscar pelea»,
+«Elegir mejora»). Si hay dos acciones, la otra es un botón secundario. El oro en relleno, fuera del botón,
+es para letreros, medallas, la barra de experiencia y la marca: cosas que se cuelgan o se ganan.
 
-**The Ganó-Perdió Rule.** El verde y el rojo de resultado solo aparecen en «Ganó» y «Perdió», con la
-palabra y sobre un fondo tintado de su tono. No se usan como «correcto» o «error» en ningún otro sitio.
+**The Ganó-Perdió Rule.** El verde y el rojo de resultado solo aparecen en los sellos «Ganó» y «Perdió», con
+la palabra. Los errores no son rojos: son una tira con su texto, junto a la acción que falló, con
+`role="alert"`. El rojo óxido de la vida es una barra, no un color de texto.
 
 **The One Pen Rule.** No hay colores a pelo: todo sale de una variable de `:root`, y la tinta de la
-interfaz es el trazo del arte (`TRAZO`). Un test falla si `tokens.ts`, `styles.css` y este archivo
-dejan de coincidir.
+interfaz es el trazo del arte (`TRAZO`). Un test falla si `tokens.ts`, `styles.css` y este archivo dejan
+de coincidir.
+
+**The Lo-Claro-Se-Lee Rule.** El texto largo va en crema sobre oscuro o en tinta sobre crema. El oro como
+color de texto solo a tamaño grande (24 px o más) sobre pizarra (4,3:1), o a cualquier tamaño sobre pizarra
+honda, noche o carbón (más de 5,6:1).
 
 ## Typography
 
-**Display Font:** Alegreya (con Georgia, serif)
-**Body Font:** Alegreya Sans (con system-ui, sans-serif)
+**Display Font:** Abril Fatface (con Georgia, serif)
+**Body Font:** Courier Prime (con Courier New, monospace)
+**Label Font:** Fjalla One (con Arial Narrow, sans-serif)
+**Marca:** Alfa Slab One (provisional, ver Components)
 
-**Character:** Una serif caligráfica para lo que se grita en la taberna (títulos, cifras, botones) y su
-hermana sans para lo que se lee con calma. Comparten esqueleto, así que el contraste es de voz, no de
-estilo. Se cargan solo cinco pesos: 700 y 800 de Alegreya, 400, 500 y 700 de Alegreya Sans.
+**Character:** El letrero antiguo pintado a mano (Abril Fatface, con su contraste alto) frente a la máquina
+de escribir de la cuenta del bar (Courier Prime). Fjalla One, estrecha y en mayúsculas, hace de rótulo
+impreso. Las cuatro son OFL en Google Fonts: verificar la licencia, servirlas desde `@fontsource` (sin pedir
+a Google) y anotarlas en `CREDITS.md` al aplicar.
+
+Pesos que se cargan: Abril Fatface 400, Courier Prime 400 y 700, Fjalla One 400, Alfa Slab One 400. Solo el
+subconjunto latino, con `font-display: swap`, y precarga de Courier Prime 400 y Abril Fatface.
 
 ### Hierarchy
 
-- **Display** (800, fluida entre 34 y 56 px): el título de la portada y de los momentos (subir de
-  nivel, el final del combate), en el cartel de madera.
-- **Headline** (800, 34 px): el título de cada pantalla.
-- **Title** (800, 25 px) y **Title small** (800, 21 px): secciones y tarjetas.
-- **Lead** (400, 19 px): la frase que abre una pantalla.
-- **Body** (400, 17 px, interlineado 1,5): texto corrido y botones. Fuera de las tarjetas, a 68
-  caracteres por línea como mucho.
-- **Body small** (400, 15 px): texto secundario, ayudas y chips.
-- **Label** (400, 14 px): cifras pequeñas, fechas y cabeceras de tabla.
-- **Label titulo** (Alegreya 700, 14 px): los carteles pequeños y el «Ganó»/«Perdió».
-- **Label marca** (Alegreya 700, 12 px, `--t-marca`): solo marcas dentro de una fila apretada, como el «Ganó»/«Perdió» y la racha cortada del aviso de peleas. Nunca texto corrido.
-- El título del cartel de pantalla lleva una sombra de texto blanda (`0 2px 8px`) para despegarse de
-  las tablas de madera: es la única sombra de texto del sistema.
+- **Display** (Abril 400, fluido de 30 a 46 px, 1,05): el título de la portada y de los momentos (el final
+  del combate sube hasta 72 px).
+- **Headline** (Abril 400, 34 px): el título de página, en su letrero colgado.
+- **Title** (Abril 400, 28 px) y **Title small** (22 px): letreros de sección y títulos de panel.
+- **Cifra** (Abril 400, 34 px, `tabular-nums`): el valor de un medidor o una estadística.
+- **Body** (Courier Prime 400, 17 px, 1,5): el texto corrido. A 60 caracteres por línea como mucho: la letra
+  a máquina es ancha y cansa antes.
+- **Body small** (Courier Prime 400, 15 px): ayudas, bajadas y texto secundario.
+- **Dato** (Courier Prime 700, 18 px, en mayúsculas): el nombre y el dato principal de una tira. Los nombres
+  propios de los peleones van como los escribió su dueño, sin forzar mayúsculas en el texto corrido.
+- **Campo** (Courier Prime 700, 22 px, mayúsculas): lo que se escribe en un campo.
+- **Rótulo** (Fjalla One 400, 15 px, mayúsculas, espaciado 0,14em): etiquetas de campo, la navegación, los
+  nombres de medidor y las cuentas («Le quedan 3 peleas hoy»).
+- **Rótulo chico** (Fjalla One 400, 13 px, 0,1em): cabeceras de tabla, el nivel junto a un nombre, sellos de
+  racha. Es lo más pequeño que hay.
 
 ### Named Rules
 
-**The Escala Rule.** No se escribe un tamaño ni un espaciado a mano: si falta un paso, se añade a la
-escala de `:root` y aquí. La escala es 12 · 14 · 15 · 17 · 19 · 21 · 25 · 34 · 56 px (el 12 solo para marcas).
+**The Escala Rule.** No se escribe un tamaño ni un espaciado a mano: si falta un paso, se añade a la escala
+de `:root` y aquí.
 
 **The Columna Rule.** Las cifras que se comparan (estadísticas, ranking, marcador, fechas) van en
 `tabular-nums`. Los títulos con `text-wrap: balance`, los párrafos con `pretty`.
 
+**The Una-Voz Rule.** Abril Fatface no se usa para texto corrido ni por debajo de 22 px (salvo el botón);
+Fjalla One siempre en mayúsculas y nunca en frases largas; Alfa Slab One solo en la marca.
+
 ## Layout
 
-Una columna centrada de 52rem como mucho, con 16 px de margen lateral y 64 px de aire al pie. Cada
-pantalla abre con el cartel de madera a todo lo ancho bajo la barra superior, y lo de debajo es papel.
-
-- **Un punto de corte principal, 48rem.** Por debajo, móvil; por encima, escritorio. Hay tres ajustes
-  más, cada uno para un caso concreto: los botones del reproductor en 320 px (`max-width: 24rem`), el
-  buscador de «Mis peleones» cuando hay sitio (`min-width: 30rem`) y el móvil apaisado (`max-width: 47.99rem and max-height: 30rem`). Un ajuste nuevo
-  dice en un comentario qué caso resuelve.
-- **Espaciado en múltiplos de 4** (4 a 64 px). Un título lleva más aire encima que debajo: 40 px sobre
-  un h2 y 24 px sobre un h3.
-- **Nunca scroll lateral.** El marcador y la ventana de combate miden 100vw; la página recorta con
-  `overflow-x: clip` para no desplazarse por la barra de scroll.
-- **Zonas de toque de 44 px** en todos los botones y en los enlaces de la barra, aunque se vean más
-  pequeños.
-- El hover solo existe con ratón (`hover: hover`): en táctil se quedaría pegado.
-
-### Ranking en el móvil
-
-Lista densa de tres columnas, no tarjetas ni scroll horizontal: un ranking se recorre buscando, no
-leyendo (entran 13 filas en 390 px; con tarjetas, 7).
-
-- Un solo panel con todas las filas, separador de 2 px. Columnas: **puesto** (34 px, a la derecha, en
-  tinta suave), **nombre** (crece, con `ellipsis`: los nombres llegan a 20 caracteres) y **nivel con
-  récord apilados**, a la derecha.
-- Cada fila entera es el enlace.
-- **Barra fija al pie con el puesto propio** («Tu peleón»), fuera del scroll y con el formato de las
-  filas. Su puesto sale de la ficha y desempata igual que la lista (`puestoDe` en `routes.ts`). Sin
-  peleón, no se pinta.
-- Por encima de 48rem, la tabla de cuatro columnas, con la fila propia al pie en papel hundido. Los tres
-  primeros llevan el puesto en cartel. Sin retratos.
-
-### Ficha en el móvil
-
-Estadísticas en una fila de tarjetas estrechas. Sin hacer: retrato pequeño junto al nombre y botón de
-pelea fijo abajo.
+- **Contenedor de 73,75rem** (1180 px) como mucho, con 20 px de margen lateral (16 en el móvil). Una sola
+  rejilla por pantalla: el aparato del combate y la ventana del peleón van dentro del contenedor, no de
+  borde a borde junto a una columna.
+- **El frente** de la portada y de la ficha son dos columnas por encima de 48rem: la ventana con el peleón
+  a la izquierda y el panel de acción a la derecha, a la misma altura. Por debajo, una columna: la ventana
+  primero, la acción justo debajo y a la vista sin hacer scroll en 360 × 740.
+- **Punto de corte principal, 48rem.** Un ajuste más solo si resuelve un caso concreto, dicho en un
+  comentario (como los de hoy para 320 px y el móvil apaisado).
+- **Espaciado en múltiplos de 4** (4 a 64 px). Las maquetas usan 18, 22 y 26: al aplicar se redondean a la
+  escala. Un letrero de sección lleva 64 px encima (le cuelgan las cadenas) y 16 debajo.
+- **Nunca scroll lateral.** En el móvil, el aparato del combate va a sangre (sin margen lateral).
+- **Zonas de toque de 44 px** en todo lo que se pulsa, también en «← Volver», «Opina» y los enlaces de la
+  barra.
+- **Barras fijas al pie** (la fila propia del ranking, confirmar): con `scroll-padding-bottom` igual a su
+  alto, para que no tapen el foco.
+- El hover solo existe con ratón (`hover: hover`).
 
 ## Elevation & Depth
 
-La profundidad viene del papel: lo hundido es `papel-hondo`, lo que se apoya encima es `papel-claro`
-con borde de tinta. Sobre eso, lo que se pulsa es una pieza de la mesa: un canto de tinta de 2 px justo debajo,
-como una tecla, y una sombra blanda corta que la despega del papel. Al pulsar, la pieza baja sobre su
-canto y las dos sombras desaparecen. Las sombras suaves y largas quedan para lo que flota por encima
-de la página, como la barra fija de confirmar.
+La profundidad es de objetos del bar, con sombras duras y cortas, no de tarjetas flotando. Hay tres
+alturas:
 
-La llevan todos los botones (`.boton`) y las tarjetas que se pulsan enteras (`TarjetaBoton`). «Opina»,
-en la barra, tiene su propia versión: contorno de oro sobre la madera y un latido solo la primera vez. Los valores viven como variables en
-`:root` (`--sombra-pieza`, `--sombra-pieza-alta`, `--sombra-pieza-pulsada`).
+1. **El fondo**: el muro, quieto (capa fija).
+2. **Lo que está colgado o apoyado**: paneles y ventana (marco con doble borde y una sombra de 10 a 24 px que
+   los separa del muro), y letreros colgados (sombra corta hacia abajo).
+3. **Lo que se pulsa**: botones y teclas con **canto**, una sombra dura del color hondo de su pieza justo
+   debajo, como una tecla de rocola. Al pulsar, la pieza baja sobre su canto.
 
 ### Shadow Vocabulary
 
-- **Pieza en reposo** (`--sombra-pieza`: canto de tinta de 2 px y una sombra blanda de 8 px debajo): un
-  botón o una tarjeta que se pulsa.
-- **Pieza levantada** (`--sombra-pieza-alta`, y `translateY(-1px)`): al pasar el ratón.
-- **Pieza pulsada** (`--sombra-pieza-pulsada`, y `translateY(2px)`): al pulsar, en 60 ms, y la tarjeta
-  elegida, que se queda abajo. Con `prefers-reduced-motion` no se desplaza: solo cambia la sombra.
-- **Flota sobre la página** (`box-shadow: 0 -6px 16px -8px rgb(36 31 28 / 35%)`): la barra fija de
-  confirmar, que se despega del contenido que pasa por debajo.
-- **Cartel colgado** (`box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%)`): el cartel de la subida de
-  nivel, que cuelga sobre el escenario.
+- **Marco de panel** (`0 0 0 3px madera, 0 0 0 4px filete, 0 0 0 6px tinta, 0 10px 24px #0008`): paneles,
+  listas, colección y ventana del combate.
+- **Marco de ventana** (`inset 0 0 0 2px filete, 0 0 0 4px madera-honda, 0 10px 30px #0009`, sobre relleno de
+  madera con vetas finas): la ventana del peleón.
+- **Tira** (`inset 0 1px 0 #fff8, 0 2px 4px #0006`): la tira apoyada en su panel.
+- **Canto de botón dorado** (`0 6px 0 oro-hondo, 0 10px 18px #0009`); pulsado, `translateY(4px)` y
+  `0 2px 0 oro-hondo`.
+- **Canto de tecla** (`0 5px 0` del tono hondo de la tecla, `0 6px 10px #0007`).
+- **Letrero colgado** (`0 6px 12px #0007`).
+- **Velo de modal** (`rgb(20 14 10 / 62%)` con `backdrop-filter: blur(3px)`).
 
 ### Named Rules
 
-**The Se-Hunde Rule.** Lo que se pulsa tiene canto de tinta y se hunde sobre él al pulsarlo. Lo que no se
-pulsa no lo lleva, y lo apagado tampoco: el canto promete que algo se puede tocar. Es una tecla, no un
-bloque desplazado: nunca `4px 4px 0`.
+**The Se-Hunde Rule.** Lo que se pulsa tiene canto y se hunde sobre él al pulsarlo. Lo que no se pulsa no lo
+lleva, y lo apagado tampoco: el canto promete que algo se puede tocar. Con «reducir movimiento» no se
+desplaza: solo cambia la sombra.
 
-**The Sin-Neblina Rule.** Nada de sombras blandas para dar "elevación" a tarjetas en reposo. La sombra
-suave solo separa lo que flota (barras fijas, carteles colgados) de lo que pasa por debajo.
+**The Colgado Rule.** Solo cuelga de cadenas lo que es un letrero: el título de la página, los de sección y
+el nombre del golpe en el combate. Una tarjeta, un botón o un aviso nunca cuelgan.
 
 ## Shapes
 
-Casi todo es rectangular, con esquinas de 3 px: lo justo para que no corte, a juego con el trazo de los
-peleones. El borde es siempre de tinta y de 2 px; el de 1 px en `linea` es para separadores y para las
-barras de vida y experiencia. Lo único redondo es el punto de novedades.
+- **Tiras** con esquinas de 3 px: papel cortado. Dos puntos de chincheta a la derecha (5 px, `#8a7d68`) en
+  las tiras sueltas, no en las de una lista densa.
+- **Paneles** con esquinas de 12 px y doble borde.
+- **Botones** de 10 px y **teclas** de 8 px: piezas gruesas, redondeadas como plástico de rocola.
+- **Letreros** de 4 px, con remaches donde son de lata (la marca).
+- **Medidores** en píldora (999 px) con filete.
+- **Medallas** y **medallones** redondos (puesto, cabeza del marcador), con aro de tinta de 3 px o filete de 2.
+- **Sellos** de resultado y racha: rectángulo de 4 px con borde de 2 px en su color, girado −3 a −4°.
 
 ## Components
 
-### Buttons
+### Botón dorado
 
-Piezas de madera y papel que se pulsan.
+La acción de la pantalla (The Un-Dorado Rule).
 
-- **Shape:** esquinas de 3 px, borde de tinta de 2 px, al menos 44 px de alto.
-- **Principal:** rojo de vino con letra de papel nuevo, en Alegreya 700 a 17 px.
-- **Secundario:** papel hundido con letra de tinta; con ratón encima vira a rojo de vino.
-- **Hover / Focus:** el principal se oscurece a vino hondo; el foco es un anillo de 3 px en rojo de vino
-  separado 2 px (en oro sobre la madera).
-- **Canto:** `--sombra-pieza` en reposo; sube un píxel con el ratón y se hunde al pulsar
-  (The Se-Hunde Rule).
-- **Apagado:** papel hundido con letra y borde de lápiz, sin opacidad y sin canto: se ve en espera, no
-  roto.
-- **Enlaces que parecen botón:** `<Link className="boton">`, nunca un botón dentro de un enlace.
-- **Sin estilos en línea**, salvo anchos que salen de los datos (barras): `style={{}}` no lleva nada más.
-- Los componentes base viven en `ui.tsx` (`Boton`, `Tarjeta`, `Chips`, `Estadistica`, `Barra`,
-  `Pagina`, `TarjetaBoton`); los propios del juego, en su archivo (`Escenario`, `NadieAqui`,
-  `EscenaCombate`, `CompartirEnlace`, `Resultado`).
+- **Shape:** 10 px, alto mínimo 64 px; en la ficha ocupa todo el ancho de su columna.
+- **Color:** degradado de oro claro a oro, letra de tinta en Abril Fatface 26 px (30 en «Buscar pelea»).
+- **Canto:** el de oro hondo; con ratón, `filter: brightness(1.1)`; al pulsar se hunde.
+- **Lo que acompaña** (cuántas peleas quedan, cuándo vuelven) va **debajo y aparte**, en rótulo, nunca dentro
+  del botón.
+- **Apagado:** pizarra honda con letra gris de muro, sin canto y sin degradado.
+- **Foco:** anillo de 3 px de crema con 3 px de separación (sobre oscuro el oro no destaca contra el botón).
 
-### Chips
+### Botón secundario
 
-- **Style:** papel hundido, borde de 2 px en lápiz y letra de 15 px. Nombran armas, mañas y bichos.
+- **Style:** carbón claro con un filete dorado interior al 53 % (`inset 0 0 0 2px`), letra crema en Fjalla
+  One 16 px mayúsculas, 8 px de esquina. Con ratón, un tono más claro.
+- **Uso:** el reproductor del combate, «Ver más», «Ver la pelea otra vez», las acciones de un modal que no
+  son la principal.
 
-### Cards / Containers
+### Tecla
 
-- **Corner Style:** 3 px.
-- **Background:** papel nuevo sobre el papel de la página.
-- **Shadow Strategy:** ninguna en reposo; la tarjeta que se pulsa entera (`TarjetaBoton`) sigue
-  The Se-Hunde Rule.
-- **Border:** tinta, 2 px.
-- **Internal Padding:** 16 px. Al elegirla, borde y anillo interior en rojo de vino sobre papel hundido,
-  y hundida sobre su canto.
+Elección entre pocas opciones (el sexo al crear, filtros).
 
-### Inputs / Fields
+- **Reposo:** pizarra honda con letra crema en rótulo y canto.
+- **Pulsada** (`aria-pressed="true"`): fondo de oro al 20 % con aro interior de oro de 3 px, sin canto: se
+  queda abajo.
 
-- **Style:** papel nuevo, borde de tinta de 2 px, esquinas de 3 px, cursor en rojo de vino.
-- **Focus:** el mismo anillo de foco que los botones.
+### Tira
+
+La unidad de contenido: una pelea del historial, una estadística, una fila de lista, una línea de narración.
+
+- **Shape:** crema, 3 px, sombra de tira.
+- **Bloque de clave:** a la izquierda, 52 px de ancho, en azul de clave con letra crema en rótulo: un
+  número, una inicial o un icono. En listas estrechas, 30 px con el texto en vertical.
+- **Texto:** el dato en Courier Prime 700 mayúsculas y la bajada en body small de tinta corrida.
+- **Enlace:** la tira entera es el enlace; con ratón, contorno de oro de 3 px.
+- **Lo que falta** (en la colección): transparente, con borde interior crema al 15 % y el dibujo en gris al
+  50 %. Se ve que existe y que no lo tienes.
+
+### Panel
+
+- **Style:** pizarra con marco de panel, 12 px, 22 px de aire (18 en el móvil).
+- **Panel hondo:** pizarra honda, para listas.
+- Dentro de un panel, los títulos van en crema y los rótulos en gris de muro.
+
+### Campo
+
+- **Style:** crema, sin borde, con un bloque de 52 px de azul de clave a la izquierda (`border-left`) y
+  sombra interior. Courier Prime 700 22 px en mayúsculas; el cursor en azul de clave.
+- **Etiqueta:** rótulo encima, en gris de muro. Siempre visible: nunca solo el `placeholder`.
+- **Error:** una tira debajo con el texto del error, enlazada con `aria-describedby`; el campo lleva
+  `aria-invalid`. Sin rojo.
+
+### Letrero colgado
+
+El título de página (h1) y los de sección (h2).
+
+- Lata de oro con letra de tinta en Abril Fatface (34 px el de página, 28 el de sección) y la bajada en
+  rótulo de tinta al 70 % dentro del letrero.
+- Dos cadenas de 2 px y 26-30 px (eslabones de cadena y cadena honda) que salen de 18-22 px de cada borde.
+- Al aparecer se columpia una vez (ver Movimiento).
+
+### Ventana del peleón
+
+El escenario de la portada y de la ficha.
+
+- Marco de madera con vetas finas y filete; dentro, el cielo de la hora (`--cielo1..3`) con la bahía, los
+  cerros con casas de colores, el ascensor, un barco y gaviotas; el zócalo de madera honda con filete y el
+  piso de baldosas a cuadros en perspectiva.
+- **Postigos** de madera pintada en verde agua (`#5f8f8a`), que se abren en la apertura de la portada.
+- El peleón en guardia, de pie sobre el piso, y su tarjeta (una tira) al pie de la ventana; el nivel, en la
+  esquina, en Abril Fatface.
+- **Es muestra**: la escena definitiva de la ventana entra con el reboot de escenarios.
+
+### Medidor
+
+Vida y experiencia en la ficha; vida en el marcador.
+
+- Nombre en rótulo a la izquierda y valor en cifra a la derecha (con el máximo en body small).
+- Barra en píldora de 14 px (18 la de vida) sobre `#151b20`, con sombra interior y filete dorado al 40 %; el
+  relleno, en degradado de su color (óxido la vida, oro la experiencia) con un brillo fino arriba. Sin rayas.
+
+### Cifras
+
+Las estadísticas: título «Cifras» en rótulo aparte y cuatro tiras en rejilla de dos (una en el móvil), con
+el valor en cifra.
+
+### Pieza de colección
+
+Armas, mañas y bichos en la ficha. **La colección completa no puede faltar**: lo que tiene y lo que le falta.
+
+- Armas y bichos: rejilla de piezas (94 px mínimo), crema, con el dibujo arriba y el nombre en Courier Prime
+  700 13 px. Lo que falta, como la tira que falta.
+- Mañas: tiras estrechas con la clave en vertical.
+- Cada pieza abre su ficha del glosario.
+
+### Sello
+
+«Ganó» y «Perdió» en el historial, y la racha.
+
+- Rótulo en mayúsculas, borde de 2 px del color de su texto, girado −4°. Ganó en verde, Perdió en rojo
+  (The Ganó-Perdió Rule).
+- **Racha:** tinta con borde en su metal: bronce (3 seguidas), plata (5), oro (10). (Las maquetas la ponían en
+  rojo; se mantiene la escalera de metales para no romper The Ganó-Perdió Rule.)
+
+### Medalla y fila de ranking
+
+- **Medalla:** disco de 40 px con aro de tinta de 3 px y el puesto en Abril Fatface: oro, plata, bronce.
+- **Fila:** tira de 66 px de alto con tres columnas: puesto (bloque de clave; en los tres primeros, carbón
+  con su medalla), nombre con mini figura y sello de racha, y nivel con récord a la derecha.
+- **La fila propia** queda fija al pie con aro de oro de 3 px y el bloque del puesto en oro.
+- **La tabla del día** de la portada usa la misma fila, con la propia aparte debajo y sin barra fija.
+- **En el móvil:** sin cabecera ni mini figura; el récord pasa debajo del nombre.
+
+### Aparato de combate
+
+Marcador, escena y reproductor en un solo marco (marco de panel), sin cartel «X contra Y».
+
+- **Marcador:** carbón; a cada lado, un medallón redondo de 54 px (38 en el móvil) con la cabeza del peleón
+  y filete de 2 px, el nombre en dato crema con el nivel en rótulo chico, y la barra de vida.
+- **Escena:** 430 px de alto (330 en el móvil).
+- **Golpe con nombre:** un letrero colgado pequeño (Abril 30 px, girado −4°).
+- **Daño:** número grande en Abril Fatface crema con sombra dura de óxido.
+- **Narración:** una tira debajo del aparato, a máquina, con el golpe en negrita.
+- **Reproductor:** carbón con filete arriba y botones secundarios.
 
 ### Modal
 
-- **Novedades al entrar** (`NovedadesModal`): `<dialog>` nativo, papel claro con borde de tinta de 2 px, esquinas de
-  3 px y `--sombra-pieza-alta`, sobre un velo de tinta al 55 %. Ancho máximo 520 px; en el móvil, 16 px de aire a
-  cada lado y scroll propio. Abre arriba, con el foco en el título. Pie: enlace a la izquierda, botón principal a
-  la derecha. Es el único modal: no usarlo para avisos que no sean de lectura.
-- **Opción** (`.opcion`): casilla de `--e-5` en el acento, con título en negrita y explicación apagada debajo;
-  toda la fila es zona de toque (`--toque`).
+Un único componente `Modal` para todo: novedades, creación de peleón, fin del combate, confirmaciones.
 
-### Navigation
+- `<dialog>` nativo con `showModal()`; velo de modal; ancho máximo 860 px (520 para lectura y avisos).
+- **Cabecera** con el título y un botón de cerrar arriba a la derecha (44 px); **cuerpo** con scroll propio
+  (`overscroll-behavior: contain`); **pie fijo** con la acción principal (un botón dorado como mucho) y la
+  secundaria.
+- El fondo no hace scroll (`body` bloqueado mientras está abierto). Ids con `useId`.
+- **Foco inicial:** en el título (con `tabindex="-1"`) si es de lectura; en el primer campo si es un
+  formulario. Al cerrar vuelve a lo que lo abrió.
+- **Fin del combate:** se abre después del golpe final, cae desde arriba con un pequeño rebote, dice
+  «Ganaste» o «Perdiste» en display de oro con la crónica, lo ganado en tiras y «Ver la pelea otra vez».
+  Al cerrarlo queda un botón para reabrirlo.
 
-- **Barra superior:** madera con borde inferior de tinta, alineada por dentro con la columna de 52rem. La
-  marca en Alegreya 800 a 25 px (19 px en el móvil) con espaciado de 0,04em, y el sello «Beta» en oro.
-  Los enlaces van en oro y en Alegreya 700; la página en la que estás va subrayada (2 px). El primero es
-  lo tuyo: el nombre de tu peleón, «Mis peleones» si tienes varios o «Haz el tuyo» si no tienes.
-  Al final, «Opina» (bocadillo y contorno de oro, de `--pieza-chica` con zona de toque `--toque`).
-- **En el móvil** la barra es una fila: marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el
-  lector). El menú cuelga de la barra como un cartel de madera con la sombra de colgado; se cierra con
-  Esc, al tocar fuera y al cambiar de página. El punto de novedades se cuelga de la hamburguesa
-  mientras está cerrado. Las secciones nuevas (Torneos, Ranked) entran en esa lista.
-- **Pie de cada página:** Glosario y Condiciones, en tinta suave sobre papel, tras una línea fina.
-- **Saltar al contenido:** primer elemento de cada página, visible solo con el foco del teclado.
+### Navegación
 
-### El cartel
+- **Barra:** sin fondo propio, sobre el muro. La marca a la izquierda; los enlaces en rótulo de 18 px y
+  gris de muro, oro con ratón; la página actual subrayada en oro de 2 px. El primero es lo tuyo (tu peleón,
+  «Hoy» o «Haz el tuyo»). Al final, «Opina».
+- **En el móvil:** marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el lector). El menú es un panel
+  que baja desde la barra; se cierra con Esc, al tocar fuera y al cambiar de página.
+- **Pie:** Glosario y Condiciones en rótulo gris de muro.
+- **Saltar al contenido:** el primer elemento, visible solo con foco.
 
-El rótulo de madera con letra de oro: el título de cada pantalla (a tamaño display, en la franja de
-madera) y, en pequeño, los nombres en el escenario, el podio del ranking y el nivel al subir.
+### Marca
 
-### El marcador y el escenario
+**Provisional (se decide al verla en código, 0.4).** Placa de lata de oro con cuatro remaches de madera
+honda en las esquinas, «Camorra» en Alfa Slab One 34 px (26 en el móvil) en tinta, y sombra corta. Sin
+cadenas y quieta. La alternativa que se probó: colgada de dos cadenas, columpiándose al abrir la portada.
 
-El combate vive sobre papel hundido (no sobre el papel de la página: con el mismo color no se leía como
-superficie propia), con la barra de vida en verde de vida. Los valores del lienzo están en `LIENZO`
-(`packages/shared/src/tokens.ts`). Los textos del lienzo usan las dos Alegreya y la tinta de la paleta.
+### Movimiento
 
-Cada combate pasa en un sitio con nombre (`art/escenarios.ts`, ocho, elegido por la semilla). La cámara
-está un poco alzada: el fondo acaba en y = 262, por encima de los pies (357), y el suelo es un plano que
-fuga hacia el centro, con las paredes de lado en escorzo en las salas. No es isométrico: el combate pasa
-en un eje. Cada peleón y cada bicho lleva una sombra de tinta al 22 % en el suelo. Los objetos del suelo
-también. Los detalles del decorado (telarañas, halos de lumbre, charcos, estrellas, pájaros) van sin
-contorno de tinta, en tonos de su escena o con `alfa`, y nunca detrás de una cabeza: se ven si se buscan.
-
-Mientras entra el reparto, arriba en el centro, la medalla del sitio: disco de papel con el emblema y
-placa con el nombre, en papel, tinta y filete interior, de la familia del cartel de apertura, al que pasa
-el relevo en el mismo punto. Ni madera ni oro: el sitio no se gana (The Cartel Rule).
+- **El momento propio, en la portada:** la ventana abre sus postigos (1,1 s, con rebote), entra el peleón
+  (1 s, sube y se enfoca) y sube su tarjeta; a la vez el panel de acción se desliza desde la derecha. En
+  total, menos de 2,5 s, y la acción se puede usar desde el primer momento. Solo en la primera carga de la
+  sesión (`sessionStorage`): volver a la portada no lo repite.
+- **El resto, sobrio:** al entrar en la vista, cada bloque sube 14 px y aparece (0,7 s, escalonado 60 ms).
+  Los letreros colgados se columpian una vez (1,4 s).
+- **La ventana tiene vida:** el ascensor sube y baja (16 s), el barco cruza (60 s), las gaviotas planean,
+  las luces de las casas parpadean y las olas van y vienen. Todo en `transform` y `opacity`.
+- **Curvas:** `cubic-bezier(.16, 1, .3, 1)` para entrar; `cubic-bezier(.2, .9, .3, 1.4)` para columpiar;
+  `cubic-bezier(.3, 1.3, .5, 1)` para los postigos; `cubic-bezier(.2, .9, .3, 1.25)` para el modal que cae.
+- **Con «reducir movimiento»:** nada se mueve. Los postigos no se pintan (la ventana ya está abierta), el
+  ascensor y el barco quedan en su sitio y los bloques aparecen sin desplazarse.
+- El fondo de la hora es una capa fija aparte (un `::before` con `position: fixed`), no
+  `background-attachment: fixed`: en el móvil esa propiedad o no funciona o repinta en cada scroll.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** sacar cada color, tamaño y espaciado de una variable de `:root` (The One Pen Rule, The Escala
-  Rule).
-- **Do** poner borde de tinta de 2 px y esquinas de 3 px a todo control y tarjeta.
-- **Do** dar canto de tinta (`--sombra-pieza`) a lo que se pulsa y hundirlo al pulsar (The Se-Hunde Rule).
+- **Do** sacar cada color, tamaño y espaciado de una variable de `:root` (The One Pen Rule, The Escala Rule).
+- **Do** poner un solo botón dorado por pantalla, con lo que lo acompaña debajo y aparte (The Un-Dorado Rule).
+- **Do** usar la tira crema con su bloque de clave para todo contenido que se lista o se enlaza.
+- **Do** dar canto a lo que se pulsa y hundirlo al pulsar (The Se-Hunde Rule).
 - **Do** acompañar «Ganó» y «Perdió» siempre con la palabra, nunca solo con el color.
-- **Do** respetar `prefers-reduced-motion`: sin latidos ni desplazamientos, el estado se ve igual.
+- **Do** mostrar los errores junto a la acción que falló, en una tira con `role="alert"`, y distinguir sus
+  causas (sin red, demasiadas peticiones, no existe, no es tuyo).
+- **Do** respetar `prefers-reduced-motion`: el estado se ve igual, quieto.
 
 ### Don't:
 
-- **Don't** usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).
-- **Don't** usar verde o rojo fuera de los resultados.
-- **Don't** dar sombras blandas a tarjetas en reposo (The Sin-Neblina Rule).
-- **Don't** añadir un punto de corte sin decir en un comentario qué caso resuelve: el principal es 48rem.
-- **Don't** hacer modo oscuro sin rehacer antes el arte.
-- **Don't** copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de
-  personaje (plan.md §11).
+- **Don't** usar fondos de tablas de madera: la madera es marco, nunca superficie.
+- **Don't** usar rosados ni colores chillones; el atardecer se queda en oro y madera.
+- **Don't** colgar de cadenas nada que no sea un letrero (The Colgado Rule).
+- **Don't** usar verde o rojo fuera de los sellos de resultado y la barra de vida (The Ganó-Perdió Rule).
+- **Don't** poner un cartel «X contra Y» sobre el combate: ya lo dice el marcador.
+- **Don't** usar Abril Fatface en texto corrido ni Alfa Slab One fuera de la marca (The Una-Voz Rule).
+- **Don't** pintar pobreza pintoresca ni objetos rotos: el bar está gastado, no en ruinas.
+- **Don't** copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de personaje
+  (plan.md §11).
+
+## Listón de calidad por pantalla
+
+Lo que `ux-reviewer` comprueba en cada PR de interfaz, a 360 × 740 y a 1440 × 900, además de las reglas de
+arriba. Una pantalla no se da por buena si falla un punto.
+
+### En todas
+
+- Sin scroll lateral; nada cortado a 360 px; zonas de toque de 44 px.
+- Contraste de 4,5:1 en texto normal y 3:1 en texto grande, iconos y anillos de foco.
+- Todo se alcanza y se usa con teclado; el foco se ve siempre y ninguna barra fija lo tapa.
+- Cada estado tiene su vista: cargando, vacío (con una salida), error (distinto por causa, junto a la acción,
+  con `role="alert"`) y el normal.
+- Un solo botón dorado. Un solo `h1`, en su letrero.
+- Texto corrido a 60 caracteres por línea como mucho.
+- Con «reducir movimiento», nada se mueve y no falta información.
+- Los textos que usa `e2e/` siguen igual, o el test cambia en el mismo commit.
+
+### Portada (Persuade)
+
+- En 360 × 740 se ven, sin scroll, la ventana con un peleón, el campo del nombre y «Crear».
+- La apertura no retrasa poder escribir.
+- «Los del cerro» (podio de 3 y lista) y «Esta noche en la barra» (un ejemplo de pelea) debajo.
+
+### Creación de peleón (modal)
+
+- El peleón se ve grande (300 px o más de alto en escritorio, la mitad del alto útil en el móvil) y cambia
+  al escribir.
+- «Personalizar aspecto» se abre y se cierra sin perder lo escrito; cada opción cambia el retrato
+  (`ARTE.md` §3).
+- El nacimiento del peleón tiene su momento antes del enlace de recuperación.
+
+### Ficha
+
+- Ventana con el peleón y su nivel; «Buscar pelea» dorado a todo lo ancho con las peleas que quedan debajo.
+- Vida y Experiencia como medidores; «Cifras» aparte; la colección completa; el historial entero (paginado).
+- En el móvil, «Buscar pelea» a la vista sin scroll.
+
+### Combate
+
+- El aparato entero (marcador, escena y reproductor) cabe en la pantalla del móvil sin scroll.
+- El golpe final se ve entero antes de que se abra el modal del final.
+- El registro en texto sigue disponible.
+
+### Arena y 2v2
+
+- Cada rival con su figura, nivel y récord, comparable con el tuyo; los bots, marcados.
+- El motivo de una pareja deshabilitada se alcanza con teclado.
+
+### Mejora de nivel
+
+- Las dos opciones se ven en el peleón (el arma en la mano) y se comparan; lo que cambia (vida, un bicho que
+  la baja) se dice.
+- Tras confirmar, se cuenta lo ganado; un fallo al guardar se ve.
+
+### Ranking
+
+- Medallas en los tres primeros, la fila propia fija al pie, y el total que se enseña es el que se dice.
+
+### Lectura (glosario, novedades, legal, opciones)
+
+- Modo Read: letrero de página, texto en tiras o en panel a 60 caracteres, índice si pasa de tres pantallas
+  en el móvil. Lo crítico (perder el peleón sin enlace) va arriba y destacado.
+- Sin madera de cabecera ni colores de resultado para clasificar.

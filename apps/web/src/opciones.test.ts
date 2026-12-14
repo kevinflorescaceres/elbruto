@@ -20,22 +20,24 @@ const roto = {
 };
 
 describe('opciones', () => {
-  it('sin nada guardado, las de por defecto: novedades y peleas al entrar', () => {
-    const todas = { novedadesAlEntrar: true, peleasAlEntrar: true };
+  it('sin nada guardado, las de por defecto: novedades y peleas al entrar, fondo con la hora', () => {
+    const todas = { novedadesAlEntrar: true, peleasAlEntrar: true, fondoFijo: false };
     expect(leerOpciones(memoria())).toEqual(todas);
     expect(OPCIONES_POR_DEFECTO).toEqual(todas);
   });
 
   it('guardar y leer', () => {
     const m = memoria();
-    guardarOpciones({ novedadesAlEntrar: false, peleasAlEntrar: false }, m);
-    expect(leerOpciones(m)).toEqual({ novedadesAlEntrar: false, peleasAlEntrar: false });
+    const elegidas = { novedadesAlEntrar: false, peleasAlEntrar: false, fondoFijo: true };
+    guardarOpciones(elegidas, m);
+    expect(leerOpciones(m)).toEqual(elegidas);
   });
 
-  it('un valor guardado antes de peleasAlEntrar se conserva', () => {
+  it('un valor guardado antes de peleasAlEntrar y fondoFijo se conserva', () => {
     expect(leerOpciones(memoria('{"novedadesAlEntrar":false}'))).toEqual({
       novedadesAlEntrar: false,
       peleasAlEntrar: true,
+      fondoFijo: false,
     });
   });
 

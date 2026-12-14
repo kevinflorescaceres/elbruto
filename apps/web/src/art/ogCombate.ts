@@ -60,10 +60,10 @@ function lado(luchadores: LuchadorOg[], derecha: boolean): string {
 }
 
 const titulo = (texto: string, y = 124, tamano = 88): string =>
-  `<text x="600" y="${y}" text-anchor="middle" font-family="Alegreya" font-size="${tamano}"
-          font-weight="800" fill="#f2e8dc">${texto}</text>`;
+  `<text x="600" y="${y}" text-anchor="middle" font-family="Abril Fatface" font-size="${tamano}"
+          fill="#ede3cc">${texto}</text>`;
 
-/** 1200x630, en las letras de la marca (Alegreya y Alegreya Sans): el servidor las carga. */
+/** 1200x630, en las letras de la interfaz (Abril Fatface, Alfa Slab One y Courier Prime): el servidor las carga. */
 const lienzo = (defs: string, cuerpo: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <defs>
@@ -73,8 +73,8 @@ const lienzo = (defs: string, cuerpo: string): string =>
     <rect width="1200" height="630" fill="#241f1c"/>
     <rect y="${SUELO + 4}" width="1200" height="5" fill="#4a423c"/>
     ${cuerpo}
-    <text x="600" y="612" text-anchor="middle" font-family="Alegreya Sans" font-size="26"
-          font-weight="500" fill="#a89684" letter-spacing="6">CAMORRA</text>
+    <text x="600" y="612" text-anchor="middle" font-family="Alfa Slab One" font-size="28"
+          fill="#d8a046" letter-spacing="4">CAMORRA</text>
   </svg>`;
 
 /** La silueta de quien recibe el enlace: un peleon cualquiera, sin cara, del color del suelo. */
@@ -101,8 +101,8 @@ export function ogRetoSvg(retador: LuchadorOg): string {
       </filter>`,
     `<g filter="url(#recorte)">${colocar(figuraDeLuchador(retador), x, escala, false)}</g>
     <g filter="url(#sombra)">${colocar(silueta, 1200 - x, escala, true)}</g>
-    <text x="${1200 - x}" y="${SUELO - 255}" text-anchor="middle" font-family="Alegreya" font-size="150"
-          font-weight="800" fill="#a89684">?</text>
+    <text x="${1200 - x}" y="${SUELO - 255}" text-anchor="middle" font-family="Abril Fatface" font-size="150"
+          fill="#c9d3d2">?</text>
     ${titulo('¿Te atreves?')}`,
   );
 }
@@ -131,7 +131,7 @@ export function ogFichaSvg(peleon: LuchadorOg, ficha: FichaOg): string {
     '',
     `<g filter="url(#recorte)">${colocar(figuraDeLuchador(peleon), 560, 3.4, false)}</g>
     ${titulo(`Nivel ${ficha.level}`, 96, 76)}
-    <text x="600" y="142" text-anchor="middle" font-family="Alegreya Sans" font-size="32"
-          font-weight="500" fill="#a89684">${historial}</text>`,
+    <text x="600" y="134" text-anchor="middle" font-family="Courier Prime" font-size="28"
+          fill="#c9d3d2">${historial}</text>`,
   );
 }

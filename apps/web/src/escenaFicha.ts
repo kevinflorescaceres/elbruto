@@ -92,7 +92,7 @@ const COLOR = {
   cura: 0x44aa77,
   parada: 0x4477cc,
   esquiva: 0xf4efe4,
-  rotulo: aEntero(TOKENS.papelClaro),
+  rotulo: aEntero(TOKENS.crema),
 } as const;
 
 /** Lo que dura cada gesto, en segundos: algo mas lento que en combate, que aqui se mira. */
@@ -176,14 +176,14 @@ interface Datos {
   pets: string[];
 }
 
-/** El decorado: papel hondo y un suelo de tinta suave con su canto. Quieto. */
+/** El decorado, si no hay escenario: pizarra honda y un suelo de madera con su filete. Quieto. */
 function decorado(): Container {
   const c = new Container();
   const { width, height } = LIENZO_FICHA;
   c.addChild(
-    new Graphics().rect(0, 0, width, height).fill(aEntero(TOKENS.papelHondo)),
-    new Graphics().rect(0, SUELO, width, height - SUELO).fill(aEntero(TOKENS.tintaSuave)),
-    new Graphics().rect(0, SUELO - 2, width, 4).fill(aEntero(TRAZO)),
+    new Graphics().rect(0, 0, width, height).fill(aEntero(TOKENS.pizarraHonda)),
+    new Graphics().rect(0, SUELO, width, height - SUELO).fill(aEntero(TOKENS.maderaHonda)),
+    new Graphics().rect(0, SUELO - 2, width, 4).fill(aEntero(TOKENS.filete)),
   );
   return c;
 }

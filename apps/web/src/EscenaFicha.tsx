@@ -64,7 +64,7 @@ export function EscenaFichaLienzo({
         await aplicacion.init({
           width: LIENZO_FICHA.width,
           height: LIENZO_FICHA.height,
-          background: aEntero(TOKENS.papelHondo),
+          background: aEntero(TOKENS.pizarraHonda),
           antialias: true,
           skipExtensionImports: true,
           resolution: resolucion(contenedor),

@@ -115,8 +115,8 @@ Romper uno de estos rompe el reproductor o las caras guardadas:
   y se rasterizan a mano a su `px`, como `og.png`; `favicon.ico` lleva PNG de 16, 32 y 48 dentro.
   `iconos.test.ts` falla si un PNG no mide lo que dice o si el manifest o `index.html` apuntan a uno
   que no existe.
-- **`og.png` va en las letras de la marca** (hoy Alegreya y Alegreya Sans, las de `@fontsource` que sirve la
-  web), que resvg no tiene. Si `apps/web/DESIGN.md` cambia las letras, cambian también `og.png`, las de
+- **`og.png` va en las letras de la marca** (hoy Alfa Slab One para la marca y Courier Prime para la frase, las de
+  `@fontsource` que sirve la web; las imágenes de cada combate llevan además Abril Fatface), que resvg no tiene. Si `apps/web/DESIGN.md` cambia las letras, cambian también `og.png`, las de
   `apps/server/fuentes/` (imágenes de cada combate) y los textos del lienzo, en el mismo trabajo. Se rasteriza en Chromium: el `og.svg` dentro de una página que carga esas
   fuentes (los CSS de `@fontsource` de `main.tsx`, o el `<link>` de Google Fonts con los mismos pesos:
   es solo la herramienta), esperar a `document.fonts.ready` y capturar a 1200×630. Con resvg el título sale en una sans de reserva sin avisar.

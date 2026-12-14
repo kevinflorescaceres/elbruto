@@ -34,9 +34,10 @@ group('tokens', () => {
     }
   });
 
-  it('el verde de la vida es el mismo en el lienzo y en el marcador', () => {
+  it('la vida es el mismo oxido en el lienzo y en el marcador', () => {
     // El marcador salio del lienzo al DOM: los dos pintan la misma barra.
-    expect(variable('vida')?.toLowerCase()).toBe(LIENZO.vida.toLowerCase());
+    expect(LIENZO.vida.toLowerCase()).toBe(TOKENS.oxido.toLowerCase());
+    expect(variable('vida')).toBe('var(--oxido)');
   });
 
   it('DESIGN.md dice los mismos colores que styles.css, y no le falta ninguno de tokens.ts', () => {
