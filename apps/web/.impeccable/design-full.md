@@ -465,12 +465,15 @@ La unidad de contenido: una pelea del historial, una estadística, una fila de l
 
 ### Letrero colgado
 
-El título de página (h1) y los de sección (h2).
+El título de página (h1) y los de sección (h2) que abren una sección sobre el muro. No cuelgan los títulos
+dentro de una tarjeta, un panel o un modal, ni los de las páginas de lectura larga (fechas de novedades,
+apartados de legal), ni la cabecera compacta de la ficha y del combate.
 
-- Lata de oro con letra de tinta en Abril Fatface (34 px el de página, 28 el de sección) y la bajada en
-  rótulo de tinta al 70 % dentro del letrero.
-- Dos cadenas de 2 px y 26-30 px (eslabones de cadena y cadena honda) que salen de 18-22 px de cada borde.
-- Al aparecer se columpia una vez (ver Movimiento).
+- Lata de oro con letra de tinta en Abril Fatface (34 px el de página, 28 el de sección). Dentro solo cabe una
+  cuenta corta en rótulo de tinta al 70 % («4 de 15»); una bajada que es una frase va fuera, debajo.
+- Dos cadenas de 2 px y 28-30 px (eslabones de cadena y cadena honda) que salen a 20 px de cada borde.
+- Al asomar en pantalla se mece una vez (1,4 s, ±2,5°): más corto que el «¡Nivel N!», porque un letrero
+  ancho que gira más pisa lo de abajo.
 
 ### Ventana del peleón
 
@@ -486,7 +489,8 @@ El escenario de la portada y de la ficha.
 
 ### Medidor
 
-Vida y experiencia en la ficha; vida en el marcador.
+Experiencia en la ficha; vida en el marcador. La vida de la ficha es la máxima y no cambia: va en la pizarra
+de «Cifras», no en un medidor (una barra siempre llena no mide nada).
 
 - Nombre en rótulo a la izquierda y valor en cifra a la derecha (con el máximo en body small).
 - Barra en píldora de 14 px (18 la de vida) sobre `#151b20`, con sombra interior y filete dorado al 40 %; el
@@ -494,8 +498,19 @@ Vida y experiencia en la ficha; vida en el marcador.
 
 ### Cifras
 
-Las estadísticas: título «Cifras» en rótulo aparte y cuatro tiras en rejilla de dos (una en el móvil), con
-el valor en cifra.
+Las estadísticas de la ficha, en **estilo tiza**: título «Cifras» en rótulo aparte y, debajo, un panel de
+pizarra (pizarra honda con un poco de polvo de tiza, marco fino de madera y filete, y sombra que lo despega
+del muro) con cinco columnas sin cajas:
+
+- **Vida**, la primera y más ancha, con la cifra a 1,5 veces el tamaño de las otras y en oro claro.
+- **Aguante, Fuerza, Reflejos y Ritmo**, con la cifra en Abril Fatface crema.
+- Cada cifra con su rótulo debajo (Fjalla One, mayúsculas, gris de muro), y un trazo de tiza: un halo corto y
+  blando del color de la cifra, nunca un brillo de color.
+- Las columnas, separadas por rayas discontinuas de crema al 28 %.
+- En el móvil, la vida en su fila arriba y las cuatro debajo.
+
+El estilo tiza sirve donde una pantalla enseña pocas cifras de un vistazo y las cifras son el contenido
+(resumen del día, subida de nivel); no como adorno de una cifra suelta (roza el patrón de cifra-héroe).
 
 ### Pieza de colección
 
@@ -652,7 +667,7 @@ arriba. Una pantalla no se da por buena si falla un punto.
 ### Ficha
 
 - Ventana con el peleón y su nivel; «Buscar pelea» dorado a todo lo ancho con las peleas que quedan debajo.
-- Vida y Experiencia como medidores; «Cifras» aparte; la colección completa; el historial entero (paginado).
+- Experiencia en medidor; «Cifras» aparte, en la pizarra, con la vida; la colección completa; el historial entero (paginado).
 - En el móvil, «Buscar pelea» a la vista sin scroll.
 
 ### Combate
