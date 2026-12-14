@@ -12,6 +12,7 @@ import { registerAvisos } from './avisos.js';
 import { registerPush } from './push.js';
 import { registerDuos } from './duos.js';
 import { registerHoy } from './hoy.js';
+import { registerRivalDelDia } from './rivalDelDia.js';
 import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
@@ -221,6 +222,7 @@ export async function buildApp({
   registerOg(app, { ogLimit });
   registerAvisos(app);
   registerHoy(app);
+  registerRivalDelDia(app);
   registerPush(app);
   registerAccountRoutes(app, {
     authLimit,

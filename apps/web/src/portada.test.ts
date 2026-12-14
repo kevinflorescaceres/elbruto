@@ -54,6 +54,7 @@ describe('peleonDeHoy', () => {
 });
 
 const f = (slug: string, rank: number, wins: number, losses = 0): FilaHoy => ({
+  vencioRival: false,
   slug,
   rank,
   wins,

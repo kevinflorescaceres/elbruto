@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esGigante, puedeAtacar } from './emparejamiento.js';
+import { elegirRivalDelDia, esGigante, puedeAtacar } from './emparejamiento.js';
 
 describe('puedeAtacar', () => {
   it('admite de -1 a +3', () => {
@@ -23,5 +23,26 @@ describe('esGigante', () => {
     expect(esGigante(5, 7)).toBe(true);
     expect(esGigante(5, 8)).toBe(true);
     expect(esGigante(5, 3)).toBe(false);
+  });
+});
+
+describe('elegirRivalDelDia', () => {
+  const candidatos = ['ana', 'beto', 'cata', 'dani', 'eli'];
+
+  it('sin candidatos, nadie', () => {
+    expect(elegirRivalDelDia([], 'yo|2026-12-14')).toBeNull();
+  });
+
+  it('el mismo dia da el mismo, venga en el orden que venga', () => {
+    const uno = elegirRivalDelDia(candidatos, 'yo|2026-12-14');
+    expect(candidatos).toContain(uno);
+    expect(elegirRivalDelDia([...candidatos].reverse(), 'yo|2026-12-14')).toBe(uno);
+  });
+
+  it('cambia de un dia a otro', () => {
+    const dias = Array.from({ length: 10 }, (_, i) =>
+      elegirRivalDelDia(candidatos, `yo|2026-12-${10 + i}`),
+    );
+    expect(new Set(dias).size).toBeGreaterThan(1);
   });
 });

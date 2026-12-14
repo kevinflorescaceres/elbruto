@@ -62,6 +62,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'la portada cuenta cuántos días seguidos llevas peleando. Basta una pelea al día para alargar la racha; si te saltas uno, vuelve a empezar.',
       },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Rival del día',
+        texto:
+          'cada día, tu peleón tiene un rival de su nivel, el mismo todo el día. Rétale desde la portada: si le ganas, la tabla del día lo marca.',
+      },
     ],
   },
   {

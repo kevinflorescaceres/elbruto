@@ -1,3 +1,5 @@
+import { hashString, mulberry32, pick } from './prng.js';
+
 // A quien se puede atacar. El rango solo se abre hacia arriba: atacar a alguien
 // dos niveles por detras seria abusar de los debiles, pero buscar a uno que va
 // por delante es un riesgo que el jugador elige.
@@ -16,4 +18,15 @@ export function puedeAtacar(miNivel: number, nivelRival: number): boolean {
 
 export function esGigante(miNivel: number, nivelRival: number): boolean {
   return nivelRival - miNivel >= GIGANTE_DESDE;
+}
+
+/**
+ * El rival del dia: uno de los candidatos, el mismo para el mismo peleon y el
+ * mismo dia (la semilla es slug + dia). Se ordenan antes para que no dependa del
+ * orden en que llegan. Sin candidatos, nadie.
+ */
+export function elegirRivalDelDia(candidatos: readonly string[], semilla: string): string | null {
+  if (candidatos.length === 0) return null;
+  const orden = [...candidatos].sort();
+  return pick(mulberry32(hashString(semilla)), orden);
 }

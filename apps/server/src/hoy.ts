@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import type { Hoy } from '@camorra/shared';
-import { inicioDelDia, nextReset, prisma } from './db.js';
+import { gameDay, inicioDelDia, nextReset, prisma } from './db.js';
 import { elegirDestacadas, type PeleaDelDia } from './destacadas.js';
 import { currentKeeperId } from './keeper.js';
 
@@ -25,6 +25,7 @@ interface FilaSql {
   wins: number;
   losses: number;
   rank: number;
+  vencioRival: boolean;
 }
 
 interface PeleaSql {
@@ -46,6 +47,7 @@ interface PeleaSql {
 export function registerHoy(app: FastifyInstance): void {
   app.get('/api/hoy', async (request): Promise<Hoy> => {
     const desde = inicioDelDia();
+    const hoy = gameDay();
     const keeperId = await currentKeeperId(request);
 
     // Cada pelea cuenta para los dos lados: defender y ganar tambien es ganar.
@@ -62,7 +64,13 @@ export function registerHoy(app: FastifyInstance): void {
         tabla AS (
           SELECT b.slug, b.name, b.level, b."keeperId",
             (COUNT(*) FILTER (WHERE l.gano))::int AS wins,
-            (COUNT(*) FILTER (WHERE NOT l.gano))::int AS losses
+            (COUNT(*) FILTER (WHERE NOT l.gano))::int AS losses,
+            -- Le gano hoy al rival del dia que tenia elegido hoy.
+            (b."rivalDia" = ${hoy} AND EXISTS (
+              SELECT 1 FROM "Fight" f
+              WHERE f."bruteAId" = b.id AND f."bruteBId" = b."rivalDiaId"
+                AND f."winnerId" = b.id AND f."createdAt" >= ${desde}
+            )) IS TRUE AS "vencioRival"
           FROM lados l JOIN "Brute" b ON b.id = l.id
           WHERE NOT b."isBot"
           GROUP BY b.id
@@ -84,13 +92,14 @@ export function registerHoy(app: FastifyInstance): void {
         LIMIT ${PELEAS_MIRADAS}`,
     ]);
 
-    const fila = ({ rank, name, slug, level, wins, losses }: FilaSql) => ({
+    const fila = ({ rank, name, slug, level, wins, losses, vencioRival }: FilaSql) => ({
       rank,
       name,
       slug,
       level,
       wins,
       losses,
+      vencioRival,
     });
 
     return {
