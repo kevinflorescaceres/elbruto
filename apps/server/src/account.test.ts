@@ -3,13 +3,32 @@
  * Cada `Browser` es un dispositivo distinto.
  */
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
 import type { TipoCorreo } from './mail.js';
 import { olvidarTodosLosFallos } from './intentos.js';
 import { hashPassword } from './password.js';
 import { prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
+
+/**
+ * Aqui se prueba el flujo de las cuentas, no el coste de scrypt (eso es de
+ * password.test.ts): con el coste real, cada hash tarda ~200 ms y este archivo
+ * hace ~100. Un hash barato por defecto; `scrypt.real` vuelve al de produccion
+ * para el test del rehash.
+ */
+const scrypt = vi.hoisted(() => ({ real: false }));
+vi.mock('./password.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./password.js')>();
+  const BARATO = { N: 1024, r: 8, p: 1 };
+  return {
+    ...real,
+    hashPassword: (password: string, coste?: { N: number; r: number; p: number }) =>
+      real.hashPassword(password, coste ?? (scrypt.real ? undefined : BARATO)),
+    necesitaRehash: (stored: string) =>
+      scrypt.real ? real.necesitaRehash(stored) : !stored.startsWith('scrypt$1024$8$1$'),
+  };
+});
 
 let app: FastifyInstance;
 /** Lo que habria salido por correo: [destino, url, tipo]. */
@@ -466,10 +485,15 @@ describe('fuerza bruta contra un correo', () => {
       where: { email: 'kevin@ejemplo.cl' },
       data: { passwordHash: viejo },
     });
-    await new Browser(app).call('POST', '/api/account/login', {
-      email: 'kevin@ejemplo.cl',
-      password: CLAVE,
-    });
+    scrypt.real = true;
+    try {
+      await new Browser(app).call('POST', '/api/account/login', {
+        email: 'kevin@ejemplo.cl',
+        password: CLAVE,
+      });
+    } finally {
+      scrypt.real = false;
+    }
     const { passwordHash } = await prisma.keeper.findUniqueOrThrow({
       where: { email: 'kevin@ejemplo.cl' },
     });
