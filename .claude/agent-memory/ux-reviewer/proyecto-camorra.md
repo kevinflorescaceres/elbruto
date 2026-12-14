@@ -129,4 +129,17 @@ Vueltas siguientes (mismo dia): reservas por caso con --reserva; foco de la regi
 a 1280 y 360), Escape con el foco en la equis deja el foco en body, al elegir un bicho a 1280x800 la columna ya se
 solto (escena top -125). «¿Y tu?» en modal: bien (foco al campo, Escape vuelve al boton). /hoy: .hoy-destacada solo
 sale con destacadas; mockear GET /api/hoy con destacadas [{id,tipo,ganador{name,slug,level},perdedor,racha}].
+Vueltas 5-6 (barra fija desde 48rem, cabecera en la columna, cartela en flujo, letreros con clavo en portada):
+abiertos al cierre: con cartela abierta la zona sale de la columna y de la ventana (sticky, min 8rem); suelta
+(visitante 1366x768) .ficha-desliza mide 0 y el historial pisa el pie; peleon aun recortado (penacho/pies) a 2,4:1.
 Ojo: mi calculo de contraste en el navegador no entiende color(srgb 0-1) (sale de color-mix): convertir a mano.
+
+**Revision 2026-12-14 (rama feat/bar-porteno-recorte, encaje del canvas 600x500: recorte max 15 % + contain con bandas CSS):** APROBADO con avisos.
+Peleones de prueba en la base local: prueba-ficha-mo6y (cresta, 2 bichos), rata-de-popa-zz (mujer con mono),
+zurdo-de-santa-cruz-12 (3 bichos). Retrato quieto: retener con page.route(/pixi|EscenaFicha/) hasta capturar.
+Costura: analizar pixeles de la captura en el navegador (canvas getImageData), no a ojo. Impeccable en /b/*: exit 1 (timeout).
+Cerrado: peleon recortado a 2,4:1 (ahora se ve y 41-466, cresta y bicho de delante enteros); colores de banda exactos.
+Abiertos: rotulo del gesto («Chaira», «Pies Ligeros») sube a y~40 y sale cortado por arriba en todos los tamanos
+(escenaFicha.ts:390-394); retrato SVG quieto mas alto que el lienzo (max-height 70 % no resuelve): solo cabeza y pecho,
+sin suelo (previo); 960x800 visitante: lienzo 163 px, escala 0,38 (menor que a 360); filete del canvas algo mas blando
+que el de la banda (halo de 1 px de dispositivo a DPR 2; resolucion() mide el lienzo, no lo dibujado).
