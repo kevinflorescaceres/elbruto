@@ -16,7 +16,7 @@ import { CompartirEnlace } from '../CompartirEnlace.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
 import { Modal } from '../Modal.js';
-import { useFinCombate, VerOtraVez, VerResultado } from '../FinCombate.js';
+import { useFinCombate, VerOtraVez } from '../FinCombate.js';
 import { resumenDelCombate, tieneFrases } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
 
@@ -80,8 +80,8 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
   const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
-  const compartir = (
-    <div className="fila enlaces-combate">
+  const compartir = (icono: boolean) => {
+    const boton = (
       <CompartirEnlace
         url={window.location.href}
         titulo={titulo}
@@ -91,10 +91,12 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           compartir: 'Compartir el combate',
           copiar: 'Copiar el enlace del combate',
         }}
-        discreto
+        discreto={!icono}
+        icono={icono}
       />
-    </div>
-  );
+    );
+    return icono ? boton : <div className="fila enlaces-combate">{boton}</div>;
+  };
 
   return (
     <Pagina
@@ -125,6 +127,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           replay={replay}
           alTerminar={fin.alTerminar}
           otraVez={fin.otraVez}
+          {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
           conFrases={conFrases}
         />
@@ -136,6 +139,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           alCerrar={fin.cerrar}
           superficie="panel"
           className="fin-modal"
+          acciones={compartir(true)}
           titulo={
             miLado === undefined
               ? cartelDeGanador(replay)
@@ -147,9 +151,11 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
             <>
               <VerOtraVez alVerOtraVez={fin.verOtraVez} />
               {miLado !== undefined && (
-                <Link to="/2v2" className="boton principal">
-                  Otro 2v2
-                </Link>
+                <div className="fin-accion">
+                  <Link to="/2v2" className="boton principal">
+                    Otro 2v2
+                  </Link>
+                </div>
               )}
             </>
           }
@@ -165,11 +171,9 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
               />
             </div>
           )}
-          {compartir}
         </Modal>
       )}
-      {fin.yaTermino && !fin.abierto && <VerResultado abrir={fin.abrir} />}
-      {compartir}
+      {!fin.yaTermino && compartir(false)}
     </Pagina>
   );
 }

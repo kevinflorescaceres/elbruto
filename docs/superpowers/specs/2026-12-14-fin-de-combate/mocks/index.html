@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fin de combate — tres variantes</title>
+<link rel="stylesheet" href="/apps/web/node_modules/@fontsource/abril-fatface/400.css">
+<link rel="stylesheet" href="/apps/web/node_modules/@fontsource/courier-prime/400.css">
+<link rel="stylesheet" href="/apps/web/node_modules/@fontsource/fjalla-one/400.css">
+<style>
+  body { margin: 0; padding: 24px 32px 64px; background: #1f262c; color: #ede3cc; font: 16px/1.5 'Courier Prime', monospace; }
+  h1 { font: 400 40px/1.1 'Abril Fatface', serif; margin: 0 0 8px; }
+  p.intro { max-width: 70ch; color: #c9d3d2; margin: 0 0 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; position: sticky; top: 0; padding: 12px 0; background: #1f262c; z-index: 2; }
+  nav a { padding: 8px 14px; border-radius: 8px; background: #3d342c; color: #ede3cc; text-decoration: none; font: 400 15px 'Fjalla One', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  nav a[aria-current] { background: #d8a046; color: #241f1c; }
+  section { margin-bottom: 48px; }
+  h2 { font: 400 30px/1.1 'Abril Fatface', serif; margin: 0 0 4px; }
+  h2 + p { margin: 0 0 16px; color: #c9d3d2; max-width: 80ch; }
+  .fila { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .marco { border: 2px solid #c9a14a; border-radius: 6px; overflow: hidden; background: #000; }
+  .marco span { display: block; padding: 4px 8px; font: 13px 'Fjalla One'; letter-spacing: .1em; text-transform: uppercase; background: #2a2420; color: #c9d3d2; }
+  .esc { width: 720px; height: 450px; overflow: hidden; }
+  .esc iframe { width: 1440px; height: 900px; transform: scale(.5); transform-origin: 0 0; border: 0; }
+  .movil iframe { width: 360px; height: 740px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<h1>Fin del combate: tres variantes</h1>
+<p class="intro">Lo ganado es el protagonista tras «Ganaste/Perdiste»; solo texto; compartir y ver al rival son iconos junto a la equis. Elige estado arriba; cada variante a 1440 (a la mitad) y a 360. Las cifras son las reales del motor: ganar da +2 de experiencia y perder +1. Abre una sola con <code>fin.html?v=A&amp;e=sube</code>.</p>
+<nav id="estados"></nav>
+<div id="variantes"></div>
+<script>
+const ESTADOS = [['sube', 'Ganaste y sube'], ['gano', 'Ganaste'], ['perdio', 'Perdiste'], ['agotado', 'Sin peleas hoy'], ['visita', 'Visitante'], ['duo', '2v2']];
+const VARS = [
+  ['A', 'A · Boleta', 'Lo ganado como un vale crema escrito a máquina, con líneas de cuenta y el nivel estampado en tinta azul.'],
+  ['B', 'B · Medidor', 'Una barra de experiencia grande que se llena con lo ganado (y salta de nivel); la racha, como sello junto al título.'],
+  ['C', 'C · Tiza', 'Lo ganado en dos o tres cifras grandes escritas en la pizarra: experiencia, nivel y racha.'],
+];
+const e = new URLSearchParams(location.search).get('e') || 'sube';
+document.getElementById('estados').innerHTML = ESTADOS.map(([k, t]) => `<a href="?e=${k}" ${k === e ? 'aria-current="page"' : ''}>${t}</a>`).join('') + '<a href="#" onclick="document.querySelectorAll(\'iframe\').forEach((f) => f.contentWindow.location.reload()); return false;">↻ Repetir la animación</a>';
+document.getElementById('variantes').innerHTML = VARS.map(([v, t, d]) => `
+  <section><h2>${t}</h2><p>${d}</p><div class="fila">
+    <div class="marco"><span>1440 × 900</span><div class="esc"><iframe src="fin.html?v=${v}&e=${e}" title="${t} en escritorio"></iframe></div></div>
+    <div class="marco movil"><span>360 × 740</span><iframe src="fin.html?v=${v}&e=${e}" title="${t} en móvil"></iframe></div>
+  </div></section>`).join('');
+</script>
+</body>
+</html>

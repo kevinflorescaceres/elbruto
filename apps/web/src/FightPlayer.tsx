@@ -54,8 +54,11 @@ export function FightPlayer({
   texto,
   conFrases,
   otraVez,
+  resultado,
 }: {
   replay: CualquierCombate;
+  /** «Resultado» en la barra al acabar: reabre el modal del final. */
+  resultado?: { abrir: () => void; boton: Ref<HTMLButtonElement> };
   /** Para volver a verlo desde fuera: el modal del final («Ver la pelea otra vez»). */
   otraVez?: Ref<(() => void) | null>;
   /** Avisa al acabar (o al saltar al final) y al volver a empezar. */
@@ -228,6 +231,7 @@ export function FightPlayer({
   return (
     <EscenaCombate
       peleones={peleonesDe(replay)}
+      {...(resultado !== undefined && { resultado })}
       barras={(id) => (el) => {
         barras.current[id] = el;
       }}

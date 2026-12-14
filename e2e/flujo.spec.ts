@@ -88,11 +88,11 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
     await paginaMia.getByRole('button', { name: 'Ir al final' }).click();
     // La tarjeta final cuenta en una frase lo que decidio el combate.
     await expect(paginaMia.locator('.fin-cronica')).toHaveText(/^\S.{8,74}\.$/);
-    // El final va en un modal: al cerrarlo queda un boton para reabrirlo.
+    // El final va en un modal: al cerrarlo, «Resultado» en la barra lo reabre.
     const fin = paginaMia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });
     await fin.getByRole('button', { name: 'Cerrar' }).click();
     await expect(fin).toBeHidden();
-    await expect(paginaMia.getByRole('button', { name: 'Ver el resultado' })).toBeVisible();
+    await expect(paginaMia.getByRole('button', { name: 'Resultado' })).toBeVisible();
     // El pie no tapa la caida con "Se acabó". En un combate sin frases no hay pie.
     await expect(paginaMia.locator('.combate-pie', { hasText: /Se acabó/ })).toHaveCount(0);
     // El combate en texto se abre desde la barra del reproductor.

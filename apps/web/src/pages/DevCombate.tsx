@@ -6,7 +6,7 @@
  * resumenes sin desplegar. No habla con el servidor ni guarda nada, y con
  * `import.meta.env.DEV` no entra en el build de produccion.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import {
   createBrute,
@@ -21,6 +21,8 @@ import {
 } from '@camorra/engine';
 import type { DuoReplay, FightReplay } from '@camorra/shared';
 import { VistaCombate } from './Fight.js';
+import type { ResultadoReciente } from '../FinCombate.js';
+import { useQueryClient } from '@tanstack/react-query';
 import { VistaDuo } from './DuoFight.js';
 import { resumenDelCombate } from '../fightLines.js';
 
@@ -125,15 +127,64 @@ export function DevCombatePage() {
   return <Dev1v1 semilla={semilla} />;
 }
 
+/**
+ * `?dueno=sube|gano|perdio|agotado|visita`: el final como lo ve el dueño de uno de
+ * los dos (o alguien sin peleon), sin servidor. Siembra la cache de `me` y de la
+ * ficha con lo que devolveria la API justo despues de pelear.
+ */
+type Dueno = 'sube' | 'gano' | 'perdio' | 'agotado' | 'visita';
+const DUENOS: readonly Dueno[] = ['sube', 'gano', 'perdio', 'agotado', 'visita'];
+
+function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente | undefined {
+  const cliente = useQueryClient();
+  const [resultado] = useState(() => {
+    if (dueno === null) return undefined;
+    const dias = { seguidos: 0, mejor: 0, jugoHoy: true };
+    if (dueno === 'visita') {
+      cliente.setQueryData(['me'], { brutes: [], account: null, dias });
+      return undefined;
+    }
+    const gana = dueno !== 'perdio';
+    const lado = replay.winner === (gana ? 'A' : 'B') ? 'A' : 'B';
+    const snap = lado === 'A' ? replay.snapshotA : replay.snapshotB;
+    const sube = dueno === 'sube';
+    const level = sube ? snap.level + 1 : snap.level;
+    const req = xpForLevel(snap.level);
+    const mio = {
+      ...snap,
+      level,
+      xp: sube ? 0 : Math.min(req - 1, dueno === 'perdio' ? 12 : 11),
+      xpToNextLevel: xpForLevel(level),
+      isBot: false,
+      pendingLevelUp: sube,
+      fightsLeftToday: dueno === 'agotado' || sube ? 0 : dueno === 'perdio' ? 2 : 3,
+      nextResetAt: new Date(Date.now() + 6 * 3600_000 + 12 * 60_000).toISOString(),
+    };
+    cliente.setQueryData(['me'], { brutes: [mio], account: null, dias });
+    cliente.setQueryData(['brute', mio.slug], mio);
+    // La racha: 4 seguidas al ganar y subir, 5 al ganar, cortada de 5 al perder.
+    const antes = sube || dueno === 'agotado' ? 3 : 4;
+    replay.rachas =
+      lado === 'A' ? { ...replay.rachas, antesA: antes } : { ...replay.rachas, antesB: antes };
+    return { slug: mio.slug, won: gana, xpGained: gana ? 2 : 1, leveledUp: sube };
+  });
+  return resultado;
+}
+
 function Dev1v1({ semilla }: { semilla: number }) {
+  const [params] = useSearchParams();
   const replay = useMemo(() => combateDePrueba(semilla), [semilla]);
   const resumen = resumenDelCombate(replay);
+  const pedido = params.get('dueno');
+  const dueno = DUENOS.find((d) => d === pedido) ?? null;
+  const resultado = useDueno(replay, dueno);
 
   return (
     <VistaCombate
       // La clave vuelve a montar la escena entera al cambiar de semilla.
       key={semilla}
       replay={replay}
+      {...(resultado !== undefined && { resultado })}
       extra={
         <p className="fila apagado">
           <Link to={`/dev/combate/${semilla - 1}`}>← Semilla {semilla - 1}</Link>

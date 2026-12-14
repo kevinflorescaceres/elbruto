@@ -47,6 +47,7 @@ describe('lineasDeRachas', () => {
     expect(lineasDeRachas(replay({ antesA: 2 }), 'a')).toContainEqual({
       texto: 'Llevas 3 seguidas.',
       tono: 'logro',
+      propia: 3,
     });
     expect(textos(replay({ antesA: 1 }), 'a')).not.toContain('Llevas 2 seguidas.');
   });

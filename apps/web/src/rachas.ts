@@ -16,6 +16,8 @@ import type { FightReplay } from '@camorra/shared';
 export interface LineaRacha {
   texto: string;
   tono: 'logro' | 'apagado';
+  /** «Llevas N seguidas»: el modal del final la ensena como sello junto al titulo. */
+  propia?: number;
 }
 
 /** Vacio para quien mira sin peleon en el combate. Todo desde el punto de vista del dueño. */
@@ -36,7 +38,7 @@ export function lineasDeRachas(replay: FightReplay, slugMio: string | undefined)
   const lineas: LineaRacha[] = [];
   const despues = siguienteRacha(antes, gano);
   if (gano && rachaVisible(despues)) {
-    lineas.push({ texto: `Llevas ${despues} seguidas.`, tono: 'logro' });
+    lineas.push({ texto: `Llevas ${despues} seguidas.`, tono: 'logro', propia: despues });
   }
   if (!gano && antes >= RACHA_VISIBLE) {
     lineas.push({ texto: `Se cortó tu racha de ${antes}.`, tono: 'apagado' });

@@ -6,7 +6,14 @@
  */
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { Frase, Pie } from './fightScene.js';
-import { IconoAlFinal, IconoOtraVez, IconoPausa, IconoSeguir, IconoTexto } from './iconos.js';
+import {
+  IconoAlFinal,
+  IconoOtraVez,
+  IconoPausa,
+  IconoResultado,
+  IconoSeguir,
+  IconoTexto,
+} from './iconos.js';
 import { CabezaRetrato } from './art/Fighter.js';
 import type { Peleon } from './combate.js';
 
@@ -126,7 +133,13 @@ export function EscenaCombate({
   texto,
   textoAbierto = false,
   conFrases = true,
+  resultado,
 }: {
+  /**
+   * Reabrir el modal del final, en la barra junto a «Ver otra vez»: alli no
+   * empuja nada ni queda suelto bajo el aparato.
+   */
+  resultado?: { abrir: () => void; boton: Ref<HTMLButtonElement> };
   /** En 1v1, uno por lado; en 2v2, dos, y el marcador lleva sus cabezas. */
   peleones: readonly Peleon[];
   /** Lo que se ve bajo el lienzo. */
@@ -209,14 +222,21 @@ export function EscenaCombate({
          */}
         <div className="reproductor" role="group" aria-label="Controles del combate">
           {terminado && c !== undefined ? (
-            <button
-              onClick={() => {
-                volviendo.current = true;
-                c.otraVez();
-              }}
-            >
-              <IconoOtraVez /> Ver otra vez
-            </button>
+            <>
+              <button
+                onClick={() => {
+                  volviendo.current = true;
+                  c.otraVez();
+                }}
+              >
+                <IconoOtraVez /> Ver otra vez
+              </button>
+              {resultado !== undefined && (
+                <button ref={resultado.boton} onClick={resultado.abrir}>
+                  <IconoResultado /> Resultado
+                </button>
+              )}
+            </>
           ) : (
             <>
               <button ref={botonPausa} disabled={apagado} onClick={c?.pausa}>
