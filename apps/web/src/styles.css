@@ -578,28 +578,55 @@ time {
   transform-origin: 50% calc(-1 * var(--cadena-largo));
 }
 
+/* Cada cadena cuelga de un clavo con su cabeza (sin el, colgaban de la nada): el
+   clavo arriba y la cadena de eslabones centrada debajo. */
 .letrero::before,
 .letrero::after {
   position: absolute;
-  top: calc(-1 * var(--cadena-largo));
-  width: 2px;
-  height: var(--cadena-largo);
-  background: repeating-linear-gradient(180deg, var(--cadena) 0 4px, var(--cadena-honda) 4px 6px);
+  top: calc(-1 * var(--cadena-largo) - 4px);
+  width: 8px;
+  height: calc(var(--cadena-largo) + 4px);
+  background:
+    radial-gradient(
+        circle at 50% 4px,
+        var(--cadena) 0 2px,
+        var(--cadena-honda) 2.5px 3.5px,
+        transparent 4px
+      )
+      no-repeat,
+    repeating-linear-gradient(180deg, var(--cadena) 0 4px, var(--cadena-honda) 4px 6px) 50% 8px /
+      2px calc(100% - 8px) no-repeat;
   content: '';
 }
 
 .letrero::before {
-  left: var(--e-5);
+  left: calc(var(--e-5) - 3px);
 }
 
 .letrero::after {
-  right: var(--e-5);
+  right: calc(var(--e-5) - 3px);
 }
 
+/* El de la pagina manda sobre los de seccion: letra de cartel, mas lata y un doble
+   filete, colgado de cadenas mas largas. */
 .letrero-pagina {
-  --cadena-largo: 30px;
-  margin: var(--e-10) 0 0;
-  font-size: var(--t-h1);
+  --cadena-largo: 34px;
+  margin: calc(var(--cadena-largo) + var(--e-2)) 0 0;
+  padding: var(--e-3) var(--e-8) var(--e-4);
+  font-size: var(--t-cartel);
+  box-shadow:
+    var(--sombra-colgado),
+    inset 0 0 0 2px var(--oro-hondo),
+    inset 0 0 0 5px color-mix(in srgb, var(--oro-claro) 70%, transparent),
+    inset 0 0 0 6px var(--oro-hondo);
+}
+
+.letrero-pagina::before {
+  left: calc(var(--e-8) - 3px);
+}
+
+.letrero-pagina::after {
+  right: calc(var(--e-8) - 3px);
 }
 
 .letrero-cuenta {
@@ -677,6 +704,16 @@ time {
   line-height: 1.4;
 }
 
+/* La cifra de la bajada (los que han peleado hoy): grande, en oro y en letra de cartel. */
+.cabecera-cifra {
+  font-family: var(--letra-titulo);
+  font-weight: 400;
+  font-size: 1.7em;
+  line-height: 1;
+  color: var(--oro-claro);
+  text-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+}
+
 /* Una segunda frase, mas callada, dentro de la misma bajada. */
 .cabecera-nota {
   display: block;
@@ -719,6 +756,21 @@ time {
 /* Con el cartel encima, la pagina empieza mas cerca: el cartel ya separa. */
 .cabecera + main {
   padding-top: var(--e-6);
+}
+
+/* Si lo primero de la pagina es otro letrero, sus cadenas ya dan el aire: sin
+   esto, entre la bajada y el letrero quedaban 111 px vacios. */
+.cabecera:not(.compacta) .cabecera-dentro:not(:has(.cabecera-extra)) {
+  padding-bottom: var(--e-4);
+}
+
+.cabecera + main:has(> :first-child .letrero) {
+  padding-top: 0;
+}
+
+/* (el letrero de la primera seccion, aunque vaya dentro de su cabecera) */
+main > :first-child .letrero {
+  margin-top: calc(var(--cadena-largo) + var(--e-4));
 }
 
 /* El combate: el marcador se pega al cartel y los dos son la misma tabla. */
@@ -1513,7 +1565,39 @@ th {
   align-items: center;
   gap: 0 var(--e-4);
   /* Por dentro, alineada con la columna de la pagina; la madera sigue a todo lo ancho. */
-  padding: var(--e-3) max(var(--e-4), calc((100% - 52rem) / 2)) 0;
+  /* Arriba y abajo igual: la placa de la marca quedaba pegada al borde de abajo. */
+  padding: var(--e-3) max(var(--e-4), calc((100% - 52rem) / 2));
+}
+
+/*
+ * Desde 48rem la barra se queda arriba al bajar (la ficha la necesita para que su
+ * columna del peleon no se mueva nada). Su alto (`--alto-barra`) lo descuentan lo
+ * pegado arriba y los saltos a anclas. Velada y no opaca: debajo sigue el fondo de
+ * la hora. En el movil no: ahi lo que se pega arriba es el escenario de la ficha.
+ */
+:root {
+  --alto-barra: 0px;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --alto-barra: 4.75rem;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--alto-barra) + var(--e-3));
+  }
+
+  .barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    min-height: var(--alto-barra);
+    box-sizing: border-box;
+    background: color-mix(in srgb, var(--noche) 82%, transparent);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
+  }
 }
 
 .barra-superior a {
@@ -1557,7 +1641,10 @@ th {
  * José Manuel Solé). Quieta y sin cadenas. Provisional: se decide al verla.
  */
 .barra-superior a.marca {
-  padding: var(--e-2) var(--e-5) var(--e-3);
+  /* Encima de los 44 px de toque de todo enlace de la barra (que ya centran la
+     linea). Alfa Slab no baja de la linea en «Camorra» y su letra queda 1 px alta en
+     esa linea: 2 px mas de relleno arriba que abajo la centran en la placa (52 px). */
+  padding: calc(var(--e-1) + 1px) var(--e-5) calc(var(--e-1) - 1px);
   border-radius: var(--r-letrero);
   background-color: var(--oro);
   background-image:
@@ -2374,7 +2461,7 @@ details.novedad-categoria[open] summary {
    forma de cambiar de seccion. Las anclas dejan su alto de aire (--glosario-aire). */
 .glosario-saltos {
   position: sticky;
-  top: 0;
+  top: var(--alto-barra);
   /* Por encima de la cabecera pegada de las tablas (2 y 3): al acabarse la tabla,
      la cabecera sube con ella y se pintaba encima de los saltos. */
   z-index: 4;
@@ -2519,7 +2606,7 @@ details.novedad-categoria[open] summary {
   }
 
   .glosario-tabla thead th {
-    top: var(--glosario-saltos);
+    top: calc(var(--alto-barra) + var(--glosario-saltos));
   }
 }
 
@@ -5402,22 +5489,52 @@ main.ancha,
   width: auto;
 }
 
+/* El escenario (con su marco de madera). */
+.escena-marco {
+  display: grid;
+}
+
+/*
+ * Sin nada elegido, la cartela es una region vacia y sin caja: no ocupa sitio (y
+ * se come el hueco de la rejilla). Al elegir algo sale bajo el escenario y empuja
+ * lo de debajo: flotando, tapaba el arma o el boton de pelear.
+ */
 .cartela {
   display: grid;
-  gap: var(--e-1);
-  align-content: start;
-  min-height: 5.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--e-2);
   margin: 0;
-  padding: var(--e-3) var(--e-4);
+}
+
+.cartela.abierta {
+  padding: var(--e-2) var(--e-1) var(--e-3) var(--e-4);
   border-radius: var(--radio);
   background: var(--crema);
   box-shadow: var(--sombra-tira);
 }
 
-.cartela-vacia {
-  align-content: center;
-  background: var(--papel-hondo);
-  color: var(--apagado);
+@media (prefers-reduced-motion: no-preference) {
+  .cartela.abierta {
+    animation: cartela-sube 160ms ease-out;
+  }
+}
+
+@keyframes cartela-sube {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--e-2)));
+  }
+}
+
+.cartela-voz {
+  display: grid;
+  gap: var(--e-1);
+  padding-top: var(--e-1);
+}
+
+.cartela-cerrar {
+  margin-top: calc(-1 * var(--e-1));
 }
 
 .cartela p {
@@ -5704,9 +5821,12 @@ main.ancha,
     object-position: 50% 55%;
   }
 
-  .cartela {
-    min-height: 0;
-    padding: var(--e-2) var(--e-3);
+  .cartela:not(.abierta) {
+    margin-top: calc(-1 * var(--e-2));
+  }
+
+  .cartela.abierta {
+    padding: var(--e-1) 0 var(--e-2) var(--e-3);
   }
 
   /* Que el foco de teclado no caiga bajo lo pegado: arriba el escenario y su
@@ -5734,7 +5854,7 @@ main.ancha,
     box-shadow: none;
   }
 
-  .escena {
+  .escena-marco {
     width: 100%;
     max-width: calc(85svh * 600 / 440);
     justify-self: center;
@@ -5751,40 +5871,210 @@ main.ancha,
 }
 
 @media (min-width: 48rem) {
-  /* Dos columnas: el escenario, con su cartela y la accion, pegado a la izquierda
-     toda la ficha; la coleccion y lo demas, a la derecha. */
+  /* Dos columnas: a la izquierda el peleon (nombre, escenario, accion) y, debajo,
+     rachas y peleas; a la derecha, lo que tiene y lo demas. */
   .ficha-dos {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     gap: var(--e-8);
     align-items: start;
   }
 
-  .ficha-tramo {
+  /*
+   * La columna del peleon se queda quieta toda la ficha, bajo la barra y del alto
+   * de la ventana: arriba el nombre, el escenario y la accion; debajo, rachas y
+   * peleas con su propio desplazamiento. El reparto lo hace flex: la zona se queda
+   * con lo que sobre (al menos 8rem, unas cuatro filas) y, si no sobra, encoge el escenario, que se
+   * recorta por arriba y por abajo (cielo y suelo) como en el movil.
+   */
+  .ficha-izq {
+    container-type: inline-size;
+    position: sticky;
+    /* Donde ya empieza (la barra y el aire de arriba de la pagina): al bajar no se
+       mueve ni un pixel antes de quedarse. */
+    top: calc(var(--alto-barra) + var(--e-6));
+    display: flex;
+    flex-direction: column;
+    gap: var(--e-4);
+    max-height: calc(100svh - var(--alto-barra) - var(--e-6) - var(--e-4));
+  }
+
+  /*
+   * Lo unico que encoge es el marco del escenario. El envoltorio no cuenta (contents):
+   * nombre, marco y accion son hijos directos de la columna, y el marco no baja de
+   * un lienzo de 2,5:1. Dentro, escena y lienzo llenan lo que el marco tenga.
+   */
+  .ficha-izq > .escena-pegada {
     display: contents;
   }
 
-  .escena-pegada {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    position: sticky;
-    top: var(--e-4);
+  .ficha-izq > .escena-pegada > * {
+    flex: none;
   }
 
-  .ficha-coleccion {
-    grid-column: 2;
-    grid-row: 1;
+  .ficha-izq .cartela:not(.abierta) {
+    margin-top: calc(-1 * var(--e-4));
   }
 
-  .ficha-resto {
-    grid-column: 2;
-    grid-row: 2;
+  /* Las tarjetas de accion, compactas como la de pelear en el movil: el titulo en
+     su linea, y la frase y los botones en otra. Cada fila que ahorran es escenario. */
+  .ficha-izq .ficha-accion,
+  .ficha-izq .ficha-desafio > .tarjeta {
+    margin: 0;
   }
 
-  /* Que el escenario, su cartela y la accion quepan en la ventana al bajar. */
-  .escena {
-    max-width: calc((100vh - 20rem) * 600 / 560);
+  .ficha-izq .ficha-desafio > .tarjeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-2) var(--e-3);
+    padding: var(--e-3) var(--e-4);
+  }
+
+  .ficha-desafio > .tarjeta > h3 {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .ficha-desafio > .tarjeta > p {
+    flex: 1 1 12rem;
+    margin: 0;
+  }
+
+  .ficha-desafio > .tarjeta > .fila {
+    margin: 0;
+  }
+
+  .ficha-izq > .escena-pegada > .escena-marco {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    /* El lienzo no baja de 2,5:1: mas apaisado, el recorte se comia la cabeza y los
+       pies. `cqi` es el ancho de la columna (contenedor). */
+    min-height: calc(40cqi + 2 * var(--e-3));
+  }
+
+  .escena-marco > .escena {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ficha-cabecera h1 {
+    margin: 0;
+  }
+
+  .ficha-cabecera .cabecera-bajada {
+    margin-top: var(--e-1);
+  }
+
+  .escena > .escena-lienzo {
+    position: relative;
+    flex: 1 1 auto;
     width: 100%;
-    justify-self: center;
+    min-height: 0;
+  }
+
+  .escena-lienzo canvas {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    object-position: 50% 55%;
+  }
+
+  .ficha-desliza {
+    flex: 1 1 0;
+    min-height: 8rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Aire para el meneo de los letreros y el anillo de foco de las filas; abajo,
+       el hueco donde se desvanece el borde, para que al final no tape nada. */
+    padding: var(--e-2) var(--e-2) var(--e-6);
+    border-top: 2px solid var(--linea);
+    scrollbar-gutter: stable;
+    /* El borde de abajo se desvanece: dice que la zona sigue, tambien con barras
+       de desplazamiento que no se ven (macOS). La mascara solo mira la opacidad. */
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--e-6)), transparent);
+  }
+
+  /* Con la cartela abierta, la zona cede su minimo (se queda en lo que sobre, o en
+     nada): se mira lo elegido, y la columna no se sale de la ventana. Al cerrarla vuelve. */
+  .ficha-izq:has(.cartela.abierta) .ficha-desliza {
+    min-height: 0;
+  }
+
+  /* La region ya se ve recorrida por el desvanecido: con el foco, el anillo va por
+     dentro y sin mascara, que lo recortaba entero. */
+  .ficha-desliza:focus-visible {
+    outline-offset: -3px;
+    mask-image: none;
+  }
+}
+
+/*
+ * Escritorio bajo: no caben con sus minimos el nombre, el escenario (2,5:1), la
+ * accion y la zona (8rem). Nada quieto; la columna se recorre entera y el escenario,
+ * a lo sumo media ventana, deja la accion en la primera pantalla. Cortes medidos a
+ * 1280 px (suma de minimos): 39,5rem sin accion, 48 con la de pelear y 50 con la de
+ * desafiar o «¿Y tú?».
+ */
+@media (min-width: 48rem) and (max-height: 39.49rem) {
+  .ficha-izq {
+    position: static;
+    max-height: none;
+  }
+
+  .ficha-izq .ficha-desliza {
+    flex: none;
+    overflow: visible;
+    min-height: 0;
+    border-top: 0;
+    padding: 0;
+    mask-image: none;
+  }
+
+  .ficha-izq .escena-lienzo {
+    max-height: 50svh;
+  }
+}
+
+@media (min-width: 48rem) and (max-height: 47.99rem) {
+  .ficha-izq:has(.ficha-accion) {
+    position: static;
+    max-height: none;
+  }
+
+  .ficha-izq:has(.ficha-accion) .ficha-desliza {
+    flex: none;
+    overflow: visible;
+    min-height: 0;
+    border-top: 0;
+    padding: 0;
+    mask-image: none;
+  }
+
+  .ficha-izq:has(.ficha-accion) .escena-lienzo {
+    max-height: 50svh;
+  }
+}
+
+@media (min-width: 48rem) and (max-height: 49.99rem) {
+  .ficha-izq:has(.ficha-desafio > *) {
+    position: static;
+    max-height: none;
+  }
+
+  .ficha-izq:has(.ficha-desafio > *) .ficha-desliza {
+    flex: none;
+    overflow: visible;
+    min-height: 0;
+    border-top: 0;
+    padding: 0;
+    mask-image: none;
+  }
+
+  .ficha-izq:has(.ficha-desafio > *) .escena-lienzo {
+    max-height: 50svh;
   }
 }
 
@@ -6189,7 +6479,8 @@ main.ancha,
   align-items: center;
   column-gap: var(--e-3);
   padding: var(--e-2) var(--e-3);
-  color: inherit;
+  /* Tinta de la superficie crema, no la heredada del muro (crema sobre crema). */
+  color: var(--texto);
   text-decoration: none;
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
@@ -6219,6 +6510,25 @@ main.ancha,
 
 .hoy-tu-dia {
   margin-bottom: 0;
+}
+
+/* «Tu día» en la pizarra: tres cifras (puesto, dias seguidos y la hora). */
+.hoy-tiza {
+  grid-template-columns: 1.2fr 1fr 1.3fr;
+  margin-bottom: var(--e-3);
+}
+
+/* La cuenta atras va en palabras («3 h 20 min»): a tamano de cifra no cabe. */
+.hoy-tiza .hoy-tiza-hora dd {
+  font-size: var(--t-h3);
+  white-space: nowrap;
+}
+
+/* En el movil, el puesto arriba en su fila y las otras dos debajo. */
+@media (max-width: 30rem) {
+  .hoy-tiza {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .hoy-tu-dia p {

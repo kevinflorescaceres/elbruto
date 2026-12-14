@@ -237,6 +237,7 @@ export function Pagina({
   sinAvisos,
   ancha,
   esperando,
+  tituloPestana,
 }: {
   children: ReactNode;
   volver?: { a: string; texto: string };
@@ -252,13 +253,16 @@ export function Pagina({
    * compacta de la ficha y el combate) y, al irse, deja el foco a la siguiente.
    */
   esperando?: 'letrero' | 'compacta';
+  /** El titulo de la pestana cuando la pagina pinta su propia cabecera (la ficha en escritorio). */
+  tituloPestana?: string;
 }) {
   const espera = esperando !== undefined;
   useLayoutEffect(() => (espera ? apuntarFoco : undefined), [espera]);
   useEffect(devolverFoco, []);
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
-  const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : null;
+  const titulo =
+    tituloPestana ?? (typeof cabecera?.titulo === 'string' ? cabecera.titulo : null);
   useEffect(() => {
     document.title = titulo === null ? 'Camorra' : `${titulo} · Camorra`;
   }, [titulo]);
@@ -660,11 +664,16 @@ export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) 
 export function TusCifras({
   brute,
 }: {
-  brute: { name: string; maxHp: number; pets: readonly string[] } & Record<Campo, number>;
+  brute: { name: string; level: number; maxHp: number; pets: readonly string[] } & Record<
+    Campo,
+    number
+  >;
 }) {
+  // El nivel, junto al nombre: en la arena es con lo que se compara a cada rival.
   return (
     <p className="tus-cifras">
       <strong>{brute.name}</strong>
+      <span>Nivel {brute.level}</span>
       <span>Vida {brute.maxHp}</span>
       {ESTADISTICAS.map(([etiqueta, campo]) => (
         <span key={campo}>

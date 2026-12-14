@@ -456,12 +456,23 @@ export function Home() {
       : veterano
         ? {
             titulo: 'Hoy en la calle',
-            bajada:
-              hoy.data === undefined || hoy.data.participantes === 0
-                ? 'Cada día, una tabla nueva. Gana más que nadie antes de medianoche.'
-                : hoy.data.participantes === 1
-                  ? 'Hoy ha peleado un peleón. Gana más que nadie antes de medianoche.'
-                  : `Hoy han peleado ${hoy.data.participantes} peleones. Gana más que nadie antes de medianoche.`,
+            // La cifra del dia, grande y en oro: es lo que dice que la calle esta viva.
+            bajada: (
+              <>
+                {hoy.data === undefined || hoy.data.participantes === 0 ? (
+                  'La tabla de hoy está en blanco. El primero que gane, manda.'
+                ) : (
+                  <>
+                    Hoy {hoy.data.participantes === 1 ? 'ha' : 'han'} peleado{' '}
+                    <strong className="cabecera-cifra">{hoy.data.participantes}</strong>{' '}
+                    {hoy.data.participantes === 1 ? 'peleón' : 'peleones'}.
+                  </>
+                )}
+                <span className="cabecera-nota">
+                  Gana más que nadie antes de medianoche y quedas en la tabla.
+                </span>
+              </>
+            ),
           }
         : {
             // Si te recluta alguien, la cabecera habla de el: es por quien has venido.
