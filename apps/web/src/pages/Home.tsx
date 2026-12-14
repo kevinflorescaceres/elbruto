@@ -124,30 +124,47 @@ function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
         <div>
           <strong className="enlace-ficha-nombre">{brute.name}</strong>
           <div className="apagado">
-            Nivel {brute.level} · {record(brute.wins, brute.losses)}
+            Nivel {brute.level}
+            {/* En el movil no cabe en la fila: el record sigue en la ficha. */}
+            <span className="peleon-largo"> · {record(brute.wins, brute.losses)}</span>
           </div>
         </div>
       </Link>
-      {/* Dos enlaces hermanos, no uno dentro de otro: no se pueden anidar. */}
+      {/* Dos enlaces hermanos, no uno dentro de otro: no se pueden anidar. En el
+          movil, el texto va bajo el nombre y la accion a la derecha (styles.css). */}
       <div className="peleon-estado">
         {brute.pendingLevelUp ? (
           <>
-            <span className="aviso">Mejora pendiente</span>
-            <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
-              Elegir mejora
-            </Link>
+            {/* En el movil lo dice el boton: el texto no cabia a su lado. */}
+            <span className="peleon-quedan peleon-largo aviso">Mejora pendiente</span>
+            <span className="peleon-accion">
+              <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
+                Elegir mejora
+              </Link>
+            </span>
           </>
         ) : quedan > 0 ? (
           <>
-            <span>{quedan === 1 ? 'Queda 1 pelea hoy' : `Quedan ${quedan} peleas hoy`}</span>
-            <BuscarPelea slug={brute.slug} quedan={quedan} />
+            <span className="peleon-quedan">
+              {/* Espacio duro: «Quedan» y la cifra no se separan. */}
+              {quedan === 1 ? `Queda${NBSP}1` : `Quedan${NBSP}${quedan}`}
+              <span className="peleon-oculta">{quedan === 1 ? ' pelea' : ' peleas'}</span> hoy
+            </span>
+            <span className="peleon-accion">
+              <BuscarPelea slug={brute.slug} quedan={quedan} />
+            </span>
           </>
         ) : (
           <>
-            <span className="apagado">
-              Por hoy se acabó. Vuelven en <Cuenta hasta={brute.nextResetAt} />.
+            <span className="peleon-quedan apagado">
+              <span className="peleon-largo">Por hoy se acabó. </span>Vuelven en{' '}
+              <span className="peleon-cuenta">
+                <Cuenta hasta={brute.nextResetAt} />.
+              </span>
             </span>
-            <AvisarPeleas modo="boton" />
+            <span className="peleon-accion">
+              <AvisarPeleas modo="boton" />
+            </span>
           </>
         )}
       </div>
@@ -262,6 +279,12 @@ function ControlesPeleones({
   );
 }
 
+/** Espacio duro, escrito con su codigo: a la vista no se distingue de uno normal. */
+const NBSP = String.fromCharCode(0xa0);
+
+/** Cuantos peleones se ven en «Mis peleones» antes de «Ver los N». */
+const PRIMEROS = 10;
+
 function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal: boolean }) {
   const [texto, setTexto] = useState('');
   const [eleccion, setEleccion] = useState<Eleccion>(() => leerOrden());
@@ -272,6 +295,21 @@ function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal:
     ? ordenarPeleones(filtrarPeleones(brutes, texto), eleccion.orden, eleccion.inversa)
     : brutes;
   const buscando = conControles && texto.trim() !== '';
+  // Con muchos, los primeros en el orden elegido y el resto a un toque: si no, la
+  // lista no se acababa nunca. Buscando se ven todos los que coinciden.
+  const [todos, setTodos] = useState(false);
+  const cortada = !todos && !buscando && visibles.length > PRIMEROS;
+  const mostrados = cortada ? visibles.slice(0, PRIMEROS) : visibles;
+  // Al desplegar, el foco pasa al primero de los que aparecen: el boton se va.
+  const lista = useRef<HTMLDivElement>(null);
+  const recienDesplegada = useRef(false);
+  useEffect(() => {
+    if (!todos || !recienDesplegada.current) return;
+    recienDesplegada.current = false;
+    lista.current
+      ?.querySelector<HTMLElement>(`:scope > :nth-child(${PRIMEROS + 1}) .enlace-ficha`)
+      ?.focus();
+  }, [todos]);
 
   return (
     // El id es el destino de «Ver todos mis peleones», en la tarjeta de «A pelear».
@@ -303,11 +341,25 @@ function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal:
               : `${visibles.length} peleones`)}
       </p>
       {visibles.length > 0 ? (
-        <div className="lista-peleones">
-          {visibles.map((brute) => (
-            <TarjetaPeleon key={brute.slug} brute={brute} />
-          ))}
-        </div>
+        <>
+          <div className="lista-peleones" ref={lista}>
+            {mostrados.map((brute) => (
+              <TarjetaPeleon key={brute.slug} brute={brute} />
+            ))}
+          </div>
+          {cortada && (
+            <p className="peleones-mas">
+              <Boton
+                onClick={() => {
+                  recienDesplegada.current = true;
+                  setTodos(true);
+                }}
+              >
+                Ver los {visibles.length}
+              </Boton>
+            </p>
+          )}
+        </>
       ) : (
         <p className="apagado peleones-vacio">
           Ninguno se llama así.{' '}
