@@ -11,6 +11,8 @@ export interface Fila {
   wins: number;
   losses: number;
   racha?: number | null;
+  /** Solo en la tabla del dia: hoy le ha ganado a su rival del dia. */
+  vencioRival?: boolean;
 }
 
 /** Nivel y récord apilados: es lo que permite pasar de cuatro columnas a tres. */
@@ -45,6 +47,16 @@ export function FilaRanking({
           {etiqueta !== undefined && <span className="apagado rk-etiqueta"> · {etiqueta}</span>}
         </span>
         <SelloRacha racha={fila.racha ?? null} />
+        {fila.vencioRival === true && (
+          <span
+            className="sello-racha sello-rival"
+            role="img"
+            aria-label="Le ganó a su rival del día"
+            title="Le ganó a su rival del día"
+          >
+            <span aria-hidden="true">Rival</span>
+          </span>
+        )}
       </span>
       <Marcador fila={fila} />
     </Link>

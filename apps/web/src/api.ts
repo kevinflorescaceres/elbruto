@@ -31,6 +31,7 @@ import {
   outfitResponse,
   rankingSchema,
   hoySchema,
+  rivalDelDiaSchema,
   startFightResponse,
 } from '@camorra/shared';
 
@@ -90,6 +91,8 @@ export const api = {
   me: () => call(meSchema, '/me'),
   ranking: () => call(rankingSchema, '/ranking'),
   hoy: () => call(hoySchema, '/hoy'),
+  rivalDelDia: (slug: string) =>
+    call(rivalDelDiaSchema, `/brutes/${encodeURIComponent(slug)}/rival-del-dia`),
   createBrute: (name: string, gender: Gender, masterSlug?: string) =>
     call(createBruteResponse, '/brutes', post({ name, gender, masterSlug })),
   claimPreview: (token: string) =>

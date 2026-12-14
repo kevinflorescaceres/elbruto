@@ -304,6 +304,14 @@ export const rankingSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 
+// --- GET /api/brutes/:slug/rival-del-dia ---
+export const rivalDelDiaSchema = z.object({
+  /** Nulo si no hay nadie de su nivel a quien retar. */
+  rival: bruteProfileSchema.nullable(),
+  /** Ya le ha ganado hoy. */
+  vencido: z.boolean(),
+});
+
 // --- GET /api/hoy ---
 /** Un peleon en la tabla del dia: victorias y derrotas solo de hoy. */
 const filaHoySchema = z.object({
@@ -313,6 +321,8 @@ const filaHoySchema = z.object({
   level: z.number().int().positive(),
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
+  /** Hoy le ha ganado a su rival del dia. */
+  vencioRival: z.boolean(),
 });
 
 const ladoDestacadaSchema = z.object({
@@ -381,4 +391,5 @@ export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
+export type RivalDelDia = z.infer<typeof rivalDelDiaSchema>;
 export type Destacada = z.infer<typeof destacadaSchema>;

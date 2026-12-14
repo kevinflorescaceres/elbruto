@@ -1420,6 +1420,7 @@ describe('portada del dia', () => {
         level: expect.any(Number),
         wins: 3,
         losses: 0,
+        vencioRival: false,
       },
     ]);
     expect(res.body.mios.map((f: { slug: string }) => f.slug)).toEqual([yo.slug]);
@@ -1427,7 +1428,15 @@ describe('portada del dia', () => {
 
     const delRival = await rival.browser.call('GET', '/api/hoy');
     expect(delRival.body.mios).toEqual([
-      { rank: 2, name: expect.any(String), slug: rival.slug, level: 1, wins: 0, losses: 2 },
+      {
+        rank: 2,
+        name: expect.any(String),
+        slug: rival.slug,
+        level: 1,
+        wins: 0,
+        losses: 2,
+        vencioRival: false,
+      },
     ]);
   });
 
@@ -1567,5 +1576,67 @@ describe('dias seguidos peleando', () => {
     ]);
     expect(res.map((r) => r.status)).toEqual([200, 200]);
     expect((await browser.call('GET', '/api/me')).body.dias.seguidos).toBe(1);
+  });
+});
+
+describe('rival del dia', () => {
+  const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
+
+  it('solo lo ve el dueno', async () => {
+    const yo = await newFighter('dueno');
+    const otro = new Browser(app);
+    expect((await otro.call('GET', `/api/brutes/${yo.slug}/rival-del-dia`)).status).toBe(403);
+  });
+
+  it('elige gente de su nivel antes que bots, y no cambia en el dia', async () => {
+    const yo = await newFighter('retador');
+    const rival = await newFighter('retado');
+    await crearBot('bot-rival', 1);
+    // Fuera de rango: nivel 9 no se puede atacar desde 1.
+    const lejos = await newFighter('lejano');
+    await prisma.brute.update({ where: { slug: lejos.slug }, data: { level: 9 } });
+
+    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
+    const res = await yo.browser.call('GET', url);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ rival: { slug: rival.slug }, vencido: false });
+
+    // Aparece otro candidato: el elegido de hoy se queda.
+    await newFighter('tardio');
+    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(rival.slug);
+  });
+
+  it('sin gente de su nivel, un bot; sin nadie, null', async () => {
+    const yo = await newFighter('solitario');
+    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
+    expect((await yo.browser.call('GET', url)).body).toEqual({ rival: null, vencido: false });
+    await crearBot('bot-unico', 2);
+    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe('bot-unico');
+  });
+
+  it('ganarle lo marca como vencido y sale en la tabla del dia', async () => {
+    const yo = await newFighter('vencedor');
+    const rival = await newFighter('vencido');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
+    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
+    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(rival.slug);
+
+    const pelea = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
+      opponentSlug: rival.slug,
+    });
+    expect(pelea.body.won).toBe(true);
+    expect((await yo.browser.call('GET', url)).body.vencido).toBe(true);
+    const hoy = await yo.browser.call('GET', '/api/hoy');
+    expect(hoy.body.ranking[0]).toMatchObject({ slug: yo.slug, vencioRival: true });
+  });
+
+  it('si el elegido se va de su rango, elige otro', async () => {
+    const yo = await newFighter('fiel');
+    const primero = await newFighter('sube');
+    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
+    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(primero.slug);
+    await prisma.brute.update({ where: { slug: primero.slug }, data: { level: 9 } });
+    const segundo = await newFighter('queda');
+    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(segundo.slug);
   });
 });

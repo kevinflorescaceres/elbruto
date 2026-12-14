@@ -4621,3 +4621,19 @@ main.ancha,
 .hoy-tu-dia p + p {
   margin-top: var(--e-2);
 }
+
+/* La marca de la tabla del dia: le gano a su rival del dia. */
+.sello-rival {
+  background: var(--papel-hondo);
+}
+
+.hoy-rival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2) var(--e-3);
+  margin-top: var(--e-3);
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--linea);
+}

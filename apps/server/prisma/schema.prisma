@@ -117,6 +117,10 @@ model Brute {
   matagigantes      Int @default(0)
   mejorMatagigantes Int @default(0)
 
+  /// Rival del dia (id de otro Brute, sin relacion: si desaparece, se elige otro) y el dia "YYYY-MM-DD" en que se eligio.
+  rivalDiaId String?
+  rivalDia   String?
+
   fightsToday  Int     @default(0)
   /// Dia de juego "YYYY-MM-DD" en GAME_TIMEZONE, no un instante UTC.
   lastFightDay String?

@@ -4,8 +4,11 @@
  * Debajo, en Home, siguen sus peleones.
  */
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
+import { api } from './api.js';
+import { candadoActivo } from './enlacesPendientes.js';
+import { useMe, usePendientes } from './hooks.js';
 import type { BruteProfile, Destacada, Hoy, Me } from '@camorra/shared';
 import { AvisarPeleas } from './AvisarPeleas.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
@@ -215,7 +218,82 @@ function PuestoDeHoy({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
   );
 }
 
-function TuDia({ hoy, sinPeleas, dias }: { hoy: Hoy; sinPeleas: boolean; dias: Me['dias'] }) {
+/**
+ * El rival del dia del peleon del boton: uno de su nivel, el mismo todo el dia.
+ * Retarle es la misma pelea que en la arena; ganarle deja la marca en la tabla.
+ */
+function RivalDelDia({ turno }: { turno: Turno }) {
+  const { brute } = turno;
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const me = useMe();
+  const pendientes = usePendientes();
+  const rival = useQuery({
+    queryKey: ['rival', brute.slug],
+    queryFn: () => api.rivalDelDia(brute.slug),
+  });
+  const retar = useMutation({
+    mutationFn: (rivalSlug: string) => api.startFight(brute.slug, rivalSlug),
+    onSuccess: async (result) => {
+      for (const queryKey of [['brute', brute.slug], ['fights', brute.slug], ['me'], ['hoy']])
+        await queryClient.invalidateQueries({ queryKey });
+      await navigate(`/fight/${result.fightId}`, {
+        state: {
+          resultado: {
+            slug: brute.slug,
+            won: result.won,
+            xpGained: result.xpGained,
+            leveledUp: result.leveledUp,
+          },
+        },
+      });
+    },
+  });
+
+  const r = rival.data?.rival;
+  if (r === undefined || r === null) return null;
+  const puede = turno.tipo === 'pelear' && !candadoActivo(brute.slug, pendientes, me.data?.account);
+  return (
+    <div className="hoy-rival">
+      <p>
+        {rival.data?.vencido === true ? (
+          <>
+            <strong>{brute.name}</strong> ya le ganó hoy a su rival, <strong>{r.name}</strong>.
+            Mañana, otro.
+          </>
+        ) : (
+          <>
+            Rival del día de <strong>{brute.name}</strong>:{' '}
+            <Link to={`/b/${r.slug}`}>{r.name}</Link>, nivel {r.level}. Gánale y lo verá toda la
+            tabla.
+          </>
+        )}
+      </p>
+      {rival.data?.vencido !== true && puede && (
+        <Boton disabled={retar.isPending} onClick={() => retar.mutate(r.slug)}>
+          {retar.isPending ? 'Peleando…' : `Retar a ${r.name}`}
+        </Boton>
+      )}
+      {retar.isError && (
+        <p className="aviso" role="alert">
+          {retar.error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function TuDia({
+  hoy,
+  sinPeleas,
+  dias,
+  turno,
+}: {
+  hoy: Hoy;
+  sinPeleas: boolean;
+  dias: Me['dias'];
+  turno: Turno | null;
+}) {
   const cerrada = new Date(hoy.cierraA).getTime() <= Date.now();
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-tu-dia">
@@ -237,6 +315,7 @@ function TuDia({ hoy, sinPeleas, dias }: { hoy: Hoy; sinPeleas: boolean; dias: M
         </p>
         <PuestoDeHoy hoy={hoy} sinPeleas={sinPeleas} />
         <p className="hoy-dias">{textoDias(dias)}</p>
+        {turno !== null && <RivalDelDia turno={turno} />}
       </div>
     </section>
   );
@@ -279,7 +358,7 @@ export function PortadaDiaria({
         <BotonDeHoy turno={turno} mios={hoy?.mios ?? []} cuantos={brutes.length} />
       )}
       {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}
-      {hoy !== undefined && <TuDia hoy={hoy} sinPeleas={sinPeleas} dias={dias} />}
+      {hoy !== undefined && <TuDia hoy={hoy} sinPeleas={sinPeleas} dias={dias} turno={turno} />}
     </>
   );
 }
