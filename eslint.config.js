@@ -4,7 +4,7 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/dist-og/**', '**/node_modules/**', '**/.impeccable/**'] },
+  { ignores: ['**/dist/**', '**/dist-og/**', '**/node_modules/**', '**/.impeccable/**', 'docs/**'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   prettier,

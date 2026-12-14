@@ -86,7 +86,7 @@ export interface Appearance {
   /**
    * Color de la faja. Opcional a proposito: los peleones creados antes de que
    * existiera no lo tienen guardado, y el arte lo deriva del slug al pintarlos
-   * (ARTE-Y-TOKENS.md §1.3). No se rellena la base a posteriori.
+   * (ARTE.md §2). No se rellena la base a posteriori.
    */
   clothColor2?: number;
   /** Cejas, 0-3. Con la boca, es lo que mas cambia la cara. */

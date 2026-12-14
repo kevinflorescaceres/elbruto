@@ -22,7 +22,7 @@ export function slugify(name: string): string {
 export const bruteSeed = (slug: string): number => hashString(slug);
 
 /**
- * Semilla propia de un campo de apariencia (ARTE-Y-TOKENS.md §1.3).
+ * Semilla propia de un campo de apariencia (ARTE.md §2).
  *
  * El PRNG secuencial es fragil: meter una tirada antes de otra le cambia la cara
  * a todos los peleones existentes. Con una semilla por campo, anadir un campo

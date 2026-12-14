@@ -1,0 +1,66 @@
+/* Ronda 5: el estilo de la rocola (H) sin la rocola. Estructura comun; cada direccion pone colores y motivos. */
+@import url('https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Courier+Prime:wght@400;700&family=Fjalla+One&display=swap');
+* { box-sizing: border-box; }
+::selection { background: var(--acento); color: var(--tinta); }
+body { margin: 0; color: var(--tarjeta); font: 400 17px/1.5 'Courier Prime', monospace; background: var(--fondo); }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+.pagina { position: relative; max-width: 1180px; margin: 0 auto; padding: 18px 20px 60px; }
+.cabecera { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.marca { margin: 0; font: 400 34px/1 'Alfa Slab One', serif; padding: 10px 22px 12px; color: var(--marca-tx); background: var(--marca-bg); box-shadow: 0 3px 8px #0008; }
+.marca a { text-decoration: none; }
+nav { display: flex; gap: 20px; font: 400 18px/1 'Fjalla One', sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+nav a { text-decoration: none; color: var(--suave); } nav a:hover { color: var(--acento); }
+.frente { margin-top: 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 26px; align-items: stretch; }
+.marco { position: relative; min-height: 520px; padding: 14px; background: var(--marco); box-shadow: 0 10px 30px #0009; }
+.vista { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 18px 18px; background: var(--vista); box-shadow: 0 0 0 3px var(--tinta) inset, 0 0 50px #0006 inset; }
+.vista .p { position: relative; z-index: 2; width: 72%; height: 330px; }
+.rotulo { position: absolute; z-index: 2; top: 34px; left: 0; right: 0; text-align: center; font: 400 15px/1 'Fjalla One', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--rotulo, var(--tarjeta)); margin: 0; }
+.tira { background: var(--tarjeta); color: var(--tinta); border-radius: var(--radio, 3px); box-shadow: 0 1px 0 #fff8 inset, 0 2px 4px #0006; position: relative; z-index: 2; }
+.tira .clave { position: absolute; left: 0; top: 0; bottom: 0; width: 52px; display: grid; place-items: center; background: var(--clave); color: var(--tarjeta); font: 400 20px/1 'Fjalla One', sans-serif; border-radius: var(--radio, 3px) 0 0 var(--radio, 3px); }
+.tira .txt { padding: 8px 12px 8px 64px; }
+.tira .txt b { display: block; font: 700 18px/1.25 'Courier Prime', monospace; text-transform: uppercase; }
+.tira .txt span { display: block; font-size: 14px; color: var(--tinta2); }
+.vista > .tira { width: 100%; }
+.botonera { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.panel { position: relative; background: var(--panel); border-radius: 12px; padding: 22px; box-shadow: 0 0 0 4px var(--borde), 0 0 0 6px var(--tinta), 0 10px 24px #0008; }
+.titulo { font: 400 clamp(30px, 4.2vw, 46px)/1.05 'Alfa Slab One', serif; margin: 0 0 10px; color: var(--tarjeta); text-wrap: balance; }
+.titulo em { font-style: normal; color: var(--acento); }
+.etq { display: block; font: 400 14px/1 'Fjalla One', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); margin: 16px 0 8px; }
+.campo { width: 100%; font: 700 22px/1 'Courier Prime', monospace; text-transform: uppercase; color: var(--tinta); background: var(--tarjeta); border: 0; border-left: 52px solid var(--clave); border-radius: 3px; padding: 14px; box-shadow: 0 2px 4px #0006 inset; caret-color: var(--clave); }
+.teclas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tecla { font: 400 20px/1 'Fjalla One', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 16px 10px; border-radius: 8px; border: 0; cursor: pointer; color: var(--tinta); background: var(--tecla); box-shadow: 0 5px 0 var(--tecla-sombra), 0 6px 10px #0007; }
+.tecla[aria-pressed='true'] { background: var(--acento); transform: translateY(3px); box-shadow: 0 2px 0 var(--acento-sombra), 0 3px 6px #0007; }
+.boton { width: 100%; margin-top: 18px; font: 400 26px/1 'Alfa Slab One', serif; padding: 18px; border-radius: 10px; border: 0; cursor: pointer; color: var(--tarjeta); background: var(--clave); box-shadow: 0 6px 0 var(--clave-sombra), 0 8px 14px #0008; }
+.boton:hover { filter: brightness(1.1); } .boton:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--clave-sombra); }
+.ayuda { margin: 14px 0 0; color: var(--suave); font-size: 15px; max-width: 60ch; }
+.enlace { background: none; border: 0; padding: 0; margin-top: 10px; font: inherit; color: var(--acento); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+h2.seccion { font: 400 28px/1 'Alfa Slab One', serif; margin: 46px 0 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+h2.seccion small { font: 400 15px/1 'Fjalla One', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+.lista { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; padding: 18px; border-radius: 12px; background: var(--hondo); box-shadow: 0 0 0 4px var(--borde), 0 0 0 6px var(--tinta), inset 0 0 40px #0008; }
+.lista .tira { display: flex; align-items: center; min-height: 62px; text-decoration: none; }
+.lista .tira .txt { flex: 1; } .lista .tira .cara { width: 46px; height: 56px; margin-right: 8px; flex: none; }
+.lista .tira:hover, .historial .tira:hover { outline: 3px solid var(--acento); }
+.pelea { position: relative; height: 340px; border-radius: 12px; overflow: hidden; background: var(--vista); box-shadow: 0 0 0 4px var(--borde), 0 0 0 6px var(--tinta); }
+.pelea .p { position: absolute; z-index: 2; bottom: 18px; width: 30%; height: 82%; }
+.pelea .suelo { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: var(--suelo, #0006); z-index: 1; }
+.pelea > .tira { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: min(460px, 82%); z-index: 3; }
+.nivel { position: absolute; z-index: 3; top: 60px; right: 12%; font: 400 15px/1 'Fjalla One', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--rotulo, var(--tarjeta)); text-align: center; }
+.nivel b { display: block; font: 400 46px/1 'Alfa Slab One', serif; }
+.contador { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.contador .boton { width: auto; margin: 0; padding: 16px 26px; }
+.cuenta-peleas { margin: 0; font: 400 14px/1.2 'Fjalla One', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+.cuenta-peleas b { display: block; font: 400 38px/1 'Fjalla One', sans-serif; color: var(--acento); font-variant-numeric: tabular-nums; }
+.cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cifras .tira .txt { display: flex; align-items: baseline; gap: 10px; } .cifras .tira .txt b { font-size: 30px; line-height: 1; }
+.lleva { display: flex; flex-wrap: wrap; gap: 8px; }
+.lleva span { background: var(--tarjeta); color: var(--tinta); font: 700 14px/1 'Courier Prime', monospace; text-transform: uppercase; padding: 8px 10px; border-radius: 3px; border-left: 8px solid var(--clave); }
+.historial { display: grid; gap: 10px; }
+.historial .tira { display: flex; align-items: center; text-decoration: none; } .historial .tira .txt { flex: 1; }
+.sello { margin-right: 14px; font: 400 16px/1 'Fjalla One', sans-serif; letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px; border: 2px solid currentColor; border-radius: 4px; transform: rotate(-4deg); }
+.sello.gana { color: var(--gana); } .sello.pierde { color: var(--pierde); }
+@media (max-width: 820px) {
+  .frente { grid-template-columns: minmax(0, 1fr); } .marco { min-height: 440px; } .vista .p { height: 260px; }
+  .lista { grid-template-columns: minmax(0, 1fr); } .pelea .p { width: 44%; } .cifras { grid-template-columns: minmax(0, 1fr); }
+  nav { gap: 12px; font-size: 15px; } .marca { font-size: 26px; padding: 8px 16px 10px; } .panel { padding: 18px; }
+}

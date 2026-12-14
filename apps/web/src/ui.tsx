@@ -1,5 +1,5 @@
 /**
- * Componentes base (ARTE-Y-TOKENS.md §2.4). Existen para que las pantallas
+ * Componentes base (`apps/web/DESIGN.md`, Components). Existen para que las pantallas
  * dejen de resolver cada hueco con un `style={{}}` suelto: todo lo visual sale
  * de los tokens y de aqui.
  */

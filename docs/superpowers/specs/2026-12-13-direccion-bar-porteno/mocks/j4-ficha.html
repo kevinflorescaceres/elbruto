@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camorra · J4 Bar porteño · ficha</title><link rel="stylesheet" href="base5.css"><link rel="stylesheet" href="j.css"><link rel="stylesheet" href="j2.css"><link rel="stylesheet" href="j3.css"><link rel="stylesheet" href="j4.css"></head>
+<body><div class="pagina">
+<header class="cabecera"><p class="marca"><a href="#">Camorra</a></p>
+<nav aria-label="Principal" data-escalon><a href="#">Mis peleones</a><a href="#">Ranking</a></nav></header>
+<main class="frente ficha">
+  <section class="marco" aria-label="El Tila"><div class="vista" data-escena><div class="zocalo"></div><div class="piso"></div>
+    <div class="nivel">Nivel<b>7</b></div>
+    <div class="p" data-hoy="p0" data-v="reposo"></div>
+    <div class="tira"><span class="clave">Nº</span><div class="txt"><h1 style="margin:0;font:700 22px/1.2 'Courier Prime',monospace;text-transform:uppercase">El Tila</h1><span>Peleón de Kevin · 3 ganadas seguidas</span></div></div>
+  </div><div class="postigo izq"></div><div class="postigo der"></div></section>
+  <section class="botonera"><div class="panel">
+    <div class="pelear"><button class="boton" type="button">Buscar pelea</button><p>Le quedan <b>4</b> peleas hoy</p></div>
+    <div class="medidor vida"><div class="fila"><span class="nombre">Vida</span><span class="valor">92</span></div><div class="barra" role="img" aria-label="Vida 92"><i style="--v:100%"></i></div></div>
+    <div class="medidor xp"><div class="fila"><span class="nombre">Experiencia</span><span class="valor">340 <small>de 500 para el nivel 8</small></span></div><div class="barra" role="img" aria-label="Experiencia 340 de 500"><i style="--v:68%"></i></div></div>
+    <span class="etq cifras-tit">Cifras</span>
+    <div class="cifras">
+      <div class="tira"><span class="clave">A</span><div class="txt"><b>14</b><span>Aguante</span></div></div>
+      <div class="tira"><span class="clave">F</span><div class="txt"><b>11</b><span>Fuerza</span></div></div>
+      <div class="tira"><span class="clave">R</span><div class="txt"><b>6</b><span>Reflejos</span></div></div>
+      <div class="tira"><span class="clave">T</span><div class="txt"><b>9</b><span>Ritmo</span></div></div>
+    </div>
+  </div></section>
+</main>
+<h2 class="seccion colgado aparece">Lo que tiene <small>4 de 15 armas · 2 de 10 mañas · 1 de 3 bichos</small></h2>
+<section class="coleccion aparece" aria-labelledby="c-armas"><h3 id="c-armas">Armas <small>4 de 15</small></h3><ul class="armero" id="armas"></ul></section>
+<section class="coleccion aparece" aria-labelledby="c-manas"><h3 id="c-manas">Mañas <small>2 de 10</small></h3><ul class="baraja" id="manas"></ul></section>
+<section class="coleccion aparece" aria-labelledby="c-bichos"><h3 id="c-bichos">Bichos <small>1 de 3</small></h3><ul class="armero" id="bichos"></ul>
+<p class="vertodo"><a href="#">Todas las armas, mañas y bichos, con sus cifras</a></p></section>
+<h2 class="seccion colgado aparece">Bitácora del muelle <small>Sus peleas</small></h2>
+<section class="historial aparece" aria-label="Sus peleas" data-escalon><a class="tira" href="#"><span class="clave">C</span><div class="txt"><b>Contra Rosca la Brava</b><span>Hoy, 14:02</span></div><span class="sello gana">Ganó</span></a><a class="tira" href="#"><span class="clave">C</span><div class="txt"><b>Contra Flaco Ventolera</b><span>Hoy, 13:40</span></div><span class="sello gana">Ganó</span></a><a class="tira" href="#"><span class="clave">C</span><div class="txt"><b>Contra Pancha Quiltra</b><span>Ayer</span></div><span class="sello pierde">Perdió</span></a></section>
+</div><nav class="titulos" aria-label="Fondo y escena (solo maqueta)">
+<div class="grupo"><span>Fondo</span><a data-k="hora" href="auto">Según la hora</a><a data-k="hora" href="fijo">Fijo</a></div>
+<div class="grupo"><span>Ver hora</span><a data-k="hora" href="8">Mañana</a><a data-k="hora" href="13">Mediodía</a><a data-k="hora" href="19">Atardecer</a><a data-k="hora" href="23">Noche</a></div>
+<div class="grupo"><span>Escena</span><a data-k="escena" href="puerto">Puerto</a><a data-k="escena" href="feria">Feria de barrio</a></div></nav>
+<script>document.addEventListener('DOMContentLoaded',()=>{const q=new URLSearchParams(location.search);const hv=q.get('hora')||'auto';const h=hv!=='auto'&&hv!=='fijo'?+hv:new Date().getHours();const f=hv==='fijo'?'m':h>=6&&h<11?'amanecer':h>=11&&h<17?'3':h>=17&&h<21?'1':'4';document.body.classList.add('fondo-'+f);const nombre={amanecer:'mañana (amanecer)','3':'mediodía (azulejo)','1':'atardecer','4':'noche de puerto',m:'fijo (muro descascarado)'}[f];document.body.insertAdjacentHTML('beforeend','<p class="reloj">'+(hv==='fijo'?'Fondo fijo: muro descascarado':'Son las '+h+' h: '+nombre)+'</p>');document.documentElement.classList.remove('titulo-2','titulo-3');document.documentElement.classList.add('titulo-1');document.querySelectorAll('.titulos a').forEach(a=>{const k=a.dataset.k,v=a.getAttribute('href');const p=new URLSearchParams(location.search);a.toggleAttribute('aria-current',(p.get(k)||(k==='hora'?'auto':'puerto'))===v);p.set(k,v);a.href='?'+p.toString();})});</script><script src="coleccion.js"></script><script>
+{const C=window.COLECCION,tA=['punos','chaira','banqueta','camote'],tM=['callo','zancadilla'],tB=['chucho'];
+const tiene=(l,id,n)=>l.some(x=>id.includes(x)||n.toLowerCase().includes(x));
+const pieza=(o,t)=>`<li><button type="button" class="pieza ${t?'tiene':'falta'}"><span class="dib"><svg viewBox="${o.vb}" aria-hidden="true">${o.svg}</svg></span><span class="nom">${o.name}${t?'':'<span class="solo-lector"> (no la tiene)</span>'}</span></button></li>`;
+document.getElementById('armas').innerHTML=C.armas.map(o=>pieza(o,tiene(tA,o.id,o.name))).join('');
+document.getElementById('bichos').innerHTML=C.bichos.map(o=>pieza(o,tiene(tB,o.id,o.name))).join('');
+document.getElementById('manas').innerHTML=C.manas.map(o=>{const t=tiene(tM,o.id,o.name);return `<li><button type="button" class="tira ${t?'tiene':'falta'}"><span class="clave">${o.type==='pasiva'?'Pasiva':'Activa'}</span><span class="txt"><b>${o.name}</b>${t?'':'<span>No la tiene</span>'}</span></button></li>`}).join('');}
+</script><script src="feria.js"></script><script src="j4.js"></script><script src="peleones-hoy.js"></script><script src="hoy.js"></script></body></html>

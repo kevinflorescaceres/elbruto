@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>hoja2</title>
+<style>body{margin:0;background:#ddd}.f{display:flex;gap:4px;padding:6px}.f>div{width:200px;height:260px;background:#e8dcc4}</style>
+<body><div id="r"></div><script src="peleon2.js"></script><script>
+let h='';for(const estilo of ['piro','naipe']){h+='<div class="f">';ELENCO2.forEach((p,i)=>h+=`<div data-p2="${i}" data-estilo="${estilo}"></div>`);h+='</div>'}
+h+='<div class="f">';for(const pose of ['guardia','golpe','recibe'])h+=`<div data-p2="0" data-pose="${pose}" data-estilo="naipe"></div>`;h+='</div>';
+document.getElementById('r').innerHTML=h;</script>

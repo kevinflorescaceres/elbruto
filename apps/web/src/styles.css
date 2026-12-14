@@ -1,5 +1,5 @@
 /*
- * Tokens de ARTE-Y-TOKENS.md §2.2. Los mismos valores estan en
+ * Tokens de apps/web/DESIGN.md. Los mismos valores estan en
  * packages/shared/src/tokens.ts, y un test falla si dejan de coincidir.
  */
 :root {
@@ -34,7 +34,7 @@
   --sombra-pieza-pulsada: 0 0 0 var(--tinta), 0 0 0 0 rgb(36 31 28 / 0%);
 
   /*
-   * Escala tipografica de ARTE-Y-TOKENS.md §2.2, con nombre de papel y no de
+   * Escala tipografica de apps/web/DESIGN.md, con nombre de papel y no de
    * valor. Antes solo estaba escrita: la hoja mezclaba px con 0,85-1,25rem, y
    * como rem va sobre 16 px y el cuerpo es de 17, nada caia en la escala.
    */
@@ -1025,7 +1025,7 @@ th {
   margin: var(--e-2) 0 0;
 }
 
-/* --- Componentes base (ARTE-Y-TOKENS.md §2.4) --- */
+/* --- Componentes base (apps/web/DESIGN.md, Components) --- */
 
 .barra-superior {
   position: relative;
@@ -2564,7 +2564,7 @@ details.novedad-categoria[open] summary {
   }
 }
 
-/* --- Ficha en el movil (ARTE-Y-TOKENS.md §2.5) --- */
+/* --- Ficha en el movil (apps/web/DESIGN.md, Layout) --- */
 
 @media (max-width: 48rem) {
   /* El retrato centrado: a la izquierda dejaba un hueco muerto a su lado. */
@@ -2600,7 +2600,7 @@ details.novedad-categoria[open] summary {
   }
 }
 
-/* --- Ranking (ARTE-Y-TOKENS.md §2.5) --- */
+/* --- Ranking (apps/web/DESIGN.md, Layout) --- */
 
 .rk-panel {
   border: var(--borde) solid var(--tinta);
