@@ -81,3 +81,13 @@ en el movil el Tab del pie va «Ver la pelea otra vez» antes que el dorado (col
 Contraste: suave/pizarra 6,53; oro-claro/pizarra 6,05; tinta/oro 7,02. Cabe sin scroll incluso a 360x640.
 
 **How to apply:** revisar si siguen abiertos antes de repetirlos.
+
+**Revision 2026-12-14 (rama feat/bar-porteno-letrero, PR 2b: Letrero, Medidor, vida del marcador):** APROBADO con avisos.
+Vite :5173 con API real en :3000; /b/zorra-bravia sirve sin mock (xp 0: mockear `**/api/brutes/zorra-bravia` con xp>0).
+Ficha a 360: la ventana es sticky arriba y «Buscar pelea» abajo; un fullPage la deja mal, hacer scrollTo y captura de vista.
+body.scrollWidth de la ficha 430 a 360 por SPAN.pista ocultas (previo; html no hace scroll).
+Impeccable: bounce-easing (advisory) en cada .letrero; ficha da exit 1 (timeout de navegacion).
+Abiertos: foco del glosario en el h2 sale en madera-honda (.letrero redefine --acento, styles.css:532), 1,2:1 con el muro;
+en la ficha Armas/Manas/Bichos/Rachas no cuelgan y «Peleas» si (Letrero tiene prop cuenta sin usar);
+«Peleas» en grid de 32 px: 96 px arriba, 63 abajo; primer letrero tras la cabecera ~120 px de muro vacio;
+Medidor se lee dos veces (texto + role=img); XP a 360 se parte y la cifra queda a la izquierda (vida a la derecha).
