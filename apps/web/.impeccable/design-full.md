@@ -696,9 +696,12 @@ arriba. Una pantalla no se da por buena si falla un punto.
 - En escritorio, la columna del peleón se queda quieta toda la ficha, del alto de la ventana: ventana,
   cartela y la acción arriba («Buscar pelea» del dueño, o el desafío del visitante); debajo, Rachas y Peleas
   (letreros) en una zona con su propio desplazamiento, alcanzable con el teclado. A la derecha, lo que tiene,
-  Recluta y Denunciar. Con la ventana baja (menos de 34rem sin acción, 43rem con «Buscar pelea» y 45rem con el desafío o «¿Y tú?»), nada queda
+  Recluta y Denunciar. Con la ventana baja (menos de 39,5rem sin acción, 48rem con «Buscar pelea» y 50rem con el desafío o «¿Y tú?»), nada queda
   quieto y la ventana se achica para que la acción entre en la primera pantalla. El borde de abajo de la zona
   se desvanece, para que se lea que sigue.
+- El escenario se encaja igual en cualquier ventana: recorta arriba y abajo como mucho un 15 % del alto (el
+  pelo alto y el bicho de delante quedan justo dentro); si el hueco es más apaisado, el peleón se achica y el
+  decorado (pizarra, filete y suelo) sigue a los lados. Nunca se pierden la cabeza ni los pies.
 - En el móvil, la ventana arriba mientras se recorre lo que tiene; «Buscar pelea» pegado al pie, a la vista
   sin scroll (el desafío, en ese mismo sitio, sin pegar); después Rachas, Peleas, Recluta y Denunciar.
 
