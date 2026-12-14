@@ -648,8 +648,8 @@ export function BrutePage() {
         </div>
       ) : (
         <div className="ficha-dos">
-          {/* En el movil, escenario y cartela se quedan arriba mientras se recorre la
-              coleccion, y se sueltan al acabar ella: el tramo es lo que los sostiene. */}
+          {/* En el movil, el escenario va suelto sobre la coleccion; lo elegido sale
+              en una hoja abajo (la cartela, fija al pie). */}
           <div className="ficha-tramo">
             {escena}
             <div className="ficha-col-datos ficha-coleccion">{coleccion}</div>

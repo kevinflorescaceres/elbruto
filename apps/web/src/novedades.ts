@@ -109,7 +109,12 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'cambio',
         texto:
-          'En el ordenador, la barra de arriba se queda a mano al bajar. En la arena, junto a tus cifras sale tu nivel, para compararlo con el de cada rival.',
+          'La barra de arriba se queda a mano al bajar, también en el móvil. En la arena, junto a tus cifras sale tu nivel, para compararlo con el de cada rival.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'En la ficha, en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo, y ya no te tapa media pantalla mientras recorres lo que tiene.',
       },
       {
         tipo: 'arreglo',

@@ -361,6 +361,8 @@ Fjalla One siempre en mayúsculas y nunca en frases largas; Alfa Slab One solo e
   barra.
 - **Barras fijas al pie** (la fila propia del ranking, confirmar): con `scroll-padding-bottom` igual a su
   alto, para que no tapen el foco.
+- **La barra de arriba se pega siempre** (60 px en el móvil, en una sola fila; 76 en escritorio), salvo con
+  el móvil apaisado. Lo que se pegue debajo usa `--alto-barra`.
 - El hover solo existe con ratón (`hover: hover`).
 
 ## Elevation & Depth
@@ -702,8 +704,10 @@ arriba. Una pantalla no se da por buena si falla un punto.
 - El escenario se encaja igual en cualquier ventana: recorta arriba y abajo como mucho un 15 % del alto (el
   pelo alto y el bicho de delante quedan justo dentro); si el hueco es más apaisado, el peleón se achica y el
   decorado (pizarra, filete y suelo) sigue a los lados. Nunca se pierden la cabeza ni los pies.
-- En el móvil, la ventana arriba mientras se recorre lo que tiene; «Buscar pelea» pegado al pie, a la vista
-  sin scroll (el desafío, en ese mismo sitio, sin pegar); después Rachas, Peleas, Recluta y Denunciar.
+- En el móvil, la ventana va suelta (no se pega: con la cartela abierta se comía más de media pantalla) y lo
+  elegido sale en una hoja abajo, sobre «Buscar pelea», que se cierra con la equis o tocando fuera; «Buscar
+  pelea» pegado al pie, a la vista sin scroll (el desafío, en ese mismo sitio, sin pegar); después Rachas,
+  Peleas, Recluta y Denunciar. Arriba solo se pega la barra (60 px).
 
 ### Combate
 

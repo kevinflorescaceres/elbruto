@@ -15,19 +15,18 @@ const CALMA_MS = 150;
 const TOPE_MS = 2000;
 
 /**
- * Trae la tarjeta a la vista y le pasa el foco al titulo. En el movil el escenario
- * va pegado arriba y la taparia: se baja hasta justo debajo de el. En escritorio
- * va en la otra columna y no tapa nada.
+ * Trae la tarjeta a la vista y le pasa el foco al titulo. La barra va pegada arriba
+ * (salvo con el movil apaisado) y la taparia: se baja hasta justo debajo de ella.
  */
 function llevarHasta(titulo: HTMLElement) {
   titulo.focus({ preventScroll: true });
   const tarjeta = titulo.closest('.estrenar-ropa');
   if (tarjeta === null) return;
   const caja = tarjeta.getBoundingClientRect();
-  const pegada = document.querySelector('.escena-pegada')?.getBoundingClientRect();
+  const barra = document.querySelector('.barra-superior');
   const tapa =
-    pegada !== undefined && pegada.left < caja.right && caja.left < pegada.right
-      ? pegada.height
+    barra !== null && getComputedStyle(barra).position === 'sticky'
+      ? barra.getBoundingClientRect().height
       : 0;
   const arriba = tapa + HOLGURA;
   if (caja.top >= arriba && caja.bottom <= window.innerHeight) return;
@@ -71,8 +70,6 @@ export function EstrenarRopa({ brute: b }: { brute: BruteProfile }) {
       window.clearTimeout(tope);
     };
     observador.observe(el.closest('.ficha-dos') ?? document.body);
-    const pegada = document.querySelector('.escena-pegada');
-    if (pegada !== null) observador.observe(pegada);
     return terminar;
   }, []);
   const choose = useMutation({
