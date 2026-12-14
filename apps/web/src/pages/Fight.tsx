@@ -12,9 +12,9 @@ import {
   EnlacesCombate,
   FinCombate,
   resultadoDe,
+  type ResultadoReciente,
   useFinCombate,
   useSlugMio,
-  VerResultado,
 } from '../FinCombate.js';
 import { tieneFrases } from '../fightLines.js';
 import { peleonesDe } from '../combate.js';
@@ -77,10 +77,20 @@ export function FightPage() {
  * para que la pagina de desarrollo (`/dev/combate/:semilla`) pinte lo mismo con
  * un combate simulado en el navegador.
  */
-export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: ReactNode }) {
+export function VistaCombate({
+  replay,
+  extra,
+  resultado,
+}: {
+  replay: FightReplay;
+  extra?: ReactNode;
+  /** Solo para /dev/combate: lo que traeria el estado de la navegacion al pelear. */
+  resultado?: ResultadoReciente;
+}) {
   const me = useMe();
   const location = useLocation();
-  const slugMio = useSlugMio(replay, resultadoDe(location.state));
+  const reciente = resultado ?? resultadoDe(location.state);
+  const slugMio = useSlugMio(replay, reciente);
   const fin = useFinCombate();
   const { snapshotA, snapshotB } = replay;
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
@@ -119,6 +129,7 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
           replay={replay}
           alTerminar={fin.alTerminar}
           otraVez={fin.otraVez}
+          {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
           conFrases={conFrases}
         />
@@ -127,16 +138,15 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
       {fin.yaTermino && (
         <FinCombate
           replay={replay}
-          reciente={resultadoDe(location.state)}
+          reciente={reciente}
           abierto={fin.abierto}
           alCerrar={fin.cerrar}
           alVerOtraVez={fin.verOtraVez}
         />
       )}
-      {fin.yaTermino && !fin.abierto && <VerResultado abrir={fin.abrir} />}
 
-      {/* Bajo la escena; tambien van al pie del modal del final. */}
-      <EnlacesCombate replay={replay} slugMio={slugMio} />
+      {/* Bajo la escena mientras se ve; al acabar van dentro del modal del final. */}
+      {!fin.yaTermino && <EnlacesCombate replay={replay} slugMio={slugMio} />}
     </Pagina>
   );
 }

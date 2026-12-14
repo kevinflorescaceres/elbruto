@@ -393,8 +393,9 @@ alturas:
 lleva, y lo apagado tampoco: el canto promete que algo se puede tocar. Con «reducir movimiento» no se
 desplaza: solo cambia la sombra.
 
-**The Colgado Rule.** Solo cuelga de cadenas lo que es un letrero: el título de la página, los de sección y
-el nombre del golpe en el combate. Una tarjeta, un botón o un aviso nunca cuelgan.
+**The Colgado Rule.** Solo cuelga de cadenas lo que es un letrero: el título de la página, los de sección,
+el nombre del golpe en el combate y el «¡Nivel N!» al subir de nivel (cuelga de la barra de experiencia del
+final). Una tarjeta, un botón o un aviso nunca cuelgan.
 
 ## Shapes
 
@@ -540,15 +541,24 @@ Marcador, escena y reproductor en un solo marco (marco de panel), sin cartel «X
 Un único componente `Modal` para todo: novedades, creación de peleón, fin del combate, confirmaciones.
 
 - `<dialog>` nativo con `showModal()`; velo de modal; ancho máximo 860 px (520 para lectura y avisos).
-- **Cabecera** con el título y un botón de cerrar arriba a la derecha (44 px); **cuerpo** con scroll propio
+- **Cabecera** con el título (y, si hace falta, un sello al lado, fuera del `h2`) y, arriba a la derecha, iconos
+  de 44 px sin caja: el de cerrar y los que el modal necesite (compartir, ir a otra ficha), con su nombre
+  accesible. En el móvil, con más de un icono, los iconos van en una fila encima del título. **Cuerpo** con scroll propio
   (`overscroll-behavior: contain`); **pie fijo** con la acción principal (un botón dorado como mucho) y la
   secundaria.
 - El fondo no hace scroll (`body` bloqueado mientras está abierto). Ids con `useId`.
 - **Foco inicial:** en el título (con `tabindex="-1"`) si es de lectura; en el primer campo si es un
   formulario. Al cerrar vuelve a lo que lo abrió.
-- **Fin del combate:** se abre después del golpe final, cae desde arriba con un pequeño rebote, dice
-  «Ganaste» o «Perdiste» en display de oro con la crónica, lo ganado en tiras y «Ver la pelea otra vez».
-  Al cerrarlo queda un botón para reabrirlo.
+- **Fin del combate** (segunda vuelta, 2026-12-14; maquetas en
+  `docs/superpowers/specs/2026-12-14-fin-de-combate/mocks/`): se abre después del golpe final y cae desde arriba
+  con un pequeño rebote. Sobre pizarra: «Ganaste» o «Perdiste» en display de oro con el sello de racha al lado y
+  la crónica en una línea. **Lo ganado manda:** un medidor de experiencia grande que avanza de lo que había a lo
+  de ahora y dice cuánto falta para el nivel siguiente. **Subir de nivel es el momento:** la barra se llena, la
+  recorre un destello, saltan chispas de oro, el número de nivel rueda al siguiente, cae un letrero «¡Nivel N!»
+  colgado de la barra y se columpia, y el dorado («Elegir mejora») late una vez (unos 3 s; quieto con «reducir
+  movimiento»). Compartir y ver al rival son iconos de la cabecera. Al pie, el dorado con lo que lo acompaña
+  debajo y «Ver la pelea otra vez»; en el móvil, el dorado arriba y a todo lo ancho. El visitante ve «¿Y tú?»
+  en el cuerpo. Al cerrarlo, «Resultado» en la barra del reproductor lo reabre.
 
 ### Navegación
 
