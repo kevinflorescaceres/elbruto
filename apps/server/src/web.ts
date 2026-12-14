@@ -224,6 +224,18 @@ export function datosIniciales(me: unknown): string {
   return `<script type="application/json" id="datos-iniciales">${json}</script>`;
 }
 
+const VENTANA_ARRANQUE = /[ \t]*<!-- ventana-arranque -->.*?<!-- \/ventana-arranque -->\n?/s;
+
+/**
+ * El arranque de index.html sin la ventana cerrada, salvo en la portada: es la unica
+ * pagina con una ventana que abra los postigos. En las demas, una ventana que se cierra
+ * y luego desaparece promete algo que no pasa; queda el muro con su «Cargando…».
+ */
+export function arranqueDe(template: string, pathname: string): string {
+  if (pathname === '/') return template;
+  return template.replace(VENTANA_ARRANQUE, '');
+}
+
 function inject(
   template: string,
   meta: Meta,
@@ -323,7 +335,7 @@ export async function registerWeb(
         )
         .send(
           inject(
-            template,
+            arranqueDe(template, pathname),
             meta,
             `${base}${pathname}`,
             base,

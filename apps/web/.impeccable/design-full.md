@@ -624,8 +624,9 @@ cadenas y quieta. La alternativa que se probó: colgada de dos cadenas, columpi�
   cabecera compacta de la ficha y el combate, en su sitio. El esqueleto mide al menos una pantalla, para que
   el pie no suba y salga despedido. Una espera que sigue a otra sale ya, sin los 300 ms, y el foco pasa de la
   espera a la página (no cae a `body`).
-- **Antes del JS**, `index.html` ya trae la ventana cerrada en medio del muro (`.arranque`). La primera
-  ventana que se monta después abre los postigos: la espera acaba abriéndose.
+- **Antes del JS**, en la portada, `index.html` ya trae la ventana cerrada en medio del muro (`.arranque`).
+  La primera ventana que se monta después abre los postigos: la espera acaba abriéndose. Las demás rutas
+  no tienen ventana que abrir y el servidor la quita (`arranqueDe` en `web.ts`): solo queda el muro.
 - **Letras de reserva a medida** (`Fjalla respaldo`, `Abril respaldo`, `Alfa respaldo`, con `size-adjust`):
   mientras llegan las de verdad, el texto ocupa lo mismo y la barra superior no se parte en dos filas.
 - Lo que hace que no haga falta esperar: `/me` viaja dentro del HTML, las letras del texto se precargan y

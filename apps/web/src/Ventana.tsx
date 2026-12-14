@@ -17,9 +17,11 @@ const VISTA = 'camorra:ventana-abierta';
 
 /**
  * Una ventana cerrada estuvo en pantalla: la siguiente abre aunque no sea la primera
- * vez. Tambien la del arranque (index.html), que aun esta cuando se carga este modulo.
+ * vez. Tambien la del arranque (index.html), que aun esta cuando se carga este modulo;
+ * fuera de la portada el servidor la quita, y entonces no cuenta.
  */
-let esperando = typeof document !== 'undefined' && document.querySelector('.arranque') !== null;
+let esperando =
+  typeof document !== 'undefined' && document.querySelector('.arranque-ventana') !== null;
 
 /** Si toca abrir los postigos, y lo apunta para el resto de la sesion. */
 function abrirUnaVez(): boolean {

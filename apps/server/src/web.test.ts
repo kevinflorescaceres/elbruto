@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { datosIniciales, esRutaDelFrontend, precargas, registerWeb } from './web.js';
+import { arranqueDe, datosIniciales, esRutaDelFrontend, precargas, registerWeb } from './web.js';
 
 // Un build de mentira: lo justo para ver como sirve los ficheros estaticos.
 const dist = mkdtempSync(join(tmpdir(), 'camorra-dist-'));
@@ -98,6 +98,20 @@ it('los datos del HTML no se pueden cerrar desde un nombre', () => {
   expect(JSON.parse(json)).toEqual({
     me: { brutes: [{ name: '</script><img src=x onerror=alert(1)>' }] },
   });
+});
+
+it('la ventana cerrada del arranque sale solo en la portada', () => {
+  // El index.html de verdad: si alguien quita las marcas, la ventana saldria en todas.
+  const html = readFileSync(resolve(import.meta.dirname, '../../web/index.html'), 'utf8');
+  expect(arranqueDe(html, '/')).toBe(html);
+  for (const ruta of ['/b/el-tila', '/ranking', '/fight/abc', '/no-existe']) {
+    const fuera = arranqueDe(html, ruta);
+    expect(fuera).not.toContain('arranque-ventana');
+    expect(fuera).not.toContain('class="postigo');
+    // Queda el aviso para el lector de pantalla, que es lo que espera Esqueleto.tsx.
+    expect(fuera).toContain('<div class="arranque" role="status">');
+    expect(fuera).toContain('Cargando…');
+  }
 });
 
 it('anuncia el trozo de la pagina de la ruta, sin repetir lo del trozo principal', () => {
