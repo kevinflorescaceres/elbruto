@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   RACHAS_INICIALES,
   actualizarRachas,
+  diasSeguidosVivos,
   escalonRacha,
   rachaCortada,
   rachaVisible,
   reproducirRachas,
   siguienteMatagigantes,
   siguienteRacha,
+  siguientesDiasSeguidos,
   type PeleaRachas,
   type RachasPeleon,
 } from './rachas.js';
@@ -174,5 +176,33 @@ describe('rachaCortada', () => {
     expect(rachaCortada(false, 2)).toBeNull();
     expect(rachaCortada(false, -4)).toBeNull();
     expect(rachaCortada(true, 7)).toBeNull();
+  });
+});
+
+describe('dias seguidos', () => {
+  const hoy = '2026-12-14';
+  const ayer = '2026-12-13';
+
+  it('la primera pelea empieza en 1', () => {
+    expect(siguientesDiasSeguidos(0, null, hoy, ayer)).toBe(1);
+  });
+
+  it('pelear otra vez el mismo dia no suma', () => {
+    expect(siguientesDiasSeguidos(4, hoy, hoy, ayer)).toBe(4);
+  });
+
+  it('pelear tras haber peleado ayer suma uno', () => {
+    expect(siguientesDiasSeguidos(4, ayer, hoy, ayer)).toBe(5);
+  });
+
+  it('saltarse un dia vuelve a empezar', () => {
+    expect(siguientesDiasSeguidos(9, '2026-12-12', hoy, ayer)).toBe(1);
+  });
+
+  it('la de ayer sigue viva; la de antes, no', () => {
+    expect(diasSeguidosVivos(3, ayer, hoy, ayer)).toBe(3);
+    expect(diasSeguidosVivos(3, hoy, hoy, ayer)).toBe(3);
+    expect(diasSeguidosVivos(3, '2026-12-12', hoy, ayer)).toBe(0);
+    expect(diasSeguidosVivos(0, null, hoy, ayer)).toBe(0);
   });
 });

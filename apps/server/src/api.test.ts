@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
 import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
-import { prisma } from './db.js';
+import { ayerDeJuego, prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
 let app: FastifyInstance;
@@ -1487,5 +1487,85 @@ describe('portada del dia', () => {
     expect(res.body.destacadas).toEqual([
       expect.objectContaining({ id, tipo: 'batacazo', racha: null }),
     ]);
+  });
+});
+
+describe('dias seguidos peleando', () => {
+  async function pelear(f: { browser: Browser; slug: string }, contra: string) {
+    const res = await f.browser.call('POST', `/api/brutes/${f.slug}/fights`, {
+      opponentSlug: contra,
+    });
+    expect(res.status).toBe(200);
+  }
+
+  it('sin pelear, cero; la primera pelea del dia cuenta una vez', async () => {
+    const yo = await newFighter('diario');
+    const rival = await newFighter('diariorival');
+    expect((await yo.browser.call('GET', '/api/me')).body.dias).toEqual({
+      seguidos: 0,
+      mejor: 0,
+      jugoHoy: false,
+    });
+
+    await pelear(yo, rival.slug);
+    await pelear(yo, rival.slug);
+    expect((await yo.browser.call('GET', '/api/me')).body.dias).toEqual({
+      seguidos: 1,
+      mejor: 1,
+      jugoHoy: true,
+    });
+    // Defender no cuenta: el rival no ha venido a pelear.
+    expect((await rival.browser.call('GET', '/api/me')).body.dias.seguidos).toBe(0);
+  });
+
+  it('peleo ayer: hoy suma; se salto un dia: vuelve a empezar', async () => {
+    const yo = await newFighter('constante');
+    const rival = await newFighter('constrival');
+    const brute = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    const keeperId = brute.keeperId as string;
+    const ayer = ayerDeJuego();
+
+    await prisma.keeper.update({
+      where: { id: keeperId },
+      data: { diasSeguidos: 4, mejorDiasSeguidos: 4, ultimoDiaJugado: ayer },
+    });
+    // Antes de pelear hoy, la de ayer sigue viva.
+    expect((await yo.browser.call('GET', '/api/me')).body.dias).toMatchObject({
+      seguidos: 4,
+      jugoHoy: false,
+    });
+    await pelear(yo, rival.slug);
+    expect((await yo.browser.call('GET', '/api/me')).body.dias).toEqual({
+      seguidos: 5,
+      mejor: 5,
+      jugoHoy: true,
+    });
+
+    await prisma.keeper.update({
+      where: { id: keeperId },
+      data: { diasSeguidos: 7, ultimoDiaJugado: '2000-01-01' },
+    });
+    expect((await yo.browser.call('GET', '/api/me')).body.dias.seguidos).toBe(0);
+    await pelear(yo, rival.slug);
+    expect((await yo.browser.call('GET', '/api/me')).body.dias).toEqual({
+      seguidos: 1,
+      mejor: 5,
+      jugoHoy: true,
+    });
+  });
+
+  it('dos peleones del mismo guardian pelean a la vez y cuenta un dia', async () => {
+    const browser = new Browser(app);
+    const crear = async () =>
+      (await browser.call('POST', '/api/brutes', { name: unique('par'), gender: 'male' })).body
+        .brute.slug as string;
+    const [a, b] = [await crear(), await crear()];
+    const rival = await newFighter('parrival');
+    const res = await Promise.all([
+      browser.call('POST', `/api/brutes/${a}/fights`, { opponentSlug: rival.slug }),
+      browser.call('POST', `/api/brutes/${b}/fights`, { opponentSlug: rival.slug }),
+    ]);
+    expect(res.map((r) => r.status)).toEqual([200, 200]);
+    expect((await browser.call('GET', '/api/me')).body.dias.seguidos).toBe(1);
   });
 });

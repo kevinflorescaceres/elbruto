@@ -47,6 +47,7 @@ import {
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { checkName } from './names.js';
+import { sumarDiaJugado } from './diasSeguidos.js';
 import { avisarReporte } from './notify.js';
 import { redactarEnTexto, redactarTokens } from './redact.js';
 import { soltarReclutasPropios } from './reclutas.js';
@@ -569,6 +570,7 @@ export function registerRoutes(
           ...rachas.b,
         },
       });
+      if (me.keeperId !== null) await sumarDiaJugado(tx, me.keeperId, today);
       await tx.rachaRival.upsert({
         where: { desdeId_contraId: { desdeId: me.id, contraId: rival.id } },
         create: { desdeId: me.id, contraId: rival.id, racha: rachas.rivalAB },

@@ -507,6 +507,7 @@ export function Home() {
         <>
           <PortadaDiaria
             brutes={misPeleones}
+            dias={me.data?.dias ?? { seguidos: 0, mejor: 0, jugoHoy: false }}
             hoy={hoy.data}
             error={hoy.isError}
             reintentar={() => void hoy.refetch()}

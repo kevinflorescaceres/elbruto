@@ -52,6 +52,13 @@ export function nextReset(now: Date = new Date()): Date {
 export const inicioDelDia = (now: Date = new Date()): Date =>
   new Date(nextReset(now).getTime() - 24 * 60 * 60 * 1000);
 
+/**
+ * El dia de juego anterior a `now`, "YYYY-MM-DD". Se mira a mediodia de ayer,
+ * no un instante antes de medianoche: asi no lo mueve el cambio de horario.
+ */
+export const ayerDeJuego = (now: Date = new Date()): string =>
+  gameDay(new Date(inicioDelDia(now).getTime() - 12 * 60 * 60 * 1000));
+
 export const fightsLeftToday = (
   row: Pick<BruteRow, 'fightsToday' | 'lastFightDay'>,
   pupils = 0,

@@ -6,16 +6,17 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import type { BruteProfile, Destacada, Hoy } from '@camorra/shared';
+import type { BruteProfile, Destacada, Hoy, Me } from '@camorra/shared';
 import { AvisarPeleas } from './AvisarPeleas.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
 import { Cuenta } from './Cuenta.js';
 import { FilaRanking } from './FilaRanking.js';
 import { segun } from './genero.js';
 import {
-  PODIO,
   peleonDeHoy,
+  PODIO,
   razonDeHoy,
+  textoDias,
   victoriasParaPodio,
   type FilaHoy,
   type Turno,
@@ -214,7 +215,7 @@ function PuestoDeHoy({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
   );
 }
 
-function TuDia({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
+function TuDia({ hoy, sinPeleas, dias }: { hoy: Hoy; sinPeleas: boolean; dias: Me['dias'] }) {
   const cerrada = new Date(hoy.cierraA).getTime() <= Date.now();
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-tu-dia">
@@ -235,6 +236,7 @@ function TuDia({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
           )}
         </p>
         <PuestoDeHoy hoy={hoy} sinPeleas={sinPeleas} />
+        <p className="hoy-dias">{textoDias(dias)}</p>
       </div>
     </section>
   );
@@ -256,11 +258,13 @@ function useRenovarAlCierre(cierraA: string | undefined) {
 
 export function PortadaDiaria({
   brutes,
+  dias,
   hoy,
   error,
   reintentar,
 }: {
   brutes: BruteProfile[];
+  dias: Me['dias'];
   hoy: Hoy | undefined;
   error: boolean;
   reintentar: () => void;
@@ -275,7 +279,7 @@ export function PortadaDiaria({
         <BotonDeHoy turno={turno} mios={hoy?.mios ?? []} cuantos={brutes.length} />
       )}
       {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}
-      {hoy !== undefined && <TuDia hoy={hoy} sinPeleas={sinPeleas} />}
+      {hoy !== undefined && <TuDia hoy={hoy} sinPeleas={sinPeleas} dias={dias} />}
     </>
   );
 }

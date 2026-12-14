@@ -17,10 +17,14 @@ describe('esquemas de cuenta', () => {
   });
 
   it('/me trae la cuenta o null', () => {
-    expect(meSchema.parse({ brutes: [], account: null }).account).toBeNull();
+    const dias = { seguidos: 0, mejor: 0, jugoHoy: false };
+    expect(meSchema.parse({ brutes: [], account: null, dias }).account).toBeNull();
     expect(
-      meSchema.parse({ brutes: [], account: { email: 'k@x.cl', cambiarSinClave: false } }).account
-        ?.email,
+      meSchema.parse({
+        brutes: [],
+        account: { email: 'k@x.cl', cambiarSinClave: false },
+        dias,
+      }).account?.email,
     ).toBe('k@x.cl');
   });
 });

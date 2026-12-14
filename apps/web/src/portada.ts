@@ -2,7 +2,7 @@
  * Las decisiones de la portada de quien ya juega, sin React: a que peleon
  * lleva el boton y cuanto le falta para el podio de hoy.
  */
-import type { BruteProfile, Hoy } from '@camorra/shared';
+import type { BruteProfile, Hoy, Me } from '@camorra/shared';
 
 export type Turno =
   | { tipo: 'pelear'; brute: BruteProfile }
@@ -77,4 +77,17 @@ export function razonDeHoy(turno: Turno, mios: FilaHoy[], cuantos: number): stri
   return cuantos > 1
     ? `${brute.name} es quien más peleas tiene por delante. Sus victorias cuentan para la tabla de hoy.`
     : `${brute.name} todavía no ha peleado hoy. Con una victoria, ${el} también sale en la tabla.`;
+}
+
+/** La racha de dias seguidos peleando, dicha en una frase. */
+export function textoDias(dias: Me['dias']): string {
+  const { seguidos, mejor, jugoHoy } = dias;
+  const record = mejor > seguidos ? ` Tu mejor racha: ${mejor} días.` : '';
+  if (seguidos === 0) return `Pelea hoy y empieza una racha de días seguidos.${record}`;
+  if (!jugoHoy) {
+    const llevas = seguidos === 1 ? 'Ayer peleaste' : `Llevas ${seguidos} días seguidos peleando`;
+    return `${llevas}. Pelea hoy para no perder la racha.${record}`;
+  }
+  if (seguidos === 1) return `Hoy empieza tu racha: vuelve mañana y van dos días.${record}`;
+  return `Hoy ya cuenta: llevas ${seguidos} días seguidos peleando.${record}`;
 }
