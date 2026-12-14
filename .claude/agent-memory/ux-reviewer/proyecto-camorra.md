@@ -102,3 +102,15 @@ min-height 11rem + 24 px de marco); ficha movil: banda pegada 339 -> 363 px y sc
 suma el marco (Shift+Tab deja 29 px de la pieza bajo la banda); en franjas anchas (740) el slice xMidYMax solo ensena
 mar y barco, y a 360 nunca se ve el cielo de la hora; la luna/sol (cy 190) queda tras el cerro; ficha apaisada: cartela
 708 px bajo escena 417 (previo).
+
+**Revision 2026-12-14 (rama feat/bar-porteno-carga, Esqueleto.tsx, arranque en index.html, lazy + Suspense):** APROBADO con avisos.
+Prod local :3311 (no pararlo). Metodo que funciono: CDP Page.startScreencast + emulateNetworkConditions (1200 ms,
+4e5 B/s) y PerformanceObserver layout-shift con previousRect/currentRect; frames distintos por tamano de jpg; ffmpeg
+hstack para mirarlos (no hay ImageMagick). Combate con datos: /fight/cmwulu1te000dch49fglkkjuo (peleon duote).
+Abiertos: ficha y combate en frio enseñan arranque -> vacio -> esqueleto -> vacio -> esqueleto (Esperando y el de la
+pagina son nodos distintos, el asoma de 300 ms se repite); foco del «Saltar» se pierde a body al cambiar Esperando por la
+pagina y en /fight al llegar los datos (VistaCombate monta otra Pagina); con letras de reserva la barra se parte (360:
+menu a 2a fila; 1280: Opina a 2a fila durante ~2,6 s) y todo baja 34-44 px (CLS 0,37-0,5 por salto); /ranking: tiras
+del esqueleto empiezan ~150-180 px mas arriba que las filas (letrero dentro de main, la cabecera real va fuera);
+ficha 1280: esqueleto en columna estrecha y corto, la real es ancha (CLS 0,81 con el pie); el arranque sale sobre el
+fondo por defecto y cambia al de la hora al llegar el JS.
