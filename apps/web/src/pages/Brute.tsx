@@ -22,11 +22,12 @@ import { Cuenta } from '../Cuenta.js';
 import type { BruteProfile } from '@camorra/shared';
 import {
   QueHaceCadaCifra,
-  Barra,
+  Medidor,
   Boton,
   BuscarPelea,
-  EstadisticasEnCombate,
-  Estadistica,
+  ESTADISTICAS,
+  cifraEnCombate,
+  Letrero,
   Pagina,
   record,
   Tarjeta,
@@ -374,13 +375,20 @@ export function BrutePage() {
           <div className="ficha-col-datos ficha-coleccion">
             {mine && b.pendingOutfit && <EstrenarRopa brute={b} />}
 
-            <section className="ficha-bloque" aria-label="Cifras">
-              <div className="estadisticas">
-                <Estadistica etiqueta="Vida" valor={b.maxHp} />
-                <EstadisticasEnCombate brute={b} />
-              </div>
+            <Medidor
+              tipo="xp"
+              nombre="Experiencia"
+              valor={b.xp}
+              maximo={b.xpToNextLevel}
+              detalle={`de ${b.xpToNextLevel} para el nivel ${b.level + 1}`}
+            />
+
+            <section className="ficha-bloque" aria-labelledby="cifras-titulo">
+              <h2 className="cifras-titulo" id="cifras-titulo">
+                Cifras
+              </h2>
+              <TizaCifras b={b} />
               <QueHaceCadaCifra />
-              <Barra de={b.xp} entre={b.xpToNextLevel} etiqueta="Experiencia" />
             </section>
 
             <RachasFicha b={b} mio={mine} />
@@ -523,7 +531,7 @@ export function BrutePage() {
             </Tarjeta>
           )}
 
-          <h2>Peleas</h2>
+          <Letrero>Peleas</Letrero>
           {history.data !== undefined && peleas.length === 0 && (
             <p className="apagado">Todavía no ha peleado.</p>
           )}
@@ -560,6 +568,27 @@ export function BrutePage() {
         </div>
       </div>
     </Pagina>
+  );
+}
+
+/**
+ * Las cifras en la pizarra (DESIGN.md, Cifras; estilo tiza): la vida, grande y en oro,
+ * y las cuatro del combate. La vida es la maxima: una barra siempre llena no media nada.
+ */
+function TizaCifras({ b }: { b: BruteProfile }) {
+  return (
+    <dl className="tiza-cifras">
+      <div className="tiza-vida">
+        <dt>Vida</dt>
+        <dd>{b.maxHp}</dd>
+      </div>
+      {ESTADISTICAS.map(([etiqueta, campo]) => (
+        <div key={campo}>
+          <dt>{etiqueta}</dt>
+          <dd>{cifraEnCombate(b, campo)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

@@ -10,6 +10,7 @@ import {
   BuscarPelea,
   Estadistica,
   EstadisticasEnCombate,
+  Letrero,
   Pagina,
   record,
   Tarjeta,
@@ -277,7 +278,7 @@ function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal:
       className="mis-peleones portada-seccion"
       aria-labelledby="mis-peleones-titulo"
     >
-      <h2 id="mis-peleones-titulo">Mis peleones</h2>
+      <Letrero id="mis-peleones-titulo">Mis peleones</Letrero>
       {conControles && (
         <ControlesPeleones
           buscador={buscador}

@@ -494,7 +494,6 @@ main > p {
 .estadistica strong,
 .rk-puesto,
 .rk-marcador,
-.barra-cifras,
 time {
   font-variant-numeric: tabular-nums;
 }
@@ -522,6 +521,101 @@ time {
   margin-top: 0;
 }
 
+/*
+ * Letrero colgado (DESIGN.md, Letrero colgado; The Colgado Rule): el titulo de la
+ * pagina y los de seccion sobre el muro. Lata de oro con letra de tinta, colgada de
+ * dos cadenas que bajan por el margen de encima. Se columpia una vez al asomar.
+ */
+.letrero {
+  --texto: var(--tinta);
+  --apagado: color-mix(in srgb, var(--tinta) 72%, var(--oro));
+  --cadena-largo: 28px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--e-3);
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--e-12) 0 var(--e-4);
+  padding: var(--e-2) var(--e-5) var(--e-3);
+  border-radius: var(--r-letrero);
+  background: linear-gradient(180deg, var(--oro-claro), var(--oro) 55%);
+  box-shadow:
+    var(--sombra-colgado),
+    inset 0 0 0 2px var(--oro-hondo);
+  color: var(--texto);
+  font-size: var(--t-h2);
+  line-height: 1.1;
+  text-shadow: none;
+  transform-origin: 50% calc(-1 * var(--cadena-largo));
+}
+
+.letrero::before,
+.letrero::after {
+  position: absolute;
+  top: calc(-1 * var(--cadena-largo));
+  width: 2px;
+  height: var(--cadena-largo);
+  background: repeating-linear-gradient(180deg, var(--cadena) 0 4px, var(--cadena-honda) 4px 6px);
+  content: '';
+}
+
+.letrero::before {
+  left: var(--e-5);
+}
+
+.letrero::after {
+  right: var(--e-5);
+}
+
+.letrero-pagina {
+  --cadena-largo: 30px;
+  margin: var(--e-10) 0 0;
+  font-size: var(--t-h1);
+}
+
+.letrero-cuenta {
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-meta);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--apagado);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .letrero[data-visto] {
+    /* Por tramo: el vaiven ya esta en los fotogramas, la curva no debe pasarse. */
+    animation: letrero-mece 1400ms ease-in-out both;
+  }
+}
+
+/* Mas corto que el del «¡Nivel N!»: un letrero ancho que gira 6 grados pisa lo de abajo. */
+@keyframes letrero-mece {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  25% {
+    transform: rotate(-2.5deg);
+  }
+
+  55% {
+    transform: rotate(1.5deg);
+  }
+
+  80% {
+    transform: rotate(-0.5deg);
+  }
+}
+
+/* La bajada, debajo del letrero de pagina y con aire: la sombra del letrero la tapaba. */
+.letrero-pagina + .cabecera-bajada {
+  margin-top: var(--e-5);
+}
+
 /* --- Cartel de la pantalla (Pagina con cabecera) --- */
 
 /*
@@ -540,7 +634,7 @@ time {
   gap: var(--e-6);
 }
 
-.cabecera h1 {
+.cabecera h1:not(.letrero) {
   margin: 0;
   color: var(--crema);
   font-size: var(--t-cartel);
@@ -682,27 +776,26 @@ time {
   align-items: flex-end;
 }
 
+/* La vida del marcador es un medidor (DESIGN.md, Medidor): pildora honda con filete. */
 .vida-cubeta {
   width: 100%;
-  height: 1.5rem;
-  background: rgb(0 0 0 / 45%);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
+  height: 18px;
+  background: color-mix(in srgb, var(--noche) 70%, black);
+  border-radius: var(--r-pildora);
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 62%),
+    0 0 0 1px color-mix(in srgb, var(--filete) 40%, transparent);
   overflow: hidden;
-  /* Los tajos parten la barra en cuartos: dan medida de cuanta vida queda. */
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0 calc(25% - 1px),
-    rgb(0 0 0 / 45%) calc(25% - 1px) 25%
-  );
 }
 
 .vida-relleno {
   height: 100%;
-  background: var(--vida);
-  /* Brillo en el tercio de arriba: sin esto es un bloque de color plano. */
-  border-top: 0.4rem solid rgb(255 255 255 / 22%);
-  box-sizing: border-box;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--vida) 70%, white) 0,
+    var(--vida) 45%,
+    color-mix(in srgb, var(--vida) 75%, black) 100%
+  );
   /* Se vacia hacia AFUERA: el borde interior es el que retrocede. */
   transform-origin: left center;
   /*
@@ -1174,14 +1267,6 @@ th {
   color: var(--acento);
 }
 
-/* Etiqueta y cifra a los dos extremos, encima de la barra. */
-.barra-cabecera {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--e-2);
-  margin-bottom: var(--e-1);
-}
-
 /*
  * Ganó / Perdió: el unico sitio de la interfaz con verde y rojo, y siempre con
  * la palabra. Un sello en crema con el borde de su color, algo torcido, que se lee
@@ -1250,9 +1335,52 @@ th {
   font-size: var(--t-meta);
 }
 
-/* Un medidor (DESIGN.md, Medidor): pildora honda con filete y el relleno en oro. */
-.barra {
-  height: 0.75rem;
+/*
+ * Medidor (DESIGN.md, Medidor): nombre en rotulo, cifra en letra de letrero y una
+ * pildora honda con filete. El relleno, en degradado de su color con un brillo fino
+ * arriba: oxido la vida (18 px), oro la experiencia (14 px). Sin rayas.
+ */
+.medidor {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.medidor-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--e-3);
+}
+
+.medidor-nombre {
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-meta);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.medidor-valor {
+  /* A 360 px el detalle de la experiencia baja de linea, pero la cifra sigue a la derecha. */
+  text-align: right;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h1);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.medidor-xp .medidor-valor {
+  font-size: var(--t-h3);
+}
+
+.medidor-valor small {
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-apoyo);
+  color: var(--apagado);
+}
+
+.medidor-barra {
+  --color: var(--oro);
+  height: 14px;
   padding: 2px;
   box-sizing: border-box;
   background: color-mix(in srgb, var(--noche) 70%, black);
@@ -1263,16 +1391,31 @@ th {
   overflow: hidden;
 }
 
-.barra > div {
+.medidor-vida .medidor-barra {
+  --color: var(--vida);
+  height: 18px;
+}
+
+.medidor-barra > div {
+  position: relative;
   height: 100%;
   border-radius: var(--r-pildora);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--oro) 70%, white) 0,
-    var(--oro) 45%,
-    color-mix(in srgb, var(--oro) 75%, black) 100%
+    color-mix(in srgb, var(--color) 70%, white) 0,
+    var(--color) 45%,
+    color-mix(in srgb, var(--color) 75%, black) 100%
   );
-  transition: width 0.15s linear;
+}
+
+/* El brillo fino de arriba: sin el, la pildora es un bloque plano. */
+.medidor-barra > div::after {
+  position: absolute;
+  inset: 2px var(--e-2) auto;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 25%);
+  content: '';
 }
 
 .log {
@@ -2262,7 +2405,8 @@ details.novedad-categoria[open] summary {
 
 .glosario-seccion:focus-visible > h2 {
   outline: 3px solid var(--acento);
-  outline-offset: 2px;
+  /* El letrero es de oro como el anillo: el muro entre los dos los separa. */
+  outline-offset: 4px;
   width: fit-content;
 }
 
@@ -4805,6 +4949,112 @@ main.ancha,
 .ficha-bloque {
   display: grid;
   gap: var(--e-4);
+}
+
+/* «Cifras» aparte, en rotulo: las cuatro del combate, sin la vida (va en su medidor). */
+.cifras-titulo {
+  margin: 0;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-meta);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--apagado);
+}
+
+/*
+ * Las cifras de la ficha en la pizarra (estilo tiza): la vida grande y en oro claro, y
+ * las cuatro del combate. Columnas separadas por rayas de tiza; el panel de pizarra,
+ * con su polvo y un filete, despega las cifras del muro.
+ */
+.tiza-cifras {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-panel);
+  background:
+    radial-gradient(
+      60% 80% at 30% 20%,
+      color-mix(in srgb, var(--crema) 7%, transparent),
+      transparent 70%
+    ),
+    var(--pizarra-honda);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--madera) 80%, black),
+    inset 0 0 0 3px color-mix(in srgb, var(--filete) 35%, transparent),
+    inset 0 6px 14px rgb(0 0 0 / 35%),
+    0 6px 14px rgb(0 0 0 / 40%);
+}
+
+/* Dos filas compartidas: las cifras, centradas en la de arriba (la vida es mas alta y
+   las demas quedaban pegadas al techo); los rotulos, en una sola linea abajo. */
+.tiza-cifras > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  row-gap: var(--e-2);
+  padding: var(--e-3) var(--e-1);
+  text-align: center;
+}
+
+.tiza-cifras dd {
+  grid-row: 1;
+  align-self: center;
+}
+
+.tiza-cifras dt {
+  grid-row: 2;
+}
+
+.tiza-cifras > div + div {
+  border-left: 2px dashed color-mix(in srgb, var(--crema) 28%, transparent);
+}
+
+.tiza-cifras dd {
+  margin: 0;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h1);
+  line-height: 1;
+  color: var(--crema);
+  /* Trazo de tiza: un halo corto y blando, no un brillo de color. */
+  text-shadow: 0 0 2px color-mix(in srgb, var(--crema) 45%, transparent);
+}
+
+.tiza-cifras .tiza-vida dd {
+  font-size: calc(var(--t-h1) * 1.5);
+  color: var(--oro-claro);
+  text-shadow: 0 0 2px color-mix(in srgb, var(--oro-claro) 45%, transparent);
+}
+
+.tiza-cifras dt {
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+
+/* En el movil, la vida arriba en su fila y las cuatro debajo. */
+@media (max-width: 30rem) {
+  .tiza-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tiza-cifras .tiza-vida {
+    grid-column: 1 / -1;
+    border-bottom: 2px dashed color-mix(in srgb, var(--crema) 28%, transparent);
+  }
+
+  .tiza-cifras .tiza-vida + div {
+    border-left: 0;
+  }
+}
+
+/* En la columna de la ficha, el hueco de la rejilla (32 px) ya separa: el letrero no suma
+   su margen entero, y su frase queda pegada a el. */
+.ficha-col-datos > .letrero {
+  margin-block: var(--e-4) calc(var(--e-3) - var(--e-8));
 }
 
 .escena-pegada {

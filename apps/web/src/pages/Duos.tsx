@@ -11,7 +11,7 @@ import { CabezaRetrato } from '../art/Fighter.js';
 import { api, ApiError } from '../api.js';
 import { unirNombres } from '../combate.js';
 import { cuando } from '../historial.js';
-import { Boton, Confirmar, Pagina, Tarjeta, TarjetaBoton } from '../ui.js';
+import { Boton, Confirmar, Letrero, Pagina, Tarjeta, TarjetaBoton } from '../ui.js';
 
 type Equipo = readonly [string, string];
 
@@ -153,7 +153,7 @@ function Retar({ peleones, nivelMinimo }: { peleones: DuoBrute[]; nivelMinimo: n
 
   return (
     <>
-      <h2>Tu pareja</h2>
+      <Letrero>Tu pareja</Letrero>
       {fijo ? (
         <p className="apagado">Tienes justo dos peleones listos: van los dos.</p>
       ) : (
@@ -191,7 +191,7 @@ function Retar({ peleones, nivelMinimo }: { peleones: DuoBrute[]; nivelMinimo: n
 
       {equipo !== null && (
         <>
-          <h2>A quién retas</h2>
+          <Letrero>A quién retas</Letrero>
           <p className="apagado">
             Parejas que suman más o menos vuestro nivel. Si el rival tiene más de dos, pelean dos de
             ellos al azar.
@@ -279,7 +279,7 @@ function Historial() {
 
   return (
     <>
-      <h2>Historial</h2>
+      <Letrero>Historial</Letrero>
       {historial.isPending && <p className="apagado">Cargando…</p>}
       {historial.data !== undefined && fights.length === 0 && (
         <p className="apagado">Todavía no has jugado ningún 2v2.</p>
