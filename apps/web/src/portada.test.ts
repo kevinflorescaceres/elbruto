@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import type { BruteProfile } from '@camorra/shared';
+import { peleonDeHoy, razonDeHoy, victoriasParaPodio, type FilaHoy } from './portada.js';
+
+function p(slug: string, extra: Partial<BruteProfile> = {}): BruteProfile {
+  return {
+    slug,
+    level: 1,
+    fightsLeftToday: 0,
+    pendingLevelUp: false,
+    nextResetAt: '2026-12-14T03:00:00.000Z',
+    ...extra,
+  } as BruteProfile;
+}
+
+describe('peleonDeHoy', () => {
+  it('sin peleones, nada', () => {
+    expect(peleonDeHoy([])).toBeNull();
+  });
+
+  it('el que mas peleas tiene por delante y, a igualdad, el de mas nivel', () => {
+    const lista = [
+      p('a', { fightsLeftToday: 2, level: 9 }),
+      p('b', { fightsLeftToday: 5, level: 1 }),
+      p('c', { fightsLeftToday: 5, level: 4 }),
+    ];
+    expect(peleonDeHoy(lista)).toMatchObject({ tipo: 'pelear', brute: { slug: 'c' } });
+  });
+
+  it('una mejora pendiente no pelea, aunque le queden peleas', () => {
+    const lista = [
+      p('a', { fightsLeftToday: 6, pendingLevelUp: true }),
+      p('b', { fightsLeftToday: 1 }),
+    ];
+    expect(peleonDeHoy(lista)).toMatchObject({ tipo: 'pelear', brute: { slug: 'b' } });
+  });
+
+  it('prefiere al que ya va en la tabla de hoy, si puede pelear', () => {
+    const lista = [p('a', { fightsLeftToday: 6 }), p('b', { fightsLeftToday: 1 })];
+    expect(peleonDeHoy(lista, 'b')).toMatchObject({ tipo: 'pelear', brute: { slug: 'b' } });
+    expect(peleonDeHoy([p('a', { fightsLeftToday: 6 }), p('b')], 'b')).toMatchObject({
+      brute: { slug: 'a' },
+    });
+  });
+
+  it('sin peleas pero con mejora: a elegirla', () => {
+    const lista = [p('a'), p('b', { pendingLevelUp: true })];
+    expect(peleonDeHoy(lista)).toMatchObject({ tipo: 'mejora', brute: { slug: 'b' } });
+  });
+
+  it('sin nada que hacer: a esperar al cierre', () => {
+    expect(peleonDeHoy([p('a')])).toMatchObject({ tipo: 'esperar', brute: { slug: 'a' } });
+  });
+});
+
+const f = (slug: string, rank: number, wins: number, losses = 0): FilaHoy => ({
+  slug,
+  rank,
+  wins,
+  losses,
+  name: slug,
+  level: 1,
+});
+
+describe('victoriasParaPodio', () => {
+  const ranking = [f('a', 1, 5), f('b', 2, 4), f('c', 3, 3, 1), f('d', 4, 2)];
+
+  it('sin pelear hoy no hay cuenta', () => {
+    expect(victoriasParaPodio({ ranking, mios: [] })).toBeNull();
+  });
+
+  it('en el podio, 0', () => {
+    expect(victoriasParaPodio({ ranking, mios: [f('b', 2, 4)] })).toBe(0);
+  });
+
+  it('hay que pasar al tercero', () => {
+    expect(victoriasParaPodio({ ranking, mios: [f('d', 4, 2, 2)] })).toBe(2);
+  });
+
+  it('con menos derrotas que el tercero basta empatarle', () => {
+    expect(victoriasParaPodio({ ranking, mios: [f('d', 4, 2, 0)] })).toBe(1);
+    expect(victoriasParaPodio({ ranking, mios: [f('x', 9, 1, 0)] })).toBe(2);
+  });
+
+  it('nunca menos de una si esta fuera', () => {
+    expect(victoriasParaPodio({ ranking, mios: [f('x', 5, 3, 2)] })).toBe(1);
+  });
+
+  it('con el podio sin llenar, una victoria basta', () => {
+    expect(victoriasParaPodio({ ranking: [f('a', 1, 2)], mios: [f('x', 2, 0, 3)] })).toBe(1);
+  });
+});
+
+describe('razonDeHoy', () => {
+  const ella = (extra: Partial<BruteProfile> = {}) =>
+    p('rosa', {
+      name: 'Rosa',
+      appearance: { gender: 'female' },
+      ...extra,
+    } as Partial<BruteProfile>);
+  const fila = f('rosa', 4, 1);
+
+  it('si ya va en la tabla, dice su puesto', () => {
+    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, [fila], 1)).toBe(
+      'Rosa va 4.º hoy. Cada victoria la sube en la tabla.',
+    );
+  });
+
+  it('sin pelear hoy, con uno solo o con varios', () => {
+    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, [], 1)).toBe(
+      'Rosa todavía no ha peleado hoy. Con una victoria, ella también sale en la tabla.',
+    );
+    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, [], 3)).toMatch(
+      /^Rosa es quien más peleas tiene por delante\./,
+    );
+  });
+
+  it('mejora y espera', () => {
+    expect(razonDeHoy({ tipo: 'mejora', brute: ella() }, [], 1)).toMatch(/elige su mejora/);
+    expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, [], 1)).toBe(
+      'A medianoche tu peleona recupera sus peleas y la tabla empieza de cero.',
+    );
+    expect(
+      razonDeHoy(
+        {
+          tipo: 'esperar',
+          brute: p('x', { appearance: { gender: 'male' } } as Partial<BruteProfile>),
+        },
+        [],
+        2,
+      ),
+    ).toMatch(/^A medianoche tus peleones/);
+  });
+});

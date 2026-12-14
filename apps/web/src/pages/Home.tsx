@@ -23,6 +23,7 @@ import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { Escenario } from '../Escenario.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
+import { PortadaDiaria } from '../PortadaDiaria.js';
 import {
   filtrarPeleones,
   guardarOrden,
@@ -269,11 +270,14 @@ function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal:
     : brutes;
   const buscando = conControles && texto.trim() !== '';
 
-  // Quien ya juega llega aqui primero: entonces el titulo va en el cartel de la
-  // pagina y aqui no se repite.
   return (
-    <section className={principal ? 'mis-peleones' : 'mis-peleones portada-seccion'}>
-      {!principal && <h2>Mis peleones</h2>}
+    // El id es el destino de «Ver todos mis peleones», en la tarjeta de «A pelear».
+    <section
+      id="mis-peleones"
+      className="mis-peleones portada-seccion"
+      aria-labelledby="mis-peleones-titulo"
+    >
+      <h2 id="mis-peleones-titulo">Mis peleones</h2>
       {conControles && (
         <ControlesPeleones
           buscador={buscador}
@@ -401,6 +405,8 @@ export function Home() {
   const escena = reclutamiento.tipo === 'valido' ? [reclutamiento.maestro] : MUESTRA;
   // Quien ya tiene peleones y no viene por un enlace de otro, viene a jugar.
   const veterano = misPeleones.length > 0 && reclutamiento.tipo === 'ninguno';
+  // Lo de hoy: la tabla del dia, el cierre y las peleas que ver. Solo para quien ya juega.
+  const hoy = useQuery({ queryKey: ['hoy'], queryFn: api.hoy, enabled: veterano });
 
   const aviso =
     reclutamiento.tipo === 'cargando'
@@ -445,7 +451,15 @@ export function Home() {
     creado !== null
       ? undefined
       : veterano
-        ? { titulo: 'Mis peleones' }
+        ? {
+            titulo: 'Hoy en la calle',
+            bajada:
+              hoy.data === undefined || hoy.data.participantes === 0
+                ? 'Cada día, una tabla nueva. Gana más que nadie antes de medianoche.'
+                : hoy.data.participantes === 1
+                  ? 'Hoy ha peleado un peleón. Gana más que nadie antes de medianoche.'
+                  : `Hoy han peleado ${hoy.data.participantes} peleones. Gana más que nadie antes de medianoche.`,
+          }
         : {
             // Si te recluta alguien, la cabecera habla de el: es por quien has venido.
             titulo:
@@ -491,7 +505,14 @@ export function Home() {
         </>
       ) : veterano ? (
         <>
-          <MisPeleones brutes={misPeleones} principal />
+          <PortadaDiaria
+            brutes={misPeleones}
+            hoy={hoy.data}
+            error={hoy.isError}
+            reintentar={() => void hoy.refetch()}
+          />
+          {/* Con uno solo, el boton de arriba ya lo ensena: la lista lo repetiria. */}
+          {misPeleones.length > 1 && <MisPeleones brutes={misPeleones} principal />}
           {enlaces}
           <div className="portada-seccion">
             {formulario(segun(gender ?? undefined, 'Otro peleón', 'Otra peleona'))}

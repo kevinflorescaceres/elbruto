@@ -1385,3 +1385,107 @@ describe('rachas', () => {
     expect([rep.body.botA, rep.body.botB]).toEqual([false, false]);
   });
 });
+
+describe('portada del dia', () => {
+  const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
+
+  async function pelear(f: { browser: Browser; slug: string }, contra: string) {
+    const res = await f.browser.call('POST', `/api/brutes/${f.slug}/fights`, {
+      opponentSlug: contra,
+    });
+    expect(res.status).toBe(200);
+    return res.body.fightId as string;
+  }
+
+  it('cuenta victorias y derrotas de hoy de los dos lados, sin bots', async () => {
+    const yo = await newFighter('hoyyo');
+    const rival = await newFighter('hoyrival');
+    const bot = await crearBot('bot-hoy', 1);
+    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
+
+    await pelear(yo, rival.slug);
+    await pelear(yo, rival.slug);
+    await pelear(yo, bot);
+
+    const res = await yo.browser.call('GET', '/api/hoy');
+    expect(res.status).toBe(200);
+    expect(res.body.participantes).toBe(2);
+    // El rival no ha ganado nada: no sale en la tabla, pero cuenta como participante.
+    expect(res.body.ranking).toEqual([
+      // Con 3 victorias puede haber subido de nivel.
+      {
+        rank: 1,
+        name: expect.any(String),
+        slug: yo.slug,
+        level: expect.any(Number),
+        wins: 3,
+        losses: 0,
+      },
+    ]);
+    expect(res.body.mios.map((f: { slug: string }) => f.slug)).toEqual([yo.slug]);
+    expect(new Date(res.body.cierraA).getTime()).toBeGreaterThan(Date.now());
+
+    const delRival = await rival.browser.call('GET', '/api/hoy');
+    expect(delRival.body.mios).toEqual([
+      { rank: 2, name: expect.any(String), slug: rival.slug, level: 1, wins: 0, losses: 2 },
+    ]);
+  });
+
+  it('las peleas de ayer no cuentan', async () => {
+    const yo = await newFighter('ayer');
+    const rival = await newFighter('ayerrival');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
+    const id = await pelear(yo, rival.slug);
+    await prisma.fight.update({
+      where: { id },
+      data: { createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
+    });
+
+    const res = await yo.browser.call('GET', '/api/hoy');
+    expect([res.body.ranking, res.body.participantes, res.body.mios]).toEqual([[], 0, []]);
+  });
+
+  it('a igualdad de victorias, menos derrotas va delante', async () => {
+    const a = await newFighter('empa');
+    const b = await newFighter('empb');
+    const saco = await newFighter('saco');
+    await prisma.brute.update({ where: { slug: a.slug }, data: fuerte });
+    await prisma.brute.update({ where: { slug: b.slug }, data: fuerte });
+    await pelear(a, saco.slug);
+    await pelear(b, saco.slug);
+    // Ahora saco es el fuerte y le gana a b: b queda 1-1 y saco 1-2.
+    await prisma.brute.update({
+      where: { slug: b.slug },
+      data: { endurance: 3, strength: 3, agility: 3, speed: 3 },
+    });
+    await prisma.brute.update({ where: { slug: saco.slug }, data: fuerte });
+    await pelear(saco, b.slug);
+
+    const res = await a.browser.call('GET', '/api/hoy');
+    expect(res.body.ranking.map((f: { slug: string }) => f.slug)).toEqual([
+      a.slug,
+      b.slug,
+      saco.slug,
+    ]);
+  });
+
+  it('sin cookie no hay mios ni se crea guardian', async () => {
+    const res = await new Browser(app).call('GET', '/api/hoy');
+    expect(res.status).toBe(200);
+    expect(res.body.mios).toEqual([]);
+    expect(await prisma.keeper.count()).toBe(0);
+  });
+
+  it('destaca un batacazo de hoy', async () => {
+    const yo = await newFighter('david');
+    const gigante = await newFighter('goliat');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { ...fuerte, level: 2 } });
+    await prisma.brute.update({ where: { slug: gigante.slug }, data: { level: 5 } });
+    const id = await pelear(yo, gigante.slug);
+
+    const res = await yo.browser.call('GET', '/api/hoy');
+    expect(res.body.destacadas).toEqual([
+      expect.objectContaining({ id, tipo: 'batacazo', racha: null }),
+    ]);
+  });
+});

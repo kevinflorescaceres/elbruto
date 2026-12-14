@@ -1,0 +1,281 @@
+/**
+ * La portada de quien ya juega, de arriba abajo: quien gana hoy, el boton para
+ * ir a pelear, las peleas de hoy que ver y lo que invita a volver manana.
+ * Debajo, en Home, siguen sus peleones.
+ */
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import type { BruteProfile, Destacada, Hoy } from '@camorra/shared';
+import { AvisarPeleas } from './AvisarPeleas.js';
+import { armaVisible, Fighter } from './art/Fighter.js';
+import { Cuenta } from './Cuenta.js';
+import { FilaRanking } from './FilaRanking.js';
+import { segun } from './genero.js';
+import {
+  PODIO,
+  peleonDeHoy,
+  razonDeHoy,
+  victoriasParaPodio,
+  type FilaHoy,
+  type Turno,
+} from './portada.js';
+import { Boton, BuscarPelea, record } from './ui.js';
+
+function TextoDestacada({ d }: { d: Destacada }) {
+  const ganador = <strong>{d.ganador.name}</strong>;
+  const perdedor = <strong>{d.perdedor.name}</strong>;
+  if (d.tipo === 'racha') {
+    return (
+      <>
+        {ganador} cortó la racha de {d.racha} victorias de {perdedor}
+      </>
+    );
+  }
+  return (
+    <>
+      {ganador}, de nivel {d.ganador.level}, tumbó a {perdedor}, de nivel {d.perdedor.level}
+    </>
+  );
+}
+
+function Destacadas({ destacadas }: { destacadas: Destacada[] }) {
+  if (destacadas.length === 0) return null;
+  return (
+    <section className="hoy-bloque" aria-labelledby="hoy-para-ver">
+      <h2 id="hoy-para-ver">Para ver</h2>
+      <ul className="hoy-destacadas">
+        {destacadas.map((d) => (
+          <li key={d.id}>
+            <Link to={`/fight/${d.id}`} className="hoy-destacada">
+              <span className="hoy-destacada-tipo">
+                {d.tipo === 'racha' ? 'Racha cortada' : 'Batacazo'}
+              </span>
+              <span className="hoy-destacada-texto">
+                <TextoDestacada d={d} />
+              </span>
+              <span className="hoy-destacada-ver" aria-hidden="true">
+                Ver →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RankingDelDia({
+  hoy,
+  brutes,
+  error,
+  reintentar,
+}: {
+  hoy: Hoy | undefined;
+  brutes: BruteProfile[];
+  error: boolean;
+  reintentar: () => void;
+}) {
+  const mios = new Set(brutes.map((b) => b.slug));
+  const propio = hoy?.mios[0];
+  // El mejor de los mios, si no cabe en la tabla: aparte y rotulado, como en /ranking.
+  const fuera = propio !== undefined && !hoy?.ranking.some((f) => f.slug === propio.slug);
+  const genero = brutes.find((b) => b.slug === propio?.slug)?.appearance.gender;
+  return (
+    <section className="hoy-bloque" aria-labelledby="hoy-ranking">
+      {/* El enlace al ranking general, a la altura del titulo: es otra tabla, no un pie de esta. */}
+      <div className="hoy-cabecera">
+        <div>
+          <h2 id="hoy-ranking">Los que más pegan hoy</h2>
+          {hoy !== undefined && hoy.ranking.length > 0 && (
+            <p className="apagado hoy-nota">Solo salen los que han ganado alguna.</p>
+          )}
+        </div>
+        <Link to="/ranking" className="hoy-enlace">
+          El ranking de siempre
+        </Link>
+      </div>
+      {hoy === undefined ? (
+        error ? (
+          <div className="fila">
+            <p>No se ha podido cargar la tabla de hoy.</p>
+            <Boton onClick={reintentar}>Reintentar</Boton>
+          </div>
+        ) : (
+          <p className="apagado">Cargando…</p>
+        )
+      ) : hoy.ranking.length === 0 ? (
+        <p className="apagado">Nadie ha ganado todavía hoy. Estrena el día.</p>
+      ) : (
+        <>
+          <div className="rk-panel">
+            {hoy.ranking.map((fila) => (
+              <FilaRanking key={fila.slug} fila={fila} mia={mios.has(fila.slug)} />
+            ))}
+          </div>
+          {fuera && (
+            <div className="rk-panel hoy-propia">
+              <FilaRanking fila={propio} mia etiqueta={segun(genero, 'Tu peleón', 'Tu peleona')} />
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Una sola fila: retrato pequeno, nombre, como va y cuantas peleas le quedan, y el
+ * boton al lado. Mas baja que las tarjetas de «Mis peleones»: aqui solo importa ir a pelear.
+ */
+function BotonDeHoy({ turno, mios, cuantos }: { turno: Turno; mios: FilaHoy[]; cuantos: number }) {
+  const { brute } = turno;
+  const quedan = brute.fightsLeftToday;
+  return (
+    <section className="hoy-bloque" aria-labelledby="hoy-pelear">
+      {/* Con varios, el boton lleva a uno: los demas estan abajo, en «Mis peleones». */}
+      <div className="hoy-cabecera">
+        <div>
+          <h2 id="hoy-pelear">{turno.tipo === 'esperar' ? 'Mañana, más' : 'A pelear'}</h2>
+          <p className="apagado hoy-nota">{razonDeHoy(turno, mios, cuantos)}</p>
+        </div>
+        {cuantos > 1 && (
+          <a href="#mis-peleones" className="hoy-enlace">
+            Ver todos mis peleones
+          </a>
+        )}
+      </div>
+      <div className="tarjeta hoy-turno">
+        <Link to={`/b/${brute.slug}`} className="ficha-mini enlace-ficha hoy-turno-ficha">
+          <Fighter
+            appearance={brute.appearance}
+            slug={brute.slug}
+            weapon={armaVisible(brute.weapons)}
+            height={64}
+          />
+          <div>
+            <strong className="enlace-ficha-nombre">{brute.name}</strong>
+            <div className="apagado">
+              Nivel {brute.level} · {record(brute.wins, brute.losses)}
+            </div>
+            <div className={turno.tipo === 'mejora' ? 'aviso' : undefined}>
+              {turno.tipo === 'mejora'
+                ? 'Mejora pendiente'
+                : turno.tipo === 'esperar'
+                  ? 'Por hoy se acabó: no le quedan peleas.'
+                  : quedan === 1
+                    ? 'Queda 1 pelea hoy'
+                    : `Quedan ${quedan} peleas hoy`}
+            </div>
+          </div>
+        </Link>
+        {turno.tipo === 'mejora' ? (
+          <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
+            Elegir mejora
+          </Link>
+        ) : turno.tipo === 'esperar' ? (
+          <AvisarPeleas modo="boton" />
+        ) : (
+          <BuscarPelea slug={brute.slug} quedan={quedan} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PuestoDeHoy({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
+  const faltan = victoriasParaPodio(hoy);
+  const mio = hoy.mios[0];
+  if (faltan === null || mio === undefined) {
+    return <p>Todavía no has peleado hoy. La tabla se llena hasta medianoche.</p>;
+  }
+  if (faltan === 0) {
+    return (
+      <p>
+        <strong>{mio.name}</strong> está en el podio de hoy ({mio.rank}.º). Que no se lo quiten
+        antes del cierre.
+      </p>
+    );
+  }
+  // Sin peleas no puede subir: se dice donde acaba el dia, no lo que le falta.
+  if (sinPeleas) {
+    return (
+      <p>
+        <strong>{mio.name}</strong> cierra el día {mio.rank}.º. Mañana, tabla nueva.
+      </p>
+    );
+  }
+  return (
+    <p>
+      <strong>{mio.name}</strong> va {mio.rank}.º hoy.{' '}
+      {faltan === 1 ? 'Una victoria más' : `${faltan} victorias más`} y entra en el podio de los{' '}
+      {PODIO} primeros.
+    </p>
+  );
+}
+
+function TuDia({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
+  const cerrada = new Date(hoy.cierraA).getTime() <= Date.now();
+  return (
+    <section className="hoy-bloque" aria-labelledby="hoy-tu-dia">
+      <h2 id="hoy-tu-dia">Tu día</h2>
+      <div className="tarjeta hoy-tu-dia">
+        <p className="hoy-cierre">
+          {cerrada ? (
+            'La tabla de hoy ya ha cerrado.'
+          ) : (
+            <>
+              La tabla de hoy se cierra
+              {sinPeleas ? ', y vuelven las peleas,' : ''} en{' '}
+              <strong>
+                <Cuenta hasta={hoy.cierraA} />
+              </strong>
+              .
+            </>
+          )}
+        </p>
+        <PuestoDeHoy hoy={hoy} sinPeleas={sinPeleas} />
+      </div>
+    </section>
+  );
+}
+
+/** Al cierre, la tabla de hoy pasa a ser la de ayer: se pide la nueva. */
+function useRenovarAlCierre(cierraA: string | undefined) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (cierraA === undefined) return;
+    // Un segundo de margen: el servidor ya esta en el dia nuevo.
+    const espera = new Date(cierraA).getTime() - Date.now() + 1000;
+    // setTimeout no acepta mas de ~24 dias; el cierre esta a menos de uno.
+    if (espera <= 0 || espera > 2 * 24 * 60 * 60 * 1000) return;
+    const id = setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['hoy'] }), espera);
+    return () => clearTimeout(id);
+  }, [cierraA, queryClient]);
+}
+
+export function PortadaDiaria({
+  brutes,
+  hoy,
+  error,
+  reintentar,
+}: {
+  brutes: BruteProfile[];
+  hoy: Hoy | undefined;
+  error: boolean;
+  reintentar: () => void;
+}) {
+  useRenovarAlCierre(hoy?.cierraA);
+  const turno = peleonDeHoy(brutes, hoy?.mios[0]?.slug);
+  const sinPeleas = turno?.tipo === 'esperar';
+  return (
+    <>
+      <RankingDelDia hoy={hoy} brutes={brutes} error={error} reintentar={reintentar} />
+      {turno !== null && (
+        <BotonDeHoy turno={turno} mios={hoy?.mios ?? []} cuantos={brutes.length} />
+      )}
+      {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}
+      {hoy !== undefined && <TuDia hoy={hoy} sinPeleas={sinPeleas} />}
+    </>
+  );
+}

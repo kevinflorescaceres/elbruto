@@ -30,6 +30,7 @@ import {
   opponentsSchema,
   outfitResponse,
   rankingSchema,
+  hoySchema,
   startFightResponse,
 } from '@camorra/shared';
 
@@ -88,6 +89,7 @@ export const AVISO_TIMEOUT_MS = 5000;
 export const api = {
   me: () => call(meSchema, '/me'),
   ranking: () => call(rankingSchema, '/ranking'),
+  hoy: () => call(hoySchema, '/hoy'),
   createBrute: (name: string, gender: Gender, masterSlug?: string) =>
     call(createBruteResponse, '/brutes', post({ name, gender, masterSlug })),
   claimPreview: (token: string) =>

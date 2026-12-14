@@ -1,0 +1,80 @@
+/**
+ * Las decisiones de la portada de quien ya juega, sin React: a que peleon
+ * lleva el boton y cuanto le falta para el podio de hoy.
+ */
+import type { BruteProfile, Hoy } from '@camorra/shared';
+
+export type Turno =
+  | { tipo: 'pelear'; brute: BruteProfile }
+  | { tipo: 'mejora'; brute: BruteProfile }
+  | { tipo: 'esperar'; brute: BruteProfile };
+
+/**
+ * El peleon del boton unico. Primero el que puede pelear ya (mas peleas por
+ * delante y, a igualdad, mas nivel); si ninguno, el que tiene una mejora por
+ * elegir, que es lo que le desbloquea. Si no, el primero, a esperar al dia siguiente.
+ * `preferido` es el que ya va en la tabla de hoy: si puede pelear, va el, para que
+ * el boton y «Tu dia» hablen del mismo peleon.
+ */
+export function peleonDeHoy(brutes: BruteProfile[], preferido?: string): Turno | null {
+  const primero = brutes[0];
+  if (primero === undefined) return null;
+  const listos = brutes
+    .filter((b) => !b.pendingLevelUp && b.fightsLeftToday > 0)
+    .sort(
+      (a, b) =>
+        Number(b.slug === preferido) - Number(a.slug === preferido) ||
+        b.fightsLeftToday - a.fightsLeftToday ||
+        b.level - a.level,
+    );
+  if (listos[0] !== undefined) return { tipo: 'pelear', brute: listos[0] };
+  const conMejora = brutes.find((b) => b.pendingLevelUp);
+  if (conMejora !== undefined) return { tipo: 'mejora', brute: conMejora };
+  return { tipo: 'esperar', brute: primero };
+}
+
+export const PODIO = 3;
+
+export type FilaHoy = Hoy['mios'][number];
+
+/**
+ * Cuantas victorias mas le hacen falta al mejor de los mios para entrar en el
+ * podio de hoy. 0 si ya esta; null si todavia no ha peleado hoy. A igualdad de
+ * victorias manda tener menos derrotas, asi que a veces basta con empatar.
+ */
+export function victoriasParaPodio(hoy: Pick<Hoy, 'ranking' | 'mios'>): number | null {
+  const mio = hoy.mios[0];
+  if (mio === undefined) return null;
+  if (mio.rank <= PODIO && mio.wins > 0) return 0;
+  const tercero = hoy.ranking.filter((f) => f.slug !== mio.slug)[PODIO - 1];
+  // Hay sitio libre en el podio: con una victoria (o la que ya tiene) entra.
+  if (tercero === undefined) return mio.wins > 0 ? 0 : 1;
+  const empatar = tercero.wins - mio.wins;
+  return Math.max(1, mio.losses < tercero.losses ? empatar : empatar + 1);
+}
+
+/**
+ * Por que el boton lleva a este peleon, en una frase bajo el titulo: sin ella la
+ * tarjeta parecia una ficha suelta entre la tabla y las peleas para ver.
+ */
+export function razonDeHoy(turno: Turno, mios: FilaHoy[], cuantos: number): string {
+  const { brute } = turno;
+  const [el, lo, peleon] =
+    brute.appearance.gender === 'female' ? ['ella', 'la', 'peleona'] : ['él', 'lo', 'peleón'];
+  if (turno.tipo === 'mejora') {
+    return `${brute.name} ha subido de nivel: elige su mejora y vuelve a la calle.`;
+  }
+  if (turno.tipo === 'esperar') {
+    // La tarjeta ya dice que no le quedan: aqui, lo que pasa despues.
+    return cuantos > 1
+      ? 'A medianoche tus peleones recuperan sus peleas y la tabla empieza de cero.'
+      : `A medianoche tu ${peleon} recupera sus peleas y la tabla empieza de cero.`;
+  }
+  const fila = mios.find((f) => f.slug === brute.slug);
+  if (fila !== undefined) {
+    return `${brute.name} va ${fila.rank}.º hoy. Cada victoria ${lo} sube en la tabla.`;
+  }
+  return cuantos > 1
+    ? `${brute.name} es quien más peleas tiene por delante. Sus victorias cuentan para la tabla de hoy.`
+    : `${brute.name} todavía no ha peleado hoy. Con una victoria, ${el} también sale en la tabla.`;
+}

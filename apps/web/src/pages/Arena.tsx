@@ -41,6 +41,7 @@ export function ArenaPage() {
       await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
       await queryClient.invalidateQueries({ queryKey: ['fights', slug] });
       await queryClient.invalidateQueries({ queryKey: ['me'] });
+      await queryClient.invalidateQueries({ queryKey: ['hoy'] });
       // El resultado viaja con la navegacion: la repeticion no trae la experiencia.
       await navigate(`/fight/${result.fightId}`, {
         state: {

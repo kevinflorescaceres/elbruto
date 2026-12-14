@@ -193,6 +193,8 @@ model Fight {
 
   @@index([bruteAId, createdAt])
   @@index([bruteBId, createdAt])
+  /// La portada barre las peleas de hoy por fecha (GET /api/hoy).
+  @@index([createdAt])
 }
 
 /// Combate 2v2. Va aparte de Fight a proposito: no sale en la ficha de cada

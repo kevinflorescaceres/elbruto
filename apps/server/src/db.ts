@@ -44,8 +44,13 @@ export function nextReset(now: Date = new Date()): Date {
 
   const [h = 0, m = 0, sec = 0] = partes.split(':').map(Number);
   const faltan = 86400 - (h * 3600 + m * 60 + sec);
-  return new Date(now.getTime() + faltan * 1000);
+  // Sin los milisegundos de `now`: la medianoche justa, no 0,7 s despues.
+  return new Date(now.getTime() + faltan * 1000 - now.getMilliseconds());
 }
+
+/** Cuando empezo el dia de juego actual. Misma salvedad de horario que `nextReset`. */
+export const inicioDelDia = (now: Date = new Date()): Date =>
+  new Date(nextReset(now).getTime() - 24 * 60 * 60 * 1000);
 
 export const fightsLeftToday = (
   row: Pick<BruteRow, 'fightsToday' | 'lastFightDay'>,
