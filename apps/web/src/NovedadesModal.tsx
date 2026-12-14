@@ -3,7 +3,7 @@
  * Vive en `Pagina`: lo apagan el combate y /novedades con `sinAvisos`, y el
  * jugador desde /opciones. Cerrarlo de cualquier forma las da por vistas.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   ETIQUETA,
@@ -15,6 +15,7 @@ import {
   type PuntoNovedad,
 } from './novedades.js';
 import { leerOpciones } from './opciones.js';
+import { Modal, useCerrarModal } from './Modal.js';
 
 /** Una vez por carga de la app como mucho: cada pagina monta su `Pagina`. */
 let yaMostrado = false;
@@ -81,66 +82,67 @@ export function CuerpoNovedad({
 }
 
 export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
-  const dialogo = useRef<HTMLDialogElement>(null);
-  const titulo = useRef<HTMLHeadingElement>(null);
   // Se calcula una vez al montar: lo que habia sin ver al entrar.
   const [vista] = useState(leerVista);
   const [{ entradas, hayMas }] = useState(() => novedadesSinVer(vista));
+  const [abierto, setAbierto] = useState(false);
 
   useEffect(() => {
     if (yaMostrado || entradas.length === 0 || !leerOpciones().novedadesAlEntrar) return;
     yaMostrado = true;
-    dialogo.current?.showModal();
-    // El foco al titulo y arriba del todo: showModal lo manda al primer enlace, y
-    // con varias entradas el modal se abria por el final.
-    titulo.current?.focus();
-    if (dialogo.current !== null) dialogo.current.scrollTop = 0;
+    setAbierto(true);
   }, [entradas]);
 
   if (entradas.length === 0) return null;
 
-  // La vista se guarda al pulsar, no solo en el evento close: ese llega en otra tarea, y
-  // si la pagina esta ocupada y el jugador se va antes, el modal volvia a salir.
-  const cerrar = () => {
-    marcarVista();
-    dialogo.current?.close();
-  };
-
   return (
-    <dialog
-      ref={dialogo}
+    <Modal
+      abierto={abierto}
       className="novedades-modal"
-      aria-labelledby="novedades-modal-titulo"
-      onClose={() => {
+      titulo="Novedades"
+      bajada="Lo que ha cambiado desde tu última visita."
+      alCerrar={() => {
+        // Se guarda al cerrar de cualquier forma, y con el boton en el acto (ver Modal).
         marcarVista();
+        setAbierto(false);
         alCerrar();
       }}
+      pie={<PieNovedades hayMas={hayMas} />}
     >
-      <h2 id="novedades-modal-titulo" ref={titulo} tabIndex={-1}>
-        Novedades
-      </h2>
-      <p className="apagado">Lo que ha cambiado desde tu última visita.</p>
       {entradas.map((n) => (
         <section key={n.fecha} className="novedad">
           <h3>{formatearFecha(n.fecha)}</h3>
           <CuerpoNovedad novedad={n} nivel={3} plegadas />
         </section>
       ))}
-      <div className="novedades-modal-pie">
-        <Link to="/novedades" onClick={cerrar}>
-          {hayMas ? 'Ver el resto de novedades' : 'Ver todas las novedades'}
-        </Link>
-        <button type="button" className="boton principal" onClick={cerrar}>
-          Entendido
-        </button>
-      </div>
-      <p className="apagado novedades-modal-nota">
+      <p className="novedades-modal-nota">
         Puedes dejar de verlas al entrar desde{' '}
-        <Link to="/opciones" onClick={cerrar}>
-          Opciones
-        </Link>
-        .
+        <EnlaceCerrando to="/opciones">Opciones</EnlaceCerrando>.
       </p>
-    </dialog>
+    </Modal>
+  );
+}
+
+/** Un enlace que cierra el modal antes de navegar: si no, el cierre se pierde al desmontar. */
+function EnlaceCerrando({ to, children }: { to: string; children: ReactNode }) {
+  const cerrar = useCerrarModal();
+  return (
+    <Link to={to} onClick={cerrar}>
+      {children}
+    </Link>
+  );
+}
+
+function PieNovedades({ hayMas }: { hayMas: boolean }) {
+  const cerrar = useCerrarModal();
+  return (
+    <>
+      <EnlaceCerrando to="/novedades">
+        {hayMas ? 'Ver el resto de novedades' : 'Ver todas las novedades'}
+      </EnlaceCerrando>
+      <button type="button" className="boton principal" onClick={cerrar}>
+        Entendido
+      </button>
+    </>
   );
 }

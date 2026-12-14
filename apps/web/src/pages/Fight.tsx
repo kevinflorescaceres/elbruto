@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
@@ -8,7 +8,14 @@ import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
-import { EnlacesCombate, FinCombate, resultadoDe, useSlugMio } from '../FinCombate.js';
+import {
+  EnlacesCombate,
+  FinCombate,
+  resultadoDe,
+  useFinCombate,
+  useSlugMio,
+  VerResultado,
+} from '../FinCombate.js';
 import { tieneFrases } from '../fightLines.js';
 import { peleonesDe } from '../combate.js';
 
@@ -74,31 +81,7 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
   const me = useMe();
   const location = useLocation();
   const slugMio = useSlugMio(replay, resultadoDe(location.state));
-  const [terminado, setTerminado] = useState(false);
-  // La tarjeta del final se queda tras el primer final: volver a verlo no debe
-  // quitarle a nadie "Buscar pelea" ni el "¿Y tú?".
-  const [yaTermino, setYaTermino] = useState(false);
-  const finTitulo = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (terminado) setYaTermino(true);
-  }, [terminado]);
-  // Al acabar se va la barra del reproductor, y con ella el foco si estaba en
-  // "Ir al final": pasa al resultado. Y si la tarjeta queda bajo el pliegue (en
-  // escritorio queda justo debajo), se trae a la vista.
-  useEffect(() => {
-    if (!terminado) return;
-    const titulo = finTitulo.current;
-    if (titulo === null) return;
-    const perdido = document.activeElement === null || document.activeElement === document.body;
-    if (perdido) titulo.focus({ preventScroll: true });
-    const tarjeta = titulo.closest('section');
-    if (tarjeta === null) return;
-    const caja = tarjeta.getBoundingClientRect();
-    if (caja.top > 0 && caja.bottom > window.innerHeight) {
-      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      tarjeta.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
-    }
-  }, [terminado, yaTermino]);
+  const fin = useFinCombate();
   const { snapshotA, snapshotB } = replay;
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
@@ -134,19 +117,26 @@ export function VistaCombate({ replay, extra }: { replay: FightReplay; extra?: R
       >
         <FightPlayer
           replay={replay}
-          alTerminar={setTerminado}
+          alTerminar={fin.alTerminar}
+          otraVez={fin.otraVez}
           texto={texto}
           conFrases={conFrases}
         />
       </Suspense>
 
-      {yaTermino && (
-        <FinCombate replay={replay} reciente={resultadoDe(location.state)} refTitulo={finTitulo} />
+      {fin.yaTermino && (
+        <FinCombate
+          replay={replay}
+          reciente={resultadoDe(location.state)}
+          abierto={fin.abierto}
+          alCerrar={fin.cerrar}
+          alVerOtraVez={fin.verOtraVez}
+        />
       )}
+      {fin.yaTermino && !fin.abierto && <VerResultado abrir={fin.abrir} />}
 
-      {/* Mientras se ve, la fila de enlaces va bajo la escena; al acabar sube al
-          pie de la tarjeta del final, y debajo de la tarjeta no queda nada. */}
-      {!yaTermino && <EnlacesCombate replay={replay} slugMio={slugMio} />}
+      {/* Bajo la escena; tambien van al pie del modal del final. */}
+      <EnlacesCombate replay={replay} slugMio={slugMio} />
     </Pagina>
   );
 }

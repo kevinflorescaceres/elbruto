@@ -1,11 +1,8 @@
 /**
- * El final del combate. Antes era "Se acabó en N turnos." en gris y un boton de
- * "Seguir": quien ganaba solo se veia en el lienzo (un lector de pantalla no se
- * enteraba), y el dueno tenia que volver a la ficha a buscar que hacer. Ahora el
- * resultado va en texto, y debajo una sola accion: la que toca.
+ * El final del combate: el modal que cae al acabar y lo que comparte con el 2v2.
  */
 import { AvisarPeleas } from './AvisarPeleas.js';
-import { useMemo, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
@@ -15,6 +12,7 @@ import { Cuenta } from './Cuenta.js';
 import { resumenDelCombate } from './fightLines.js';
 import { CrearAqui } from './CrearPeleon.js';
 import { lineasDeRachas } from './rachas.js';
+import { Modal, useCerrarModal } from './Modal.js';
 
 /** Lo que devuelve el servidor al pelear y la arena pasa al navegar aqui. */
 export interface ResultadoReciente {
@@ -85,15 +83,77 @@ export function EnlacesCombate({
   );
 }
 
+/**
+ * El estado del final, igual en el 1v1 y el 2v2: el modal se abre cada vez que el
+ * combate acaba (o se salta al final) y, una vez visto, la pagina deja un boton
+ * para reabrirlo. `otraVez` lo rellena el reproductor.
+ */
+export function useFinCombate() {
+  const [terminado, setTerminado] = useState(false);
+  const [yaTermino, setYaTermino] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const otraVez = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!terminado) return;
+    setYaTermino(true);
+    setAbierto(true);
+  }, [terminado]);
+  return {
+    alTerminar: setTerminado,
+    yaTermino,
+    abierto,
+    abrir: useCallback(() => setAbierto(true), []),
+    cerrar: useCallback(() => setAbierto(false), []),
+    otraVez,
+    verOtraVez: useCallback(() => otraVez.current?.(), []),
+  };
+}
+
+/** Lo que queda en la pagina al cerrar el modal: el boton para volver a abrirlo. */
+export function VerResultado({ abrir }: { abrir: () => void }) {
+  return (
+    <p className="ver-resultado">
+      <button type="button" className="boton" onClick={abrir}>
+        Ver el resultado
+      </button>
+    </p>
+  );
+}
+
+/** «Ver la pelea otra vez»: cierra el modal y vuelve a empezar el combate. */
+export function VerOtraVez({ alVerOtraVez }: { alVerOtraVez: () => void }) {
+  const cerrar = useCerrarModal();
+  return (
+    <button
+      type="button"
+      className="boton"
+      onClick={() => {
+        cerrar();
+        alVerOtraVez();
+      }}
+    >
+      Ver la pelea otra vez
+    </button>
+  );
+}
+
+/**
+ * El final del combate, en un modal que cae al acabar (DESIGN.md, Modal). Lo que
+ * cuenta va en texto (el lienzo no se lee en voz alta): quien gano, la cronica, lo
+ * ganado y la accion que toca. Al cerrarlo, la pagina deja un boton para reabrirlo.
+ */
 export function FinCombate({
   replay,
   reciente,
-  refTitulo,
+  abierto,
+  alCerrar,
+  alVerOtraVez,
 }: {
   replay: FightReplay;
   reciente: ResultadoReciente | null;
-  /** Para llevar el foco al resultado cuando se quita la barra del reproductor. */
-  refTitulo?: Ref<HTMLHeadingElement>;
+  abierto: boolean;
+  alCerrar: () => void;
+  alVerOtraVez: () => void;
 }) {
   const me = useMe();
   const ganador = replay.winner === 'A' ? replay.snapshotA : replay.snapshotB;
@@ -112,81 +172,83 @@ export function FinCombate({
   );
   const rachas = useMemo(() => lineasDeRachas(replay, slugMio), [replay, slugMio]);
 
-  return (
-    <section className="tarjeta fin" aria-labelledby="fin-titulo">
-      {/* Se anuncia al aparecer: es lo que el lienzo no puede decir. */}
-      <div role="status">
-        {/*
-         * Al dueño se le habla a el: "Ganaste" o "Perdiste". Antes leia "Gana
-         * <rival>" (lo mismo que el cartel del lienzo) y tenia que cruzarlo con una
-         * pastilla de "Perdió" para saber que le habia pasado. Quien mira sin
-         * peleon en el combate sigue leyendo quien gano.
-         */}
-        <h2 id="fin-titulo" className="fin-titulo" ref={refTitulo} tabIndex={-1}>
-          {gano === undefined ? `Gana ${ganador.name}` : gano ? 'Ganaste' : 'Perdiste'}
-        </h2>
-        {/*
-         * Lo que decidio el combate, en una frase: es lo unico que ve quien salta
-         * al final. Antes era "Tras N turnos.", en gris, y no contaba nada.
-         */}
-        {resumen !== null ? (
-          <p className="fin-cronica">{resumen.texto}</p>
-        ) : (
-          turnos !== null && (
-            <p className="apagado fin-turnos">
-              Tras {turnos} {turnos === 1 ? 'turno' : 'turnos'}.
-            </p>
-          )
-        )}
-        {reciente !== null && (
-          <p className="fin-resumen">
-            <span>+{reciente.xpGained} de experiencia</span>
-            {reciente.leveledUp && b !== undefined && (
-              <strong className="fin-nivel">¡Sube a nivel {b.level}!</strong>
-            )}
-          </p>
-        )}
-        {rachas.length > 0 && (
-          <ul className="fin-rachas">
-            {rachas.map((l) => (
-              <li key={l.texto} className={l.tono === 'logro' ? 'fin-racha-logro' : 'apagado'}>
-                {l.texto}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+  // La accion que toca, al pie con el boton dorado; lo que la acompana, debajo y aparte.
+  let accion: ReactNode = null;
+  let estado: ReactNode = null;
+  if (b !== undefined) {
+    if (b.pendingLevelUp) {
+      accion = (
+        <Link to={`/b/${b.slug}/level-up`} className="boton principal">
+          Elegir mejora
+        </Link>
+      );
+    } else if (b.fightsLeftToday > 0) {
+      accion = <BuscarPelea slug={b.slug} quedan={b.fightsLeftToday} />;
+      estado =
+        b.fightsLeftToday === 1
+          ? 'Te queda 1 pelea hoy.'
+          : `Te quedan ${b.fightsLeftToday} peleas hoy.`;
+    } else {
+      estado = (
+        <>
+          Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
+        </>
+      );
+    }
+  }
 
-      <div className="fila fin-acciones">
-        {b !== undefined &&
-          (b.pendingLevelUp ? (
-            <Link to={`/b/${b.slug}/level-up`} className="boton principal">
-              Elegir mejora
-            </Link>
-          ) : b.fightsLeftToday > 0 ? (
-            <>
-              <BuscarPelea slug={b.slug} quedan={b.fightsLeftToday} />
-              <span className="apagado">
-                {b.fightsLeftToday === 1
-                  ? 'Te queda 1 pelea hoy.'
-                  : `Te quedan ${b.fightsLeftToday} peleas hoy.`}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="apagado">
-                Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
-              </span>
-              <AvisarPeleas modo="boton" />
-            </>
+  return (
+    <Modal
+      abierto={abierto}
+      alCerrar={alCerrar}
+      superficie="panel"
+      className="fin-modal"
+      /*
+       * Al dueño se le habla a el: "Ganaste" o "Perdiste". Quien mira sin peleon en
+       * el combate lee quien gano.
+       */
+      titulo={gano === undefined ? `Gana ${ganador.name}` : gano ? 'Ganaste' : 'Perdiste'}
+      pie={
+        <>
+          <VerOtraVez alVerOtraVez={alVerOtraVez} />
+          {accion}
+        </>
+      }
+    >
+      {/*
+       * Lo que decidio el combate, en una frase: es lo unico que ve quien salta al
+       * final. Sin frase (combates de puños muy cortos), los turnos.
+       */}
+      {resumen !== null ? (
+        <p className="fin-cronica">{resumen.texto}</p>
+      ) : (
+        turnos !== null && (
+          <p className="fin-cronica">
+            Tras {turnos} {turnos === 1 ? 'turno' : 'turnos'}.
+          </p>
+        )
+      )}
+      {(reciente !== null || rachas.length > 0) && (
+        <ul className="fin-logros">
+          {reciente !== null && <li>+{reciente.xpGained} de experiencia</li>}
+          {reciente?.leveledUp === true && b !== undefined && (
+            <li className="fin-logro-nivel">¡Sube a nivel {b.level}!</li>
+          )}
+          {rachas.map((l) => (
+            <li key={l.texto} className={l.tono === 'logro' ? 'fin-logro-racha' : undefined}>
+              {l.texto}
+            </li>
           ))}
-      </div>
+        </ul>
+      )}
+      {estado !== null && <p className="fin-estado">{estado}</p>}
+      {b !== undefined && !b.pendingLevelUp && b.fightsLeftToday <= 0 && (
+        <AvisarPeleas modo="boton" />
+      )}
 
       {/*
        * Quien llega por el enlace y no tiene peleon: su accion es crear el suyo,
-       * aqui, en el sitio donde el dueño tiene "Buscar pelea". Antes era otra
-       * tarjeta debajo, fuera de la primera pantalla, y lo unico con peso en esta
-       * era copiar el enlace de un combate ajeno.
+       * aqui, en el sitio donde el dueño tiene "Buscar pelea".
        */}
       {sinPeleon && (
         <div className="fin-ytu">
@@ -198,6 +260,6 @@ export function FinCombate({
       )}
 
       <EnlacesCombate replay={replay} slugMio={slugMio} />
-    </section>
+    </Modal>
   );
 }

@@ -156,9 +156,7 @@
  * tinta. Cualquier pantalla que monte una superficie clara nueva la anade aqui.
  */
 .tarjeta,
-.reporte,
-.novedades-modal,
-.aviso-modal,
+.modal-crema,
 .cartela,
 .pista,
 .rk-panel,
@@ -1820,29 +1818,6 @@ details.novedad-categoria[open] summary {
   }
 }
 
-.reporte {
-  width: calc(100% - 2 * var(--e-4));
-  max-width: 32rem;
-  padding: var(--e-6);
-  border: 0;
-  border-radius: var(--r-panel);
-  background: var(--crema);
-  box-shadow: var(--marco-panel);
-  box-sizing: border-box;
-}
-
-/* El velo de los modales (DESIGN.md, Shadow Vocabulary). */
-.reporte::backdrop,
-.novedades-modal::backdrop,
-.aviso-modal::backdrop {
-  background: rgb(20 14 10 / 62%);
-  backdrop-filter: blur(3px);
-}
-
-.reporte h2 {
-  margin: 0 0 var(--e-4);
-}
-
 .reporte form {
   display: grid;
   gap: var(--e-2);
@@ -1869,14 +1844,6 @@ details.novedad-categoria[open] summary {
   margin: 0;
   color: var(--acento);
   font-weight: 700;
-}
-
-.reporte-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--e-3);
-  margin-top: var(--e-4);
 }
 
 .tarjeta.hundida {
@@ -2726,61 +2693,6 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * El final: el resultado en texto (el lienzo no se lee en voz alta) y la
- * siguiente accion. Es el momento de mas emocion y el de compartir.
- */
-.fin {
-  margin-top: var(--e-4);
-}
-
-.fin-titulo {
-  margin: 0;
-  font-size: var(--t-h2);
-}
-
-/*
- * Recibe el foco por codigo al acabar (tabindex -1), para que el lector de
- * pantalla anuncie el resultado; no se pulsa ni se llega con el tabulador.
- * Cuando el combate acababa solo, sin nada enfocado, el navegador lo daba por
- * foco de teclado y pintaba el anillo alrededor de «Ganaste», como si el titulo
- * estuviera seleccionado.
- */
-.fin-titulo:focus {
-  outline: none;
-}
-
-.fin-turnos {
-  margin: 0 0 var(--e-2);
-}
-
-/* El resumen es la noticia despues del titulo: en tinta, no en gris. */
-.fin-cronica {
-  margin: var(--e-1) 0 var(--e-3);
-  max-width: 40ch;
-  text-wrap: pretty;
-}
-
-.fin-resumen {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-2) var(--e-3);
-  margin: 0;
-}
-
-.fin-rachas {
-  list-style: none;
-  margin: var(--e-2) 0 0;
-  padding: 0;
-}
-
-.fin-racha-logro {
-  /* El color de lo que se marca: el rojo es de «Perdió». */
-  color: var(--acento);
-  font-weight: 700;
-}
-
-/*
  * El sello de racha: «5 seguidas». Metal porque es algo ganado (The Cartel Rule),
  * nunca verde: el verde es de «Ganó». Tres escalones, los mismos que la tablilla de
  * la ficha: bronce (3), plata (5) y oro (10). Las rachas de derrotas no llevan sello.
@@ -2814,18 +2726,6 @@ details.novedad-categoria[open] summary {
 .rival-datos > .sello-racha {
   align-self: flex-start;
   margin: 0 0 var(--e-1);
-}
-
-.fin-nivel {
-  color: var(--acento);
-}
-
-.fin-acciones {
-  margin-top: var(--e-4);
-}
-
-.fin-acciones:empty {
-  display: none;
 }
 
 /*
@@ -2867,26 +2767,6 @@ details.novedad-categoria[open] summary {
     background: none;
     color: var(--acento);
   }
-}
-
-/*
- * "¿Y tú?" dentro de la tarjeta del final: el formulario trae su propia tarjeta
- * (en la portada va suelto), y una tarjeta dentro de otra eran dos marcos. Aqui
- * se queda solo el contenido, y el titulo baja un escalon bajo el del final.
- */
-.fin-ytu {
-  margin-top: var(--e-4);
-}
-
-.fin-ytu .tarjeta {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  background: none;
-}
-
-.fin-ytu h2 {
-  font-size: var(--t-h3);
 }
 
 /* El combate en texto, desplegado por la barra del reproductor justo debajo. */
@@ -4078,30 +3958,244 @@ dialog {
   overscroll-behavior: contain;
 }
 
-/* Modales al entrar (peleas recibidas y novedades): una pieza de papel sobre la pagina en penumbra. */
-.novedades-modal,
-.aviso-modal {
-  /* El relleno y el borde, dentro: si no, en el movil se sale de la pantalla. */
+/*
+ * El modal unico (DESIGN.md, Modal; Modal.tsx): cabecera con titulo y cerrar, cuerpo
+ * con scroll propio y pie fijo con las acciones. Crema para leer, avisar y escribir
+ * (520 px); pizarra para el final del combate (860 px).
+ */
+.modal {
   box-sizing: border-box;
   width: min(520px, calc(100% - 2 * var(--e-4)));
   max-height: calc(100dvh - 2 * var(--e-4));
-  overflow-y: auto;
-  padding: var(--e-6);
+  padding: 0;
   border: 0;
   border-radius: var(--r-panel);
-  background: var(--crema);
   box-shadow: var(--marco-panel);
+  /* El marco va por fuera: sin esto, el scroll del cuerpo lo recortaria. */
+  overflow: visible;
 }
 
-.novedades-modal h2,
-.aviso-modal h2 {
-  margin: 0 0 var(--e-1);
+.modal[open] {
+  display: flex;
+  flex-direction: column;
 }
 
-/* El titulo recibe el foco al abrir solo para que el lector empiece por arriba. */
-.novedades-modal h2:focus,
-.aviso-modal h2:focus {
+/* El velo (DESIGN.md, Shadow Vocabulary). */
+.modal::backdrop {
+  background: rgb(20 14 10 / 62%);
+  backdrop-filter: blur(3px);
+}
+
+.modal-crema {
+  background: var(--crema);
+}
+
+.modal-panel {
+  width: min(860px, calc(100% - 2 * var(--e-4)));
+  background: var(--grano), var(--pizarra);
+  color: var(--texto);
+}
+
+.modal-cabecera {
+  display: flex;
+  gap: var(--e-3);
+  align-items: flex-start;
+  padding: var(--e-6) var(--e-6) var(--e-3);
+}
+
+.modal-titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-titulo {
+  margin: 0;
+}
+
+/* Recibe el foco por codigo al abrir (tabindex -1) para que el lector empiece por arriba; no se pulsa. */
+.modal-titulo:focus {
   outline: none;
+}
+
+.modal-bajada {
+  margin: var(--e-1) 0 0;
+  color: var(--apagado);
+  font-size: var(--t-apoyo);
+}
+
+/* La equis: 44 px de toque, metida en la esquina para no empujar el titulo. */
+.modal-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-tecla);
+  background: none;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.modal-cerrar path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) {
+  .modal-cerrar:hover {
+    background: color-mix(in srgb, var(--texto) 12%, transparent);
+  }
+}
+
+.modal-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--e-6) var(--e-4);
+}
+
+.modal-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3) var(--e-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--e-4) var(--e-6) var(--e-6);
+  border-top: 1px solid var(--linea);
+}
+
+/* Sin cuerpo (Opina, ya enviado) no hay nada que separar. */
+.modal-cabecera + .modal-pie {
+  border-top: 0;
+}
+
+@media (max-width: 47.99rem) {
+  .modal-cabecera {
+    padding: var(--e-5) var(--e-4) var(--e-3);
+  }
+
+  .modal-cuerpo {
+    padding: 0 var(--e-4) var(--e-4);
+  }
+
+  .modal-pie {
+    padding: var(--e-3) var(--e-4) var(--e-4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] {
+    animation: modal-entra 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .modal[open]::backdrop {
+    animation: modal-velo 400ms ease-out both;
+  }
+
+  /* El final del combate cae desde arriba con un rebote corto (DESIGN.md, Movimiento). */
+  .fin-modal[open] {
+    animation: modal-cae 700ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  }
+}
+
+@keyframes modal-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes modal-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+}
+
+@keyframes modal-velo {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * El final del combate: «Ganaste» en letrero de oro, la cronica en crema, lo ganado
+ * en tiras y lo que toca hacer al pie.
+ */
+.fin-modal .modal-titulo {
+  font-family: var(--letra-titulo);
+  font-size: clamp(44px, 30px + 4vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--oro);
+}
+
+.fin-cronica {
+  max-width: 52ch;
+  margin: 0;
+  font-size: var(--t-entrada);
+  text-wrap: pretty;
+}
+
+.fin-logros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  margin: var(--e-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada cosa ganada, una tira con su bloque de color (oro lo ganado, clave el nivel). */
+.fin-logros li {
+  padding: var(--e-2) var(--e-3);
+  border-left: 8px solid var(--tinta-suave);
+  border-radius: var(--radio);
+  background: var(--crema);
+  box-shadow: var(--sombra-tira);
+  color: var(--tinta);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+}
+
+.fin-logros li:first-child,
+.fin-logros .fin-logro-racha {
+  border-left-color: var(--oro);
+}
+
+.fin-logros .fin-logro-nivel {
+  border-left-color: var(--clave);
+}
+
+.fin-estado {
+  margin: var(--e-4) 0 0;
+  color: var(--apagado);
+}
+
+/* «¿Y tú?»: el formulario lleva su tarjeta crema, apoyada en la pizarra. */
+.fin-ytu {
+  margin-top: var(--e-5);
+}
+
+.fin-ytu .tarjeta {
+  margin: 0;
+}
+
+.fin-modal .enlaces-combate {
+  margin-top: var(--e-3);
+}
+
+/* Lo que queda en la pagina al cerrar el final: volver a abrirlo. */
+.ver-resultado {
+  margin: var(--e-4) 0 0;
+  text-align: center;
 }
 
 .novedades-modal .novedad h3 {
@@ -4110,16 +4204,6 @@ dialog {
 
 .novedades-modal .novedad-puntos {
   margin-bottom: 0;
-}
-
-.novedades-modal-pie,
-.aviso-modal-pie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-4);
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--e-6);
 }
 
 .novedades-modal-nota,
@@ -4164,13 +4248,6 @@ dialog {
 
 .aviso-modal time {
   flex: none;
-}
-
-/* En el movil el relleno del modal se comia el ancho de las filas. */
-@media (max-width: 47.99rem) {
-  .aviso-modal {
-    padding: var(--e-5) var(--e-4);
-  }
 }
 
 /*

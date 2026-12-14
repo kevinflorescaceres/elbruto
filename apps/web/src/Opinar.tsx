@@ -4,11 +4,12 @@
  * sitio al juego. Se guarda en la tabla `Feedback` y avisa por ntfy; la pagina y el
  * tamano de pantalla van solos, para no pedirselos al jugador.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation } from 'react-router';
 import { api, ApiError } from './api.js';
 import { IconoBocadillo } from './iconos.js';
+import { Modal, useCerrarModal } from './Modal.js';
 
 const CLAVE_VISTO = 'camorra:opinar-visto';
 
@@ -40,7 +41,6 @@ function porQueFallo(error: Error): string {
 }
 
 export function Opinar({ className }: { className?: string }) {
-  const dialogo = useRef<HTMLDialogElement>(null);
   // Puede haber dos en la misma pagina (barra y texto): ids propios de cada uno.
   const id = useId();
   const { pathname, search } = useLocation();
@@ -65,12 +65,17 @@ export function Opinar({ className }: { className?: string }) {
     },
   });
 
+  const [abierto, setAbierto] = useState(false);
   const abrir = () => {
     enviar.reset();
-    dialogo.current?.showModal();
+    setAbierto(true);
   };
-  const cerrar = () => dialogo.current?.close();
   const clases = ['boton', 'opinar', latir ? 'latir' : '', className ?? ''].filter(Boolean);
+  const listo = enviar.isSuccess;
+  const recibido = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (listo) recibido.current?.focus();
+  }, [listo]);
 
   return (
     <>
@@ -79,19 +84,38 @@ export function Opinar({ className }: { className?: string }) {
         Opina
       </button>
 
-      <dialog ref={dialogo} className="reporte" aria-labelledby={`${id}-titulo`}>
-        <h2 id={`${id}-titulo`}>¿Qué te parece Camorra?</h2>
-        {enviar.isSuccess ? (
-          <>
-            <p>Recibido. Gracias: cada mensaje se lee.</p>
-            <div className="reporte-acciones">
-              <button type="button" className="boton principal" onClick={cerrar} autoFocus>
-                Cerrar
+      <Modal
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo="¿Qué te parece Camorra?"
+        className="reporte"
+        foco="campo"
+        pie={
+          listo ? (
+            <Cerrar>Volver al juego</Cerrar>
+          ) : (
+            <>
+              <Cerrar secundario>Cancelar</Cerrar>
+              <button
+                type="submit"
+                form={`${id}-form`}
+                className="boton principal"
+                disabled={mensaje.trim().length < 5 || enviar.isPending}
+              >
+                {enviar.isPending ? 'Enviando…' : 'Enviar'}
               </button>
-            </div>
-          </>
+            </>
+          )
+        }
+      >
+        {listo ? (
+          // Se anuncia y recibe el foco: «Enviar», que lo tenia, ya no esta.
+          <p role="status" tabIndex={-1} ref={recibido} className="reporte-recibido">
+            Recibido. Gracias: cada mensaje se lee.
+          </p>
         ) : (
           <form
+            id={`${id}-form`}
             onSubmit={(e) => {
               e.preventDefault();
               enviar.mutate();
@@ -106,7 +130,6 @@ export function Opinar({ className }: { className?: string }) {
               maxLength={2000}
               placeholder="Un fallo, una idea, algo que te gustó o que sobra…"
               required
-              autoFocus
             />
             <label htmlFor={`${id}-contacto`}>
               Correo o usuario para responderte <span className="apagado">(opcional)</span>
@@ -126,21 +149,18 @@ export function Opinar({ className }: { className?: string }) {
                 {porQueFallo(enviar.error)}
               </p>
             )}
-            <div className="reporte-acciones">
-              <button type="button" className="boton" onClick={cerrar}>
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="boton principal"
-                disabled={mensaje.trim().length < 5 || enviar.isPending}
-              >
-                {enviar.isPending ? 'Enviando…' : 'Enviar'}
-              </button>
-            </div>
           </form>
         )}
-      </dialog>
+      </Modal>
     </>
+  );
+}
+
+function Cerrar({ children, secundario = false }: { children: ReactNode; secundario?: boolean }) {
+  const cerrar = useCerrarModal();
+  return (
+    <button type="button" className={secundario ? 'boton' : 'boton principal'} onClick={cerrar}>
+      {children}
+    </button>
   );
 }
