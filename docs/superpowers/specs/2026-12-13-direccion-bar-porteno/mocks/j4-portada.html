@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camorra · J4 Bar porteño · portada</title><link rel="stylesheet" href="base5.css"><link rel="stylesheet" href="j.css"><link rel="stylesheet" href="j2.css"><link rel="stylesheet" href="j3.css"><link rel="stylesheet" href="j4.css"></head>
+<body><div class="pagina">
+<header class="cabecera"><h1 class="marca"><a href="#">Camorra</a></h1>
+<nav aria-label="Principal" data-escalon><a href="#">Ranking</a><a href="#">Glosario</a><a href="#">Entrar</a></nav></header>
+<main class="frente">
+  <section class="marco" aria-label="Tu peleón"><div class="vista" data-escena><div class="zocalo"></div><div class="piso"></div>
+    <p class="rotulo">Recién llegado al puerto</p>
+    <div class="p" data-hoy="p0" data-v="guardia"></div>
+    <div class="tira"><span class="clave">Nº</span><div class="txt"><b>El Tila</b><span>Aguante 14 · Fuerza 11 · Reflejos 6 · Ritmo 9</span></div></div>
+  </div><div class="postigo izq"></div><div class="postigo der"></div></section>
+  <section class="botonera"><div class="panel">
+    <p class="titulo">Elige un nombre. <em>Sale un peleón</em> y pelea solo.</p>
+    <form onsubmit="return false">
+      <label class="etq" for="nombre">Nombre del peleón</label>
+      <input id="nombre" class="campo" value="El Tila" placeholder="Chirlo de la Cava" autocomplete="off">
+      <span class="etq" id="sx">Sexo</span>
+      <div class="teclas" role="group" aria-labelledby="sx"><button class="tecla" type="button" aria-pressed="true">Peleón</button><button class="tecla" type="button" aria-pressed="false">Peleona</button></div>
+      <button class="boton" type="submit">Crear peleón</button>
+      <p class="ayuda">La cara y la fuerza salen del nombre: cambia una letra y cambia todo. Lo demás lo deciden él y la mala suerte.</p>
+      <button class="enlace" type="button">Personalizar aspecto</button>
+    </form>
+  </div></section>
+</main>
+<h2 class="seccion colgado aparece">Los del cerro <small>Los que más ganaron hoy</small></h2>
+<section class="podio aparece" aria-label="Los tres mejores de hoy" data-escalon>
+  <a href="#"><span class="puesto">1</span><div class="fig" data-hoy="p1" data-v="guardia"></div><div class="tira"><div class="txt"><b>La Choclo</b><span class="hoy"><b>9</b> ganadas de 10 hoy · nivel 23</span></div></div></a>
+  <a href="#"><span class="puesto">2</span><div class="fig" data-hoy="p2" data-v="guardia"></div><div class="tira"><div class="txt"><b>Pateperro</b><span class="hoy"><b>8</b> ganadas de 10 hoy · nivel 22</span></div></div></a>
+  <a href="#"><span class="puesto">3</span><div class="fig" data-hoy="p3" data-v="guardia"></div><div class="tira"><div class="txt"><b>Marmota</b><span class="hoy"><b>7</b> ganadas de 9 hoy · nivel 20</span></div></div></a>
+</section>
+<section class="lista aparece" aria-label="Ranking" data-escalon><a class="tira" href="#"><span class="clave">4</span><div class="txt"><b>El Guatón</b><span>Nivel 19 · 33 ganadas</span></div><div class="cara" data-hoy="p4"></div></a><a class="tira" href="#"><span class="clave">5</span><div class="txt"><b>Cachito</b><span>Nivel 19 · 30 ganadas</span></div><div class="cara" data-hoy="p5"></div></a><a class="tira" href="#"><span class="clave">6</span><div class="txt"><b>La Peineta</b><span>Nivel 18 · 29 ganadas</span></div><div class="cara" data-hoy="p6"></div></a></section>
+<h2 class="seccion colgado aparece">Esta noche en la barra</h2>
+<section class="bar aparece" aria-label="Ejemplo de combate">
+  <div class="boiserie"></div><div class="espejo">Camorra</div><div class="repisa" data-repisa="16"></div><div class="piso"></div>
+  <div class="p" style="left:14%" data-hoy="p7" data-v="guardia"></div>
+  <div class="p" style="left:52%" data-hoy="p0" data-v="guardia" data-espejo></div>
+  <div class="pizarra"><b>Hoy en la barra</b>Chascón pega primero y El Tila se la devuelve con la banqueta.</div>
+</section>
+</div><nav class="titulos" aria-label="Fondo y escena (solo maqueta)">
+<div class="grupo"><span>Fondo</span><a data-k="hora" href="auto">Según la hora</a><a data-k="hora" href="fijo">Fijo</a></div>
+<div class="grupo"><span>Ver hora</span><a data-k="hora" href="8">Mañana</a><a data-k="hora" href="13">Mediodía</a><a data-k="hora" href="19">Atardecer</a><a data-k="hora" href="23">Noche</a></div>
+<div class="grupo"><span>Escena</span><a data-k="escena" href="puerto">Puerto</a><a data-k="escena" href="feria">Feria de barrio</a></div></nav>
+<script>document.addEventListener('DOMContentLoaded',()=>{const q=new URLSearchParams(location.search);const hv=q.get('hora')||'auto';const h=hv!=='auto'&&hv!=='fijo'?+hv:new Date().getHours();const f=hv==='fijo'?'m':h>=6&&h<11?'amanecer':h>=11&&h<17?'3':h>=17&&h<21?'1':'4';document.body.classList.add('fondo-'+f);const nombre={amanecer:'mañana (amanecer)','3':'mediodía (azulejo)','1':'atardecer','4':'noche de puerto',m:'fijo (muro descascarado)'}[f];document.body.insertAdjacentHTML('beforeend','<p class="reloj">'+(hv==='fijo'?'Fondo fijo: muro descascarado':'Son las '+h+' h: '+nombre)+'</p>');document.documentElement.classList.remove('titulo-2','titulo-3');document.documentElement.classList.add('titulo-1');document.querySelectorAll('.titulos a').forEach(a=>{const k=a.dataset.k,v=a.getAttribute('href');const p=new URLSearchParams(location.search);a.toggleAttribute('aria-current',(p.get(k)||(k==='hora'?'auto':'puerto'))===v);p.set(k,v);a.href='?'+p.toString();})});</script><script src="feria.js"></script><script src="j4.js"></script><script src="peleones-hoy.js"></script><script src="hoy.js"></script></body></html>

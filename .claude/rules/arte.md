@@ -9,11 +9,32 @@ paths:
   - 'apps/web/public/manifest.webmanifest'
 ---
 
-## Arte (Fase 5)
+## Arte: la técnica
 
-`ARTE-Y-TOKENS.md` fija la variedad de peleones (los tokens de interfaz están en `apps/web/DESIGN.md`), y manda sobre
-`plan.md` §11 en lo que detalla (el contenido original sigue sin negociarse). `PRODUCT.md` es el
-contexto de producto para el trabajo de diseño.
+Aquí solo va **cómo está hecho** el arte. Qué se dibuja y por qué (campos, variedad, apariencia guardada y
+elegible, reglas de dibujo) está en `ARTE.md`; lo descartado, en `docs/arte-bitacora.md`; la interfaz, en
+`apps/web/DESIGN.md`; el producto, en `PRODUCT.md`. `plan.md` §11 (contenido original) no se negocia.
+
+### Contratos del rig y del reproductor
+
+Romper uno de estos rompe el reproductor o las caras guardadas:
+
+- Los nombres de `PartName` (`parts.ts`) son contrato: las animaciones de `poses.ts` los usan, y
+  `art.test.ts` falla si una animación mueve una parte que no existe. Las articulaciones de `RIG` son
+  pivotes reales: moverlas desplaza todo lo que cuelga.
+- Toda pieza es una ruta SVG en `parts.ts` con un `fill` de la unión `Tinte`. No se cargan archivos.
+- **Las rutas de arma no llevan arcos (`a`/`A`)**: `scalePath` escala solo pares x,y y lanza si ve uno
+  (igual `desplaza`). Las de cara sí pueden.
+- `lookFrom()` es puro y determinista: el mismo nombre da siempre el mismo peleón.
+- La escena mide **1440 × 420** (`SIZE` en `escala.ts`), escalada por CSS y recortada por los lados en
+  pantallas estrechas. Toda composición se define en esas coordenadas.
+- Una acción dura exactamente `SEGUNDOS_POR_ACCION` (`fightScene.ts`), más otro tanto por cada ataque
+  de más en el turno; `fightScene.test.ts` lo vigila.
+- **Todo lo que se anima se crea antes de reproducir**: creado sobre la marcha, «Ir al final» y repetir
+  dejan la escena a medias. Todo `fromTo` pasa por el envoltorio de `timeline.ts`, que fuerza
+  `immediateRender: false`.
+
+### Cómo está hecho
 
 - **El arte son datos.** `art/parts.ts` tiene las rutas SVG y las paletas; `art/poses.ts`
   las animaciones como keyframes. Ninguno de los dos sabe de Pixi ni del DOM.
@@ -36,10 +57,8 @@ contexto de producto para el trabajo de diseño.
   (variedad, poses, golpes, armas, bichos). Es la unica forma de mirar el arte sin navegador:
   usalo antes de dar por buena cualquier ruta nueva. Para verlas como PNG hace falta un
   rasterizador: `@resvg/resvg-js` es dependencia de `apps/server`, se puede usar desde ahi.
-- **Las cuatro cabezas comparten la calota** (`CALOTA` en `parts.ts`): solo cambian de la sien
-  para abajo. Pelos y sombreros se dibujan una vez contra ella. Un peinado tiene tres capas
-  (`detras`, `encima`, `bajoSombrero`) y `montarCabeza(rasgos, sombrero?)` ya sabe ponerle un
-  sombrero, aunque `Appearance` aun no tenga el campo. La hoja `cabezas.svg` lo comprueba.
+- **Las cuatro cabezas comparten la calota** (`CALOTA` en `parts.ts`); capas del pelo, sombreros y orden de
+  pintado en `ARTE.md` §6. La hoja `cabezas.svg` lo comprueba.
 - **Las animaciones se solapan** (la vuelta de un golpe suena encima del siguiente), y las hojas
   de contacto las pintan sueltas. Nada que dependa de "cuando acaba esta animacion" vale: la capa
   de cada brazo sale del giro del torso en cada fotograma (`capaDe`, la misma en los tres renderers:
@@ -96,14 +115,12 @@ contexto de producto para el trabajo de diseño.
   y se rasterizan a mano a su `px`, como `og.png`; `favicon.ico` lleva PNG de 16, 32 y 48 dentro.
   `iconos.test.ts` falla si un PNG no mide lo que dice o si el manifest o `index.html` apuntan a uno
   que no existe.
-- **`og.png` va en las letras de la marca** (Alegreya y Alegreya Sans, las de `@fontsource` que sirve la
-  web), que resvg no tiene. Se rasteriza en Chromium: el `og.svg` dentro de una página que carga esas
+- **`og.png` va en las letras de la marca** (hoy Alegreya y Alegreya Sans, las de `@fontsource` que sirve la
+  web), que resvg no tiene. Si `apps/web/DESIGN.md` cambia las letras, cambian también `og.png`, las de
+  `apps/server/fuentes/` (imágenes de cada combate) y los textos del lienzo, en el mismo trabajo. Se rasteriza en Chromium: el `og.svg` dentro de una página que carga esas
   fuentes (los CSS de `@fontsource` de `main.tsx`, o el `<link>` de Google Fonts con los mismos pesos:
   es solo la herramienta), esperar a `document.fonts.ready` y capturar a 1200×630. Con resvg el título sale en una sans de reserva sin avisar.
-- La apariencia sale de `Appearance`, que se genera en el motor y **se guarda en la BD**:
-  cambiar el arte no debe cambiar la cara de un peleon ya creado.
-- **Atuendos** (`Appearance.outfit`, `ATUENDOS` en `parts.ts`): cada uno es una funcion del cuerpo, con la
-  silueta primero y en `ropa` y todo lo de dentro dentro de la luchadora enjuta. Reglas y lo que se descarto,
-  en `ARTE-Y-TOKENS.md` §1.6. La hoja `atuendos.svg` los pone en los seis cuerpos, de frente y en guardia.
-- `Appearance.gender` (`'male' | 'female'`) elige cuerpo y cabeza en `parts.ts`; ausente es hombre, asi los
-  peleones de antes no cambian. La elige el jugador al crear y no se puede cambiar.
+- La apariencia **se guarda en la BD**: cambiar el arte no cambia la cara de un peleon ya creado. Que se
+  guarda, que se deriva del slug y que se puede elegir: `ARTE.md` §2 y §3.
+- **Atuendos** (`ATUENDOS` en `parts.ts`) y **luchadoras** (`gender`; ausente es hombre): reglas en `ARTE.md` §6.
+  La hoja `atuendos.svg` pone cada atuendo en los seis cuerpos, de frente y en guardia.

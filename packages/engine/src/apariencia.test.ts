@@ -3,8 +3,8 @@ import { appearanceField, clothColor2For, createBrute, fieldSeed } from './brute
 import type { Appearance } from './types.js';
 
 /**
- * Caras capturadas ANTES de introducir la semilla por campo (ARTE-Y-TOKENS.md
- * §1.3). Si alguna cambia, es que una tirada nueva se ha colado en el PRNG
+ * Caras capturadas ANTES de introducir la semilla por campo (ARTE.md
+ * §2). Si alguna cambia, es que una tirada nueva se ha colado en el PRNG
  * secuencial y todos los peleones del mundo han cambiado de cara.
  *
  * La piel se rehizo el 2026-12-06 al pasar de cinco a nueve tonos: el rango de

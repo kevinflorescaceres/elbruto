@@ -1,0 +1,14 @@
+/* J «Bar porteño»: calamina pintada, letreros de lata, la bahia por la ventana. */
+:root { --fondo: #3d525c; --tarjeta: #ede3cc; --tinta: #22262a; --tinta2: #55585a; --clave: #2f4a5e; --clave-sombra: #1b2c38;
+  --acento: #d8a046; --acento-sombra: #8f6627; --suave: #c9d3d2; --panel: #2c3c45; --hondo: #233038; --borde: #9a4a35;
+  --marco: #9a4a35; --marca-bg: #d8a046; --marca-tx: #22262a; --tecla: #cfd6d2; --tecla-sombra: #7c8783; --gana: #2f5f3a; --pierde: #9a4a35;
+  --vista: linear-gradient(180deg, #e9b77c 0%, #c97d58 38%, #6c5f6e 62%, #33465a 100%); --rotulo: #fff3dc; --suelo: #2a2622; }
+body { background: var(--fondo) repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 3px, transparent 3px 8px, rgba(0,0,0,.18) 8px 11px, transparent 11px 16px); }
+.marca { border-radius: 4px; background-image: radial-gradient(circle at 8px 8px, #6b4a22 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 8px) 8px, #6b4a22 2.5px, transparent 3px), radial-gradient(circle at 8px calc(100% - 8px), #6b4a22 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #6b4a22 2.5px, transparent 3px); }
+.marco { border-radius: 4px; box-shadow: 0 0 0 4px #6f3324, 0 10px 30px #0009; }
+.vista::before { content: ''; position: absolute; left: 0; right: 0; bottom: 34%; height: 26%; z-index: 1;
+  background: linear-gradient(90deg, #4a3d4f 0 8%, #5b4a58 8% 14%, #4f5f6c 14% 22%, #6b4f4f 22% 27%, #485564 27% 36%, #5d4b5a 36% 41%, #4b5a66 41% 52%, #6a5050 52% 57%, #44515f 57% 66%, #5b4a58 66% 73%, #4f5f6c 73% 84%, #6b4f4f 84% 90%, #485564 90%);
+  clip-path: polygon(0 60%, 6% 40%, 8% 52%, 14% 30%, 22% 38%, 27% 20%, 36% 34%, 41% 18%, 52% 30%, 57% 14%, 66% 28%, 73% 22%, 84% 36%, 90% 26%, 100% 40%, 100% 100%, 0 100%); }
+.vista::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, transparent calc(50% - 6px), #9a4a35 calc(50% - 6px) calc(50% + 6px), transparent 0) top/100% 30% no-repeat, linear-gradient(#9a4a35, #9a4a35) 0 30%/100% 12px no-repeat; }
+.panel, .lista { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 3px, transparent 3px 11px); }
+.tira::after { content: ''; position: absolute; right: 7px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: #8a7d68; box-shadow: 0 calc(100% + 0px) 0 #8a7d68; }
