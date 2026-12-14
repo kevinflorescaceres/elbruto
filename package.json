@@ -10,6 +10,7 @@
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "test": "vitest run",
+    "check": "eslint . && pnpm -r --silent typecheck && vitest run --reporter=dot",
     "balance": "pnpm --filter @camorra/engine balance",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",

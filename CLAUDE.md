@@ -8,6 +8,22 @@ negociable.
 
 Los de `package.json`. `pnpm` se activa con `corepack enable pnpm` (Node 22 lo trae; no hay instalación global).
 
+### Verificar sin gastar de mas
+
+Cada llamada a una herramienta relee todo el contexto de la sesion: lo caro es el numero de turnos y
+lo que queda en el contexto, no la salida de los tests (medido el 2026-12-14: ~137 k de contexto medio por turno).
+
+- **`pnpm check`** (lint + typecheck + vitest con reporter `dot`) en un solo turno, no tres. `pnpm balance`
+  solo si cambia el catalogo o el combate.
+- Mientras iteras, el test del archivo tocado (`pnpm --filter <paquete> exec vitest run <archivo>`).
+  En e2e, solo el spec afectado (`pnpm e2e e2e/<spec>.spec.ts`): la suite entera ya la corre CI en cada push.
+- **Capturas de pantalla fuera de la conversacion principal:** una imagen leida ahi se vuelve a pagar en
+  cada turno siguiente. Que las mire un subagente (`ux-reviewer`) y devuelva el veredicto en texto; si hay
+  que verlas aqui, recortadas a la zona que importa.
+- **Editar con Edit/Write, no con `sed -i` ni `python3 -`**: el hook de prettier + eslint solo salta con
+  Edit|Write.
+- Una sesion por PR o fase: las sesiones largas son las que mas gastan.
+
 ## Base de datos (local)
 
 El `.env` de la raiz (ignorado por git) manda sobre los valores por defecto, y la shell
