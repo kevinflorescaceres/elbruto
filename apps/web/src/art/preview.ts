@@ -662,10 +662,23 @@ const og = (): string => {
       <g transform="translate(${OG_IZQ.x} 570) scale(3)">${izq}</g>
       <g transform="translate(${OG_DER.x} 570) scale(3) scale(-1 1)">${der}</g>
     </g>
-    <text x="600" y="132" text-anchor="middle" font-family="Alegreya, Georgia, serif" font-size="104"
-          font-weight="800" fill="#f2e8dc" letter-spacing="8">CAMORRA</text>
-    <text x="600" y="180" text-anchor="middle" font-family="'Alegreya Sans', sans-serif" font-size="32"
-          fill="#a89684">Pon un nombre y tendrás un peleón</text>
+    <g>
+      <rect x="350" y="34" width="500" height="118" rx="6" fill="#000" opacity=".45" transform="translate(0 6)"/>
+      <rect x="350" y="34" width="500" height="118" rx="6" fill="#d8a046"/>
+      <rect x="350" y="34" width="500" height="40" rx="6" fill="#f0c36a" opacity=".55"/>
+      ${[
+        [366, 50],
+        [834, 50],
+        [366, 136],
+        [834, 136],
+      ]
+        .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="6" fill="#3b2519"/>`)
+        .join('')}
+      <text x="600" y="120" text-anchor="middle" font-family="'Alfa Slab One', Georgia, serif" font-size="78"
+            fill="#241f1c">Camorra</text>
+    </g>
+    <text x="600" y="200" text-anchor="middle" font-family="'Courier Prime', monospace" font-size="30"
+          fill="#ede3cc">Pon un nombre y tendrás un peleón</text>
   </svg>`;
 };
 writeFileSync(`${salida}/og.svg`, og());

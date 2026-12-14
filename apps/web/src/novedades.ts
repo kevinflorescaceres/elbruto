@@ -68,11 +68,16 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'cada día, tu peleón tiene un rival de su nivel, el mismo todo el día. Rétale desde la portada: si le ganas, la tabla del día lo marca.',
       },
-    ],
-  },
-  {
-    fecha: '2026-12-13',
-    puntos: [
+      {
+        tipo: 'cambio',
+        texto:
+          'Camorra se muda a un bar porteño: muro oscuro, papeles crema escritos a máquina, letreros de lata y botones dorados.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'El fondo cambia con la hora de tu teléfono: amanecer, mediodía, atardecer y noche en el puerto. Si lo prefieres quieto, se fija en Opciones.',
+      },
       {
         tipo: 'arreglo',
         texto:

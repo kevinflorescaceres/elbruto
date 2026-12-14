@@ -2,38 +2,57 @@
  * Tokens de interfaz (`apps/web/DESIGN.md`). Un solo sitio para los valores
  * que comparten la interfaz y el arte.
  *
- * La direccion es que manda la paleta del arte: `tinta` es el mismo trazo con
- * el que se dibuja un peleon, y `acento` es uno de los colores que puede llevar
- * puestos. La interfaz deja de ignorar `parts.ts`.
+ * «Bar porteno»: pizarra, madera y crema sobre un fondo de noche, y oro para
+ * actuar y premiar. `tinta` es el mismo trazo con el que se dibuja un peleon.
  *
  * Los mismos valores estan como variables CSS en `apps/web/src/styles.css`, y
  * hay un test que falla si las dos listas dejan de coincidir.
  */
 export const TOKENS = {
-  /** Texto, bordes y contornos. Es el trazo del arte. */
+  /** Texto sobre crema y oro, y el contorno de los peleones. Es el trazo del arte. */
   tinta: '#241f1c',
-  /** Texto secundario. */
-  tintaSuave: '#4a3b2c',
-  /** Fondo de pagina. */
-  papel: '#ede3d0',
-  /** Superficie de tarjeta. */
-  papelClaro: '#f7efdc',
-  /** Superficie hundida: panel de retrato, barras, pie. */
-  papelHondo: '#e2d3b6',
-  /** Barra superior. */
-  madera: '#4a2f1c',
-  /** Texto sobre madera: marca y enlaces de la barra. */
-  oro: '#e4c07a',
-  /** Bordes suaves y separadores. */
-  linea: '#8a7860',
-  /** Acciones principales. */
-  acento: '#7a3a3a',
-  /** Acento al pasar por encima. */
-  acentoHondo: '#5c2b2b',
-  /** Victoria en el historial. */
-  gana: '#3f5c3f',
-  /** Derrota en el historial. */
-  pierde: '#7a3a3a',
+  /** Texto secundario sobre crema. */
+  tintaSuave: '#55585a',
+  /** Tiras, campos y texto principal sobre oscuro. */
+  crema: '#ede3cc',
+  /** Texto secundario, rotulos y enlaces de la barra sobre oscuro. */
+  suave: '#c9d3d2',
+  /** Paneles. */
+  pizarra: '#33454e',
+  /** Paneles con listas y teclas en reposo. */
+  pizarraHonda: '#24323a',
+  /** Base del fondo de la pagina, debajo de las capas de cada hora. */
+  noche: '#232a31',
+  /** El aparato del combate (marcador y reproductor). */
+  carbon: '#2a2420',
+  /** Botones secundarios. */
+  carbonClaro: '#3d342c',
+  /** El bloque de la izquierda de cada tira y del campo. */
+  clave: '#2f4a5e',
+  claveHonda: '#1b2c38',
+  /** Marcos de la ventana y de los paneles. Nunca superficie. */
+  madera: '#6b4a2e',
+  maderaHonda: '#3b2519',
+  /** La linea fina de los marcos. */
+  filete: '#c9a14a',
+  /** El boton dorado, los letreros, la experiencia y la marca. */
+  oro: '#d8a046',
+  oroClaro: '#f0c36a',
+  /** Canto del boton dorado. */
+  oroHondo: '#8f6627',
+  /** Segundo puesto y racha de 5. */
+  plata: '#c9c3b6',
+  /** Tercer puesto y racha de 3. */
+  bronce: '#c08a58',
+  /** El relleno de la barra de vida. No es color de texto. */
+  oxido: '#b5483a',
+  /** Sello «Perdió». */
+  pierde: '#9a4a35',
+  /** Sello «Ganó». */
+  gana: '#2f5f3a',
+  /** Eslabones de los letreros colgados. */
+  cadena: '#a59a86',
+  cadenaHonda: '#5c554a',
 } as const;
 
 /** Grosor de borde de tarjetas y controles, en px. */
@@ -45,21 +64,19 @@ export const RADIO = 3;
 export const TRAZO = TOKENS.tinta;
 export const GROSOR = 3;
 
-/** Escala tipografica, en px (§2.2). El espaciado va en multiplos de 4. */
-export const ESCALA = [14, 15, 17, 19, 21, 25, 34, 56] as const;
+/** Escala tipografica, en px (DESIGN.md, Typography). El espaciado va en multiplos de 4. */
+export const ESCALA = [13, 15, 17, 18, 22, 28, 34, 46] as const;
 
 /**
  * Valores propios del lienzo de combate. Pixi quiere enteros, no cadenas.
- * La linea de suelo y la barra de vida salen de la misma gama que el papel y
- * la ropa: el verde saturado de antes era el unico color chillon del juego.
+ * `fondo` es el papel de los carteles pintados en el lienzo y `suelo` el tono
+ * hacia el que se apaga un caido: son del arte y cambian con el combate, no con
+ * la interfaz. La vida es la misma barra de oxido que el marcador.
  */
 export const LIENZO = {
-  // El encargo (§2.3) decia `papel`, pero entonces el lienzo y la pagina quedan
-  // del mismo color y el combate no se lee como superficie propia. Se usa la
-  // superficie hundida, que es justo para lo que esta definida.
   fondo: '#e2d3b6',
   suelo: '#c9b894',
-  vida: '#5f7245',
+  vida: '#b5483a',
 } as const;
 
 /** De '#rrggbb' al entero que espera Pixi. */

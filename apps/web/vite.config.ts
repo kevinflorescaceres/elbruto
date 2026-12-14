@@ -52,4 +52,10 @@ export default defineConfig({
     // desarrollo: en produccion sirve Fastify.
     allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.io', '.ngrok.app'],
   },
+  build: {
+    // Vite mete en el CSS como `data:` lo que pesa menos de 4 KB, y algun subconjunto de
+    // las letras pesa menos: la CSP (`font-src 'self'`, app.ts) lo bloquea. Las letras,
+    // siempre como archivo.
+    assetsInlineLimit: (archivo) => (/\.woff2?$/.test(archivo) ? false : undefined),
+  },
 });

@@ -20,16 +20,15 @@ import { DuosPage } from './pages/Duos.js';
 import { DuoFightPage } from './pages/DuoFight.js';
 import { OpcionesPage } from './pages/Opciones.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
-// Las letras se sirven desde aqui, sin pedirlas a Google: solo los cinco pesos que se
-// usan (apps/web/DESIGN.md). SIL OFL, anotada en CREDITS.md.
-import '@fontsource/alegreya/700.css';
-import '@fontsource/alegreya/800.css';
-// Solo para algun titulo en cursiva (las cuentas pendientes de la ficha).
-import '@fontsource/alegreya/700-italic.css';
-import '@fontsource/alegreya-sans/400.css';
-import '@fontsource/alegreya-sans/500.css';
-import '@fontsource/alegreya-sans/700.css';
+// Las letras se sirven desde aqui, sin pedirlas a Google: solo los pesos que se usan
+// (apps/web/DESIGN.md, Typography). SIL OFL, anotadas en CREDITS.md.
+import '@fontsource/abril-fatface/400.css';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
+import '@fontsource/fjalla-one/400.css';
+import '@fontsource/alfa-slab-one/400.css';
 import './styles.css';
+import { seguirLaHora } from './fondo.js';
 import { z } from 'zod';
 
 // Zod 4 compila los esquemas con new Function si puede. La CSP no lo permite
@@ -59,6 +58,9 @@ function NotFound() {
     </Pagina>
   );
 }
+
+// Antes de pintar: si no, el primer fotograma sale sin el fondo de la hora.
+seguirLaHora();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
