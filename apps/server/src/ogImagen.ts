@@ -50,9 +50,11 @@ function cargarDibujos(): Promise<Dibujos | null> {
 }
 
 /** Las letras de la marca, sacadas de los `@fontsource` de la web (latin: basta para el texto fijo). */
-const FUENTES = ['alegreya-latin-800.ttf', 'alegreya-sans-latin-500.ttf'].map((f) =>
-  resolve(import.meta.dirname, '../fuentes', f),
-);
+const FUENTES = [
+  'abril-fatface-latin-400.ttf',
+  'alfa-slab-one-latin-400.ttf',
+  'courier-prime-latin-400.ttf',
+].map((f) => resolve(import.meta.dirname, '../fuentes', f));
 
 /**
  * PNG de 1200x630, o null si no hay con que dibujar. Sin fuentes del sistema: un
@@ -64,7 +66,7 @@ async function png(dibujar: (d: Dibujos) => string): Promise<Buffer | null> {
   const svg = dibujar(d);
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'original' },
-    font: { fontFiles: FUENTES, loadSystemFonts: false, defaultFontFamily: 'Alegreya Sans' },
+    font: { fontFiles: FUENTES, loadSystemFonts: false, defaultFontFamily: 'Courier Prime' },
   });
   return resvg.render().asPng();
 }

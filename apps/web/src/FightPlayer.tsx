@@ -97,6 +97,9 @@ export function FightPlayer({
 
     void (async () => {
       try {
+        // Los carteles del lienzo son texto de Pixi: si la letra no ha llegado, se pintan en la
+        // de reserva y se quedan asi. En la pagina ya se usa, asi que casi siempre esta.
+        await document.fonts.load("40px 'Abril Fatface'").catch(() => undefined);
         const aplicacion = new Application();
         await aplicacion.init({
           width: SIZE.width,

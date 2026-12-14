@@ -1,57 +1,82 @@
 /*
- * Tokens de apps/web/DESIGN.md. Los mismos valores estan en
+ * Tokens de apps/web/DESIGN.md («Bar porteño»). Los mismos valores estan en
  * packages/shared/src/tokens.ts, y un test falla si dejan de coincidir.
  */
 :root {
   --tinta: #241f1c;
-  --tinta-suave: #4a3b2c;
-  --papel: #ede3d0;
-  --papel-claro: #f7efdc;
-  --papel-hondo: #e2d3b6;
-  --madera: #4a2f1c;
-  --oro: #e4c07a;
-  /* Los metales de la racha: bronce (3), plata (5) y oro (10). Sello y tablilla de la ficha. */
-  --bronce: #cc8d5b;
-  --plata: #cfcdc6;
-  --linea: #8a7860;
-  --acento: #7a3a3a;
-  --acento-hondo: #5c2b2b;
-  --gana: #3f5c3f;
-  --pierde: #7a3a3a;
-  /* Del lienzo del combate: ahora la barra de vida del marcador va en HTML. */
-  --vida: #5f7245;
+  --tinta-suave: #55585a;
+  --crema: #ede3cc;
+  --suave: #c9d3d2;
+  --pizarra: #33454e;
+  --pizarra-honda: #24323a;
+  --noche: #232a31;
+  --carbon: #2a2420;
+  --carbon-claro: #3d342c;
+  --clave: #2f4a5e;
+  --clave-honda: #1b2c38;
+  --madera: #6b4a2e;
+  --madera-honda: #3b2519;
+  --filete: #c9a14a;
+  --oro: #d8a046;
+  --oro-claro: #f0c36a;
+  --oro-hondo: #8f6627;
+  /* Los metales de la racha: bronce (3), plata (5) y oro (10). */
+  --plata: #c9c3b6;
+  --bronce: #c08a58;
+  --oxido: #b5483a;
+  --pierde: #9a4a35;
+  --gana: #2f5f3a;
+  --cadena: #a59a86;
+  --cadena-honda: #5c554a;
+
+  /* La barra de vida del marcador es la misma que la del lienzo (LIENZO.vida). */
+  --vida: var(--oxido);
 
   --borde: 2px;
   --radio: 3px;
+  --r-letrero: 4px;
+  --r-tecla: 8px;
+  --r-boton: 10px;
+  --r-panel: 12px;
+  --r-pildora: 999px;
 
   /*
-   * Lo que se pulsa es una pieza de la mesa (DESIGN.md, The Se-Hunde Rule): un canto
-   * de tinta de 2 px, como una tecla, y debajo una sombra blanda que la despega del
-   * papel. Al pasar el raton sube un pixel; al pulsar baja sobre su canto.
+   * Lo que se pulsa tiene canto (DESIGN.md, The Se-Hunde Rule): una sombra dura del
+   * tono hondo de su pieza justo debajo, como una tecla de rocola, y otra blanda que
+   * la despega. Al pulsar baja sobre su canto.
    */
-  --sombra-pieza: 0 2px 0 var(--tinta), 0 4px 8px -4px rgb(36 31 28 / 35%);
-  --sombra-pieza-alta: 0 3px 0 var(--tinta), 0 7px 12px -5px rgb(36 31 28 / 35%);
-  --sombra-pieza-pulsada: 0 0 0 var(--tinta), 0 0 0 0 rgb(36 31 28 / 0%);
+  --sombra-pieza: 0 4px 0 var(--tinta), 0 6px 10px rgb(0 0 0 / 44%);
+  --sombra-pieza-alta: 0 5px 0 var(--tinta), 0 8px 14px rgb(0 0 0 / 44%);
+  --sombra-pieza-pulsada: 0 1px 0 var(--tinta), 0 2px 4px rgb(0 0 0 / 44%);
+  --canto-oro: 0 6px 0 var(--oro-hondo), 0 10px 18px rgb(0 0 0 / 56%);
+  --canto-oro-pulsado: 0 2px 0 var(--oro-hondo), 0 3px 6px rgb(0 0 0 / 56%);
+  --sombra-tira: inset 0 1px 0 rgb(255 255 255 / 50%), 0 2px 4px rgb(0 0 0 / 38%);
+  --marco-panel:
+    0 0 0 3px var(--madera), 0 0 0 4px var(--filete), 0 0 0 6px var(--tinta),
+    0 10px 24px rgb(0 0 0 / 53%);
+  --sombra-colgado: 0 6px 12px rgb(0 0 0 / 44%);
 
   /*
-   * Escala tipografica de apps/web/DESIGN.md, con nombre de papel y no de
-   * valor. Antes solo estaba escrita: la hoja mezclaba px con 0,85-1,25rem, y
-   * como rem va sobre 16 px y el cuerpo es de 17, nada caia en la escala.
+   * Escala tipografica de apps/web/DESIGN.md, con nombre de papel y no de valor.
+   * Courier Prime es ancha: lo mas chico que se escribe a maquina es 15 px.
    */
-  --t-marca: 12px; /* marcas dentro de una fila apretada: Ganó/Perdió y racha cortada del aviso */
-  --t-meta: 14px; /* cifras pequenas, fechas, cabeceras de tabla */
+  --t-marca: 13px; /* rotulo chico: Ganó/Perdió en una fila apretada, nivel junto a un nombre */
+  --t-meta: 15px; /* cifras pequenas, fechas, cabeceras de tabla */
   --t-apoyo: 15px; /* texto secundario: subtitulos, ayudas, detalle */
-  --t-cuerpo: 17px; /* texto corrido y botones */
-  --t-entrada: 19px; /* la frase que abre una pantalla */
-  --t-h3: 21px;
-  --t-h2: 25px;
+  --t-cuerpo: 17px; /* texto corrido */
+  --t-entrada: 18px; /* la frase que abre una pantalla; el dato de una tira */
+  --t-h3: 22px;
+  --t-h2: 28px;
   --t-h1: 34px;
-  --t-cartel: clamp(34px, 26px + 2.6vw, 56px); /* titulo de portada y de momentos */
+  --t-boton: 26px;
+  --t-cartel: clamp(30px, 22px + 2.4vw, 46px); /* titulo de portada y de momentos */
 
-  --letra-titulo: Alegreya, Georgia, serif;
-  --letra-cuerpo: 'Alegreya Sans', system-ui, sans-serif;
+  --letra-titulo: 'Abril Fatface', Georgia, serif;
+  --letra-cuerpo: 'Courier Prime', 'Courier New', monospace;
+  --letra-rotulo: 'Fjalla One', 'Arial Narrow', sans-serif;
+  --letra-marca: 'Alfa Slab One', Georgia, serif;
 
-  /* Espaciado en multiplos de 4 (§2.2). */
+  /* Espaciado en multiplos de 4. */
   --e-1: 4px;
   --e-2: 8px;
   --e-3: 12px;
@@ -67,9 +92,108 @@
   --pieza-chica: 34px;
   --toque: 44px;
 
-  /* Alias de lo que ya usaban las pantallas, para no romper nada hoy. */
-  --apagado: var(--tinta-suave);
+  /*
+   * El grano de todos los fondos: ruido fractal al 9 %, en un SVG en linea. No es un
+   * color: el test de colores sueltos no lo cuenta.
+   */
+  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /*
+   * Lo que cambia con la superficie. La pagina es oscura y se lee en crema; dentro
+   * de una tira, un campo o un modal (.sobre-crema) se lee en tinta. Las pantallas
+   * piden estos nombres y aciertan en los dos sitios.
+   */
+  --texto: var(--crema);
+  --apagado: var(--suave);
+  --linea: color-mix(in srgb, var(--crema) 28%, transparent);
+  /* Lo que se marca o se elige: oro sobre oscuro; sobre crema, madera (6,2:1; el oro no llega). */
+  --acento: var(--oro);
+  --acento-hondo: var(--oro-hondo);
+  /* La crema y su tono hundido (al 88 %: la tinta suave queda a 4,7:1 encima). */
+  --papel-claro: var(--crema);
+  --papel-hondo: color-mix(in srgb, var(--crema) 88%, var(--madera));
+  /* Lo opaco que tapa al pegarse arriba o abajo: la noche, sobre la pagina. */
+  --papel: var(--noche);
   --fondo-suave: var(--papel-hondo);
+
+  /* Los tonos de cada franja del fondo: fuera de la paleta de la interfaz, solo para el muro y el cielo. */
+  --postigo: #5f8f8a;
+  --atardecer-1: #3a3128;
+  --atardecer-2: #2b3338;
+  --atardecer-3: #1f262c;
+  --amanecer-1: #30302f;
+  --amanecer-2: #323a42;
+  --amanecer-luz: #f2d08e;
+  --amanecer-gris: #8fa6b2;
+  --azulejo-1: #1f3833;
+  --azulejo-2: #1a2b28;
+  --noche-1: #1b2533;
+  --noche-2: #121922;
+  --noche-3: #1d2a33;
+  --noche-luz: #f0c36a;
+  --noche-agua: #78929a;
+  --muro-1: #3a3631;
+  --muro-2: #25292a;
+  --muro-azul: #4b6e82;
+  /* El cielo de la ventana, por franja: el de por defecto es el del atardecer. */
+  --cielo-amanecer-1: #8fa6b2;
+  --cielo-amanecer-2: #e9c891;
+  --cielo-amanecer-3: #f6e2b4;
+  --cielo-azulejo-1: #6f9bb8;
+  --cielo-azulejo-2: #a9c8d6;
+  --cielo-azulejo-3: #dfe7df;
+  --cielo-noche-1: #121a2a;
+  --cielo-noche-2: #24324a;
+  --cielo-noche-3: #3c4a5e;
+  --cielo1: #4f5866;
+  --cielo2: #d9a05a;
+  --cielo3: #f2d08e;
+  color-scheme: dark;
+}
+
+/*
+ * Superficies crema: tiras, campos, modales, pistas. Aqui dentro se escribe en
+ * tinta. Cualquier pantalla que monte una superficie clara nueva la anade aqui.
+ */
+.tarjeta,
+.reporte,
+.novedades-modal,
+.aviso-modal,
+.cartela,
+.pista,
+.rk-panel,
+.rk-propia,
+.saltar,
+.enlace-url,
+.pieza-armero,
+.naipe,
+.cuenta,
+.escenario,
+.glosario-aviso,
+.sobre-crema,
+.tus-cifras,
+.tarjeta-boton,
+.chip,
+.estadistica,
+.retrato,
+.log,
+.opcion-figura,
+.nombre-vista,
+.aviso-adopcion,
+.resultado,
+.racha-cortada-sello,
+.hoy-destacada,
+input,
+textarea,
+select {
+  --texto: var(--tinta);
+  --apagado: var(--tinta-suave);
+  --linea: color-mix(in srgb, var(--tinta-suave) 55%, var(--crema));
+  --acento: var(--madera);
+  --acento-hondo: var(--madera-honda);
+  --papel: var(--crema);
+  --canto: color-mix(in srgb, var(--crema) 55%, var(--madera-honda));
+  color: var(--texto);
   color-scheme: light;
 }
 
@@ -84,20 +208,190 @@ body {
   overflow-x: clip;
 }
 
+html {
+  background: var(--noche);
+}
+
 body {
   margin: 0;
   font-family: var(--letra-cuerpo);
   font-size: var(--t-cuerpo);
   line-height: 1.5;
-  color: var(--tinta);
-  background: var(--papel);
+  color: var(--texto);
+  /* Sin fondo propio: lo pondria encima de la capa de la hora (body::before). */
+  /* Abril Fatface y Fjalla One solo tienen un peso: nada de negritas inventadas. */
+  font-synthesis: none;
+}
+
+/*
+ * El fondo de la hora (DESIGN.md, Fondos de la hora): una capa fija aparte, no
+ * `background-attachment: fixed`, que en el movil o no va o repinta en cada scroll.
+ * `fondo.ts` pone `data-fondo` en <html> al cargar y al volver a la pestana.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--noche);
+  background-image:
+    var(--grano),
+    radial-gradient(
+      60% 40% at 12% 18%,
+      color-mix(in srgb, var(--madera) 30%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 35% at 88% 8%,
+      color-mix(in srgb, var(--oro) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      70% 50% at 80% 70%,
+      color-mix(in srgb, var(--postigo) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 50% at 10% 90%,
+      color-mix(in srgb, var(--madera) 22%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--atardecer-1) 0, var(--atardecer-2) 40%, var(--atardecer-3) 100%);
+}
+
+[data-fondo='amanecer'] {
+  --cielo1: var(--cielo-amanecer-1);
+  --cielo2: var(--cielo-amanecer-2);
+  --cielo3: var(--cielo-amanecer-3);
+}
+
+[data-fondo='amanecer'] body::before {
+  background-image:
+    var(--grano),
+    radial-gradient(
+      70% 45% at 50% 0,
+      color-mix(in srgb, var(--amanecer-luz) 8%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      50% 35% at 12% 30%,
+      color-mix(in srgb, var(--amanecer-gris) 12%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 40% at 85% 75%,
+      color-mix(in srgb, var(--postigo) 16%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--amanecer-1) 0, var(--amanecer-2) 45%, var(--noche) 100%);
+}
+
+/*
+ * Mediodia: un muro de azulejo verde, con su dibujo en crema muy suave. Los fondos se
+ * quedan lo bastante hondos para que el oro chico (Opina, Beta, la vuelta) pase de
+ * 4,5:1 encima: el amanecer arranca casi en noche, con la luz dorada al 8 %.
+ */
+[data-fondo='azulejo'] {
+  --cielo1: var(--cielo-azulejo-1);
+  --cielo2: var(--cielo-azulejo-2);
+  --cielo3: var(--cielo-azulejo-3);
+}
+
+[data-fondo='azulejo'] body::before {
+  background-image:
+    var(--grano),
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--crema) 6%, transparent) 0 9px,
+      transparent 10px
+    ),
+    conic-gradient(
+      from 45deg,
+      color-mix(in srgb, var(--crema) 4%, transparent) 0 25%,
+      transparent 0 50%,
+      color-mix(in srgb, var(--crema) 4%, transparent) 0 75%,
+      transparent 0
+    ),
+    linear-gradient(180deg, var(--azulejo-1), var(--azulejo-2));
+  background-size:
+    220px 220px,
+    44px 44px,
+    44px 44px,
+    auto;
+}
+
+/* Noche de puerto: luces lejanas en hilera, pegadas al pie y tenues, para no cruzar el texto. */
+[data-fondo='noche'] {
+  --cielo1: var(--cielo-noche-1);
+  --cielo2: var(--cielo-noche-2);
+  --cielo3: var(--cielo-noche-3);
+}
+
+[data-fondo='noche'] body::before {
+  background-image:
+    var(--grano),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--noche-luz) 40%, transparent) 0 1.2px,
+      transparent 2px
+    ),
+    radial-gradient(
+      90% 40% at 50% 100%,
+      color-mix(in srgb, var(--noche-agua) 25%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--noche-1), var(--noche-2) 70%, var(--noche-3));
+  background-size:
+    220px 220px,
+    37px 23px,
+    auto,
+    auto;
+  background-repeat: repeat, repeat-x, no-repeat, no-repeat;
+  background-position:
+    0 0,
+    0 calc(100% - 16px),
+    0 0,
+    0 0;
+}
+
+/* El fondo fijo (Opciones): el muro descascarado, con manchas de pintura vieja. */
+[data-fondo='muro'] body::before {
+  background-image:
+    var(--grano),
+    radial-gradient(
+      30% 22% at 18% 24%,
+      color-mix(in srgb, var(--postigo) 45%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      26% 20% at 76% 14%,
+      color-mix(in srgb, var(--filete) 35%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      34% 26% at 64% 64%,
+      color-mix(in srgb, var(--madera) 45%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      24% 18% at 22% 82%,
+      color-mix(in srgb, var(--muro-azul) 38%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      18% 14% at 90% 88%,
+      color-mix(in srgb, var(--oxido) 22%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, var(--muro-1), var(--muro-2));
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--letra-titulo);
-  font-weight: 800;
+  font-weight: 400;
 }
 
 main {
@@ -108,16 +402,29 @@ main {
 
 a {
   color: inherit;
-  text-underline-offset: 0.15em;
+  text-underline-offset: 0.18em;
 }
 
 /*
- * Lo que pinta el navegador tambien lleva la paleta. El foco por defecto era un
- * anillo azul fino que casi no se veia sobre el papel.
+ * Lo que pinta el navegador tambien lleva la paleta: el foco en oro sobre lo
+ * oscuro y en madera sobre la crema (el --acento de cada superficie).
  */
 :focus-visible {
   outline: 3px solid var(--acento);
   outline-offset: 2px;
+}
+
+/*
+ * Lo que es una superficie crema y recibe el foco por si mismo tiene el anillo fuera,
+ * sobre el muro: ahi va en oro (6,3:1), no en la madera de dentro (1,8:1).
+ */
+.tarjeta-boton:focus-visible,
+.pieza-armero:focus-visible,
+.naipe:focus-visible,
+.saltar:focus-visible,
+.campo-discreto:focus-visible,
+a.tarjeta:focus-visible {
+  outline-color: var(--oro);
 }
 
 ::selection {
@@ -125,10 +432,14 @@ a {
   color: var(--tinta);
 }
 
-/* Entre --tinta-suave y --linea: 5,4:1 sobre --papel-claro, y no se confunde con texto escrito. */
 ::placeholder {
-  color: color-mix(in srgb, var(--tinta-suave) 45%, var(--linea));
+  color: var(--apagado);
   opacity: 1;
+}
+
+/* La barra de scroll, de la casa: madera sobre la noche. */
+html {
+  scrollbar-color: var(--madera) var(--noche);
 }
 
 h1,
@@ -196,11 +507,11 @@ time {
 }
 
 .tarjeta {
-  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   padding: var(--e-4);
   margin-bottom: var(--e-4);
-  background: var(--papel-claro);
+  background: var(--crema);
+  box-shadow: var(--sombra-tira);
 }
 
 /* El margen del ultimo parrafo se sumaba al padding y dejaba la tarjeta coja por abajo. */
@@ -216,22 +527,11 @@ time {
 /* --- Cartel de la pantalla (Pagina con cabecera) --- */
 
 /*
- * La madera de la barra superior baja y se hace cartel: el titulo de cada
- * pantalla en oro y a tamano de cartel. Las tablas son las mismas lineas
- * horizontales de la pared de la taberna del combate. Oro sobre madera, 7,1:1;
- * papel hondo sobre madera, 9,6:1.
+ * El titulo de cada pantalla, sobre el muro: crema en letra de letrero. Sin fondo
+ * propio ni tablas de madera (DESIGN.md: la madera es marco, nunca superficie).
  */
 .cabecera {
-  background-color: var(--madera);
-  background-image:
-    linear-gradient(to bottom, rgb(255 255 255 / 6%), transparent 40%),
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 calc(var(--e-12) - 2px),
-      rgb(0 0 0 / 24%) calc(var(--e-12) - 2px) var(--e-12)
-    );
-  border-bottom: var(--borde) solid var(--tinta);
-  color: var(--papel-hondo);
+  color: var(--texto);
 }
 
 .cabecera-dentro {
@@ -244,11 +544,11 @@ time {
 
 .cabecera h1 {
   margin: 0;
-  color: var(--oro);
+  color: var(--crema);
   font-size: var(--t-cartel);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
-  /* Sombra blanda, no un bloque desplazado: la letra se despega de las tablas. */
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+  /* Sombra blanda, no un bloque desplazado: la letra se despega del muro. */
   text-shadow: 0 2px 8px rgb(0 0 0 / 45%);
 }
 
@@ -264,7 +564,7 @@ time {
   display: block;
   margin-top: var(--e-2);
   font-size: var(--t-apoyo);
-  color: color-mix(in srgb, var(--papel-hondo) 80%, var(--madera));
+  color: var(--apagado);
 }
 
 .volver {
@@ -329,19 +629,6 @@ time {
   padding-block: var(--e-4);
 }
 
-/*
- * Cartel bajo y marcador son una sola tabla: sin las vetas cada 48 px (en el
- * cartel bajo partian la vuelta y el titulo en franjas sueltas) y sin la raya
- * de tinta entre el titulo y las barras de vida.
- */
-.cabecera.compacta {
-  background-image: linear-gradient(to bottom, rgb(255 255 255 / 6%), transparent 40%);
-}
-
-.cabecera.compacta:has(+ main.pegada) {
-  border-bottom: 0;
-}
-
 .cabecera.compacta:has(+ main.pegada) .cabecera-dentro {
   padding-bottom: var(--e-1);
 }
@@ -381,8 +668,8 @@ time {
   width: 100vw;
   margin-inline: calc(50% - 50vw);
   padding: var(--e-3) var(--e-4) var(--e-2);
-  background: var(--madera);
-  border-top: var(--borde) solid var(--tinta);
+  background: var(--carbon);
+  border-top: var(--borde) solid var(--filete);
 }
 
 .vida {
@@ -433,10 +720,11 @@ time {
 }
 
 .vida-nombre {
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-cuerpo);
   font-weight: 700;
   font-size: var(--t-entrada);
-  color: var(--oro);
+  text-transform: uppercase;
+  color: var(--crema);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -548,7 +836,7 @@ time {
 }
 
 .duo-motivo {
-  color: var(--tinta);
+  color: var(--texto);
 }
 
 /**
@@ -564,15 +852,14 @@ time {
   max-height: 34rem;
   overflow: hidden;
   line-height: 0;
-  background: var(--papel-hondo);
+  background: var(--carbon);
   border-bottom: var(--borde) solid var(--tinta);
 }
 
 /*
- * La barra del reproductor: la banda de madera del marcador, repetida bajo el
- * lienzo, para que marcador, escena y controles se lean como un solo aparato.
- * Botones sin papel ni borde, en oro: los de papel son las acciones del juego,
- * y antes los dos tipos se confundian.
+ * La barra del reproductor: el carbon del marcador, repetido bajo el lienzo, para
+ * que marcador, escena y controles se lean como un solo aparato. Botones sin
+ * pieza ni borde, en oro: los de pieza son las acciones del juego.
  */
 .reproductor {
   box-sizing: border-box;
@@ -582,8 +869,8 @@ time {
   width: 100vw;
   margin-inline: calc(50% - 50vw);
   padding: var(--e-1) var(--e-4);
-  background: var(--madera);
-  border-bottom: var(--borde) solid var(--tinta);
+  background: var(--carbon);
+  border-bottom: var(--borde) solid var(--filete);
 }
 
 .reproductor button {
@@ -596,10 +883,12 @@ time {
   padding: 0 var(--e-3);
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--oro);
-  font-family: var(--letra-cuerpo);
+  font-family: var(--letra-rotulo);
   font-size: var(--t-apoyo);
-  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   /* Que "×1" y "×4" no muevan la barra al cambiar. */
   font-variant-numeric: tabular-nums;
 }
@@ -664,8 +953,8 @@ time {
   text-align: left;
 }
 
-/* El boton pone Alegreya en negrita a todo; el detalle es texto corrido y va en la
-   letra del cuerpo, o el titulo y la frase pesan lo mismo. */
+/* El detalle de una tarjeta que se pulsa es texto corrido: en la letra del cuerpo y
+   sin negrita, o el nombre y la frase pesan lo mismo. */
 .tarjeta-boton .apagado {
   font-family: var(--letra-cuerpo);
   font-weight: 400;
@@ -707,14 +996,14 @@ time {
   align-self: flex-start;
   margin-bottom: var(--e-1);
   padding: 0 var(--e-1);
-  border: var(--borde) solid var(--tinta);
+  border: var(--borde) solid currentcolor;
   border-radius: var(--radio);
-  color: var(--tinta);
-  font-size: var(--t-meta);
-  font-weight: 700;
+  color: var(--texto);
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  line-height: 1.3;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
 }
 
 /* "Mostrar mas" bajo la rejilla de la arena, y su aviso cuando no queda nadie. */
@@ -744,7 +1033,8 @@ time {
 }
 
 .tus-cifras strong {
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-cuerpo);
+  font-weight: 700;
 }
 
 /* Elegida y sin confirmar: borde de acento y fondo hondo, que se vea cual. */
@@ -775,7 +1065,7 @@ time {
   margin: var(--e-4) calc(var(--e-4) * -1) 0;
   padding: var(--e-3) var(--e-4);
   background: color-mix(in srgb, var(--papel) 92%, transparent);
-  border-top: var(--borde) solid var(--tinta);
+  border-top: var(--borde) solid var(--madera);
 }
 
 .confirmar .boton {
@@ -791,9 +1081,10 @@ time {
   gap: var(--e-2) var(--e-3);
 }
 
-/* Algo que hay que atender, no un dato mas: no va en --tinta-suave. */
+/* Algo que hay que atender, no un dato mas: en el color de lo que se marca, sin rojo
+   (The Ganó-Perdió Rule). */
 .aviso {
-  color: var(--pierde);
+  color: var(--acento);
   font-weight: 700;
 }
 
@@ -827,23 +1118,29 @@ time {
   outline: none;
 }
 
+/*
+ * El boton de siempre es el secundario de DESIGN.md: carbon claro con su filete
+ * dorado por dentro y rotulo crema. El dorado (.boton.principal) es uno por pantalla.
+ */
 button {
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
   font-size: var(--t-cuerpo);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   padding: var(--e-2) var(--e-4);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--papel-hondo);
-  color: var(--tinta);
+  border: 0;
+  border-radius: var(--r-tecla);
+  background: var(--carbon-claro);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--filete) 53%, transparent);
+  color: var(--crema);
   cursor: pointer;
 }
 
 /* Solo con raton: en tactil el hover se queda pegado despues de tocar. */
 @media (hover: hover) {
   button:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--acento);
-    color: var(--papel-claro);
+    background: color-mix(in srgb, var(--carbon-claro) 80%, var(--crema));
   }
 }
 
@@ -856,11 +1153,12 @@ input,
 textarea {
   font: inherit;
   padding: var(--e-2) var(--e-3);
-  border: var(--borde) solid var(--tinta);
+  border: 0;
   border-radius: var(--radio);
-  background: var(--papel-claro);
+  background: var(--crema);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 38%);
   color: var(--tinta);
-  caret-color: var(--acento);
+  caret-color: var(--clave);
 }
 
 table {
@@ -888,29 +1186,31 @@ th {
 
 /*
  * Ganó / Perdió: el unico sitio de la interfaz con verde y rojo, y siempre con
- * la palabra. Fondo tintado del mismo tono para que se lea de un vistazo en una
- * lista de diez. Tinta sobre su tinte: 7,9:1 y 7,1:1.
+ * la palabra. Un sello en crema con el borde de su color, algo torcido, que se lee
+ * de un vistazo en una lista de diez y tambien sobre lo oscuro: 5,4:1 y 4,8:1.
  */
 .resultado {
   display: inline-block;
   min-width: 4.5em;
   padding: 0 var(--e-2);
   border: var(--borde) solid currentcolor;
-  border-radius: var(--radio);
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  border-radius: var(--r-letrero);
+  background: var(--crema);
+  font-family: var(--letra-rotulo);
   font-size: var(--t-apoyo);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   text-align: center;
+  rotate: -3deg;
 }
 
 .resultado.gana {
   color: var(--gana);
-  background: color-mix(in srgb, var(--gana) 12%, var(--papel-claro));
+  background: color-mix(in srgb, var(--gana) 6%, var(--crema));
 }
 
 .resultado.pierde {
   color: var(--pierde);
-  background: color-mix(in srgb, var(--pierde) 10%, var(--papel-claro));
 }
 
 /* Historial de peleas: una fila por pelea, la fecha a la derecha. */
@@ -952,17 +1252,28 @@ th {
   font-size: var(--t-meta);
 }
 
+/* Un medidor (DESIGN.md, Medidor): pildora honda con filete y el relleno en oro. */
 .barra {
-  height: 0.6rem;
-  background: var(--papel-hondo);
-  border: 1px solid var(--linea);
-  border-radius: 3px;
+  height: 0.75rem;
+  padding: 2px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--noche) 70%, black);
+  border-radius: var(--r-pildora);
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 62%),
+    0 0 0 1px color-mix(in srgb, var(--filete) 40%, transparent);
   overflow: hidden;
 }
 
 .barra > div {
   height: 100%;
-  background: var(--gana);
+  border-radius: var(--r-pildora);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--oro) 70%, white) 0,
+    var(--oro) 45%,
+    color-mix(in srgb, var(--oro) 75%, black) 100%
+  );
   transition: width 0.15s linear;
 }
 
@@ -1035,29 +1346,31 @@ th {
   align-items: center;
   gap: 0 var(--e-4);
   /* Por dentro, alineada con la columna de la pagina; la madera sigue a todo lo ancho. */
-  padding: 0 max(var(--e-4), calc((100% - 52rem) / 2));
-  background: var(--madera);
-  border-bottom: var(--borde) solid var(--tinta);
+  padding: var(--e-3) max(var(--e-4), calc((100% - 52rem) / 2)) 0;
 }
 
 .barra-superior a {
-  color: var(--oro);
+  color: var(--suave);
   text-decoration: none;
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-entrada);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 @media (hover: hover) {
   .barra-superior a:hover {
-    text-decoration: underline;
+    color: var(--oro);
   }
 }
 
-/* La pagina en la que estas, subrayada: sin esto el menu no decia nada. */
+/* La pagina en la que estas, subrayada en oro: sin esto el menu no decia nada. */
 .barra-superior a[aria-current='page'] {
+  color: var(--crema);
   text-decoration: underline;
+  text-decoration-color: var(--oro);
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.3em;
 }
 
 /* Sobre la madera el foco va en oro: el acento no se distingue del fondo. */
@@ -1072,10 +1385,38 @@ th {
   min-height: var(--toque);
 }
 
-.marca {
+/*
+ * La marca: una placa de lata de oro con cuatro remaches, en Alfa Slab One (de
+ * José Manuel Solé). Quieta y sin cadenas. Provisional: se decide al verla.
+ */
+.barra-superior a.marca {
+  padding: var(--e-2) var(--e-5) var(--e-3);
+  border-radius: var(--r-letrero);
+  background-color: var(--oro);
+  background-image:
+    radial-gradient(circle at 8px 8px, var(--madera-honda) 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 8px) 8px, var(--madera-honda) 2.5px, transparent 3px),
+    radial-gradient(circle at 8px calc(100% - 8px), var(--madera-honda) 2.5px, transparent 3px),
+    radial-gradient(
+      circle at calc(100% - 8px) calc(100% - 8px),
+      var(--madera-honda) 2.5px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, var(--oro-claro), var(--oro));
+  box-shadow: 0 3px 8px rgb(0 0 0 / 53%);
+  color: var(--tinta);
+  font-family: var(--letra-marca);
   font-size: var(--t-h2);
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .barra-superior a.marca:hover {
+    color: var(--tinta);
+    filter: brightness(1.08);
+  }
 }
 
 /* "Beta" junto a la marca: lo que antes decia la franja, sin ocupar una fila. */
@@ -1090,11 +1431,11 @@ th {
   border: var(--borde) solid var(--oro);
   border-radius: var(--radio);
   color: var(--oro);
-  font-size: var(--t-meta);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  line-height: 1.3;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
 }
 
 /* Lo de la derecha empuja desde la marca: navegacion y, al final, Opina. */
@@ -1183,8 +1524,9 @@ main:has(.confirmar) + .pie,
     padding-inline: var(--e-3);
   }
 
-  .marca {
-    font-size: var(--t-entrada);
+  .barra-superior a.marca {
+    padding: var(--e-1) var(--e-4) var(--e-2);
+    font-size: var(--t-h3);
   }
 
   .marca-con-sello {
@@ -1257,11 +1599,9 @@ main:has(.confirmar) + .pie,
     gap: 0;
     margin-top: var(--borde);
     padding: var(--e-1) var(--e-4);
-    background: var(--madera);
-    border: var(--borde) solid var(--tinta);
-    border-top: 0;
-    border-radius: 0 0 var(--radio) var(--radio);
-    box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+    background: var(--pizarra-honda);
+    border-radius: var(--r-panel);
+    box-shadow: var(--marco-panel);
   }
 
   .barra-enlaces.abierto {
@@ -1269,7 +1609,7 @@ main:has(.confirmar) + .pie,
   }
 
   .barra-enlaces li + li {
-    border-top: 1px solid rgb(0 0 0 / 24%);
+    border-top: 1px solid var(--linea);
   }
 
   .barra-enlaces a {
@@ -1315,18 +1655,19 @@ main:has(.confirmar) + .pie,
   flex: none;
   min-width: 5.5em;
   color: var(--apagado);
-  font-size: var(--t-meta);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.1em;
 }
 
+/* Lo nuevo, en el color de lo que se marca: el verde es solo de «Ganó». */
 .novedad-nuevo {
-  color: var(--gana);
+  color: var(--acento);
 }
 
 .novedad-arreglo {
-  color: var(--acento);
+  color: var(--texto);
 }
 
 /* Las entradas largas (un cambio de motor): un titulo y un solo nivel de categorias. */
@@ -1334,7 +1675,7 @@ main:has(.confirmar) + .pie,
   margin: var(--e-4) 0 var(--e-2);
   font-family: var(--letra-titulo);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 400;
   line-height: 1.15;
 }
 
@@ -1344,9 +1685,11 @@ main:has(.confirmar) + .pie,
 
 .novedad-categoria-titulo {
   margin: var(--e-5) 0 var(--e-3);
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   font-size: var(--t-cuerpo);
-  font-weight: 800;
 }
 
 .novedad-categoria .novedad-puntos {
@@ -1366,8 +1709,10 @@ details.novedad-categoria summary {
   cursor: pointer;
   /* El area tactil, no solo la linea de texto. */
   padding-block: var(--e-2);
-  font-family: var(--letra-titulo);
-  font-weight: 800;
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 details.novedad-categoria[open] summary {
@@ -1428,12 +1773,12 @@ details.novedad-categoria[open] summary {
   0% {
     box-shadow:
       0 2px 0 var(--tinta),
-      0 0 0 0 rgb(228 192 122 / 70%);
+      0 0 0 0 color-mix(in srgb, var(--oro) 70%, transparent);
   }
   100% {
     box-shadow:
       0 2px 0 var(--tinta),
-      0 0 0 10px rgb(228 192 122 / 0%);
+      0 0 0 10px color-mix(in srgb, var(--oro) 0%, transparent);
   }
 }
 
@@ -1450,6 +1795,11 @@ details.novedad-categoria[open] summary {
   transform: translateY(2px);
   box-shadow: 0 0 0 var(--tinta);
   transition-duration: 60ms;
+}
+
+.boton.opinar-barra,
+.boton.opinar-barra:hover:not(:disabled) {
+  border: var(--borde) solid var(--oro);
 }
 
 .boton.opinar-barra::after {
@@ -1474,15 +1824,19 @@ details.novedad-categoria[open] summary {
   width: calc(100% - 2 * var(--e-4));
   max-width: 32rem;
   padding: var(--e-6);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--papel-claro);
-  color: var(--tinta);
+  border: 0;
+  border-radius: var(--r-panel);
+  background: var(--crema);
+  box-shadow: var(--marco-panel);
   box-sizing: border-box;
 }
 
-.reporte::backdrop {
-  background: rgb(36 31 28 / 60%);
+/* El velo de los modales (DESIGN.md, Shadow Vocabulary). */
+.reporte::backdrop,
+.novedades-modal::backdrop,
+.aviso-modal::backdrop {
+  background: rgb(20 14 10 / 62%);
+  backdrop-filter: blur(3px);
 }
 
 .reporte h2 {
@@ -1495,8 +1849,11 @@ details.novedad-categoria[open] summary {
 }
 
 .reporte label {
-  font-weight: 700;
   margin-top: var(--e-2);
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-apoyo);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .reporte textarea {
@@ -1510,7 +1867,7 @@ details.novedad-categoria[open] summary {
 
 .reporte-error {
   margin: 0;
-  color: var(--pierde);
+  color: var(--acento);
   font-weight: 700;
 }
 
@@ -1526,78 +1883,118 @@ details.novedad-categoria[open] summary {
   background: var(--papel-hondo);
 }
 
+/*
+ * El boton secundario (DESIGN.md, Botón secundario): carbon claro, filete dorado
+ * por dentro y rotulo crema. Su canto es el carbon de debajo.
+ */
 .boton {
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  --canto: var(--carbon);
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
   font-size: var(--t-cuerpo);
-  padding: var(--e-2) var(--e-4);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--papel-hondo);
-  color: var(--tinta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: var(--e-2) var(--e-5);
+  border: 0;
+  border-radius: var(--r-tecla);
+  background: var(--carbon-claro);
+  color: var(--crema);
   cursor: pointer;
   /* 44 px de zona de toque en todos los botones, no pantalla a pantalla. */
   min-height: 44px;
   box-sizing: border-box;
 }
 
+/*
+ * El boton dorado (The Un-Dorado Rule): la accion de la pantalla. Oro claro a oro,
+ * letra de letrero en tinta (7,0:1) y canto de oro hondo.
+ */
 .boton.principal {
-  background: var(--acento);
-  color: var(--papel-claro);
+  --canto: var(--oro-hondo);
+  border-radius: var(--r-boton);
+  background: linear-gradient(180deg, var(--oro-claro), var(--oro));
+  color: var(--tinta);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  padding-inline: var(--e-6);
+}
+
+/* Sobre el oro, el foco en crema y separado: el oro no destaca contra el boton. */
+.boton.principal:focus-visible {
+  outline-color: var(--crema);
+  outline-offset: 3px;
 }
 
 @media (hover: hover) {
   .boton:hover:not(:disabled) {
-    background: var(--acento);
-    color: var(--papel-claro);
+    background: color-mix(in srgb, var(--carbon-claro) 80%, var(--crema));
+    color: var(--crema);
   }
 
   .boton.principal:hover:not(:disabled) {
-    background: var(--acento-hondo);
+    background: linear-gradient(180deg, var(--oro-claro), var(--oro));
+    color: var(--tinta);
+    filter: brightness(1.1);
   }
 }
 
 /*
- * Apagado como un boton en espera, no como uno roto: con opacidad 0,5 el
- * principal quedaba rosa palo. Va despues de .principal para ganarle.
+ * Apagado: pizarra honda con letra gris de muro, sin canto ni degradado. Va
+ * despues de .principal para ganarle.
  */
 .boton:disabled,
 .boton.principal:disabled {
-  /* Sin la opacidad de button:disabled: sumadas, el texto quedaba a 1,6:1. */
+  /* Sin la opacidad de button:disabled: sumadas, el texto quedaba ilegible. */
   opacity: 1;
-  background: var(--papel-hondo);
-  color: var(--linea);
-  border-color: var(--linea);
+  background: var(--pizarra-honda);
+  color: var(--suave);
+  filter: none;
   cursor: default;
 }
 
 /*
- * Botones y tarjetas que se pulsan: piezas con canto. Opina, en la barra, lleva
- * su propia version (con latido), por eso queda fuera.
+ * Botones y tarjetas que se pulsan: piezas con canto, del tono hondo de cada una
+ * (--canto). Opina, en la barra, lleva su propia version (con latido).
  */
 .boton:not(.opinar-barra),
 .tarjeta-boton {
-  box-shadow: var(--sombra-pieza);
+  box-shadow:
+    inset 0 0 0 2px var(--filete-boton, transparent),
+    0 4px 0 var(--canto),
+    0 6px 10px rgb(0 0 0 / 44%);
   transition:
     background-color 180ms ease-out,
     color 180ms ease-out,
     transform 180ms ease-out,
-    box-shadow 180ms ease-out;
+    box-shadow 180ms ease-out,
+    filter 180ms ease-out;
+}
+
+.boton:not(.principal) {
+  --filete-boton: color-mix(in srgb, var(--filete) 53%, transparent);
 }
 
 @media (hover: hover) {
   .boton:not(.opinar-barra):hover:not(:disabled),
   .tarjeta-boton:hover:not(:disabled, [aria-disabled='true']) {
     transform: translateY(-1px);
-    box-shadow: var(--sombra-pieza-alta);
+    box-shadow:
+      inset 0 0 0 2px var(--filete-boton, transparent),
+      0 5px 0 var(--canto),
+      0 8px 14px rgb(0 0 0 / 44%);
   }
 }
 
-/* Va tras el hover para ganarle: se pulsa con el raton encima. */
+/* Va tras el hover para ganarle: se pulsa con el raton encima y baja sobre su canto. */
 .boton:not(.opinar-barra):active:not(:disabled),
 .tarjeta-boton:active:not(:disabled, [aria-disabled='true']) {
-  transform: translateY(2px);
-  box-shadow: var(--sombra-pieza-pulsada);
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 2px var(--filete-boton, transparent),
+    0 1px 0 var(--canto),
+    0 2px 4px rgb(0 0 0 / 44%);
   transition-duration: 60ms;
 }
 
@@ -1630,6 +2027,26 @@ details.novedad-categoria[open] summary {
   border-radius: var(--radio);
   background: var(--papel-hondo);
   font-size: var(--t-apoyo);
+}
+
+/* Las tarjetas que se pulsan son tiras crema, no botones de carbon. */
+.tarjeta-boton {
+  border-radius: var(--radio);
+  background: var(--crema);
+  color: var(--tinta);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-cuerpo);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@media (hover: hover) {
+  .tarjeta-boton:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--crema);
+    color: var(--tinta);
+    outline: 3px solid var(--oro);
+    outline-offset: 0;
+  }
 }
 
 .equipo-glosario {
@@ -1680,7 +2097,12 @@ details.novedad-categoria[open] summary {
 }
 
 .estadistica .apagado {
-  font-size: var(--t-meta);
+  /* El rotulo estrecho: a maquina, «Reflejos» no cabia en un quinto de 360 px. */
+  max-width: 100%;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 /* --- Ficha del peleon --- */
@@ -1734,8 +2156,10 @@ details.novedad-categoria[open] summary {
 }
 
 .que-hace dt {
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .que-hace dd {
@@ -1760,8 +2184,10 @@ details.novedad-categoria[open] summary {
 }
 
 .equipo dt {
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .equipo dd {
@@ -1821,9 +2247,10 @@ details.novedad-categoria[open] summary {
   padding: 0 var(--e-4);
   background: var(--papel);
   border-bottom: var(--borde) solid var(--linea);
-  font-family: var(--letra-titulo);
-  font-weight: 700;
+  font-family: var(--letra-rotulo);
   font-size: var(--t-entrada);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .glosario-saltos a {
@@ -1840,6 +2267,8 @@ details.novedad-categoria[open] summary {
   font-family: var(--letra-cuerpo);
   font-weight: 400;
   font-size: var(--t-meta);
+  letter-spacing: 0;
+  text-transform: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1874,9 +2303,9 @@ details.novedad-categoria[open] summary {
 .glosario-aviso {
   margin: 0 0 var(--e-6);
   padding: var(--e-3) var(--e-4);
-  border: var(--borde) solid var(--linea);
   border-radius: var(--radio);
-  background: var(--papel-hondo);
+  background: var(--crema);
+  box-shadow: var(--sombra-tira);
   text-wrap: pretty;
 }
 
@@ -1928,6 +2357,10 @@ details.novedad-categoria[open] summary {
 }
 
 .glosario-tabla-caja {
+  /* Un panel hondo y opaco: las celdas pegadas (cabecera y nombre) tapan con su mismo
+     color, y el fondo de la hora no asoma a parches por detras de la tabla. */
+  --papel: var(--pizarra-honda);
+  background: var(--pizarra-honda);
   overflow: auto;
   max-height: calc(100dvh - var(--glosario-saltos) - var(--e-4));
   scroll-margin-top: calc(var(--glosario-saltos) + var(--e-2));
@@ -1956,6 +2389,8 @@ details.novedad-categoria[open] summary {
 .glosario-tabla {
   width: 100%;
   border-collapse: collapse;
+  /* La letra a maquina es ancha: a 17 px la tabla de armas no cabia en su caja. */
+  font-size: var(--t-apoyo);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1996,7 +2431,7 @@ details.novedad-categoria[open] summary {
 }
 
 .glosario-tabla th[scope='row'] {
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-cuerpo);
   font-weight: 700;
 }
 
@@ -2012,9 +2447,11 @@ details.novedad-categoria[open] summary {
 
 .glosario-grupo th {
   padding-top: var(--e-4);
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-rotulo);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   font-size: var(--t-apoyo);
-  font-weight: 700;
   color: var(--apagado);
 }
 
@@ -2047,7 +2484,7 @@ details.novedad-categoria[open] summary {
 }
 
 .glosario-tabla tr.marcada > * {
-  background: var(--papel-hondo);
+  background: color-mix(in srgb, var(--acento) 16%, var(--papel));
 }
 
 /* El borde de vino va en cada celda y no en la fila: la celda fija del nombre
@@ -2099,7 +2536,7 @@ details.novedad-categoria[open] summary {
 
 .glosario-entrada.marcada {
   border-color: var(--acento);
-  background: var(--papel-hondo);
+  background: color-mix(in srgb, var(--acento) 16%, var(--papel));
   box-shadow: none;
 }
 
@@ -2122,7 +2559,10 @@ details.novedad-categoria[open] summary {
 
 .glosario-manas h3 {
   margin: 0;
+  font-family: var(--letra-rotulo);
   font-size: var(--t-apoyo);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--apagado);
 }
 
@@ -2135,7 +2575,7 @@ details.novedad-categoria[open] summary {
   margin: 0 0 var(--e-1);
   font-family: var(--letra-titulo);
   font-size: var(--t-h3);
-  font-weight: 800;
+  font-weight: 400;
   line-height: 1.15;
 }
 
@@ -2230,7 +2670,7 @@ details.novedad-categoria[open] summary {
   margin: var(--e-3) 0;
   font-size: var(--t-entrada);
   line-height: 1.4;
-  color: var(--tinta);
+  color: var(--texto);
 }
 
 /*
@@ -2335,8 +2775,8 @@ details.novedad-categoria[open] summary {
 }
 
 .fin-racha-logro {
-  /* Madera sobre papel: el rojo es de «Perdió». */
-  color: var(--madera);
+  /* El color de lo que se marca: el rojo es de «Perdió». */
+  color: var(--acento);
   font-weight: 700;
 }
 
@@ -2350,13 +2790,14 @@ details.novedad-categoria[open] summary {
   margin-left: var(--e-2);
   padding: 0 var(--e-2);
   border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
+  border-radius: var(--r-letrero);
   background: var(--bronce);
   color: var(--tinta);
-  font-family: var(--letra-titulo);
-  font-size: var(--t-meta);
-  font-weight: 700;
-  line-height: 1.4;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.5;
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -2396,7 +2837,7 @@ details.novedad-categoria[open] summary {
   gap: 0 var(--e-5);
   margin-top: var(--e-3);
   font-size: var(--t-apoyo);
-  color: var(--tinta-suave);
+  color: var(--apagado);
 }
 
 /* Pequeños a la vista, 44 px para el dedo. */
@@ -2412,7 +2853,10 @@ details.novedad-categoria[open] summary {
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
   font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.15em;
@@ -2480,10 +2924,12 @@ details.novedad-categoria[open] summary {
   align-self: start;
   margin: calc(var(--e-5) * -1) 0 0;
   padding: var(--e-1) var(--e-5);
+  font-family: var(--letra-titulo);
   font-size: var(--t-h1);
-  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
   line-height: 1.2;
-  box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+  box-shadow: var(--sombra-colgado);
 }
 
 .subida-cabecera > .escenario {
@@ -2513,7 +2959,6 @@ details.novedad-categoria[open] summary {
   align-items: flex-end;
   padding: var(--e-1) var(--e-1) 0;
   background: linear-gradient(to top, var(--linea) 0 var(--e-2), var(--papel-hondo) var(--e-2));
-  border: 1px solid var(--linea);
   border-radius: var(--radio);
 }
 
@@ -2586,7 +3031,7 @@ details.novedad-categoria[open] summary {
     justify-content: space-between;
     gap: var(--e-2) var(--e-3);
     padding: var(--e-3);
-    box-shadow: 0 -6px 16px -8px rgb(36 31 28 / 35%);
+    box-shadow: 0 -6px 16px -8px rgb(0 0 0 / 53%);
   }
 
   .ficha-accion > p {
@@ -2603,9 +3048,9 @@ details.novedad-categoria[open] summary {
 /* --- Ranking (apps/web/DESIGN.md, Layout) --- */
 
 .rk-panel {
-  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
-  background: var(--papel-claro);
+  background: var(--crema);
+  box-shadow: var(--sombra-tira);
   overflow: hidden;
 }
 
@@ -2621,7 +3066,10 @@ details.novedad-categoria[open] summary {
 .rk-cabecera {
   background: var(--papel-hondo);
   border-bottom: var(--borde) solid var(--tinta);
-  font-size: var(--t-meta);
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--tinta-suave);
 }
 
@@ -2699,8 +3147,44 @@ details.novedad-categoria[open] summary {
   white-space: nowrap;
 }
 
+/*
+ * En el movil el record pasa debajo del nombre (DESIGN.md, Medalla y fila de ranking):
+ * a maquina, en su columna, dejaba el nombre en nueve letras.
+ */
+@media (max-width: 47.99rem) {
+  .rk-fila {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'puesto nombre nivel'
+      'puesto record record';
+    row-gap: 2px;
+  }
+
+  .rk-fila > .rk-puesto {
+    grid-area: puesto;
+  }
+
+  .rk-fila > .rk-nombre {
+    grid-area: nombre;
+  }
+
+  .rk-fila > .rk-marcador {
+    display: contents;
+  }
+
+  .rk-fila .rk-nivel {
+    grid-area: nivel;
+    text-align: right;
+  }
+
+  .rk-fila .rk-marcador .apagado {
+    grid-area: record;
+    font-size: var(--t-apoyo);
+  }
+}
+
 .rk-nivel {
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-cuerpo);
   font-weight: 700;
 }
 
@@ -2711,7 +3195,8 @@ details.novedad-categoria[open] summary {
   right: 0;
   bottom: 0;
   background: var(--papel-hondo);
-  border-top: var(--borde) solid var(--tinta);
+  /* La fila propia lleva su aro de oro entero (DESIGN.md, Medalla y fila de ranking). */
+  box-shadow: inset 0 0 0 3px var(--oro);
 }
 
 /* La barra de abajo tapaba la fila con el foco (WCAG 2.4.11): el navegador deja ese hueco al
@@ -2746,8 +3231,8 @@ details.novedad-categoria[open] summary {
   gap: clamp(var(--e-6), 8vw, var(--e-12));
   padding: var(--e-5) var(--e-4) var(--e-3);
   background: linear-gradient(to top, var(--linea) 0 var(--e-6), var(--papel-hondo) var(--e-6));
-  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
+  box-shadow: var(--sombra-tira);
 }
 
 .escenario figure {
@@ -2768,21 +3253,22 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * Cartel: madera con letra de oro, como la barra superior y los rotulos del
- * combate. Es el color de lo que se gana: nombres en escena, el podio del
- * ranking y la subida de nivel. Oro sobre madera da 7,1:1.
+ * Cartel: un letrero de lata de oro con letra de tinta (7,0:1). Es el color de lo
+ * que se cuelga o se gana: nombres en escena, el podio del ranking y la subida de
+ * nivel. Chico, en rotulo; el grande (subida) pone la letra de letrero.
  */
 .cartel {
   display: inline-block;
   padding: 2px var(--e-2);
-  background: var(--madera);
-  color: var(--oro);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  font-family: var(--letra-titulo);
-  font-weight: 700;
-  font-size: var(--t-meta);
-  line-height: 1.4;
+  background: var(--oro);
+  color: var(--tinta);
+  border-radius: var(--r-letrero);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 38%);
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-marca);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
@@ -2811,7 +3297,7 @@ details.novedad-categoria[open] summary {
   grid-template-areas:
     'nombre nombre'
     'sexo crear';
-  gap: var(--e-2);
+  gap: var(--e-3);
   /* Un nombre son pocas palabras: en escritorio no hace falta un campo de 700 px. */
   max-width: 30rem;
 }
@@ -2834,17 +3320,21 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * Sin elegir, en papel con borde de tinta: el fondo hondo es el de los botones
- * apagados, y con el "Crear" en espera al lado las opciones parecian no estar
- * disponibles todavia.
+ * Teclas (DESIGN.md, Tecla): pizarra honda con rotulo crema. La elegida se queda
+ * abajo, con el oro al 20 % y un aro de oro por dentro.
  */
 .sexo-opcion {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 400;
-  background: var(--papel-claro);
+  background: var(--pizarra-honda);
+  box-shadow: none;
+  color: var(--crema);
+}
+
+.sexo-opcion {
+  padding-inline: var(--e-4);
 }
 
 .sexo-opcion + .sexo-opcion {
@@ -2877,9 +3367,9 @@ details.novedad-categoria[open] summary {
 }
 
 .sexo-opcion[aria-checked='true'] {
-  font-weight: 700;
-  background: var(--tinta);
-  color: var(--papel-claro);
+  background: color-mix(in srgb, var(--oro) 20%, var(--pizarra-honda));
+  box-shadow: inset 0 0 0 3px var(--oro);
+  color: var(--crema);
 }
 
 .sexo-opcion[aria-checked='true'] .sexo-marca {
@@ -2888,22 +3378,23 @@ details.novedad-categoria[open] summary {
 
 @media (hover: hover) {
   .sexo-opcion[aria-checked='true']:hover {
-    background: var(--tinta);
+    background: color-mix(in srgb, var(--oro) 20%, var(--pizarra-honda));
   }
 
-  /* Sin el vino de los botones: una opcion en vino parecia ya elegida, o el "Crear". */
   .sexo-opcion:hover:not([aria-checked='true']) {
-    background: var(--papel-hondo);
-    color: var(--tinta);
+    background: var(--pizarra);
+    color: var(--crema);
   }
 }
 
 /* Etiqueta visible: el placeholder es un ejemplo, no dice que va ahi. */
 .etiqueta {
   display: block;
-  margin-bottom: var(--e-1);
-  font-weight: 700;
+  margin-bottom: var(--e-2);
+  font-family: var(--letra-rotulo);
   font-size: var(--t-apoyo);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 /* Hueco fijo de una linea: el texto cambia al escribir y la tarjeta no salta. */
@@ -2941,10 +3432,10 @@ a.boton {
 .enlace-url {
   display: block;
   padding: var(--e-2) var(--e-3);
-  background: var(--papel-claro);
+  background: var(--crema);
   border: 1px solid var(--linea);
   border-radius: var(--radio);
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--letra-cuerpo);
   font-size: var(--t-meta);
   line-height: 1.4;
   word-break: break-all;
@@ -2982,6 +3473,11 @@ a.boton {
 }
 
 .campo-discreto {
+  /* Un campo sin fondo sobre el muro: se lee en crema, no en la tinta de los campos. */
+  --texto: var(--crema);
+  --apagado: var(--suave);
+  --acento: var(--oro);
+  --linea: color-mix(in srgb, var(--crema) 35%, transparent);
   /* Relleno lateral, compartido con la flecha del selector. */
   --campo-x: var(--e-3);
   /* 16 px o mas: con menos, Safari en el movil acerca la pagina al enfocar. */
@@ -2991,15 +3487,18 @@ a.boton {
   border: 1px solid var(--linea);
   border-radius: var(--radio);
   background: transparent;
-  color: var(--tinta);
+  box-shadow: none;
+  color: var(--texto);
+  caret-color: var(--oro);
+  color-scheme: dark;
 }
 
 .campo-discreto:hover {
-  border-color: var(--tinta-suave);
+  border-color: var(--apagado);
 }
 
 .campo-discreto::placeholder {
-  color: var(--tinta-suave);
+  color: var(--apagado);
   opacity: 1;
 }
 
@@ -3041,7 +3540,7 @@ a.boton {
 @media (hover: hover) {
   .peleones-lupa:hover:not(:disabled) {
     background: transparent;
-    color: var(--tinta);
+    color: var(--texto);
   }
 }
 
@@ -3090,7 +3589,7 @@ a.boton {
 @media (hover: hover) {
   .peleones-sentido:hover:not(:disabled) {
     background: transparent;
-    color: var(--tinta);
+    color: var(--texto);
   }
 }
 
@@ -3122,8 +3621,8 @@ a.boton {
   font-family: inherit;
   padding-right: calc(var(--campo-x) * 2 + 0.6em);
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--tinta-suave) 50%),
-    linear-gradient(135deg, var(--tinta-suave) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--apagado) 50%),
+    linear-gradient(135deg, var(--apagado) 50%, transparent 50%);
   background-position:
     right calc(var(--campo-x) + 0.3em) center,
     right var(--campo-x) center;
@@ -3147,7 +3646,7 @@ a.boton {
   height: 1.5em;
   margin-right: calc(var(--e-1) * -1);
   cursor: pointer;
-  background: var(--tinta-suave);
+  background: var(--apagado);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")
     center / 0.8em no-repeat;
 }
@@ -3232,8 +3731,9 @@ a.boton {
 }
 
 .enlace-ficha-nombre {
-  font-family: var(--letra-titulo);
+  font-weight: 700;
   font-size: var(--t-entrada);
+  text-transform: uppercase;
 }
 
 @media (hover: hover) {
@@ -3272,7 +3772,6 @@ a.boton {
   margin-top: var(--e-2);
   padding: var(--e-1) var(--e-2) 0;
   background: linear-gradient(to top, var(--linea) 0 0.5rem, var(--papel-hondo) 0.5rem);
-  border: 1px solid var(--linea);
   border-radius: var(--radio);
 }
 
@@ -3376,7 +3875,6 @@ a.boton {
   .rk-propia {
     position: static;
     margin-bottom: var(--e-8);
-    border: var(--borde) solid var(--tinta);
     border-radius: var(--radio);
   }
 
@@ -3469,8 +3967,11 @@ a.boton {
 }
 
 .formulario-cuenta label {
-  font-weight: 700;
   margin-top: var(--e-2);
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-apoyo);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .formulario-cuenta .fila {
@@ -3489,7 +3990,8 @@ a.boton {
 .aviso-adopcion {
   margin: 0;
   padding: var(--e-2) var(--e-3);
-  border-left: var(--borde) solid var(--acento);
+  border: var(--borde) solid var(--acento);
+  border-radius: var(--radio);
   background: var(--papel-hondo);
 }
 
@@ -3523,7 +4025,7 @@ a.boton {
 }
 
 /* Arena: la lista de siempre o solo bots. Es un filtro (aria-pressed), no pestanas con
-   paneles. El activo, en acento como un boton principal. */
+   paneles. El activo, como una tecla pulsada: abajo, oro al 20 % y aro de oro. */
 .pestanas {
   display: flex;
   gap: var(--e-2);
@@ -3532,8 +4034,10 @@ a.boton {
 
 .pestanas .boton[aria-pressed='true'],
 .pestanas .boton[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--acento);
-  color: var(--papel-claro);
+  background: color-mix(in srgb, var(--oro) 20%, var(--pizarra-honda));
+  color: var(--crema);
+  transform: none;
+  box-shadow: inset 0 0 0 3px var(--oro);
 }
 
 /* Un ajuste de /opciones con su casilla: toda la fila es zona de toque. (.opcion es la
@@ -3583,16 +4087,10 @@ dialog {
   max-height: calc(100dvh - 2 * var(--e-4));
   overflow-y: auto;
   padding: var(--e-6);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--papel-claro);
-  color: var(--tinta);
-  box-shadow: var(--sombra-pieza-alta);
-}
-
-.novedades-modal::backdrop,
-.aviso-modal::backdrop {
-  background: rgb(36 31 28 / 55%);
+  border: 0;
+  border-radius: var(--r-panel);
+  background: var(--crema);
+  box-shadow: var(--marco-panel);
 }
 
 .novedades-modal h2,
@@ -3701,11 +4199,10 @@ dialog {
   padding: 0 var(--e-1);
   border: 1px solid var(--madera);
   border-radius: var(--radio);
-  background: color-mix(in srgb, var(--oro) 35%, var(--papel-claro));
-  color: var(--madera);
-  font-family: var(--letra-titulo);
+  background: color-mix(in srgb, var(--oro) 35%, var(--crema));
+  color: var(--madera-honda);
+  font-family: var(--letra-rotulo);
   font-size: var(--t-marca);
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
 }
@@ -3784,11 +4281,16 @@ main.ancha,
   gap: var(--e-3);
 }
 
+/* La ventana del peleon: marco de madera con filete y la escena dentro. */
 .escena {
-  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   overflow: hidden;
-  background: var(--papel-hondo);
+  background: var(--pizarra-honda);
+  box-shadow:
+    0 0 0 2px var(--filete),
+    0 0 0 6px var(--madera),
+    0 0 0 7px var(--tinta),
+    0 10px 30px rgb(0 0 0 / 56%);
 }
 
 .escena-lienzo {
@@ -3819,14 +4321,13 @@ main.ancha,
   min-height: 5.5rem;
   margin: 0;
   padding: var(--e-3) var(--e-4);
-  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
-  background: var(--papel-claro);
+  background: var(--crema);
+  box-shadow: var(--sombra-tira);
 }
 
 .cartela-vacia {
   align-content: center;
-  border-color: var(--papel-hondo);
   background: var(--papel-hondo);
   color: var(--apagado);
 }
@@ -3837,7 +4338,7 @@ main.ancha,
 
 .cartela-nombre {
   font-family: var(--letra-titulo);
-  font-weight: 800;
+  font-weight: 400;
   font-size: var(--t-h3);
   line-height: 1.15;
 }
@@ -3904,12 +4405,16 @@ main.ancha,
 .naipe {
   width: 100%;
   height: 100%;
-  border: var(--borde) solid var(--tinta);
+  border: var(--borde) solid transparent;
   border-radius: var(--radio);
-  background: var(--papel-claro);
-  box-shadow: var(--sombra-pieza);
+  background: var(--crema);
+  box-shadow:
+    0 4px 0 var(--canto),
+    0 6px 10px rgb(0 0 0 / 44%);
   color: var(--tinta);
   font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
   transition:
     transform 180ms ease-out,
@@ -3940,7 +4445,8 @@ main.ancha,
 }
 
 .pieza-nombre {
-  font-size: var(--t-meta);
+  font-weight: 700;
+  font-size: var(--t-marca);
   line-height: 1.2;
   text-align: center;
   text-wrap: balance;
@@ -3953,23 +4459,26 @@ main.ancha,
   aspect-ratio: 5 / 7;
   padding: var(--e-2) var(--e-2) var(--e-3);
   box-shadow:
-    inset 0 0 0 4px var(--papel-claro),
+    inset 0 0 0 4px var(--crema),
     inset 0 0 0 5px var(--linea),
-    var(--sombra-pieza);
+    0 4px 0 var(--canto),
+    0 6px 10px rgb(0 0 0 / 44%);
 }
 
 .naipe-palo {
   justify-self: start;
   padding-left: var(--e-1);
+  font-family: var(--letra-rotulo);
   font-size: var(--t-marca);
+  letter-spacing: 0.08em;
   color: var(--apagado);
 }
 
 .naipe-nombre {
   align-self: center;
-  font-family: var(--letra-titulo);
-  font-weight: 800;
-  font-size: var(--t-cuerpo);
+  font-weight: 700;
+  font-size: var(--t-apoyo);
+  text-transform: uppercase;
   line-height: 1.1;
   text-align: center;
   text-wrap: balance;
@@ -3984,67 +4493,80 @@ main.ancha,
   rotate: 1deg;
 }
 
-/* Lo que aun no tiene: hueco de borde discontinuo y el dibujo en sombra. No se hunde. */
+/*
+ * Lo que aun no tiene (DESIGN.md, Pieza de colección): transparente sobre el muro,
+ * con un borde de crema al 15 % y el dibujo en sombra. Se ve que existe y que no lo
+ * tienes. No se hunde.
+ */
 .pieza-armero.falta,
 .naipe.falta {
+  --texto: var(--crema);
+  --apagado: var(--suave);
+  --acento: var(--oro);
+  --linea: color-mix(in srgb, var(--crema) 30%, transparent);
   border-style: dashed;
   border-color: var(--linea);
-  background: var(--papel-hondo);
-  box-shadow: none;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--crema) 15%, transparent);
   color: var(--apagado);
 }
 
 .falta .pieza-dibujo svg {
-  filter: brightness(0);
-  opacity: 0.2;
+  filter: brightness(0) invert(1);
+  opacity: 0.3;
 }
 
 .naipe.falta .naipe-nombre {
   font-weight: 700;
 }
 
-/* Lo elegido: borde de vino entero, como la fila marcada del glosario. */
+/* Lo elegido: aro de oro entero, que se ve tanto en la crema como en el hueco. */
 .pieza-armero[aria-pressed='true'],
 .naipe[aria-pressed='true'] {
   border-style: solid;
-  border-color: var(--acento);
-  outline: var(--borde) solid var(--acento);
+  border-color: var(--oro);
+  outline: 3px solid var(--oro);
   outline-offset: 0;
 }
 
 @media (hover: hover) {
-  /* Sin el vino del boton comun: la pieza se levanta, no cambia de color. */
+  /* La pieza se levanta, no cambia de color. */
   .pieza-armero:hover:not(:disabled),
   .naipe:hover:not(:disabled) {
-    background: var(--papel-claro);
+    background: var(--crema);
     color: var(--tinta);
   }
 
   .pieza-armero.falta:hover:not(:disabled),
   .naipe.falta:hover:not(:disabled) {
-    background: var(--papel-hondo);
+    background: color-mix(in srgb, var(--crema) 6%, transparent);
     color: var(--apagado);
   }
 
   .pieza-armero.tiene:hover,
   .naipe.tiene:hover {
     transform: translateY(-1px);
-    box-shadow: var(--sombra-pieza-alta);
+    box-shadow:
+      0 5px 0 var(--canto),
+      0 8px 14px rgb(0 0 0 / 44%);
   }
 
   .naipe.tiene:hover {
     rotate: 0deg;
     box-shadow:
-      inset 0 0 0 4px var(--papel-claro),
+      inset 0 0 0 4px var(--crema),
       inset 0 0 0 5px var(--linea),
-      var(--sombra-pieza-alta);
+      0 5px 0 var(--canto),
+      0 8px 14px rgb(0 0 0 / 44%);
   }
 }
 
 .pieza-armero.tiene:active,
 .naipe.tiene:active {
-  transform: translateY(2px);
-  box-shadow: var(--sombra-pieza-pulsada);
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--canto),
+    0 2px 4px rgb(0 0 0 / 44%);
   transition-duration: 60ms;
 }
 
@@ -4073,7 +4595,7 @@ main.ancha,
     margin-inline: calc(-1 * var(--e-4));
     padding: var(--e-2) var(--e-4);
     background: var(--papel);
-    box-shadow: 0 6px 14px -8px rgb(36 31 28 / 45%);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
   }
 
   /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
@@ -4196,9 +4718,9 @@ main.ancha,
   margin: 0;
   padding: var(--e-4) var(--e-5);
   list-style: none;
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--madera);
+  border-radius: var(--r-panel);
+  background: var(--pizarra-honda);
+  box-shadow: var(--marco-panel);
   color: var(--oro);
 }
 
@@ -4232,16 +4754,16 @@ main.ancha,
 
 .tablilla-fila + .tablilla-fila {
   padding-top: var(--e-3);
-  border-top: 1px solid color-mix(in srgb, var(--oro) 25%, var(--madera));
+  border-top: 1px solid color-mix(in srgb, var(--oro) 25%, var(--pizarra-honda));
 }
 
 .tablilla-que {
   grid-area: que;
-  font-size: var(--t-meta);
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-family: var(--letra-rotulo);
+  font-size: var(--t-apoyo);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--oro) 80%, var(--papel-claro));
+  color: var(--suave);
 }
 
 .tablilla-cifra {
@@ -4260,7 +4782,7 @@ main.ancha,
 
 .tablilla-mejor {
   font-size: var(--t-meta);
-  color: color-mix(in srgb, var(--oro) 70%, var(--madera));
+  color: var(--suave);
 }
 
 .tablilla .palotes {
@@ -4309,7 +4831,6 @@ main.ancha,
 .cuentas-titulo {
   margin: var(--e-3) 0 0;
   font-size: var(--t-h3);
-  font-style: italic;
 }
 
 .cuentas {
@@ -4322,13 +4843,12 @@ main.ancha,
 /* Cada cuenta, una hoja con su placa clavada arriba, algo torcida. */
 .cuenta {
   padding: 0 var(--e-4) var(--e-3);
-  border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
+  box-shadow: var(--sombra-tira);
 }
 
 .cuenta-domina {
-  border-color: var(--madera);
-  background: var(--papel-claro);
+  background: var(--crema);
   color: var(--madera);
 }
 
@@ -4379,7 +4899,7 @@ main.ancha,
 
 .cuenta a {
   overflow-wrap: anywhere;
-  font-family: var(--letra-titulo);
+  font-family: var(--letra-cuerpo);
   font-weight: 700;
   color: inherit;
 }
@@ -4444,10 +4964,9 @@ main.ancha,
     width: max-content;
     max-width: min(17rem, 70vw);
     padding: var(--e-2) var(--e-3);
-    border: var(--borde) solid var(--tinta);
     border-radius: var(--radio);
-    background: var(--papel-claro);
-    box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+    background: var(--crema);
+    box-shadow: var(--sombra-colgado);
     color: var(--tinta);
     font-size: var(--t-apoyo);
     line-height: 1.35;
@@ -4596,7 +5115,7 @@ main.ancha,
 .hoy-destacada-tipo {
   grid-area: tipo;
   font-size: var(--t-meta);
-  color: var(--tinta-suave);
+  color: var(--apagado);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -4607,7 +5126,7 @@ main.ancha,
 
 .hoy-destacada-ver {
   grid-area: ver;
-  color: var(--tinta-suave);
+  color: var(--apagado);
 }
 
 .hoy-tu-dia {

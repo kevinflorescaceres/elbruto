@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AvisarPeleas } from '../AvisarPeleas.js';
+import { aplicarFondo } from '../fondo.js';
 import { guardarOpciones, leerOpciones } from '../opciones.js';
 import { Pagina, useVolverAPortada } from '../ui.js';
 
@@ -48,6 +49,25 @@ export function OpcionesPage() {
             <strong>Avisarme de las peleas que tuve mientras no estaba</strong>
             <span className="apagado">
               Si otros jugadores atacaron a tus peleones, te lo contamos en una ventana al entrar.
+            </span>
+          </span>
+        </label>
+        <label className="ajuste">
+          <input
+            type="checkbox"
+            checked={opciones.fondoFijo}
+            onChange={(e) => {
+              const nuevas = { ...opciones, fondoFijo: e.target.checked };
+              setOpciones(nuevas);
+              guardarOpciones(nuevas);
+              aplicarFondo(nuevas.fondoFijo);
+            }}
+          />
+          <span>
+            <strong>Dejar el fondo quieto</strong>
+            <span className="apagado">
+              El fondo cambia con la hora: amanecer, mediodía, atardecer y noche en el puerto. Con
+              esto se queda siempre el mismo muro.
             </span>
           </span>
         </label>

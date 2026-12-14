@@ -354,7 +354,7 @@ const COLOR = {
   parada: 0x4477cc,
   esquiva: 0xf4efe4,
   maña: 0xccaa33,
-  rotulo: aEntero(TOKENS.papelClaro),
+  rotulo: aEntero(TOKENS.crema),
 } as const;
 
 /**
