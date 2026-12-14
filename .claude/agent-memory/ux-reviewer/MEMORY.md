@@ -1,1 +1,1 @@
-- [Camorra: contexto y hallazgos](proyecto-camorra.md) — movil 360, tokens, ruta de Playwright, cuentas, 2v2 y modal novedades/opciones revisados 2026-12-03
+- [Camorra: contexto y hallazgos](proyecto-camorra.md) — movil 360, tokens, ruta de Playwright, cuentas, 2v2, novedades (2026-12-03), portada diaria, modal unico y fin de combate (2026-12-14)
