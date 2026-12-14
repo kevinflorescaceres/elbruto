@@ -1,7 +1,8 @@
 /**
  * Lo que se ve mientras llega una pagina: su forma, sin datos. Antes era un
  * «Cargando…» suelto sobre el muro, y al llegar los datos todo saltaba de sitio.
- * La portada y la ficha esperan tras la ventana con los postigos echados. El hueco
+ * La portada espera tras la ventana con los postigos echados; la ficha, con su marco
+ * de madera y el escenario a oscuras (los postigos son de la portada). El hueco
  * de la cabecera lo pone `Pagina` (`esperando`); aqui va lo de debajo.
  *
  * Para el lector de pantalla es un aviso de estado («Cargando…»); las piezas son
@@ -57,7 +58,9 @@ export function Esqueleto({ forma }: { forma: FormaEsqueleto }) {
         )}
         {forma === 'ficha' && (
           <div className="esq-dos">
-            <Ventana cerrada className="esq-ventana-ficha" />
+            <div className="escena">
+              <div className="escena-lienzo" />
+            </div>
             <div className="esq-columna">
               <Tiras n={4} />
             </div>
