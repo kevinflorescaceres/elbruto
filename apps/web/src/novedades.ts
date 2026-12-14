@@ -119,6 +119,11 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'arreglo',
         texto:
+          'En la ficha, el peleón se ve entero, con el pelo, los pies y sus bichos, también en pantallas anchas y bajas y en móviles chicos. Lo que dice al tocar un arma ya no sale cortado.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
           'Camorra abre antes: la portada llega medio segundo más rápido con una conexión lenta, y mientras carga una página se ve su forma en vez de un «Cargando…».',
       },
       {

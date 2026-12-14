@@ -386,8 +386,9 @@ export function montarEscenaFicha(
   /** El letrero que flota sobre la cabeza, como en el combate. */
   const letrero = (tl: gsap.core.Timeline, texto: string, color: number, rotulo: boolean) => {
     const t = makeFloater(texto, color, rotulo);
-    // Junto a la cabeza, del lado al que mira: encima se salia del lienzo.
-    t.position.set(Math.min(view.root.x + 100, LIENZO_FICHA.width - t.width / 2 - 36), 70);
+    // Junto a la cabeza, del lado al que mira: encima se salia del lienzo. Sale en
+    // y=100 y sube 30: el encaje recorta hasta y~41 por arriba, y mas alto se partia.
+    t.position.set(Math.min(view.root.x + 100, LIENZO_FICHA.width - t.width / 2 - 36), 100);
     t.alpha = 0;
     efectos.addChild(t);
     tl.to(t, { alpha: 1, duration: 0.12 }, 0);

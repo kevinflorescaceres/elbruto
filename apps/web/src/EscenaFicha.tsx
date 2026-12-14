@@ -29,8 +29,10 @@ export interface PropsEscena {
 }
 
 function resolucion(contenedor: HTMLElement): number {
-  const { width } = contenedor.getBoundingClientRect();
-  const escala = width / LIENZO_FICHA.width;
+  // La escala de lo dibujado, no la del lienzo: en uno apaisado el encaje
+  // (`.escena-lienzo canvas`) lo achica para no recortar mas del 15 % del alto.
+  const { width, height } = contenedor.getBoundingClientRect();
+  const escala = Math.min(width / LIENZO_FICHA.width, height / (0.85 * LIENZO_FICHA.height));
   const densidad = window.devicePixelRatio || 1;
   return Math.max(0.75, escala > 0 ? densidad * Math.min(1, escala) : densidad);
 }
@@ -74,8 +76,10 @@ export function EscenaFichaLienzo({
           return;
         }
         app = aplicacion;
-        aplicacion.canvas.style.width = '100%';
-        aplicacion.canvas.style.height = '100%';
+        // El tamano lo pone el CSS (`.escena-lienzo canvas`): el encaje que recorta
+        // como mucho un 15 % del alto. Pixi lo fija en px al iniciar: se le quita.
+        aplicacion.canvas.style.removeProperty('width');
+        aplicacion.canvas.style.removeProperty('height');
         aplicacion.canvas.setAttribute('aria-hidden', 'true');
         contenedor.appendChild(aplicacion.canvas);
         escena.current = montarEscenaFicha(
