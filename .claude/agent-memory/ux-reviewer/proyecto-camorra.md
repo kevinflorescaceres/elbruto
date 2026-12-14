@@ -91,3 +91,14 @@ Abiertos: foco del glosario en el h2 sale en madera-honda (.letrero redefine --a
 en la ficha Armas/Manas/Bichos/Rachas no cuelgan y «Peleas» si (Letrero tiene prop cuenta sin usar);
 «Peleas» en grid de 32 px: 96 px arriba, 63 abajo; primer letrero tras la cabecera ~120 px de muro vacio;
 Medidor se lee dos veces (texto + role=img); XP a 360 se parte y la cifra queda a la izquierda (vida a la derecha).
+
+**Revision 2026-12-14 (rama feat/bar-porteno-ventana, PR 2c: Ventana.tsx, bahia, marco de la ficha):** APROBADO con avisos.
+Portada de visitante = contexto nuevo sin cookies en :5173 (no hace falta mock). Para medir "antes" sin tocar el repo:
+addStyleTag que quita padding/min-height de .ventana y devuelve al .escenario padding 20/16/12. Postigos: pausar
+document.getAnimations() y fijar currentTime (ms incluyen el delay). Impeccable: exit 0 aun con hallazgos; nuevo
+advisory shape-assembled-illustration (la bahia, placeholder hasta el reboot de escenarios) y hard-offset-shadow.
+Abiertos: a 360x740 el campo del nombre bajo 29 px (top 714 -> 743, queda fuera de la primera pantalla; .ventana-vista
+min-height 11rem + 24 px de marco); ficha movil: banda pegada 339 -> 363 px y scroll-margin-top calc(30svh+7rem) no
+suma el marco (Shift+Tab deja 29 px de la pieza bajo la banda); en franjas anchas (740) el slice xMidYMax solo ensena
+mar y barco, y a 360 nunca se ve el cielo de la hora; la luna/sol (cy 190) queda tras el cerro; ficha apaisada: cartela
+708 px bajo escena 417 (previo).
