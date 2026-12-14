@@ -1,0 +1,37 @@
+# Staging: `kamal <orden> -d staging`. Kamal mezcla este archivo encima de deploy.yml (los
+# hashes se funden, las listas se reemplazan) y lee .kamal/secrets.staging en vez de .kamal/secrets.
+# Mismo VPS, mismo kamal-proxy y misma red, pero otro servicio: contenedores, imagen y base van
+# aparte (camorra-staging-web-staging-*, camorra-staging-db) y nada de aqui toca produccion.
+service: camorra-staging
+image: camorra-staging
+
+servers:
+  web:
+    hosts:
+      - 213.136.85.175
+    options:
+      memory: 384m
+
+proxy:
+  # Un solo nivel bajo florescaceres.cl: el SSL universal de Cloudflare cubre *.florescaceres.cl,
+  # no *.camorra.florescaceres.cl. El certificado de origen es otro (ver .kamal/secrets.staging).
+  host: camorra-staging.florescaceres.cl
+
+env:
+  clear:
+    PUBLIC_URL: https://camorra-staging.florescaceres.cl
+    # Que ningun buscador indexe la copia (X-Robots-Tag en todas las respuestas).
+    NO_INDEX: "true"
+
+accessories:
+  # Postgres propio: camorra-staging-db, con sus datos en ~/camorra-staging-db/data del VPS.
+  # Hereda imagen y usuario de deploy.yml; la clave es otra.
+  # Sin backup: staging se puede rehacer. El accessory `backup` se hereda (no se puede quitar
+  # al fundir), asi que apunta a la base de staging con otro prefijo y sin credenciales de R2:
+  # si alguien lo arranca (`kamal setup -d staging` lo haria), no escribe nada. La primera vez
+  # basta con `kamal accessory boot db -d staging` y luego `kamal deploy -d staging`.
+  backup:
+    env:
+      clear:
+        POSTGRES_HOST: camorra-staging-db
+        S3_PREFIX: camorra-staging

@@ -129,6 +129,7 @@ export async function buildApp({
    * lejano y se corta en el primero que no es de confianza, asi que `ips[1]` es
    * ese salto. El healthcheck de kamal-proxy llega sin cabecera y queda fuera.
    */
+  const noIndexar = process.env.NO_INDEX === 'true';
   const rangos =
     process.env.EXIGIR_PROXY === 'true' ? rangosDeConfianza(process.env.TRUST_PROXY) : null;
   if (rangos !== null) {
@@ -177,6 +178,8 @@ export async function buildApp({
   });
   app.addHook('onSend', (_request, reply, payload, done) => {
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    // Staging (deploy.staging.yml): que los buscadores no indexen la copia.
+    if (noIndexar) reply.header('X-Robots-Tag', 'noindex, nofollow');
     done(null, payload);
   });
   /*
