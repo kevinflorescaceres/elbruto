@@ -479,12 +479,18 @@ apartados de legal), ni la cabecera compacta de la ficha y del combate.
 
 El escenario de la portada y de la ficha.
 
-- Marco de madera con vetas finas y filete; dentro, el cielo de la hora (`--cielo1..3`) con la bahía, los
-  cerros con casas de colores, el ascensor, un barco y gaviotas; el zócalo de madera honda con filete y el
-  piso de baldosas a cuadros en perspectiva.
-- **Postigos** de madera pintada en verde agua (`#5f8f8a`), que se abren en la apertura de la portada.
+- Marco de madera con vetas finas y filete (`.ventana`, 12 px de madera); es el mismo en las dos pantallas.
+- **Portada** (`Ventana.tsx`): dentro, el cielo de la hora (`--cielo1..3`) con la bahía, los cerros con
+  casas de colores, el ascensor, un barco y gaviotas; el zócalo de madera honda con filete y el piso de
+  baldosas a cuadros en perspectiva. De noche los cerros se apagan (sin gaviotas, luna en vez de sol) y
+  solo quedan las luces de las casas. Más alta que ancha en escritorio (22rem): ancha, el recorte se come
+  el cielo. En el móvil, una franja baja, para que el campo del nombre siga a la vista: el recorte centra la cresta de los cerros, con algo de cielo, nunca solo el mar.
+- **Ficha**: dentro va su escenario de combate (el lienzo de siempre), no la bahía.
+- **Postigos** de madera pintada en verde agua (`--postigo`), que se abren en la apertura de la portada,
+  una vez por sesión (`sessionStorage`). Con «reducir movimiento» no se pintan.
 - El peleón en guardia, de pie sobre el piso, y su tarjeta (una tira) al pie de la ventana; el nivel, en la
-  esquina, en Abril Fatface.
+  esquina, en Abril Fatface. (Pendiente para los PRs de pantalla: hoy la portada pone los carteles de
+  siempre.)
 - **Es muestra**: la escena definitiva de la ventana entra con el reboot de escenarios.
 
 ### Medidor
