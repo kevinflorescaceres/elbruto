@@ -134,6 +134,21 @@ maquina basta; con varias, haria falta un almacen compartido.
 juega el ciclo completo en Chromium. Es lo mismo que se despliega, no una version de
 mentira. Necesita `pnpm exec playwright install chromium` la primera vez.
 
+## Sesiones largas
+
+Medido el 2026-12-14: una sesion empieza en ~39 k de contexto, pero un «sigue con la fase X» llega a
+150-350 k en su primer turno, y mas de la mitad de la cache que se relee va en turnos por encima de 200 k.
+
+- **Retomar desde la memoria, no desde transcripts:** no abrir los `.jsonl` de sesiones anteriores
+  (8-14 k cada uno). El estado de una serie vive en su memoria; si falta algo, se anade ahi al cerrar.
+- **Compactar al cerrar cada subtarea** (PR abierto, revision terminada, despliegue comprobado):
+  dejar lo pendiente en la memoria y proponer `/compact` o una sesion nueva (Claude no puede
+  compactar solo). Lo que viene despues relee un contexto mucho mas chico.
+- **Agrupar lecturas independientes en un mismo turno** (varios `sed -n`/`grep`/Read en paralelo):
+  cada turno relee todo el contexto.
+- **Archivos grandes por trozos:** `styles.css` tiene miles de lineas. `grep -n` para ubicar y leer
+  con offset/limit; no releerlo entero tras cada cambio.
+
 ## Estado
 
 Fases 0 a 6 completas. Quedan **torneos diarios** y **sonido** (`plan.md` §10).

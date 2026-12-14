@@ -10,6 +10,8 @@ permissions:
   contents: read
 
 jobs:
+  # Tres jobs en paralelo, con los mismos pasos que antes en serie: el tiempo de
+  # espera pasa a ser el del mas lento (~1,7 min) y no la suma (~3,5 min).
   check:
     runs-on: ubuntu-latest
     services:
@@ -42,8 +44,48 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+  # El motor no toca la base: sin Postgres ni Prisma.
+  balance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
       # Falla si una eleccion frente a 3 puntos, una categoria de arma, el tope de
       # turnos o el lado A salen de rango (ver packages/engine/src/balance.ts).
       - run: pnpm balance
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_USER: camorra
+          POSTGRES_PASSWORD: camorra
+          POSTGRES_DB: camorra
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://camorra:camorra@localhost:5432/camorra
+      TEST_DATABASE_URL: postgresql://camorra:camorra@localhost:5432/camorra
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @camorra/server exec prisma generate
+      - run: pnpm db:deploy
       - run: pnpm exec playwright install chromium
       - run: pnpm e2e
