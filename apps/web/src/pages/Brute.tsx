@@ -43,6 +43,7 @@ import { CrearAqui } from '../CrearPeleon.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 // El escenario lleva Pixi: se baja aparte, y hasta entonces se ve el retrato quieto.
 const EscenaFichaLienzo = lazy(() =>
@@ -231,8 +232,8 @@ export function BrutePage() {
 
   if (brute.isPending)
     return (
-      <Pagina>
-        <p className="apagado">Cargando…</p>
+      <Pagina ancha esperando="compacta">
+        <Esqueleto forma="ficha" />
       </Pagina>
     );
   if (brute.error)

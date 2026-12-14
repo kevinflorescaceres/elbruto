@@ -18,6 +18,7 @@ import {
 } from '../FinCombate.js';
 import { tieneFrases } from '../fightLines.js';
 import { peleonesDe } from '../combate.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 // Pixi y GSAP son la mitad del peso del bundle y solo se usan en esta pantalla.
 const cargarPlayer = () => import('../FightPlayer.js');
@@ -35,8 +36,8 @@ export function FightPage() {
 
   if (fight.isPending)
     return (
-      <Pagina sinAvisos>
-        <p className="apagado">Cargando…</p>
+      <Pagina sinAvisos pegada esperando="compacta">
+        <Esqueleto forma="combate" />
       </Pagina>
     );
   if (fight.error) {

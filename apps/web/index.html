@@ -12,7 +12,18 @@
     <title>Camorra</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Lo que se ve mientras baja el JS: la ventana con los postigos echados (styles.css,
+         .arranque). React lo sustituye al montar, y la ventana de la portada los abre. -->
+    <div id="root">
+      <div class="arranque" role="status">
+        <span class="solo-lector">Cargando…</span>
+        <div class="ventana cerrada arranque-ventana" aria-hidden="true">
+          <div class="ventana-vista"></div>
+          <div class="postigo izq"></div>
+          <div class="postigo der"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

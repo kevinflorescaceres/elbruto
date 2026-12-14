@@ -35,6 +35,25 @@ import {
   startFightResponse,
 } from '@camorra/shared';
 
+/**
+ * El /me que el servidor mete en el HTML (`datosIniciales`, apps/server/src/web.ts):
+ * con el se pinta la primera pagina sin esperar otro viaje. Se valida como cualquier
+ * respuesta; si no esta (en desarrollo lo sirve Vite) o no encaja, `null` y la web
+ * pide /api/me como siempre. Se lee una vez: tras un cambio de cuenta ya no vale.
+ */
+export function meInicial(): z.infer<typeof meSchema> | null {
+  const bloque = document.getElementById('datos-iniciales');
+  if (bloque === null) return null;
+  bloque.remove();
+  try {
+    const datos: unknown = JSON.parse(bloque.textContent ?? '');
+    const me = meSchema.safeParse((datos as { me?: unknown } | null)?.me);
+    return me.success ? me.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
