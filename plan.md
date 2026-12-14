@@ -136,7 +136,7 @@ Fight
 ### Creación
 
 - La semilla del luchador es un hash del slug.
-- **Semilla por campo** en `Appearance`: cada campo (`brow`, `mouth`, `beard`, `mark`, `clothColor2`) deriva de su propio hash del slug (`hashString(slug + ':' + campo)`), independiente del orden de consumo del PRNG. Los peleones existentes obtienen sus campos nuevos calculados desde su slug al pintarlos; se persiste la próxima vez que se escriba el peleón. Ver `packages/engine/src/brute.ts:31` y `ARTE-Y-TOKENS.md` §1.3.
+- **Semilla por campo** en `Appearance`: cada campo (`brow`, `mouth`, `beard`, `mark`, `clothColor2`) deriva de su propio hash del slug (`hashString(slug + ':' + campo)`), independiente del orden de consumo del PRNG. Los peleones existentes obtienen sus campos nuevos calculados desde su slug al pintarlos; se persiste la próxima vez que se escriba el peleón. Ver `packages/engine/src/brute.ts:31` y `ARTE.md` §2.
 - Estadísticas iniciales: `endurance`, `strength`, `agility` y `speed` repartiendo 12 puntos, con mínimo 2 en cada una, usando el PRNG.
 - Vida máxima: `floor(30 + endurance * 6 + level * 3)`. El término por nivel sube la vida en paralelo al daño, para que el combate no se acorte al subir de nivel.
 - Empieza con 1 habilidad aleatoria. Nunca arma ni mascota: a nivel 1 se pelea a mano limpia y las armas llegan al subir de nivel.
@@ -283,9 +283,9 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 - Las armas y mascotas también son SVG.
 - Primera iteración con figuras geométricas simples; el arte final se reemplaza sin tocar la lógica, siempre que respete los nombres de partes y los pivotes.
 - Las partes SVG deben tener trazo grueso, colores planos y proporciones exageradas (cabeza grande).
-- **Doble renderer:** el mismo `Appearance` se consume en el combate (PixiJS) y en la ficha (SVG React plano), sin arrastrar Pixi a la pantalla de perfil. Ver `ARTE-Y-TOKENS.md` §1.6.
+- **Doble renderer:** el mismo `Appearance` se consume en el combate (PixiJS) y en la ficha (SVG React plano), sin arrastrar Pixi a la pantalla de perfil. Ver `ARTE.md` §6.
 - **Campos de `Appearance` actuales:** `body` (3), `head` (4), `hair` (6), `skinColor` (5), `hairColor` (6), `clothColor` (8), `clothColor2` (8, opcional), `brow` (4), `mouth` (4), `beard` (6), `mark` (6), `outfit` (6) = 59.719.680 combinaciones todas dibujables.
-- **Sombreros:** preparados en el dibujo (`montarCabeza(rasgos, sombrero)` pinta `bajoSombrero`), sin campo en `Appearance` aún. Ver `ARTE-Y-TOKENS.md` §1.6.
+- **Sombreros:** preparados en el dibujo (`montarCabeza(rasgos, sombrero)` pinta `bajoSombrero`), sin campo en `Appearance` aún. Ver `ARTE.md` §6.
 
 ### Tokens de diseño compartidos
 

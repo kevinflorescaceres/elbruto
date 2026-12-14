@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camorra · Sistema «Bar porteño» (borrador 0.3)</title>
+<link rel="stylesheet" href="base5.css"><link rel="stylesheet" href="j.css"><link rel="stylesheet" href="j2.css"><link rel="stylesheet" href="j3.css"><link rel="stylesheet" href="j4.css"><link rel="stylesheet" href="j5.css">
+<style>
+  /* Solo de la lamina */
+  .lam h2.seccion.colgado { margin-top: 80px; }
+  .lam .nota { color: var(--suave); font-size: 15px; max-width: 70ch; margin: 14px 0 0; }
+  .muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+  .muestra { background: var(--tarjeta); color: var(--tinta); border-radius: 3px; overflow: hidden; box-shadow: 0 2px 4px #0006; }
+  .muestra i { display: block; height: 64px; background: var(--c); box-shadow: inset 0 -1px 0 #0003; }
+  .muestra div { padding: 8px 10px 10px; font-size: 13px; line-height: 1.35; }
+  .muestra b { display: block; font: 700 15px/1.2 'Courier Prime', monospace; text-transform: uppercase; }
+  .muestra code { font-size: 12px; color: #55585a; }
+  .grupo-tit { font: 400 15px/1 'Fjalla One', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); margin: 26px 0 0; }
+  .letras-lam { display: grid; gap: 14px; margin-top: 18px; }
+  .letras-lam .panel > span { display: block; font: 400 13px/1 'Fjalla One', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); margin-bottom: 8px; }
+  .rejilla2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 18px; align-items: start; }
+  @media (max-width: 820px) { .rejilla2 { grid-template-columns: minmax(0, 1fr); } }
+  .comp > span.etq { margin-top: 0; }
+  .fila-botones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .boton.apagado { background: #24323a !important; color: var(--suave) !important; box-shadow: none !important; cursor: not-allowed; }
+  .sellos { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: var(--tarjeta); padding: 16px; border-radius: 3px; }
+  .racha.bronce { color: #22262a; border-color: #b07a4a; } .racha.plata { color: #22262a; border-color: #c9c3b6; } .racha.oro { color: #22262a; border-color: #d8a046; }
+  .medallas { display: flex; gap: 12px; }
+  .err { margin-top: 10px; } .err .clave { background: #22262a !important; }
+  .fondos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+  .fondos button { text-align: left; border: 0; cursor: pointer; padding: 0; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #c9a14a66; background: none; color: var(--tarjeta); font: inherit; }
+  .fondos button[aria-pressed='true'] { box-shadow: 0 0 0 3px #d8a046; }
+  .fondos .cielo { height: 70px; background: linear-gradient(180deg, var(--a), var(--b) 55%, var(--c)); }
+  .fondos .muro { height: 54px; background: var(--m); }
+  .fondos span { display: block; padding: 8px 10px; background: #111c; font: 400 14px/1.2 'Fjalla One', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .fondos small { display: block; font: 400 13px/1.3 'Courier Prime', monospace; letter-spacing: 0; text-transform: none; color: var(--suave); }
+  .decis { counter-reset: d; list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+  .decis .tira .clave { font-size: 22px; }
+  .decis .tira .txt b { text-transform: none; }
+  .modal-demo { position: relative; border-radius: 12px; padding: 28px; background: rgb(20 14 10 / 62%); }
+  .modal-demo .caja { max-width: 520px; margin: 0 auto; background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 3px #6b4a2e, 0 0 0 4px #c9a14a, 0 0 0 6px var(--tinta), 0 10px 24px #0008; overflow: hidden; }
+  .modal-demo .cab { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #c9a14a55; }
+  .modal-demo .cab h3 { margin: 0; font: 400 28px/1 'Abril Fatface', serif; }
+  .modal-demo .cerrar-x { width: 44px; height: 44px; border-radius: 8px; border: 0; background: #3d342c; color: var(--tarjeta); box-shadow: inset 0 0 0 2px #c9a14a88; font-size: 22px; cursor: pointer; }
+  .modal-demo .cuerpo { padding: 18px; max-height: 160px; overflow: auto; overscroll-behavior: contain; }
+  .modal-demo .pie { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 18px; background: #24323a; border-top: 1px solid #c9a14a55; }
+  .modal-demo .pie .boton { width: auto; margin: 0; padding: 14px 22px; font-size: 22px; }
+  .indice { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font: 400 15px/1 'Fjalla One', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .indice a { color: var(--acento); }
+  .ventana-lam { max-width: 520px; }
+  .lam .cabecera { flex-wrap: wrap; } .lam nav { flex-wrap: wrap; gap: 8px 14px; }
+  .lam .boton:not(.apagado) { color: #22262a; background: linear-gradient(180deg, #f0c36a, #d8a046); box-shadow: 0 6px 0 #8f6627, 0 10px 18px #0009; }
+</style></head>
+<body class="lam"><div class="pagina">
+<header class="cabecera"><p class="marca"><a href="#">Camorra</a></p>
+<nav aria-label="Principal"><a href="j4-portada.html">Portada</a><a href="j4-ficha.html">Ficha</a><a href="j5-combate.html">Combate</a><a href="j5-ranking.html">Ranking</a></nav></header>
+
+<main>
+<h1 class="seccion colgado encabezado">El sistema</h1>
+<p class="nota">Borrador de la 0.3. Lo que dice <code>design-full.md</code>, pintado con las hojas de estilo de las maquetas. El fondo de esta página sigue tu hora; abajo puedes cambiarlo. Los enlaces de arriba abren las maquetas aprobadas.</p>
+<nav class="indice" aria-label="En esta lámina"><a href="#revisar">Para revisar</a><a href="#paleta">Paleta</a><a href="#letras">Letras</a><a href="#componentes">Componentes</a><a href="#fondos">Fondos de la hora</a></nav>
+
+<h2 id="revisar" class="seccion colgado">Para revisar <small>llamadas mías</small></h2>
+<ol class="decis">
+  <li class="tira"><span class="clave">1</span><div class="txt"><b>Tinta <code>#241f1c</code>, la del arte, no la <code>#22262a</code> de las maquetas.</b><span>Un test exige que la tinta de la interfaz sea el trazo del peleón; así no se toca el dibujo.</span></div></li>
+  <li class="tira"><span class="clave">2</span><div class="txt"><b>La racha va en bronce, plata y oro, no en rojo.</b><span>El rojo queda solo para «Perdió» y la barra de vida. Míralo en Sellos, más abajo.</span></div></li>
+  <li class="tira"><span class="clave">3</span><div class="txt"><b>Los errores no son rojos.</b><span>Una tira con bloque de tinta junto a la acción que falló, con <code>role="alert"</code>.</span></div></li>
+  <li class="tira"><span class="clave">4</span><div class="txt"><b>La apertura de la portada (postigos, peleón) solo la primera vez en la sesión.</b><span>Quien vuelve a la portada para buscar pelea no espera 2 s cada vez.</span></div></li>
+  <li class="tira"><span class="clave">5</span><div class="txt"><b>Oro como color de texto solo grande sobre la pizarra clara.</b><span>Oro sobre <code>#33454e</code> da 4,3:1 (no llega a 4,5). Sobre pizarra honda, noche o carbón, a cualquier tamaño.</span></div></li>
+  <li class="tira"><span class="clave">6</span><div class="txt"><b>Un solo botón dorado por pantalla.</b><span>Sustituye a la regla del cartel de madera, que ya no se cumplía. El oro de relleno queda para letreros, medallas, la experiencia y la marca.</span></div></li>
+  <li class="tira"><span class="clave">7</span><div class="txt"><b>La marca, provisional.</b><span>Placa de lata con remaches en Alfa Slab One, quieta (la de arriba). Se decide al verla en código, en la 0.4.</span></div></li>
+</ol>
+
+<h2 id="paleta" class="seccion colgado">Paleta <small>24 tokens</small></h2>
+<p class="grupo-tit">Oro y madera</p>
+<div class="muestras" id="m-oro"></div>
+<p class="grupo-tit">Pizarra, clave y oscuros</p>
+<div class="muestras" id="m-osc"></div>
+<p class="grupo-tit">Claros y texto</p>
+<div class="muestras" id="m-claro"></div>
+<p class="grupo-tit">Resultado, puestos y vida</p>
+<div class="muestras" id="m-res"></div>
+
+<h2 id="letras" class="seccion colgado">Letras <small>cuatro familias</small></h2>
+<div class="letras-lam">
+  <div class="panel"><span>Abril Fatface · display, títulos, cifras, botón</span><p class="titulo" style="margin:0">Elige un nombre. <em>Sale un peleón</em> y pelea solo.</p><p style="margin:12px 0 0;font:400 28px/1 'Abril Fatface',serif">Los del cerro · 34 · 92</p></div>
+  <div class="panel"><span>Courier Prime · texto y datos</span><p style="margin:0;max-width:60ch">Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte. El texto corrido va a 60 caracteres por línea como mucho: la máquina es ancha.</p><p style="margin:10px 0 0;font:700 18px/1.2 'Courier Prime',monospace;text-transform:uppercase">El Tila · nivel 7 · 14-6</p></div>
+  <div class="panel"><span>Fjalla One · rótulos en mayúsculas</span><p style="margin:0;font:400 15px/1 'Fjalla One',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)">Nombre del peleón · Le quedan 4 peleas hoy · Vida · Experiencia</p></div>
+  <div class="panel"><span>Alfa Slab One · solo la marca (provisional)</span><p style="margin:0;font:400 34px/1 'Alfa Slab One',serif;color:var(--acento)">Camorra</p></div>
+</div>
+
+<h2 id="componentes" class="seccion colgado">Componentes <small>vivos</small></h2>
+<div class="rejilla2">
+  <div class="panel comp">
+    <span class="etq">Botón dorado · uno por pantalla</span>
+    <div class="pelear"><button class="boton" type="button">Buscar pelea</button><p>Le quedan <b>4</b> peleas hoy</p></div>
+    <span class="etq">Apagado</span>
+    <button class="boton apagado" type="button" disabled style="margin-top:0">Buscar pelea</button>
+    <span class="etq">Secundario</span>
+    <div class="fila-botones"><button class="boton-sec" type="button">Ver la pelea otra vez</button><button class="boton-sec" type="button">Ir al final</button></div>
+  </div>
+  <div class="panel comp">
+    <span class="etq">Campo con su etiqueta</span>
+    <form class="botonera" style="gap:0" onsubmit="return false">
+      <label class="etq" for="n" style="margin-top:0">Nombre del peleón</label>
+      <input class="campo" id="n" value="El Tila" aria-invalid="true" aria-describedby="n-err">
+      <div class="tira err" id="n-err" role="alert"><span class="clave">!</span><div class="txt"><b>Ese nombre ya tiene dueño</b><span>Prueba con otro o mira su ficha.</span></div></div>
+      <span class="etq">Teclas</span>
+      <div class="teclas"><button class="tecla" type="button" aria-pressed="true">Hombre</button><button class="tecla" type="button" aria-pressed="false">Mujer</button></div>
+      <button class="boton" type="button">Crear</button>
+      <button class="enlace" type="button">Personalizar aspecto</button>
+    </form>
+  </div>
+  <div class="panel comp">
+    <span class="etq">Medidores</span>
+    <div class="medidor vida" style="margin-top:0"><div class="fila"><span class="nombre">Vida</span><span class="valor">92</span></div><div class="barra" role="img" aria-label="Vida 92"><i style="--v:100%"></i></div></div>
+    <div class="medidor xp"><div class="fila"><span class="nombre">Experiencia</span><span class="valor">340 <small>de 500 para el nivel 8</small></span></div><div class="barra" role="img" aria-label="Experiencia 340 de 500"><i style="--v:68%"></i></div></div>
+    <span class="etq cifras-tit">Cifras</span>
+    <div class="cifras">
+      <div class="tira"><span class="clave">A</span><div class="txt"><b>14</b><span>Aguante</span></div></div>
+      <div class="tira"><span class="clave">F</span><div class="txt"><b>11</b><span>Fuerza</span></div></div>
+    </div>
+  </div>
+  <div class="comp">
+    <span class="etq" style="margin-top:0">Tiras: historial y sellos</span>
+    <div class="historial">
+      <a class="tira" href="#"><span class="clave">Hoy</span><div class="txt"><b>contra La Choclo</b><span>Se acabó en 12 turnos</span></div><span class="sello gana">Ganó</span></a>
+      <a class="tira" href="#"><span class="clave">Ayer</span><div class="txt"><b>contra Pateperro</b><span>Se acabó en 9 turnos</span></div><span class="sello pierde">Perdió</span></a>
+    </div>
+    <span class="etq">Racha (escalera de metales) y medallas</span>
+    <div class="sellos"><span class="racha bronce">3 seguidas</span><span class="racha plata">5 seguidas</span><span class="racha oro">10 seguidas</span>
+      <span class="medallas"><span class="medalla">1</span><span class="medalla" style="background:#c9c3b6">2</span><span class="medalla" style="background:#b07a4a">3</span></span></div>
+  </div>
+</div>
+
+<h2 class="seccion colgado">Ventana del peleón <small>muestra</small></h2>
+<p class="nota">El cielo sigue la hora. La escena definitiva llega con el reboot de escenarios.</p>
+<section class="marco ventana-lam" aria-label="El Tila" style="margin-top:18px"><div class="vista" data-escena><div class="zocalo"></div><div class="piso"></div>
+  <div class="nivel">Nivel<b>7</b></div>
+  <div class="p" data-hoy="p0" data-v="reposo"></div>
+  <div class="tira"><span class="clave">Nº</span><div class="txt"><b>El Tila</b><span>Peleón de Kevin · 3 ganadas seguidas</span></div></div>
+</div><div class="postigo izq"></div><div class="postigo der"></div></section>
+
+<h2 class="seccion colgado">Modal único <small>cabecera, cuerpo, pie</small></h2>
+<p class="nota">Cerrar arriba, cuerpo con scroll propio, pie fijo con un dorado como mucho; el fondo no se mueve. El del final del combate cae desde arriba (en <a href="j5-combate.html" style="color:var(--acento)">la maqueta del combate</a>).</p>
+<div class="modal-demo" style="margin-top:18px"><div class="caja">
+  <div class="cab"><h3>Novedades</h3><button class="cerrar-x" type="button" aria-label="Cerrar">×</button></div>
+  <div class="cuerpo"><p style="margin:0">El cuerpo hace scroll solo, sin arrastrar la página de atrás. Aquí iría el texto de las novedades, a 60 caracteres por línea.</p><p>Otra línea para que se vea el scroll propio del cuerpo del modal.</p><p>Y otra más.</p></div>
+  <div class="pie"><a href="#" style="color:var(--acento)">Ver todas</a><button class="boton" type="button">Entendido</button></div>
+</div></div>
+
+<h2 id="fondos" class="seccion colgado">Fondos de la hora <small>pulsa para probar</small></h2>
+<p class="nota">Por defecto, el de tu hora. En Opciones se podrá dejar fijo (el muro descascarado).</p>
+<div class="fondos" id="lista-fondos"></div>
+</main></div>
+
+<script>
+const T = [
+  ['m-oro', 'oro', '#d8a046', 'Botón dorado, letreros, XP, 1.º, marca'], ['m-oro', 'oro-claro', '#f0c36a', 'Arriba del degradado del botón'], ['m-oro', 'oro-hondo', '#8f6627', 'Canto del botón dorado'],
+  ['m-oro', 'filete', '#c9a14a', 'Línea fina de marcos y medidores'], ['m-oro', 'madera', '#6b4a2e', 'Marcos de ventana y paneles'], ['m-oro', 'madera-honda', '#3b2519', 'Segundo borde, zócalo'],
+  ['m-osc', 'pizarra', '#33454e', 'Paneles'], ['m-osc', 'pizarra-honda', '#24323a', 'Paneles con listas, teclas'], ['m-osc', 'clave', '#2f4a5e', 'Bloque de la tira y del campo'], ['m-osc', 'clave-honda', '#1b2c38', 'Canto del azul de clave'],
+  ['m-osc', 'noche', '#232a31', 'Base del fondo de la hora'], ['m-osc', 'carbon', '#2a2420', 'Marcador y reproductor'], ['m-osc', 'carbon-claro', '#3d342c', 'Botón secundario'],
+  ['m-claro', 'crema', '#ede3cc', 'Tiras, campos; texto sobre oscuro'], ['m-claro', 'suave', '#c9d3d2', 'Rótulos y texto 2.º sobre oscuro'], ['m-claro', 'tinta', '#241f1c', 'Texto sobre crema y oro; trazo del arte'], ['m-claro', 'tinta-suave', '#55585a', 'Texto 2.º sobre crema (5,6:1)'],
+  ['m-claro', 'cadena', '#a59a86', 'Eslabones'], ['m-claro', 'cadena-honda', '#5c554a', 'Eslabones'],
+  ['m-res', 'gana', '#2f5f3a', 'Solo el sello «Ganó» (5,8:1)'], ['m-res', 'pierde', '#9a4a35', 'Solo el sello «Perdió» (4,8:1)'], ['m-res', 'oxido', '#b5483a', 'Barra de vida; no es texto (4,2:1)'],
+  ['m-res', 'plata', '#c9c3b6', '2.º puesto, racha de 5'], ['m-res', 'bronce', '#b07a4a', '3.º puesto, racha de 3'],
+];
+for (const [g, n, h, u] of T) document.getElementById(g).insertAdjacentHTML('beforeend', `<div class="muestra"><i style="--c:${h}"></i><div><b>${n}</b><code>${h}</code><br>${u}</div></div>`);
+const F = [
+  ['amanecer', 'Amanecer', '6 a 11 h', ['#8fa6b2', '#e9c891', '#f6e2b4'], 'linear-gradient(180deg,#4a4a48,#323a42 45%,#232a31)'],
+  ['3', 'Azulejo', '11 a 17 h', ['#6f9bb8', '#a9c8d6', '#dfe7df'], 'linear-gradient(180deg,#24403b,#1a2b28)'],
+  ['1', 'Atardecer', '17 a 21 h · tu favorito', ['#4f5866', '#d9a05a', '#f2d08e'], 'linear-gradient(180deg,#3a3128,#2b3338 40%,#1f262c)'],
+  ['4', 'Noche de puerto', '21 a 6 h', ['#121a2a', '#24324a', '#3c4a5e'], 'linear-gradient(180deg,#1b2533,#121922 70%,#1d2a33)'],
+  ['m', 'Muro (fijo)', 'Opción: dejarlo fijo', ['#4f5866', '#d9a05a', '#f2d08e'], 'linear-gradient(180deg,#3a3631,#25292a)'],
+];
+const hora = new Date().getHours();
+const porHora = hora >= 6 && hora < 11 ? 'amanecer' : hora >= 11 && hora < 17 ? '3' : hora >= 17 && hora < 21 ? '1' : '4';
+const poner = (f) => {
+  document.body.className = document.body.className.replace(/\bfondo-\S+/g, '').trim() + ' lam fondo-' + f;
+  document.querySelectorAll('#lista-fondos button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
+};
+document.getElementById('lista-fondos').innerHTML = F.map(([f, n, h, c, m]) => `<button type="button" data-f="${f}" aria-pressed="false"><div class="cielo" style="--a:${c[0]};--b:${c[1]};--c:${c[2]}"></div><div class="muro" style="--m:${m}"></div><span>${n}<small>${h}</small></span></button>`).join('');
+document.getElementById('lista-fondos').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) poner(b.dataset.f); });
+poner(porHora);
+</script>
+<script src="feria.js"></script><script src="j4.js"></script><script src="peleones-hoy.js"></script><script src="hoy.js"></script>
+</body></html>

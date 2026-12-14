@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camorra · Fase 0.2 · El peleón, cuarta vuelta</title>
+<style>
+  body { margin: 0; font: 400 15px/1.55 system-ui, sans-serif; background: #2a2724; color: #efe8dc; }
+  .envoltura { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 30px 0 8px; }
+  p, li { max-width: 100ch; color: #d6cebf; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .caja { background: #35312c; border-radius: 8px; padding: 14px 18px; }
+  .caja h3 { margin: 0 0 6px; font-size: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #4a443d; vertical-align: top; }
+  th { color: #fff; }
+  .fondo { background: #e9e0cc; border-radius: 8px; padding: 8px; }
+  .rejilla { display: grid; gap: 6px; }
+  .rejilla figure { margin: 0; }
+  .rejilla figcaption { text-align: center; color: #3a3129; font-size: 12px; margin-top: -2px; }
+  .cuerpo { aspect-ratio: 220 / 262; }
+  .cara { aspect-ratio: 1; overflow: hidden; position: relative; }
+  .cara > div { position: absolute; width: 210%; height: 250%; left: -55%; top: 2%; }
+  .tamanos { display: flex; gap: 18px; align-items: flex-end; }
+  .t100 { width: 100px; height: 119px; } .t40 { width: 40px; height: 48px; }
+  .antes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .etq { font-size: 13px; color: #d6cebf; margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <h1>El peleón, cuarta vuelta</h1>
+  <p>Vuelve la cara de los peleones de hoy (cabeza grande, de frente, ojos grandes) con lo que ganó la tercera vuelta (extremidades
+    afiladas, botas con vuelta, cinturón con hebilla, bolsa, armas), y 14 atuendos de taberna. Es un boceto en SVG para decidir la
+    dirección; no es el arte del juego.</p>
+
+  <h2>1. La estructura: qué falla hoy y qué cambia</h2>
+  <div class="dos">
+    <div class="caja">
+      <h3>Hoy (rig de <code>parts.ts</code>)</h3>
+      <ul>
+        <li><b>El brazo son dos cápsulas con contorno propio.</b> En la guardia (<code>forearmBack</code> a −1,7 rad) el antebrazo se dobla
+          sobre el brazo y los dos contornos se cruzan: el codo se lee como una X de palos, y lo que debería ser un codo queda tapado.</li>
+        <li><b>El torso es un bloque.</b> Solo rota, se desplaza o hace <code>giro</code> (cuatro pasos que estrechan la x). No se dobla
+          por la cintura, los hombros no se inclinan y la cadera nunca gira: todo el peleón se mueve como una tabla.</li>
+        <li><b>La cabeza es siempre frontal</b> y va pegada al torso; solo rota.</li>
+        <li>Mi boceto anterior tenía los mismos fallos: piezas sueltas con su contorno y un tronco rígido girado sobre la cadera.</li>
+      </ul>
+    </div>
+    <div class="caja">
+      <h3>Propuesta (en este boceto)</h3>
+      <ul>
+        <li><b>Contorno continuo:</b> cada brazo y cada pierna se pinta en dos pasadas, primero toda la silueta en tinta y luego todo el color.
+          La junta no tiene trazo: codo y rodilla son una sola forma, se doble como se doble. En Pixi son dos capas por extremidad; no cuesta más.</li>
+        <li><b>Torso en dos piezas:</b> el vientre y el faldón cuelgan de la cadera; el pecho gira sobre la faja, que tapa la junta.
+          Cada pose mueve cadera, pecho y cabeza por separado: al pegar, el pecho se va hacia el rival y la cadera lo acompaña menos.</li>
+        <li><b>Brazos con codo hacia fuera:</b> la guardia lleva el puño de atrás delante del mentón con el codo abierto, no doblado encima del pecho.</li>
+        <li><b>Rasgos que miran al rival:</b> la cara sigue de frente, pero ojos, nariz y boca se corren hacia quien pega.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="etq" style="margin-top:14px">Antes y después de la junta, en la misma pose</p>
+  <div class="antes fondo">
+    <figure style="margin:0"><div class="cuerpo" data-p4='{"atuendo":"jubon","viejo":true,"piel":3,"pelo":0,"barba":4,"arma":"hachuela"}'></div><figcaption style="text-align:center;color:#3a3129;font-size:12px">guardia · piezas sueltas</figcaption></figure>
+    <figure style="margin:0"><div class="cuerpo" data-p4='{"atuendo":"jubon","piel":3,"pelo":0,"barba":4,"arma":"hachuela"}'></div><figcaption style="text-align:center;color:#3a3129;font-size:12px">guardia · contorno continuo</figcaption></figure>
+    <figure style="margin:0"><div class="cuerpo" data-p4='{"atuendo":"jubon","viejo":true,"pose":"golpe","piel":3,"pelo":0,"barba":4,"arma":"hachuela"}'></div><figcaption style="text-align:center;color:#3a3129;font-size:12px">golpe · piezas sueltas</figcaption></figure>
+    <figure style="margin:0"><div class="cuerpo" data-p4='{"atuendo":"jubon","pose":"golpe","piel":3,"pelo":0,"barba":4,"arma":"hachuela"}'></div><figcaption style="text-align:center;color:#3a3129;font-size:12px">golpe · contorno continuo</figcaption></figure>
+  </div>
+
+  <h2>2. Los rasgos: qué hay, qué se lee y qué puede variar</h2>
+  <div class="caja">
+    <table>
+      <tr><th>Campo</th><th>Hoy</th><th>A 72 px hoy</th><th>Propuesta</th></tr>
+      <tr><td>Complexión</td><td>3</td><td>débil: solo cambia el ancho del torso</td><td>3 siluetas distintas: flaco (alto y estrecho), fornido (hombros anchos), gordo (barriga, más bajo)</td></tr>
+      <tr><td>Cráneo</td><td>4</td><td>débil: solo la cuadrada se distingue</td><td>4 formas de verdad: redonda, cuadrada, pera (mandíbula ancha), huevo (alta)</td></tr>
+      <tr><td>Ojos</td><td>—</td><td>todos iguales: un punto</td><td><b>nuevo</b>, 4, todos grandes: redondos, altos, con párpado, con blanco</td></tr>
+      <tr><td>Nariz</td><td>—</td><td>no hay</td><td><b>nuevo</b>, 4: trazo, papa, gancho, chata</td></tr>
+      <tr><td>Cejas</td><td>4</td><td>fuerte</td><td>4: recta, enojada, arqueada, una levantada</td></tr>
+      <tr><td>Boca</td><td>4</td><td>débil (la mellada no se ve en reposo)</td><td>4: ladeada, recta, dientes apretados, mellada (abierta, con hueco)</td></tr>
+      <tr><td>Barba</td><td>6</td><td>fuerte (salvo patillas)</td><td>6: sin, perilla, bigote, sombra, corta, larga</td></tr>
+      <tr><td>Pelo</td><td>6</td><td>fuerte</td><td>6: corto, melena, moño, coleta, pelado, rizado (en mujer, con más largo)</td></tr>
+      <tr><td>Color de pelo</td><td>6</td><td>negro y castaño se confunden</td><td>6, con negro y castaño más separados</td></tr>
+      <tr><td>Piel</td><td>9 (una retirada)</td><td>dos pares casi iguales; sin piel oscura de verdad</td><td>8 separadas, hasta muy oscura; los ojos y la nariz se leen en todas</td></tr>
+      <tr><td>Marca</td><td>6 (3 vacías)</td><td>débil</td><td>4: sin, cicatriz, parche, pañuelo</td></tr>
+      <tr><td>Atuendo</td><td>6</td><td>medio</td><td><b>14 atuendos de taberna</b>, con colores propios de cada oficio</td></tr>
+      <tr><td>Color de ropa y faja</td><td>8 + 8</td><td>débil; varios se confunden con daltonismo</td><td>lo fija cada atuendo (2 telas); se puede abrir a variantes por atuendo si hace falta</td></tr>
+    </table>
+    <p style="margin-bottom:0">Los números nuevos (ojos, nariz, más atuendos) son campos opcionales que, como <code>brow</code> o <code>outfit</code>,
+      salen del slug en los peleones guardados: nadie pierde su cara. Encaja con la apariencia elegible de la Fase 1.</p>
+  </div>
+
+  <h2>3. Catorce atuendos de taberna</h2>
+  <div class="rejilla fondo" id="atuendos" style="grid-template-columns:repeat(7,1fr)"></div>
+
+  <h2>4. Cada rasgo, uno a uno</h2>
+  <p class="etq">Cráneo · ojos · nariz · boca · cejas</p>
+  <div class="rejilla fondo" id="caras" style="grid-template-columns:repeat(10,1fr)"></div>
+  <p class="etq" style="margin-top:10px">Barba · pelo</p>
+  <div class="rejilla fondo" id="pelos" style="grid-template-columns:repeat(12,1fr)"></div>
+  <p class="etq" style="margin-top:10px">Pieles · complexiones y sexo</p>
+  <div class="rejilla fondo" id="pieles" style="grid-template-columns:repeat(14,1fr)"></div>
+
+  <h2>5. En movimiento y a tamaño de lista</h2>
+  <div class="dos">
+    <div class="rejilla fondo" id="poses" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="fondo"><div class="tamanos" id="tamanos"></div><p style="color:#3a3129;font-size:12px;margin:6px 0 0">A 100 y a 40 px, que es lo que mide en el ranking y en la arena.</p></div>
+  </div>
+</div>
+<script src="peleon4.js"></script>
+<script>
+  const fig = (o, txt, clase = 'cuerpo') => `<figure><div class="${clase}">${clase === 'cara' ? `<div data-p4='${JSON.stringify(o)}'></div>` : ''}</div><figcaption>${txt}</figcaption></figure>`.replace(`<div class="cuerpo"></div>`, `<div class="cuerpo" data-p4='${JSON.stringify(o)}'></div>`);
+  const NOMBRES = { tabernero: 'tabernero', jubon: 'jubón', herrero: 'herrero', fraile: 'fraile', juglar: 'juglar', sereno: 'sereno', cazador: 'cazador', pastor: 'pastor', molinero: 'molinero', buhonero: 'buhonero', mozo: 'mozo de cuadra', pescador: 'pescador', carretero: 'carretero', escudero: 'escudero' };
+  const ARMAS = ['hachuela', 'garrote', 'jarra'];
+  document.getElementById('atuendos').innerHTML = ATUENDOS4.map((a, i) => fig({ atuendo: a, cuerpo: ['fornido', 'flaco', 'gordo'][i % 3], mujer: i % 3 === 1, piel: (i * 3) % 8, colorPelo: i % 6, pelo: i % 6, barba: (i % 5) + 1, craneo: i % 4, ojos: i % 4, nariz: (i + 1) % 4, boca: i % 4, cejas: (i + 2) % 4, arma: ARMAS[i % 3] }, NOMBRES[a])).join('');
+  const base = { atuendo: 'tabernero', piel: 2, pelo: 0, colorPelo: 1, pose: 'reposo' };
+  let c = '';
+  for (let i = 0; i < 4; i++) c += fig({ ...base, craneo: i, pelo: 4 }, `cráneo ${i}`, 'cara');
+  for (let i = 0; i < 4; i++) c += fig({ ...base, ojos: i }, `ojos ${i}`, 'cara');
+  c += fig({ ...base, nariz: 0 }, 'nariz 0', 'cara') + fig({ ...base, nariz: 2 }, 'nariz 2', 'cara');
+  document.getElementById('caras').innerHTML = c + [1, 3].map((i) => fig({ ...base, nariz: i }, `nariz ${i}`, 'cara')).join('') +
+    [0, 1, 2, 3].map((i) => fig({ ...base, boca: i }, `boca ${i}`, 'cara')).join('') + [0, 1, 2, 3].map((i) => fig({ ...base, cejas: i }, `cejas ${i}`, 'cara')).join('');
+  document.getElementById('pelos').innerHTML = [0, 1, 2, 3, 4, 5].map((i) => fig({ ...base, barba: i, pelo: 4 }, `barba ${i}`, 'cara')).join('') +
+    [0, 1, 2, 3, 4, 5].map((i) => fig({ ...base, pelo: i, colorPelo: i }, `pelo ${i}`, 'cara')).join('');
+  document.getElementById('pieles').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => fig({ ...base, piel: i, ojos: i % 4 }, `piel ${i}`, 'cara')).join('') +
+    ['flaco', 'fornido', 'gordo'].flatMap((cu) => [fig({ atuendo: 'jubon', cuerpo: cu, piel: 3, pelo: 0, barba: 2 }, cu), fig({ atuendo: 'jubon', cuerpo: cu, mujer: true, piel: 5, pelo: 3, colorPelo: 0 }, `${cu} · mujer`)]).join('');
+  document.getElementById('poses').innerHTML = ['guardia', 'golpe', 'recibe', 'reposo'].map((p) => fig({ atuendo: 'herrero', cuerpo: 'fornido', pose: p, piel: 6, pelo: 2, colorPelo: 0, barba: 4, arma: 'garrote' }, p)).join('');
+  const t = (o, cl) => `<div class="${cl}" data-p4='${JSON.stringify(o)}'></div>`;
+  const m1 = { atuendo: 'tabernero', piel: 1, pelo: 0, barba: 2, arma: 'jarra' }, m2 = { atuendo: 'cazador', mujer: true, cuerpo: 'flaco', piel: 5, pelo: 3, colorPelo: 0, ojos: 3, arma: 'hachuela' };
+  document.getElementById('tamanos').innerHTML = t(m1, 't100') + t(m1, 't40') + t(m2, 't100') + t(m2, 't40');
+  window.pintarPeleones4();
+</script>
+</body>
+</html>

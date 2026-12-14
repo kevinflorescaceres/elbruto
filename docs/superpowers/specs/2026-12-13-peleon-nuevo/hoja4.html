@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>hoja4</title>
+<style>body{margin:0;background:#ddd;font:11px sans-serif}.f{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:4px}.f>div{aspect-ratio:220/262;background:#e9e0cc}</style>
+<body><div id="r"></div><script src="peleon4.js"></script><script>
+const at=ATUENDOS4;let h='<div class="f">';
+at.forEach((a,i)=>h+=`<div data-p4='${JSON.stringify({atuendo:a,cuerpo:['fornido','flaco','gordo'][i%3],mujer:i%4===1,piel:i%8,colorPelo:i%6,pelo:i%6,barba:i%6,craneo:i%4,ojos:i%4,nariz:(i+1)%4,boca:i%4,cejas:i%4,arma:['hachuela','garrote','jarra'][i%3]})}'></div>`);
+h+='</div><div class="f">';for(const pose of ['guardia','golpe','recibe','reposo'])h+=`<div data-p4='${JSON.stringify({atuendo:'jubon',pose,cuerpo:'fornido',piel:3,pelo:0,barba:4,arma:'hachuela'})}'></div>`;h+='</div>';
+document.getElementById('r').innerHTML=h;</script>

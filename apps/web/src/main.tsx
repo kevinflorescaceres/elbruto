@@ -21,7 +21,7 @@ import { DuoFightPage } from './pages/DuoFight.js';
 import { OpcionesPage } from './pages/Opciones.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 // Las letras se sirven desde aqui, sin pedirlas a Google: solo los cinco pesos que se
-// usan (ARTE-Y-TOKENS.md §2.2). SIL OFL, anotada en CREDITS.md.
+// usan (apps/web/DESIGN.md). SIL OFL, anotada en CREDITS.md.
 import '@fontsource/alegreya/700.css';
 import '@fontsource/alegreya/800.css';
 // Solo para algun titulo en cursiva (las cuentas pendientes de la ficha).

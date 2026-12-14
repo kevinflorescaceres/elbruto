@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camorra · Fase 0.2 · Tercera tirada: el peleón primero</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Pirata+One&display=swap">
+<style>
+  body { margin: 0; font: 400 15px/1.5 system-ui, sans-serif; background: #2b2b2e; color: #eee; }
+  .envoltura { max-width: 1440px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .nota { color: #b9b9bd; max-width: 95ch; margin: 0 0 22px; }
+  section.dir { border-radius: 8px; padding: 22px; margin-bottom: 34px; }
+  .dir h2 { margin: 0; font-size: 26px; }
+  .tipo { display: inline-block; font: 600 12px/1 system-ui; letter-spacing: 0.08em; text-transform: uppercase; background: rgb(0 0 0 / 35%); color: #fff; padding: 5px 8px; border-radius: 3px; margin-left: 8px; vertical-align: middle; }
+  .tesis { font-size: 17px; max-width: 95ch; margin: 8px 0 12px; }
+  .paleta { display: flex; gap: 6px; margin: 4px 0 18px; }
+  .paleta i { width: 34px; height: 34px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%); }
+  .fila { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .fila > div { aspect-ratio: 220 / 280; min-width: 0; }
+  .pie { text-align: center; font-size: 13px; margin-top: 2px; }
+  .bloque { display: grid; grid-template-columns: 1.1fr 1.6fr; gap: 18px; margin-top: 18px; align-items: end; }
+  .grande { aspect-ratio: 220 / 280; max-width: 360px; }
+  .golpe { position: relative; height: 300px; }
+  .golpe > div { position: absolute; bottom: 0; height: 100%; aspect-ratio: 220 / 280; }
+  .tamanos { display: flex; gap: 16px; align-items: flex-end; margin-top: 10px; }
+  .t100 { width: 100px; height: 127px; } .t40 { width: 40px; height: 51px; }
+  .rotulo { font-size: 13px; opacity: 0.8; margin: 14px 0 6px; }
+
+  /* F · Mesa de taberna */
+  #f { color: #2a160b; background:
+    repeating-linear-gradient(176deg, rgb(120 72 36 / 0%) 0 9px, rgb(120 72 36 / 13%) 9px 10px, rgb(120 72 36 / 0%) 10px 23px, rgb(90 50 20 / 9%) 23px 25px),
+    repeating-linear-gradient(90deg, #d8b98d 0 240px, #d3b285 240px 244px),
+    #d8b98d; }
+  #f .tipo { background: #3a1d0e; }
+  .tallado { font: 400 64px/1 'Pirata One', serif; color: #4a2a14; letter-spacing: 0.02em; margin: 6px 0 0; text-shadow: 0 1px 0 rgb(255 240 210 / 55%), 0 -1px 0 rgb(40 20 8 / 50%); }
+  #f .tesis { color: #3a1d0e; }
+
+  /* G · Baraja de taberna */
+  #g { color: #241a14; background: #6f2c24; }
+  #g h2, #g .tesis, #g .rotulo { color: #f1e6cf; }
+  #g .tipo { background: #241a14; }
+  .naipe { position: relative; background: #efe3c8; border-radius: 12px; border: 2px solid #241a14; box-shadow: inset 0 0 0 5px #efe3c8, inset 0 0 0 7px #241a14; padding: 18px 8px 26px; }
+  .naipe .num { position: absolute; font: 400 22px/1 'IM Fell English SC', serif; color: #8e2f22; }
+  .naipe .num.a { left: 12px; top: 10px; } .naipe .num.b { right: 12px; bottom: 8px; transform: rotate(180deg); }
+  .naipe .nom { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 400 14px/1 'IM Fell English SC', serif; }
+  .naipe > div { width: 100%; height: 100%; }
+  #g .fila > div { aspect-ratio: 220 / 330; }
+  .mesa-naipes { background: #4c1f1a; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <h1>Tercera tirada: el peleón primero</h1>
+  <p class="nota">Un peleón de fantasía medieval dibujado de cero, con oficios, capucha, cofia o trenza, túnica con cinturón, calzas, botas y arma.
+    Cada dirección lo pinta con su propia línea. Esta hoja solo enseña el peleón: en guardia, en combate, a 100 y a 40 px, y seis
+    variantes de complexión, piel y sexo. Cuando elijas, armo la portada y la ficha de la que gane. Los nombres son de muestra.</p>
+
+  <section class="dir" id="f">
+    <h2>F · Mesa de taberna <span class="tipo">la que asignó el dado</span></h2>
+    <p class="tallado">Matías Puñetas</p>
+    <p class="tesis">La mesa de la taberna: madera clara, nombres tallados a cuchillo y figuras pirograbadas con aguadas de anilina.
+      Escribir el nombre es tallarlo en la mesa; las peleas quedan como muescas.</p>
+    <div class="paleta"><i style="background:#d8b98d"></i><i style="background:#3a1d0e"></i><i style="background:#7b3b2a"></i><i style="background:#55603f"></i><i style="background:#3e5560"></i><i style="background:#b08a3e"></i></div>
+    <div class="fila" data-estilo="piro"></div>
+    <div class="bloque">
+      <div>
+        <p class="rotulo">En guardia</p>
+        <div class="grande"><div style="width:100%;height:100%" data-p2="0" data-estilo="piro"></div></div>
+        <div class="tamanos"><div class="t100" data-p2="0" data-estilo="piro"></div><div class="t40" data-p2="0" data-estilo="piro"></div><div class="t100" data-p2="3" data-estilo="piro"></div><div class="t40" data-p2="3" data-estilo="piro"></div></div>
+      </div>
+      <div>
+        <p class="rotulo">En combate</p>
+        <div class="golpe">
+          <div style="left:2%" data-p2="1" data-pose="golpe" data-estilo="piro"></div>
+          <div style="left:30%" data-p2="0" data-pose="recibe" data-estilo="piro" data-espejo></div>
+          <div style="left:64%" data-p2="2" data-pose="guardia" data-estilo="piro" data-espejo></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dir" id="g">
+    <h2>G · Baraja de taberna <span class="tipo">la que más resuena</span></h2>
+    <p class="tesis">La baraja con la que se apuesta en la taberna: naipes antiguos de taco, contorno negro y color a plantilla en tierras,
+      almagre y añil, corrido del trazo. Cada peleón es una carta y su nivel, el número de la esquina; el azar está en la mesa.</p>
+    <div class="paleta"><i style="background:#efe3c8"></i><i style="background:#241a14"></i><i style="background:#8e2f22"></i><i style="background:#b8873a"></i><i style="background:#2f4a6b"></i><i style="background:#55603f"></i></div>
+    <div class="fila mesa-naipes" style="padding:12px" data-estilo="naipe" data-naipe></div>
+    <div class="bloque">
+      <div>
+        <p class="rotulo">En guardia</p>
+        <div class="naipe grande" style="aspect-ratio:220/330"><span class="num a">7</span><div data-p2="0" data-estilo="naipe"></div><span class="nom">Matías Puñetas</span><span class="num b">7</span></div>
+        <div class="tamanos"><div class="t100" data-p2="0" data-estilo="naipe"></div><div class="t40" data-p2="0" data-estilo="naipe"></div><div class="t100" data-p2="3" data-estilo="naipe"></div><div class="t40" data-p2="3" data-estilo="naipe"></div></div>
+      </div>
+      <div>
+        <p class="rotulo">En combate</p>
+        <div class="golpe mesa-naipes">
+          <div style="left:2%" data-p2="1" data-pose="golpe" data-estilo="naipe"></div>
+          <div style="left:30%" data-p2="0" data-pose="recibe" data-estilo="naipe" data-espejo></div>
+          <div style="left:64%" data-p2="2" data-pose="guardia" data-estilo="naipe" data-espejo></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="peleon2.js"></script>
+<script>
+  document.querySelectorAll('.fila').forEach((fila) => {
+    const e = fila.dataset.estilo, naipe = fila.hasAttribute('data-naipe');
+    fila.innerHTML = ELENCO2.map((p, i) => naipe
+      ? `<div class="naipe"><span class="num a">${i + 2}</span><div data-p2="${i}" data-estilo="${e}"></div><span class="nom">${p.nombre}</span><span class="num b">${i + 2}</span></div>`
+      : `<div><div style="width:100%;height:100%" data-p2="${i}" data-estilo="${e}"></div><p class="pie">${p.nombre}</p></div>`).join('');
+  });
+  window.pintarPeleones2();
+</script>
+</body>
+</html>

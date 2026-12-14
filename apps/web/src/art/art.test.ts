@@ -516,7 +516,7 @@ group('apariencia', () => {
 
 group('cobertura de apariencia', () => {
   it('cada valor de cada campo tiene pieza propia: ni un clon', () => {
-    // El objetivo medido de ARTE-Y-TOKENS.md §1.1. Si alguien amplia un rango
+    // El objetivo medido de ARTE.md §1. Si alguien amplia un rango
     // en el motor sin dibujar la pieza, este test lo caza.
     const rangos = { body: 3, head: 4, hair: 6, skinColor: 9, hairColor: 6, clothColor: 8 };
     const vistos = new Set<string>();
@@ -563,7 +563,7 @@ group('cobertura de apariencia', () => {
 
   it('un peleon sin clothColor2 guardado sigue teniendo faja', () => {
     // Los creados antes de que el campo existiera: se deriva del slug, no se
-    // rellena la base (ARTE-Y-TOKENS.md §1.3).
+    // rellena la base (ARTE.md §2).
     const b = createBrute('Chirlo de la Cava');
     const { clothColor2: _sin, ...viejo } = b.appearance;
     expect(lookFrom(viejo, b.slug).colors.ropa2).toBe(lookFrom(b.appearance, b.slug).colors.ropa2);
