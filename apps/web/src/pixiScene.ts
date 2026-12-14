@@ -39,9 +39,9 @@ export function makeAnnounce(text: string, grande: boolean): Container {
   const label = new Text({
     text,
     style: {
-      fontFamily: 'Alegreya, Georgia, serif',
+      fontFamily: "'Abril Fatface', Georgia, serif",
       fontSize: grande ? 54 : 40,
-      fontWeight: 'bold',
+      fontWeight: 'normal',
       fill: 0x2a2a2a,
       align: 'center',
     },
@@ -233,7 +233,7 @@ export function drawActor(actor: Actor): ActorView {
   // El nombre solo se ve al entrar (lo enciende `buildTimeline`): de continuo
   // no cabia ni se leia, y la silueta ya dice que bicho es. La placa es la del
   // rotulo de las armas, la misma letra y el mismo tamano.
-  const nombre = makeFloater(actor.name, aEntero(TOKENS.papelClaro), true);
+  const nombre = makeFloater(actor.name, aEntero(TOKENS.crema), true);
   nombre.y = barraY - 26;
   nombre.alpha = 0;
   // Dentro de lo que se ve en movil: del ultimo bicho de la fila asoma solo la
@@ -308,18 +308,20 @@ export function makeMedalla(escenario: Escenario): Container {
   const nombre = new Text({
     text: escenario.nombre,
     style: {
-      fontFamily: 'Alegreya, Georgia, serif',
-      fontSize: 27,
-      fontWeight: 'bold',
+      fontFamily: "'Abril Fatface', Georgia, serif",
+      fontSize: 24,
+      fontWeight: 'normal',
       fill: tinta,
     },
   });
   nombre.anchor.set(0.5);
   const w = nombre.width + 52;
-  const h = 40;
+  // Abril Fatface sube y baja mas que la letra de antes: con 40 de alto, las
+  // colas de la «j» y la «p» pisaban el filete de dentro.
+  const h = 46;
   // La placa asoma bajo el disco, que la sujeta por arriba.
   const y0 = MEDALLA.radio - 12;
-  nombre.y = y0 + h / 2 + 3;
+  nombre.y = y0 + h / 2 + 1;
 
   const placa = new Graphics();
   placa.roundRect(-w / 2 + 5, y0 + 6, w, h, RADIO).fill({ color: 0x000000, alpha: 0.28 });
@@ -341,7 +343,7 @@ export function makeMedalla(escenario: Escenario): Container {
 
   grupo.addChild(placa, nombre, disco, emblema);
   grupo.x = SIZE.width / 2;
-  // Arriba del todo, donde luego cae el cartel; la placa acaba en y = 112, por
+  // Arriba del todo, donde luego cae el cartel; la placa acaba en y = 118, por
   // encima de las coronillas (133).
   grupo.y = 50;
   return grupo;
@@ -356,9 +358,9 @@ export function makeFloater(text: string, color: number, rotulo = false): Text {
   const label = new Text({
     text,
     style: {
-      fontFamily: 'Alegreya, Georgia, serif',
+      fontFamily: "'Abril Fatface', Georgia, serif",
       fontSize: rotulo ? 32 : 38,
-      fontWeight: 'bold',
+      fontWeight: 'normal',
       fill: color,
       stroke: { color: aEntero(TRAZO), width: rotulo ? 6 : 7, join: 'round' },
     },
@@ -385,7 +387,7 @@ export function makeImpacto(parada: boolean): Graphics {
   }
   return new Graphics()
     .poly(puntos)
-    .fill(parada ? aEntero(PALETA.metal) : aEntero(TOKENS.papelClaro))
+    .fill(parada ? aEntero(PALETA.metal) : aEntero(TOKENS.crema))
     .stroke({ width: GROSOR, color: TRAZO, join: 'round' });
 }
 
@@ -406,7 +408,7 @@ export function makeEstrellita(): Graphics {
   }
   return new Graphics()
     .poly(puntos)
-    .fill(aEntero(TOKENS.papelClaro))
+    .fill(aEntero(TOKENS.crema))
     .stroke({ width: GROSOR * 0.8, color: TRAZO, join: 'round' });
 }
 

@@ -10,9 +10,15 @@ export interface Opciones {
   novedadesAlEntrar: boolean;
   /** Abrir el aviso de las peleas que otros empezaron contra mis peleones. */
   peleasAlEntrar: boolean;
+  /** El fondo de la pagina quieto (el muro) en vez de seguir la hora. */
+  fondoFijo: boolean;
 }
 
-export const OPCIONES_POR_DEFECTO: Opciones = { novedadesAlEntrar: true, peleasAlEntrar: true };
+export const OPCIONES_POR_DEFECTO: Opciones = {
+  novedadesAlEntrar: true,
+  peleasAlEntrar: true,
+  fondoFijo: false,
+};
 
 const CLAVE = 'camorra:opciones';
 
@@ -20,6 +26,7 @@ const CLAVE = 'camorra:opciones';
 const esquema = z.object({
   novedadesAlEntrar: z.boolean().default(true),
   peleasAlEntrar: z.boolean().default(true),
+  fondoFijo: z.boolean().default(false),
 });
 
 export function leerOpciones(almacen: Almacen | null = almacenPorDefecto()): Opciones {

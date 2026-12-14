@@ -1,76 +1,112 @@
 ---
 name: Camorra
-description: Peleas de taberna en papel y tinta, con la madera y el oro reservados para lo que se gana.
+description: Un bar porteño de Valparaíso con la bahía por la ventana; tiras crema a máquina sobre pizarra y madera, y oro para la acción de cada pantalla.
 colors:
   tinta: '#241f1c'
-  tinta-suave: '#4a3b2c'
-  papel: '#ede3d0'
-  papel-claro: '#f7efdc'
-  papel-hondo: '#e2d3b6'
-  madera: '#4a2f1c'
-  oro: '#e4c07a'
-  bronce: '#cc8d5b'
-  plata: '#cfcdc6'
-  linea: '#8a7860'
-  acento: '#7a3a3a'
-  acento-hondo: '#5c2b2b'
-  gana: '#3f5c3f'
-  pierde: '#7a3a3a'
-  vida: '#5f7245'
+  tinta-suave: '#55585a'
+  crema: '#ede3cc'
+  suave: '#c9d3d2'
+  pizarra: '#33454e'
+  pizarra-honda: '#24323a'
+  noche: '#232a31'
+  carbon: '#2a2420'
+  carbon-claro: '#3d342c'
+  clave: '#2f4a5e'
+  clave-honda: '#1b2c38'
+  madera: '#6b4a2e'
+  madera-honda: '#3b2519'
+  filete: '#c9a14a'
+  oro: '#d8a046'
+  oro-claro: '#f0c36a'
+  oro-hondo: '#8f6627'
+  plata: '#c9c3b6'
+  bronce: '#c08a58'
+  oxido: '#b5483a'
+  pierde: '#9a4a35'
+  gana: '#2f5f3a'
+  cadena: '#a59a86'
+  cadena-honda: '#5c554a'
 typography:
   display:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: 'clamp(34px, 26px + 2.6vw, 56px)'
-    fontWeight: 800
-    lineHeight: 1.02
-    letterSpacing: '-0.015em'
-  headline:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '34px'
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: '-0.01em'
-  title:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '25px'
-    fontWeight: 800
-    lineHeight: 1.15
-  title-small:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '21px'
-    fontWeight: 800
-    lineHeight: 1.15
-  lead:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
-    fontSize: '19px'
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: 'clamp(30px, 22px + 2.4vw, 46px)'
     fontWeight: 400
+    lineHeight: 1.05
+  headline:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '34px'
+    fontWeight: 400
+    lineHeight: 1
+  title:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '28px'
+    fontWeight: 400
+    lineHeight: 1
+  title-small:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '22px'
+    fontWeight: 400
+    lineHeight: 1.1
+  cifra:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '34px'
+    fontWeight: 400
+    lineHeight: 1
   body:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
     fontSize: '17px'
     fontWeight: 400
     lineHeight: 1.5
   body-small:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
     fontSize: '15px'
     fontWeight: 400
-  label:
-    fontFamily: "'Alegreya Sans', system-ui, sans-serif"
-    fontSize: '14px'
+    lineHeight: 1.45
+  dato:
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
+    fontSize: '18px'
+    fontWeight: 700
+    lineHeight: 1.25
+  campo:
+    fontFamily: "'Courier Prime', 'Courier New', monospace"
+    fontSize: '22px'
+    fontWeight: 700
+    lineHeight: 1
+  rotulo:
+    fontFamily: "'Fjalla One', 'Arial Narrow', sans-serif"
+    fontSize: '15px'
     fontWeight: 400
-  label-titulo:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '14px'
-    fontWeight: 700
-  label-marca:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '12px'
-    fontWeight: 700
-  button:
-    fontFamily: 'Alegreya, Georgia, serif'
-    fontSize: '17px'
-    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: '0.14em'
+  rotulo-chico:
+    fontFamily: "'Fjalla One', 'Arial Narrow', sans-serif"
+    fontSize: '13px'
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: '0.1em'
+  boton:
+    fontFamily: "'Abril Fatface', Georgia, serif"
+    fontSize: '26px'
+    fontWeight: 400
+    lineHeight: 1
+  boton-secundario:
+    fontFamily: "'Fjalla One', 'Arial Narrow', sans-serif"
+    fontSize: '16px'
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: '0.1em'
+  marca:
+    fontFamily: "'Alfa Slab One', Georgia, serif"
+    fontSize: '34px'
+    fontWeight: 400
+    lineHeight: 1
 rounded:
-  radio: '3px'
+  tira: '3px'
+  letrero: '4px'
+  tecla: '8px'
+  boton: '10px'
+  panel: '12px'
+  pildora: '999px'
 spacing:
   e-1: '4px'
   e-2: '8px'
@@ -83,91 +119,99 @@ spacing:
   e-12: '48px'
   e-16: '64px'
 components:
-  boton:
-    backgroundColor: '{colors.papel-hondo}'
+  boton-dorado:
+    backgroundColor: '{colors.oro}'
     textColor: '{colors.tinta}'
-    typography: '{typography.button}'
-    rounded: '{rounded.radio}'
-    padding: '8px 16px'
+    typography: '{typography.boton}'
+    rounded: '{rounded.boton}'
+    padding: '18px'
+    height: '64px'
+  boton-secundario:
+    backgroundColor: '{colors.carbon-claro}'
+    textColor: '{colors.crema}'
+    typography: '{typography.boton-secundario}'
+    rounded: '{rounded.tecla}'
+    padding: '12px 20px'
     height: '44px'
-  boton-hover:
-    backgroundColor: '{colors.acento}'
-    textColor: '{colors.papel-claro}'
-  boton-principal:
-    backgroundColor: '{colors.acento}'
-    textColor: '{colors.papel-claro}'
-    typography: '{typography.button}'
-    rounded: '{rounded.radio}'
-    padding: '8px 16px'
-    height: '44px'
-  boton-principal-hover:
-    backgroundColor: '{colors.acento-hondo}'
-  boton-apagado:
-    backgroundColor: '{colors.papel-hondo}'
-    textColor: '{colors.linea}'
-  tarjeta:
-    backgroundColor: '{colors.papel-claro}'
+  tecla:
+    backgroundColor: '{colors.pizarra-honda}'
+    textColor: '{colors.crema}'
+    typography: '{typography.rotulo}'
+    rounded: '{rounded.tecla}'
+    padding: '16px 10px'
+    height: '52px'
+  tira:
+    backgroundColor: '{colors.crema}'
     textColor: '{colors.tinta}'
-    rounded: '{rounded.radio}'
-    padding: '16px'
+    typography: '{typography.dato}'
+    rounded: '{rounded.tira}'
+    padding: '8px 12px 8px 64px'
+  tira-clave:
+    backgroundColor: '{colors.clave}'
+    textColor: '{colors.crema}'
+    typography: '{typography.rotulo}'
+    width: '52px'
+  panel:
+    backgroundColor: '{colors.pizarra}'
+    textColor: '{colors.crema}'
+    rounded: '{rounded.panel}'
+    padding: '22px'
+  panel-hondo:
+    backgroundColor: '{colors.pizarra-honda}'
+    textColor: '{colors.crema}'
+    rounded: '{rounded.panel}'
+    padding: '18px'
   campo:
-    backgroundColor: '{colors.papel-claro}'
+    backgroundColor: '{colors.crema}'
     textColor: '{colors.tinta}'
-    typography: '{typography.body}'
-    rounded: '{rounded.radio}'
-    padding: '8px 12px'
-  chip:
-    backgroundColor: '{colors.papel-hondo}'
+    typography: '{typography.campo}'
+    rounded: '{rounded.tira}'
+    padding: '14px'
+  letrero:
+    backgroundColor: '{colors.oro}'
     textColor: '{colors.tinta}'
-    typography: '{typography.body-small}'
-    rounded: '{rounded.radio}'
-    padding: '2px 8px'
-  cartel:
-    backgroundColor: '{colors.madera}'
-    textColor: '{colors.oro}'
-    typography: '{typography.label-titulo}'
-    rounded: '{rounded.radio}'
-    padding: '2px 8px'
-  barra-superior:
-    backgroundColor: '{colors.madera}'
-    textColor: '{colors.oro}'
-    height: '44px'
+    typography: '{typography.title}'
+    rounded: '{rounded.letrero}'
+    padding: '10px 20px 12px'
+  marca:
+    backgroundColor: '{colors.oro}'
+    textColor: '{colors.tinta}'
+    typography: '{typography.marca}'
+    rounded: '{rounded.letrero}'
+    padding: '10px 22px 12px'
 ---
 
 # Design System: Camorra
 
 <!-- impeccable:design-map -->
 Name: Camorra
-Colors: primary: acento #7a3a3a; secondary: madera #4a2f1c; tertiary: gana #3f5c3f; neutral: tinta #241f1c; primary: acento-hondo #5c2b2b; secondary: oro #e4c07a; tertiary: pierde #7a3a3a (+6 more in the sidecar)
-Fonts: Alegreya (display, headline, title, title-small, label-titulo, button); Alegreya Sans (lead, body, body-small, label)
+Colors: secondary: madera #6b4a2e; tertiary: gana #2f5f3a; neutral: tinta #241f1c; secondary: oro #d8a046; tertiary: pierde #9a4a35; neutral: tinta-suave #55585a
+Fonts: Abril Fatface (display, headline, title, title-small, cifra, boton); Courier Prime (body, body-small, dato, campo); Fjalla One (rotulo, rotulo-chico, boton-secundario); Alfa Slab One (marca)
 Spacing: e-1 4px, e-2 8px, e-3 12px, e-4 16px, e-5 20px, e-6 24px, e-8 32px, e-10 40px, e-12 48px, e-16 64px
-Radius: radio 3px
-North Star: "El tablero de la timba"
+Radius: tira 3px, letrero 4px, tecla 8px, boton 10px, panel 12px, pildora 999px
+North Star: «El bar porteño»
 Rules:
-- The Cartel Rule. La madera con letra de oro es el color de lo que se gana: la barra superior, el
-- The Ganó-Perdió Rule. El verde y el rojo de resultado solo aparecen en «Ganó» y «Perdió», con la
+- The Un-Dorado Rule. Cada pantalla tiene un solo botón dorado: su acción («Crear», «Buscar pelea»,
+- The Ganó-Perdió Rule. El verde y el rojo de resultado solo aparecen en los sellos «Ganó» y «Perdió», con
 - The One Pen Rule. No hay colores a pelo: todo sale de una variable de `:root`, y la tinta de la
-- The Escala Rule. No se escribe un tamaño ni un espaciado a mano: si falta un paso, se añade a la
-- The Columna Rule. Las cifras que se comparan (estadísticas, ranking, marcador, fechas) van en
-- The Se-Hunde Rule. Lo que se pulsa tiene canto de tinta y se hunde sobre él al pulsarlo.
-- The Sin-Neblina Rule. Nada de sombras blandas para dar "elevación" a tarjetas en reposo.
+- The Lo-Claro-Se-Lee Rule. El texto largo va en crema sobre oscuro o en tinta sobre crema.
+- The Escala Rule. No se escribe un tamaño ni un espaciado a mano: si falta un paso, se añade a la escala
+- (+4 more)
 Elevation:
-- Pieza en reposo: --sombra-pieza
-- Pieza levantada: --sombra-pieza-alta
-- Pieza pulsada: --sombra-pieza-pulsada
-- Flota sobre la página: 0 -6px 16px -8px rgb(36 31 28 / 35%)
-- Cartel colgado: 0 6px 14px -6px rgb(36 31 28 / 45%)
+- Marco de panel: 0 0 0 3px madera, 0 0 0 4px filete, 0 0 0 6px tinta, 0 10px 24px #0008
+- Marco de ventana: inset 0 0 0 2px filete, 0 0 0 4px madera-honda, 0 10px 30px #0009
+- Tira: inset 0 1px 0 #fff8, 0 2px 4px #0006
+- Canto de botón dorado: 0 6px 0 oro-hondo, 0 10px 18px #0009
+- Canto de tecla: 0 5px 0
+- Letrero colgado: 0 6px 12px #0007
+- Velo de modal: rgb(20 14 10 / 62%)
 Don't:
-- Don't usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).
-- Don't usar verde o rojo fuera de los resultados.
-- Don't dar sombras blandas a tarjetas en reposo (The Sin-Neblina Rule).
-- Don't añadir un punto de corte sin decir en un comentario qué caso resuelve: el principal es 48rem.
-- Don't hacer modo oscuro sin rehacer antes el arte.
-- Don't copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de
-Do:
-- Do sacar cada color, tamaño y espaciado de una variable de `:root` (The One Pen Rule, The Escala
-- Do poner borde de tinta de 2 px y esquinas de 3 px a todo control y tarjeta.
-- Do dar canto de tinta (`--sombra-pieza`) a lo que se pulsa y hundirlo al pulsar (The Se-Hunde Rule).
-- Do acompañar «Ganó» y «Perdió» siempre con la palabra, nunca solo con el color.
-- (+1 more)
+- Don't usar fondos de tablas de madera: la madera es marco, nunca superficie.
+- Don't usar rosados ni colores chillones; el atardecer se queda en oro y madera.
+- Don't colgar de cadenas nada que no sea un letrero (The Colgado Rule).
+- Don't usar verde o rojo fuera de los sellos de resultado y la barra de vida (The Ganó-Perdió Rule).
+- Don't poner un cartel «X contra Y» sobre el combate: ya lo dice el marcador.
+- Don't usar Abril Fatface en texto corrido ni Alfa Slab One fuera de la marca (The Una-Voz Rule).
+- Don't pintar pobreza pintoresca ni objetos rotos: el bar está gastado, no en ruinas.
+- Don't copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de personaje
 Full: .impeccable/design-full.md (read a section when you need its detail)
