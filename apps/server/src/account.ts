@@ -98,6 +98,12 @@ async function meDe(
   };
 }
 
+/** /me de quien hace la peticion. Lo usa tambien web.ts para mandarlo dentro del HTML. */
+export async function meDeLaPeticion(request: FastifyRequest) {
+  const session = await sessionOf(request);
+  return meDe(session?.keeperId ?? null, session);
+}
+
 /**
  * Este navegador pasa a ser de la cuenta `keeperId`. Si era de un guardian
  * anonimo, sus peleones se van con la cuenta y el guardian desaparece; si era de
@@ -165,10 +171,7 @@ export function registerAccountRoutes(
    * (React monta dos veces y salen dos GET sin cookie a la vez). La identidad se
    * crea en la primera ESCRITURA, que es cuando hace falta.
    */
-  app.get('/api/me', async (request) => {
-    const session = await sessionOf(request);
-    return meDe(session?.keeperId ?? null, session);
-  });
+  app.get('/api/me', meDeLaPeticion);
 
   /**
    * Crea el enlace y lo manda, sin esperar al envio: tardar mas (o fallar) solo

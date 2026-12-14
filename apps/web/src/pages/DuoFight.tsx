@@ -19,6 +19,7 @@ import { Modal } from '../Modal.js';
 import { useFinCombate, VerOtraVez } from '../FinCombate.js';
 import { resumenDelCombate, tieneFrases } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 const cargarPlayer = () => import('../FightPlayer.js');
 const FightPlayer = lazy(() => cargarPlayer().then((m) => ({ default: m.FightPlayer })));
@@ -32,8 +33,8 @@ export function DuoFightPage() {
 
   if (duo.isPending)
     return (
-      <Pagina sinAvisos>
-        <p className="apagado">Cargando…</p>
+      <Pagina sinAvisos pegada esperando="compacta">
+        <Esqueleto forma="combate" />
       </Pagina>
     );
   if (duo.error) {

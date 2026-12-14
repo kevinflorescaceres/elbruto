@@ -1,4 +1,30 @@
 /*
+ * Letras de reserva a la medida de las de verdad, mientras estas llegan. Fjalla One es
+ * estrecha: con Arial tal cual, la barra superior no cabia, se partia en dos filas y
+ * todo bajaba 34-44 px hasta que llegaba la letra. `size-adjust` sale de medir el
+ * mismo texto con las dos en Chromium (Arial y Roboto, 0,72; la serif de tipo Times,
+ * 1,13 para Abril y 1,34 para Alfa Slab). Donde no hay ninguna de esas, se sigue con
+ * la siguiente de la lista, como antes. Courier Prime mide lo mismo que Courier New.
+ */
+@font-face {
+  font-family: 'Fjalla respaldo';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto');
+  size-adjust: 72%;
+}
+
+@font-face {
+  font-family: 'Abril respaldo';
+  src: local('Times New Roman'), local('Liberation Serif'), local('Times');
+  size-adjust: 113%;
+}
+
+@font-face {
+  font-family: 'Alfa respaldo';
+  src: local('Times New Roman'), local('Liberation Serif'), local('Times');
+  size-adjust: 134%;
+}
+
+/*
  * Tokens de apps/web/DESIGN.md («Bar porteño»). Los mismos valores estan en
  * packages/shared/src/tokens.ts, y un test falla si dejan de coincidir.
  */
@@ -71,10 +97,10 @@
   --t-boton: 26px;
   --t-cartel: clamp(30px, 22px + 2.4vw, 46px); /* titulo de portada y de momentos */
 
-  --letra-titulo: 'Abril Fatface', Georgia, serif;
+  --letra-titulo: 'Abril Fatface', 'Abril respaldo', Georgia, serif;
   --letra-cuerpo: 'Courier Prime', 'Courier New', monospace;
-  --letra-rotulo: 'Fjalla One', 'Arial Narrow', sans-serif;
-  --letra-marca: 'Alfa Slab One', Georgia, serif;
+  --letra-rotulo: 'Fjalla One', 'Fjalla respaldo', 'Arial Narrow', sans-serif;
+  --letra-marca: 'Alfa Slab One', 'Alfa respaldo', Georgia, serif;
 
   /* Espaciado en multiplos de 4. */
   --e-1: 4px;
@@ -6217,4 +6243,172 @@ main.ancha,
   margin-top: var(--e-3);
   padding-top: var(--e-3);
   border-top: 1px solid var(--linea);
+}
+
+/*
+ * Esqueletos (Esqueleto.tsx): la forma de la pagina mientras llegan sus datos. Las
+ * piezas son del color de lo que vendra, apagadas: letrero de lata, tiras crema y la
+ * ventana con los postigos echados. Laten despacio; con "reducir movimiento", quietas.
+ */
+/* Al menos una pantalla: si no, el pie sube a media altura y sale despedido al llegar. */
+.esqueleto {
+  min-height: 100svh;
+}
+
+.esq-piezas {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.esq-letrero {
+  width: min(28rem, 80%);
+  height: 4.5rem;
+  margin-top: var(--e-12);
+  border-radius: var(--r-letrero);
+  background: color-mix(in srgb, var(--oro) 38%, transparent);
+  box-shadow: var(--sombra-colgado);
+}
+
+/* La cabecera vacia de Pagina (`esperando`): el letrero de verdad, apagado y sin texto. */
+.esq-letrero-colgado {
+  min-width: min(18rem, 70vw);
+  opacity: 0.45;
+}
+
+.esq-linea {
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--crema) 22%, transparent);
+}
+
+.esq-volver {
+  width: 6rem;
+  height: 1rem;
+  margin-bottom: var(--e-2);
+}
+
+.esq-titulo {
+  width: min(22rem, 70%);
+  height: 2rem;
+}
+
+.esq-bajada {
+  width: min(26rem, 85%);
+  height: 1rem;
+  margin-top: var(--e-3);
+}
+
+.esq-tira {
+  height: 3.75rem;
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--crema) 22%, transparent);
+}
+
+.esq-panel {
+  height: 12rem;
+  margin-top: var(--e-6);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--crema) 22%, transparent);
+}
+
+.esq-cabecera,
+.esq-dos {
+  display: grid;
+  gap: var(--e-6);
+  align-items: center;
+}
+
+.esq-columna {
+  display: grid;
+  gap: var(--e-3);
+  align-content: start;
+}
+
+.esq-ventana-ficha .ventana-vista {
+  aspect-ratio: 600 / 500;
+}
+
+/* El combate va a todo el ancho, como el aparato de verdad (marcador y escena). */
+.esqueleto-combate .esq-piezas {
+  gap: 0;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+.esq-marcador {
+  height: 5rem;
+  background: var(--pizarra);
+}
+
+.esq-escena {
+  height: min(56vw, 60svh);
+  background: var(--pizarra-honda);
+}
+
+/* La ventana de espera: los postigos echados y quietos, tambien sin movimiento. */
+.ventana.cerrada .postigo {
+  display: block;
+}
+
+@media (min-width: 48rem) {
+  .esq-cabecera {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .esq-dos {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+
+/*
+ * Aparece a los 300 ms: una espera corta no parpadea, tampoco sin movimiento (ahi,
+ * de golpe). La que sigue a otra espera sale ya, o seria un hueco entre las dos.
+ */
+.esqueleto:not(.seguida) {
+  animation: esq-asoma 0s 0.3s both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .esq-letrero,
+  .esq-letrero-colgado,
+  .esq-linea,
+  .esq-tira,
+  .esq-panel,
+  .esq-marcador,
+  .esq-escena {
+    animation: esq-late 1.6s ease-in-out infinite;
+  }
+
+  .esqueleto:not(.seguida) {
+    animation-duration: 0.3s;
+  }
+}
+
+@keyframes esq-late {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes esq-asoma {
+  from {
+    opacity: 0;
+  }
+}
+
+/* El arranque (index.html): la ventana cerrada en medio del muro, antes de que haya JS. */
+.arranque {
+  display: grid;
+  place-items: center;
+  min-height: 80svh;
+  padding: var(--e-4);
+}
+
+.arranque-ventana {
+  width: min(22rem, 100%);
+}
+
+.arranque-ventana .ventana-vista {
+  min-height: 0;
+  aspect-ratio: 352 / 384;
 }

@@ -12,6 +12,7 @@ import { api, ApiError } from '../api.js';
 import { unirNombres } from '../combate.js';
 import { cuando } from '../historial.js';
 import { Boton, Confirmar, Letrero, Pagina, Tarjeta, TarjetaBoton } from '../ui.js';
+import { Esqueleto } from '../Esqueleto.js';
 
 type Equipo = readonly [string, string];
 
@@ -48,7 +49,7 @@ export function DuosPage() {
           'Junta a dos de tus peleones y reta a la pareja de otro. No gasta peleas del día ni da experiencia: es por la honra.',
       }}
     >
-      {me.isPending && <p className="apagado">Cargando…</p>}
+      {me.isPending && <Esqueleto forma="lista" />}
       {me.error && <p className="error">No se ha podido cargar el 2v2.</p>}
       {datos !== undefined &&
         (datos.elegible ? (

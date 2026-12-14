@@ -6,36 +6,60 @@
  *
  * La primera vez de la sesion se abren los postigos; volver a la portada no lo repite.
  * Con "reducir movimiento" la hoja de estilos no pinta los postigos ni mueve nada.
+ *
+ * Cerrada, hace de espera (Esqueleto.tsx): los postigos estan echados, tambien con
+ * "reducir movimiento", porque no es un movimiento sino lo que hay mientras tanto. La
+ * siguiente ventana que se monta los abre, para que la espera acabe abriendose.
  */
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 const VISTA = 'camorra:ventana-abierta';
 
+/**
+ * Una ventana cerrada estuvo en pantalla: la siguiente abre aunque no sea la primera
+ * vez. Tambien la del arranque (index.html), que aun esta cuando se carga este modulo.
+ */
+let esperando = typeof document !== 'undefined' && document.querySelector('.arranque') !== null;
+
 /** Si toca abrir los postigos, y lo apunta para el resto de la sesion. */
 function abrirUnaVez(): boolean {
+  const tras = esperando;
+  esperando = false;
   try {
-    if (window.sessionStorage.getItem(VISTA) !== null) return false;
+    const vista = window.sessionStorage.getItem(VISTA) !== null;
     window.sessionStorage.setItem(VISTA, '1');
-    return true;
+    return tras || !vista;
   } catch {
     // Sin almacenamiento (modo privado estricto): mejor quieta que abriendo siempre.
-    return false;
+    return tras;
   }
 }
 
-export function Ventana({ children, className }: { children: ReactNode; className?: string }) {
+export function Ventana({
+  children,
+  className,
+  cerrada = false,
+}: {
+  children?: ReactNode;
+  className?: string;
+  cerrada?: boolean;
+}) {
   // Se decide al montar y no cambia: si no, los postigos volverian al re-renderizar.
-  const [abre] = useState(abrirUnaVez);
-  const clases = ['ventana', abre ? 'abre' : '', className ?? ''].filter(Boolean).join(' ');
+  const [abre] = useState(() => !cerrada && abrirUnaVez());
+  useEffect(() => {
+    if (cerrada) esperando = true;
+  }, [cerrada]);
+  const estado = cerrada ? 'cerrada' : abre ? 'abre' : '';
+  const clases = ['ventana', estado, className ?? ''].filter(Boolean).join(' ');
   return (
     <div className={clases}>
       <div className="ventana-vista">
         <Bahia />
         <div className="ventana-zocalo" />
         <div className="ventana-piso" />
-        <div className="ventana-dentro">{children}</div>
+        {children !== undefined && <div className="ventana-dentro">{children}</div>}
       </div>
-      {abre && (
+      {(abre || cerrada) && (
         <>
           <div className="postigo izq" />
           <div className="postigo der" />

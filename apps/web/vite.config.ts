@@ -42,8 +42,35 @@ function comprimir(): Plugin {
   };
 }
 
+/**
+ * Precarga las letras del texto de la primera pantalla. Sin esto el navegador solo
+ * las descubre al pintar un texto que las usa, despues de bajar el HTML, el CSS y el
+ * JS: Abril Fatface empezaba a bajar a los 2 s. Solo Abril Fatface y Courier Prime,
+ * en latino: con las cuatro, las letras le quitaban red al CSS y el primer pintado
+ * llegaba 0,12 s mas tarde (medido con 300 ms de latencia y 4G rapido).
+ */
+const LETRAS_DE_ENTRADA = /(abril-fatface|courier-prime)-latin-400-normal-[\w-]+\.woff2$/;
+
+function precargarLetras(): Plugin {
+  return {
+    name: 'camorra-precargar-letras',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, contexto) {
+        const letras = Object.keys(contexto.bundle ?? {}).filter((f) => LETRAS_DE_ENTRADA.test(f));
+        return letras.map((f) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+          injectTo: 'head',
+        }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), comprimir()],
+  plugins: [react(), comprimir(), precargarLetras()],
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:3000' },
@@ -53,6 +80,9 @@ export default defineConfig({
     allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.io', '.ngrok.app'],
   },
   build: {
+    // El servidor lo lee para anunciar en el HTML el trozo de cada pagina (web.ts,
+    // `precargas`): sin eso, entrar directo a una ficha espera un viaje mas.
+    manifest: true,
     // Vite mete en el CSS como `data:` lo que pesa menos de 4 KB, y algun subconjunto de
     // las letras pesa menos: la CSP (`font-src 'self'`, app.ts) lo bloquea. Las letras,
     // siempre como archivo.
