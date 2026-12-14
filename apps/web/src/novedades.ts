@@ -79,6 +79,12 @@ export const NOVEDADES: readonly Novedad[] = [
           'El fondo cambia con la hora de tu teléfono: amanecer, mediodía, atardecer y noche en el puerto. Si lo prefieres quieto, se fija en Opciones.',
       },
       {
+        tipo: 'cambio',
+        sujeto: 'Final del combate',
+        texto:
+          'el resultado cae en una ventana al acabar la pelea, con lo ganado y lo que toca hacer. Desde ahí se vuelve a ver la pelea, y si la cierras, «Ver el resultado» la abre otra vez.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'El historial de la ficha ya no se queda en las últimas 20 peleas: «Ver más peleas» trae las anteriores.',

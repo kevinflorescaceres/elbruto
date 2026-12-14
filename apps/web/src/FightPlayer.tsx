@@ -4,7 +4,7 @@
  * El guion lo construye `fightScene.ts`, que es puro y esta probado. Aqui solo
  * se monta el lienzo, se ata la linea de tiempo y se exponen los controles.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Application } from 'pixi.js';
 // Las extensiones del navegador van en este mismo trozo. Sin esto, Pixi las pide
 // por su cuenta al arrancar, otro viaje de red despues de bajar este fichero.
@@ -53,8 +53,14 @@ export function FightPlayer({
   alTerminar,
   texto,
   conFrases,
+  otraVez,
+  resultado,
 }: {
   replay: CualquierCombate;
+  /** «Resultado» en la barra al acabar: reabre el modal del final. */
+  resultado?: { abrir: () => void; boton: Ref<HTMLButtonElement> };
+  /** Para volver a verlo desde fuera: el modal del final («Ver la pelea otra vez»). */
+  otraVez?: Ref<(() => void) | null>;
   /** Avisa al acabar (o al saltar al final) y al volver a empezar. */
   alTerminar?: (terminado: boolean) => void;
   /** El combate en texto y si trae frases: pasan tal cual al marco. */
@@ -81,6 +87,16 @@ export function FightPlayer({
   useEffect(() => {
     alTerminar?.(terminado);
   }, [terminado, alTerminar]);
+
+  useImperativeHandle(otraVez, () => () => {
+    const tl = timeline.current;
+    if (tl === null) return;
+    // Lo mismo que el boton de la barra.
+    setPie(null);
+    tl.restart();
+    setReproduciendo(true);
+    setTerminado(false);
+  });
 
   useEffect(() => {
     const contenedor = host.current;
@@ -215,6 +231,7 @@ export function FightPlayer({
   return (
     <EscenaCombate
       peleones={peleonesDe(replay)}
+      {...(resultado !== undefined && { resultado })}
       barras={(id) => (el) => {
         barras.current[id] = el;
       }}
