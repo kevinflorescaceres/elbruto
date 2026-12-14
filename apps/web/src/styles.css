@@ -6323,10 +6323,6 @@ main.ancha,
   align-content: start;
 }
 
-.esq-ventana-ficha .ventana-vista {
-  aspect-ratio: 600 / 500;
-}
-
 /* El combate va a todo el ancho, como el aparato de verdad (marcador y escena). */
 .esqueleto-combate .esq-piezas {
   gap: 0;
