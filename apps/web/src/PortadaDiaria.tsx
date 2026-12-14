@@ -24,7 +24,7 @@ import {
   type FilaHoy,
   type Turno,
 } from './portada.js';
-import { Boton, BuscarPelea, record } from './ui.js';
+import { Boton, BuscarPelea, Letrero, record } from './ui.js';
 
 function TextoDestacada({ d }: { d: Destacada }) {
   const ganador = <strong>{d.ganador.name}</strong>;
@@ -47,7 +47,7 @@ function Destacadas({ destacadas }: { destacadas: Destacada[] }) {
   if (destacadas.length === 0) return null;
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-para-ver">
-      <h2 id="hoy-para-ver">Para ver</h2>
+      <Letrero id="hoy-para-ver">Para ver</Letrero>
       <ul className="hoy-destacadas">
         {destacadas.map((d) => (
           <li key={d.id}>
@@ -90,7 +90,7 @@ function RankingDelDia({
       {/* El enlace al ranking general, a la altura del titulo: es otra tabla, no un pie de esta. */}
       <div className="hoy-cabecera">
         <div>
-          <h2 id="hoy-ranking">Los que más pegan hoy</h2>
+          <Letrero id="hoy-ranking">Los que más pegan hoy</Letrero>
           {hoy !== undefined && hoy.ranking.length > 0 && (
             <p className="apagado hoy-nota">Solo salen los que han ganado alguna.</p>
           )}
@@ -140,7 +140,7 @@ function BotonDeHoy({ turno, mios, cuantos }: { turno: Turno; mios: FilaHoy[]; c
       {/* Con varios, el boton lleva a uno: los demas estan abajo, en «Mis peleones». */}
       <div className="hoy-cabecera">
         <div>
-          <h2 id="hoy-pelear">{turno.tipo === 'esperar' ? 'Mañana, más' : 'A pelear'}</h2>
+          <Letrero id="hoy-pelear">{turno.tipo === 'esperar' ? 'Mañana, más' : 'A pelear'}</Letrero>
           <p className="apagado hoy-nota">{razonDeHoy(turno, mios, cuantos)}</p>
         </div>
         {cuantos > 1 && (
@@ -297,7 +297,7 @@ function TuDia({
   const cerrada = new Date(hoy.cierraA).getTime() <= Date.now();
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-tu-dia">
-      <h2 id="hoy-tu-dia">Tu día</h2>
+      <Letrero id="hoy-tu-dia">Tu día</Letrero>
       <div className="tarjeta hoy-tu-dia">
         <p className="hoy-cierre">
           {cerrada ? (
