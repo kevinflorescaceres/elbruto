@@ -184,3 +184,11 @@ Vite :5174 + API :3000, cuenta prueba@camorra.local (12 peleones, todos con 6). 
 con clave no nula y addInitScript que fije Notification.permission 'default' (headless da 'denied' aun con permissions).
 Movil: boton-texto 8 px; agotado texto-boton 4 px. Avisos abiertos: en escritorio «Mejora pendiente» va encima del
 boton y «Quedan» debajo (orden distinto); comentario viejo Home.tsx:133-134 («la accion a la derecha»).
+
+**Revision 2026-12-15 (misma rama, PR #120, 00aa4e1 y 51f8004: escenario pegado en el movil y toques de 44):** APROBADO con avisos.
+Estrenar ropa: route `**/api/brutes/<slug>` con pendingOutfit true. Latido de Opina: solo con contexto virgen y la primera
+carga directa a la pagina (cualquier visita previa pone `camorra:opinar-visto`). Cerrados: 2v2, summaries, Denunciar, latido.
+Abiertos: «tocando fuera» ya casi no cierra la hoja (la escena pegada cuenta como dentro, Brute.tsx:243); a 320x568 las
+tarjetas de manas (200 px) no caben entre escena y pie al tabular (Shift+Tab tapa hasta 42 px); texto fantasma a traves del
+fondo al 92 % bajo el marco; visitante: barra en 2 filas 768-786 (antes 768-772); previo: .estrenar-ropa se sale 16 px a 320.
+Opina sigue en 34 px de alto.

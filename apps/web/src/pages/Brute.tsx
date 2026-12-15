@@ -227,6 +227,8 @@ export function BrutePage() {
   const ancho = useEsAncho();
 
   // Soltar lo elegido: con Escape, o tocando fuera de la coleccion y del escenario.
+  // En el movil el escenario va pegado arriba y tambien es «fuera»: es donde se toca
+  // para cerrar la hoja. La coleccion no: apoyar el dedo para bajar la cerraria.
   // El bicho de pie vuelve a echarse.
   useEffect(() => {
     if (seleccion === null) return;
@@ -238,9 +240,10 @@ export function BrutePage() {
         document.querySelector<HTMLElement>('.ficha-coleccion [aria-pressed="true"]')?.focus();
       soltar();
     };
+    const dentro = ancho ? '.ficha-coleccion, .escena-pegada' : '.ficha-coleccion, .cartela';
     const fuera = (e: PointerEvent) => {
       if (!(e.target instanceof Element)) return;
-      if (e.target.closest('.ficha-coleccion, .escena-pegada') === null) soltar();
+      if (e.target.closest(dentro) === null) soltar();
     };
     document.addEventListener('keydown', tecla);
     document.addEventListener('pointerdown', fuera);
@@ -248,7 +251,7 @@ export function BrutePage() {
       document.removeEventListener('keydown', tecla);
       document.removeEventListener('pointerdown', fuera);
     };
-  }, [seleccion]);
+  }, [seleccion, ancho]);
 
   if (brute.isPending)
     return (
