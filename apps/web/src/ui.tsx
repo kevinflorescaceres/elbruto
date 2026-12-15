@@ -44,12 +44,23 @@ function EnlaceTuyo() {
   if (brutes === undefined) return null;
   const [unico] = brutes;
   if (brutes.length === 1 && unico !== undefined)
-    return <NavLink to={`/b/${unico.slug}`}>{unico.name}</NavLink>;
+    return (
+      <NavLink to={`/b/${unico.slug}`}>
+        <span className="barra-nombre">{unico.name}</span>
+      </NavLink>
+    );
   return (
     <NavLink to="/" end>
       {brutes.length === 0 ? 'Haz el tuyo' : 'Hoy'}
     </NavLink>
   );
+}
+
+/** La lista de los tuyos y tus reclutados. Sin peleones no hay nada que ver alli. */
+function EnlaceMisPeleones() {
+  const me = useMe();
+  if (me.data === undefined || me.data.brutes.length === 0) return null;
+  return <NavLink to="/mis-peleones">Mis peleones</NavLink>;
 }
 
 /** «Entrar» sin cuenta y «Cuenta» con ella. Nada mientras /me carga. */
@@ -121,6 +132,9 @@ function Navegacion({ novedad }: { novedad: boolean }) {
       <ul id={idLista} className={abierto ? 'barra-enlaces abierto' : 'barra-enlaces'}>
         <li>
           <EnlaceTuyo />
+        </li>
+        <li>
+          <EnlaceMisPeleones />
         </li>
         <li>
           {/* NavLink marca la pagina actual con aria-current="page". */}

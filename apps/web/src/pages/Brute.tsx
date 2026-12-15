@@ -36,6 +36,7 @@ import { cuando, RachaCortada, Resultado } from '../historial.js';
 import { RachasFicha } from '../RachasFicha.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
+import { ReclutasDe } from '../Reclutas.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
@@ -520,6 +521,7 @@ export function BrutePage() {
                   </span>
                 </CompartirEnlace>
               </div>
+              {b.pupils > 0 && <ReclutasDe slug={b.slug} />}
             </Tarjeta>
           )}
 

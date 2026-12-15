@@ -961,6 +961,45 @@ describe('pupilos', () => {
     expect(despues.fightsLeftToday).toBe(7);
   });
 
+  it('cada dueño ve quienes son sus reclutas, y solo los suyos', async () => {
+    const maestro = await newFighter('maestro');
+    const ajeno = await newFighter('ajeno');
+    const reclutar = async (nombre: string, masterSlug: string) =>
+      (
+        await new Browser(app).call('POST', '/api/brutes', {
+          name: unique(nombre),
+          gender: 'male',
+          masterSlug,
+        })
+      ).body.brute;
+    const primero = await reclutar('primero', maestro.slug);
+    const segundo = await reclutar('segundo', maestro.slug);
+    const deOtro = await reclutar('deotro', ajeno.slug);
+
+    const res = await maestro.browser.call('GET', '/api/reclutas');
+    expect(res.status).toBe(200);
+    // El ultimo en llegar, primero.
+    expect(res.body.reclutas.map((r: { slug: string }) => r.slug)).toEqual([
+      segundo.slug,
+      primero.slug,
+    ]);
+    expect(res.body.reclutas[0]).toMatchObject({
+      name: segundo.name,
+      level: 1,
+      master: { slug: maestro.slug },
+    });
+
+    const delAjeno = (await ajeno.browser.call('GET', '/api/reclutas')).body.reclutas;
+    expect(delAjeno.map((r: { slug: string }) => r.slug)).toEqual([deOtro.slug]);
+  });
+
+  it('sin peleones no hay reclutas que ver', async () => {
+    await newFighter('suelto');
+    const res = await new Browser(app).call('GET', '/api/reclutas');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ reclutas: [] });
+  });
+
   it('reclutarse a uno mismo no cuenta', async () => {
     // Mismo navegador, mismo duenio: el enlace no da nada.
     const { browser, slug } = await newFighter('tramposo');

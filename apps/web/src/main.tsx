@@ -17,6 +17,7 @@ import { RankingPage } from './pages/Ranking.js';
 import { NovedadesPage } from './pages/Novedades.js';
 import { GlosarioPage } from './pages/Glosario.js';
 import { DuosPage } from './pages/Duos.js';
+import { MisPeleonesPage } from './pages/MisPeleones.js';
 import { DuoFightPage } from './pages/DuoFight.js';
 import { OpcionesPage } from './pages/Opciones.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
@@ -77,6 +78,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/entrar/:token" element={<EntrarPage />} />
             <Route path="/entrar" element={<EntrarPage />} />
             <Route path="/reclutar/:slug" element={<Home />} />
+            <Route path="/mis-peleones" element={<MisPeleonesPage />} />
             <Route path="/ranking" element={<RankingPage />} />
             <Route path="/2v2" element={<DuosPage />} />
             <Route path="/2v2/:id" element={<DuoFightPage />} />
