@@ -143,3 +143,22 @@ Abiertos: rotulo del gesto («Chaira», «Pies Ligeros») sube a y~40 y sale cor
 (escenaFicha.ts:390-394); retrato SVG quieto mas alto que el lienzo (max-height 70 % no resuelve): solo cabeza y pecho,
 sin suelo (previo); 960x800 visitante: lienzo 163 px, escala 0,38 (menor que a 360); filete del canvas algo mas blando
 que el de la banda (halo de 1 px de dispositivo a DPR 2; resolucion() mide el lienzo, no lo dibujado).
+
+**Revision 2026-12-14 (worktree ../elbruto-mis-peleones, rama feat/bar-porteno-mis-peleones, filas en movil + «Ver los N»):**
+NO APROBADO (por un fallo previo). Vite :5180 con API :3000; cuenta prueba@camorra.local / peleones123 (12 peleones, todos con
+6 peleas y 2 con mejora): para «Vuelven en» mockear `**/api/me` con fightsLeftToday 0. En headless «Avísame» no sale (push sin
+servidor/soporte): inyectar el boton o el texto en .peleon-accion para medir. Scripts en scratchpad/ux (r/s/f/g.cjs).
+Abiertos: anillo de foco de .boton.principal en crema (styles.css:2148) sobre tarjeta crema = 1:1 (previo, tambien escritorio);
+tras pulsar «Avísame» el texto largo va en la columna auto y estruja «Vuelven en» a 1 palabra por linea a 320;
+«Vuelven en 3 / h 24 min.» y «Quedan / 6 hoy» se parten a 320; «peleas» oculto con display:none tambien para el lector.
+Bien: retrato 56, toques 44, sin scroll lateral, «Ver los 12» lleva el foco al 11.º, busqueda muestra todos.
+
+**Revision 2026-12-14 (rama feat/bar-porteno-ficha-movil: barra pegada en el movil 60 px, escena suelta, cartela como hoja fija abajo):** APROBADO con avisos.
+Vite :5174 (no pararlo). Dueno: crear peleon en la portada (Hombre + nombre + Crear) y guardar storageState; «Buscar pelea»
+sale deshabilitado hasta copiar el enlace. Combate real: /fight/cmxnkmn5r0005m149yrikrw0e (cabe a 320x568). Clave de novedades:
+`camorra:novedades-vista` (singular). Impeccable: /glosario exit 0 (solo rayas); /b/* exit 1 (timeout).
+Comprobado bien: barra 60 px una fila (Beta oculto a 320), sin scroll lateral en html, menu y modales sobre la barra, hoja no
+tapa piezas al tabular, equis/Escape/fuera cierran y el foco vuelve a la pieza, escritorio igual.
+Abiertos: enlace «Todas las armas, manas...» (tras la coleccion) queda bajo .ficha-accion/la hoja al tabular (sin scroll-margin);
+summary «Que mide cada columna» del glosario queda bajo los saltos (scroll-padding no suma --glosario-saltos; previo);
+a 412x915 asoma una franja de «Buscar pelea» sobre la hoja; Opina de la barra 34 px de alto.
