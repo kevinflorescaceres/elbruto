@@ -117,6 +117,12 @@ export const NOVEDADES: readonly Novedad[] = [
           'En la ficha, en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo, y ya no te tapa media pantalla mientras recorres lo que tiene.',
       },
       {
+        tipo: 'cambio',
+        sujeto: 'Mis peleones',
+        texto:
+          'en el móvil, cada peleón ocupa una fila baja con su botón al lado, y con muchos se ven los diez primeros y el resto a un toque.',
+      },
+      {
         tipo: 'arreglo',
         texto:
           'Las peleas para ver de la portada vuelven a leerse: el texto salía claro sobre fondo claro.',
