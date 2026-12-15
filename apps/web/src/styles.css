@@ -744,6 +744,24 @@ time {
   position: relative;
 }
 
+/* La ruta de la ficha: «La calle › Mis peleones». El hueco evita que las zonas de toque se pisen. */
+.ruta {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+
+.ruta li + li::before {
+  /* El segundo texto, vacio: el lector no lee el separador. */
+  content: '›' / '';
+  margin: 0 var(--e-2);
+}
+
+.cabecera .ruta li::before {
+  color: var(--oro);
+}
+
 .volver a::after {
   content: '';
   position: absolute;
@@ -1724,14 +1742,123 @@ html {
   white-space: nowrap;
 }
 
+/* En linea, si no cabe todo se recorta el nombre del peleon: Opina no baja a otra fila. */
+@media (min-width: 48rem) {
+  .barra-superior {
+    flex-wrap: nowrap;
+  }
+
+  .barra-nav,
+  .barra-enlaces li:has(.barra-nombre),
+  .barra-enlaces a:has(.barra-nombre) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .barra-enlaces li:not(:has(.barra-nombre)) {
+    flex: none;
+  }
+
+  .barra-nombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 /* Vacio mientras /me carga: sin el, queda un hueco de mas. */
 .barra-enlaces li:empty {
   display: none;
 }
 
-.boton-menu,
-.solo-menu {
+.boton-menu {
   display: none;
+}
+
+.mas-enlaces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* «Más», en escritorio: se lee como un enlace y abre un cartel como el del menu del movil. */
+@media (min-width: 48rem) {
+  .barra-mas {
+    position: relative;
+  }
+
+  .boton-mas {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e-1);
+    min-height: var(--toque);
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--suave);
+    font-family: var(--letra-rotulo);
+    font-size: var(--t-entrada);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  .boton-mas.actual {
+    color: var(--crema);
+    text-decoration: underline;
+    text-decoration-color: var(--oro);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+
+  .boton-mas .punto-novedad {
+    margin-left: 0;
+  }
+
+  .flecha-mas {
+    width: 0.75em;
+    height: 0.75em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .boton-mas[aria-expanded='true'] .flecha-mas {
+    transform: rotate(180deg);
+  }
+
+  .mas-enlaces {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 20;
+    min-width: 10rem;
+    padding: var(--e-1) var(--e-4);
+    background: var(--pizarra-honda);
+    border-radius: var(--r-panel);
+    box-shadow: var(--marco-panel);
+  }
+
+  .mas-enlaces.abierto {
+    display: block;
+  }
+
+  .mas-enlaces a {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .mas-enlaces li + li {
+    border-top: 1px solid var(--linea);
+  }
+
+  @media (hover: hover) {
+    .boton-mas:hover:not(:disabled) {
+      background: none;
+      color: var(--oro);
+    }
+  }
 }
 
 /*
@@ -1900,8 +2027,18 @@ main:has(.confirmar) + .pie,
     font-size: var(--t-entrada);
   }
 
-  .solo-menu {
-    display: list-item;
+  /* Lo de menos prioridad, al fondo: sin boton, tras una raya de oro y en letra menor. */
+  .boton-mas {
+    display: none;
+  }
+
+  .barra-enlaces > .barra-mas {
+    margin-top: var(--e-1);
+    border-top: var(--borde) solid color-mix(in srgb, var(--oro) 45%, transparent);
+  }
+
+  .barra-enlaces .mas-enlaces a {
+    font-size: var(--t-cuerpo);
   }
 }
 
@@ -4196,6 +4333,11 @@ a.boton {
   border-radius: var(--radio);
 }
 
+/* La tarjeta entera es el enlace (un reclutado): hereda el claro del muro, no la tinta. */
+.tarjeta.enlace-ficha {
+  color: var(--tinta);
+}
+
 .enlace-ficha-nombre {
   font-weight: 700;
   font-size: var(--t-entrada);
@@ -4339,6 +4481,28 @@ a.boton {
   .peleon-accion .boton.principal {
     font-size: var(--t-entrada);
   }
+
+  /* Un reclutado no trae accion: su texto ocupa las tres filas, centrado con el retrato. */
+  .tarjeta-peleon.enlace-ficha .ficha-mini > div {
+    grid-row: 1 / 4;
+  }
+}
+
+/* --- Reclutados: en la ficha, los nombres uno tras otro bajo el enlace --- */
+
+.reclutas-de {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-4);
+  margin: var(--e-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reclutas-de a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
 }
 
 /* --- Vista previa del nombre --- */

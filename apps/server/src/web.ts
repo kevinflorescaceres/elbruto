@@ -23,6 +23,7 @@ const RUTAS = [
   /^\/$/,
   /^\/legal$/,
   /^\/ranking$/,
+  /^\/mis-peleones$/,
   /^\/2v2$/,
   /^\/2v2\/[\w-]+$/,
   /^\/novedades$/,

@@ -163,7 +163,7 @@ function Dentro({ email }: { email: string }) {
           correo en otro móvil u ordenador y los tendrás allí.
         </p>
         <div className="fila">
-          <Link to="/" className="boton principal">
+          <Link to="/mis-peleones" className="boton principal">
             Mis peleones
           </Link>
           <Boton onClick={() => salir.mutate()} disabled={salir.isPending}>

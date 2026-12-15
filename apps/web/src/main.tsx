@@ -46,6 +46,7 @@ const carga = {
   novedades: () => import('./pages/Novedades.js'),
   glosario: () => import('./pages/Glosario.js'),
   duos: () => import('./pages/Duos.js'),
+  misPeleones: () => import('./pages/MisPeleones.js'),
   duo: () => import('./pages/DuoFight.js'),
   opciones: () => import('./pages/Opciones.js'),
 };
@@ -62,6 +63,9 @@ const RankingPage = lazy(() => carga.ranking().then((m) => ({ default: m.Ranking
 const NovedadesPage = lazy(() => carga.novedades().then((m) => ({ default: m.NovedadesPage })));
 const GlosarioPage = lazy(() => carga.glosario().then((m) => ({ default: m.GlosarioPage })));
 const DuosPage = lazy(() => carga.duos().then((m) => ({ default: m.DuosPage })));
+const MisPeleonesPage = lazy(() =>
+  carga.misPeleones().then((m) => ({ default: m.MisPeleonesPage })),
+);
 const DuoFightPage = lazy(() => carga.duo().then((m) => ({ default: m.DuoFightPage })));
 const OpcionesPage = lazy(() => carga.opciones().then((m) => ({ default: m.OpcionesPage })));
 
@@ -166,6 +170,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/entrar/:token" element={<EntrarPage />} />
               <Route path="/entrar" element={<EntrarPage />} />
               <Route path="/reclutar/:slug" element={<Home />} />
+              <Route path="/mis-peleones" element={<MisPeleonesPage />} />
               <Route path="/ranking" element={<RankingPage />} />
               <Route path="/2v2" element={<DuosPage />} />
               <Route path="/2v2/:id" element={<DuoFightPage />} />

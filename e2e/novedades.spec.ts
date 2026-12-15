@@ -22,7 +22,7 @@ test.describe('quien vuelve', () => {
     await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
 
     await page.reload();
-    await expect(page.getByRole('link', { name: /Novedades/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Más/ })).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Novedades' })).toBeHidden();
   });
 
@@ -54,7 +54,7 @@ test.describe('quien llega por primera vez', () => {
     const aviso = page.waitForResponse('**/api/avisos/peleas');
     await page.goto('/');
     await aviso;
-    await expect(page.getByRole('link', { name: /Novedades/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Más/ })).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Novedades' })).toHaveCount(0);
     await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
     // Queda marcada la ultima: lo que se publique despues ya es novedad.

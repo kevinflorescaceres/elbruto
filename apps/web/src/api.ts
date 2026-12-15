@@ -30,6 +30,7 @@ import {
   opponentsSchema,
   outfitResponse,
   rankingSchema,
+  reclutasSchema,
   hoySchema,
   rivalDelDiaSchema,
   startFightResponse,
@@ -109,6 +110,7 @@ export const AVISO_TIMEOUT_MS = 5000;
 export const api = {
   me: () => call(meSchema, '/me'),
   ranking: () => call(rankingSchema, '/ranking'),
+  reclutas: () => call(reclutasSchema, '/reclutas'),
   hoy: () => call(hoySchema, '/hoy'),
   rivalDelDia: (slug: string) =>
     call(rivalDelDiaSchema, `/brutes/${encodeURIComponent(slug)}/rival-del-dia`),

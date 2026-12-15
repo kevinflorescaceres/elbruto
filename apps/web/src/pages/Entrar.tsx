@@ -37,7 +37,7 @@ export function EntrarPage() {
             Has entrado como <strong>{entrar.data.account?.email}</strong>.
           </p>
           <div className="fila">
-            <Link to="/" className="boton principal">
+            <Link to="/mis-peleones" className="boton principal">
               Mis peleones
             </Link>
           </div>

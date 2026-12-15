@@ -587,9 +587,15 @@ Un único componente `Modal` para todo: novedades, creación de peleón, fin del
 
 - **Barra:** sin fondo propio, sobre el muro. La marca a la izquierda; los enlaces en rótulo de 18 px y
   gris de muro, oro con ratón; la página actual subrayada en oro de 2 px. El primero es lo tuyo (tu peleón,
-  «Hoy» o «Haz el tuyo»). Al final, «Opina».
+  «La calle» —la portada— si tienes varios, o «Haz el tuyo»); después, «Mis peleones», Ranking y la cuenta. Si no
+  cabe, se recorta el nombre del peleón. «Más» cierra la lista y despliega lo de menos prioridad (2v2, Glosario,
+  Novedades) en un panel como el del menú del móvil; cerrado, lleva él el punto de novedades. Al final, «Opina».
 - **En el móvil:** marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el lector). El menú es un panel
-  que baja desde la barra; se cierra con Esc, al tocar fuera y al cambiar de página.
+  que baja desde la barra; se cierra con Esc, al tocar fuera y al cambiar de página. Lo de «Más» va al
+  fondo, sin botón: tras una raya de oro y en letra de cuerpo.
+- **Volver:** «← X» sube un nivel y es fijo, no depende de por dónde se llegó. Con dos niveles por encima (la
+  ficha de un peleón tuyo) va la ruta, sin flecha y de lo general a lo particular: «La calle › Mis peleones». La
+  ficha de un rival no cuelga de «Mis peleones»: solo «← La calle».
 - **Pie:** Glosario y Condiciones en rótulo gris de muro.
 - **Saltar al contenido:** el primer elemento, visible solo con foco.
 

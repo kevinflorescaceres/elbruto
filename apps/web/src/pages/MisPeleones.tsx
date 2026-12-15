@@ -1,0 +1,61 @@
+import { Link } from 'react-router';
+import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
+import { quitarPendiente } from '../enlacesPendientes.js';
+import { useMe, usePendientes } from '../hooks.js';
+import { Reclutados } from '../Reclutas.js';
+import { Boton, Pagina, useVolverAPortada } from '../ui.js';
+import { MisPeleones } from './Home.js';
+
+/** Todos los tuyos, aunque sea uno, y los que entraron con su enlace. */
+export function MisPeleonesPage() {
+  const me = useMe();
+  const pendientes = usePendientes();
+  const volver = useVolverAPortada();
+  const cabecera = { titulo: 'Mis peleones' };
+
+  if (me.isPending)
+    return (
+      <Pagina cabecera={cabecera}>
+        <p className="apagado">Cargando…</p>
+      </Pagina>
+    );
+
+  if (me.data === undefined)
+    return (
+      <Pagina cabecera={cabecera}>
+        <p>No se han podido cargar tus peleones.</p>
+        <Boton tipo="principal" onClick={() => void me.refetch()}>
+          Reintentar
+        </Boton>
+      </Pagina>
+    );
+
+  const { brutes } = me.data;
+  if (brutes.length === 0)
+    return (
+      <Pagina volver={volver} cabecera={cabecera}>
+        <p>Todavía no tienes ninguno en este navegador.</p>
+        <div className="fila">
+          <Link to="/" className="boton principal">
+            Haz el tuyo
+          </Link>
+          {me.data.account === null && <Link to="/cuenta">Entrar en tu cuenta</Link>}
+        </div>
+      </Pagina>
+    );
+
+  return (
+    <Pagina volver={volver} cabecera={cabecera}>
+      <MisPeleones brutes={brutes} principal sinTitulo />
+      {/* Sin guardar su enlace no pueden pelear: como en la portada, se guarda aqui mismo. */}
+      {pendientes.map((enlace) => (
+        <EnlaceRecuperacion
+          key={enlace.slug}
+          enlace={enlace}
+          onGuardado={() => quitarPendiente(enlace.slug)}
+        />
+      ))}
+      <Reclutados />
+    </Pagina>
+  );
+}

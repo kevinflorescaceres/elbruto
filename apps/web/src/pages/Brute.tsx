@@ -27,6 +27,7 @@ import {
   BuscarPelea,
   ESTADISTICAS,
   cifraEnCombate,
+  EnlaceVolver,
   Letrero,
   Pagina,
   record,
@@ -37,6 +38,7 @@ import { cuando, RachaCortada, Resultado } from '../historial.js';
 import { RachasFicha } from '../RachasFicha.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
+import { ReclutasDe } from '../Reclutas.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
@@ -364,6 +366,9 @@ export function BrutePage() {
     </>
   );
 
+  // Solo los tuyos cuelgan de «Mis peleones»: la de un rival vuelve a la portada.
+  const ruta = mine ? [volver, { a: '/mis-peleones', texto: 'Mis peleones' }] : undefined;
+
   const bajada = (
     <>
       {/* La experiencia ya va en su barra: aqui sobraba repetida. */}
@@ -381,11 +386,7 @@ export function BrutePage() {
     <div className="escena-pegada">
       {ancho && (
         <div className="cabecera compacta ficha-cabecera">
-          {volver !== undefined && (
-            <p className="volver">
-              <Link to={volver.a}>← {volver.texto}</Link>
-            </p>
-          )}
+          <EnlaceVolver volver={volver} ruta={ruta} />
           <h1>{b.name}</h1>
           <p className="cabecera-bajada">{bajada}</p>
         </div>
@@ -571,6 +572,7 @@ export function BrutePage() {
               </span>
             </CompartirEnlace>
           </div>
+          {b.pupils > 0 && <ReclutasDe slug={b.slug} />}
         </Tarjeta>
       )}
     </>
@@ -622,6 +624,7 @@ export function BrutePage() {
     <Pagina
       ancha
       volver={ancho ? undefined : volver}
+      ruta={ancho ? undefined : ruta}
       cabecera={ancho ? undefined : { compacta: true, titulo: b.name, bajada }}
       tituloPestana={b.name}
     >
