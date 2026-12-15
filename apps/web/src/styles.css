@@ -6020,7 +6020,7 @@ main.ancha,
     gap: var(--e-2);
     margin-inline: calc(-1 * var(--e-4));
     padding: var(--e-2) var(--e-4);
-    background: color-mix(in srgb, var(--noche) 92%, transparent);
+    background: var(--noche);
     box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
   }
 

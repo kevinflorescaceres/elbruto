@@ -709,7 +709,7 @@ arriba. Una pantalla no se da por buena si falla un punto.
   decorado (pizarra, filete y suelo) sigue a los lados. Nunca se pierden la cabeza ni los pies.
 - En el móvil, la ventana se pega bajo la barra (el peleón viaja contigo; lienzo de un 30 % del alto como
   mucho, un 25 % en teléfonos bajos, y suelta en apaisado) y lo elegido sale en una hoja abajo, sobre «Buscar
-  pelea», que se cierra con la equis o tocando fuera: la cartela nunca va pegada con la ventana (juntas se
+  pelea», que se cierra con la equis o tocando fuera de la colección (la ventana también la cierra): la cartela nunca va pegada con la ventana (juntas se
   comían más de media pantalla). «Buscar pelea» pegado al pie, a la vista sin scroll (el desafío, en ese
   mismo sitio, sin pegar); después Rachas, Peleas, Recluta y Denunciar.
 
