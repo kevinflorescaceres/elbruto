@@ -185,6 +185,24 @@ export const claimResponse = z.object({
   claimUrl: z.string().nullable(),
 });
 
+// --- GET /api/reclutas ---
+/** Uno que entro con el enlace de un peleon tuyo. */
+export const reclutaSchema = bruteProfileSchema
+  .pick({
+    name: true,
+    slug: true,
+    level: true,
+    wins: true,
+    losses: true,
+    weapons: true,
+    appearance: true,
+  })
+  .extend({ master: z.object({ name: z.string(), slug: z.string() }) });
+/** Los reclutas de todos los peleones de este guardian; el ultimo en llegar, primero. */
+export const reclutasSchema = z.object({ reclutas: z.array(reclutaSchema) });
+export type Recluta = z.infer<typeof reclutaSchema>;
+export type Reclutas = z.infer<typeof reclutasSchema>;
+
 // --- GET /api/brutes/:slug/fights ---
 export const fightSummarySchema = z.object({
   id: z.string(),

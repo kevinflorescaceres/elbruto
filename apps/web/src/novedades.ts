@@ -48,6 +48,29 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-15',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Mis peleones',
+        texto:
+          'vuelven a tener su propia página, con enlace en el menú: todos los tuyos, con lo que le queda por hacer hoy a cada uno.',
+      },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Reclutados',
+        texto:
+          'ahora ves quién ha entrado con tu enlace, no solo cuántos. Están en «Mis peleones» y en la ficha del que los reclutó.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Menú',
+        texto:
+          'la portada se llama ahora «La calle», y 2v2, Glosario y Novedades se juntan al final, en «Más». Desde la ficha de un peleón tuyo se sube a «Mis peleones» o a «La calle».',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-14',
     puntos: [
       {

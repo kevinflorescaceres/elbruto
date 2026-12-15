@@ -344,12 +344,19 @@ Piezas de madera y papel que se pulsan.
 - **Barra superior:** madera con borde inferior de tinta, alineada por dentro con la columna de 52rem. La
   marca en Alegreya 800 a 25 px (19 px en el móvil) con espaciado de 0,04em, y el sello «Beta» en oro.
   Los enlaces van en oro y en Alegreya 700; la página en la que estás va subrayada (2 px). El primero es
-  lo tuyo: el nombre de tu peleón, «Mis peleones» si tienes varios o «Haz el tuyo» si no tienes.
+  lo tuyo: el nombre de tu peleón, «La calle» (la portada) si tienes varios o «Haz el tuyo» si no tienes;
+  después, «Mis peleones», Ranking y la cuenta. Si no cabe, se recorta el nombre del peleón.
+  «Más» cierra la lista y despliega lo de menos prioridad (2v2, Glosario, Novedades) en un cartel como el
+  del menú del móvil; cerrado, lleva él el punto de novedades.
   Al final, «Opina» (bocadillo y contorno de oro, de `--pieza-chica` con zona de toque `--toque`).
 - **En el móvil** la barra es una fila: marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el
   lector). El menú cuelga de la barra como un cartel de madera con la sombra de colgado; se cierra con
   Esc, al tocar fuera y al cambiar de página. El punto de novedades se cuelga de la hamburguesa
-  mientras está cerrado. Las secciones nuevas (Torneos, Ranked) entran en esa lista.
+  mientras está cerrado. Lo de «Más» va al fondo, sin botón: tras una raya de
+  oro y en letra de cuerpo. Las secciones nuevas (Torneos, Ranked) entran en esa lista.
+- **Volver:** «← X» sube un nivel y es fijo, no depende de por dónde se llegó. Con dos niveles por encima
+  (la ficha de un peleón tuyo) va la ruta, sin flecha y de lo general a lo particular: «La calle › Mis
+  peleones». La ficha de un rival no cuelga de «Mis peleones»: solo «← La calle».
 - **Pie de cada página:** Glosario y Condiciones, en tinta suave sobre papel, tras una línea fina.
 - **Saltar al contenido:** primer elemento de cada página, visible solo con el foco del teclado.
 

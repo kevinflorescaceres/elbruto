@@ -259,7 +259,16 @@ function ControlesPeleones({
   );
 }
 
-function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal: boolean }) {
+export function MisPeleones({
+  brutes,
+  principal,
+  sinTitulo = false,
+}: {
+  brutes: BruteProfile[];
+  principal: boolean;
+  /** En /mis-peleones el titulo ya es el de la pagina. */
+  sinTitulo?: boolean;
+}) {
   const [texto, setTexto] = useState('');
   const [eleccion, setEleccion] = useState<Eleccion>(() => leerOrden());
   const buscador = useRef<HTMLInputElement>(null);
@@ -274,10 +283,12 @@ function MisPeleones({ brutes, principal }: { brutes: BruteProfile[]; principal:
     // El id es el destino de «Ver todos mis peleones», en la tarjeta de «A pelear».
     <section
       id="mis-peleones"
-      className="mis-peleones portada-seccion"
-      aria-labelledby="mis-peleones-titulo"
+      className={sinTitulo ? 'mis-peleones' : 'mis-peleones portada-seccion'}
+      {...(sinTitulo
+        ? { 'aria-label': 'Mis peleones' }
+        : { 'aria-labelledby': 'mis-peleones-titulo' })}
     >
-      <h2 id="mis-peleones-titulo">Mis peleones</h2>
+      {!sinTitulo && <h2 id="mis-peleones-titulo">Mis peleones</h2>}
       {conControles && (
         <ControlesPeleones
           buscador={buscador}

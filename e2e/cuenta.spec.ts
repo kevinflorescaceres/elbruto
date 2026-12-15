@@ -37,7 +37,8 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await expect(movil.getByRole('checkbox')).toHaveCount(0);
   await movil.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(movil.getByRole('heading', { name: 'Ya estás dentro' })).toBeVisible();
-  await movil.getByRole('link', { name: 'Mis peleones' }).click();
+  await movil.getByRole('main').getByRole('link', { name: 'Mis peleones' }).click();
+  await expect(movil).toHaveURL(/\/mis-peleones$/);
   await expect(movil.getByRole('link', { name: 'Buscar pelea' })).toBeVisible();
   await expect(movil.getByText('Ya está en tu cuenta; guárdalo solo si quieres.')).toBeVisible();
   // Con cuenta la tarjeta no dice que el enlace sea la unica forma de recuperarlo.

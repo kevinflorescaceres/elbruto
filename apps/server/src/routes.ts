@@ -30,6 +30,8 @@ import {
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  reclutasSchema,
+  type Reclutas,
   opponentsQuery,
   outfitBody,
   reportBody,
@@ -289,6 +291,27 @@ export function registerRoutes(
       include: bruteInclude,
     });
     return { brute: rowToProfile(updated), claimUrl: `/claim/${nuevo}` };
+  });
+
+  /** Quienes entraron con el enlace de alguno de los peleones de este guardian. */
+  app.get('/api/reclutas', async (request): Promise<Reclutas> => {
+    const keeperId = await currentKeeperId(request);
+    if (keeperId === null) return { reclutas: [] };
+    const filas = await prisma.brute.findMany({
+      where: { master: { keeperId } },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        name: true,
+        slug: true,
+        level: true,
+        wins: true,
+        losses: true,
+        weapons: true,
+        appearance: true,
+        master: { select: { name: true, slug: true } },
+      },
+    });
+    return reclutasSchema.parse({ reclutas: filas });
   });
 
   // --- Consulta publica ---
