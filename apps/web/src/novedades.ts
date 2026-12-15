@@ -62,6 +62,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'ahora ves quién ha entrado con tu enlace, no solo cuántos. Están en «Mis peleones» y en la ficha del que los reclutó.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Menú',
+        texto:
+          'la portada se llama ahora «La calle», y 2v2, Glosario y Novedades se juntan al final, en «Más». Desde la ficha de un peleón tuyo se sube a «Mis peleones» o a «La calle».',
+      },
     ],
   },
   {

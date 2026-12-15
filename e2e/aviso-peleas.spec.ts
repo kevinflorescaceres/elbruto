@@ -124,7 +124,7 @@ test('«No volver a mostrar» lo apaga y Opciones lo reactiva', async ({ browser
 
   await atacar(suyo, el.slug, yo.slug);
   await pagina.reload();
-  await expect(pagina.getByRole('link', { name: /Novedades/ })).toBeVisible();
+  await expect(pagina.getByRole('button', { name: /^Más/ })).toBeVisible();
   await expect(aviso(pagina)).toHaveCount(0);
 
   await pagina.goto('/opciones');

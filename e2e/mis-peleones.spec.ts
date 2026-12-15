@@ -36,11 +36,20 @@ test('mis peleones: se ve el unico que tienes y a quien ha reclutado', async ({ 
   const reclutados = mia.getByRole('region', { name: 'Reclutados' });
   await expect(reclutados.getByText(`Lo reclutó ${maestro}`)).toBeVisible();
 
-  // Y en la ficha del maestro, con su nombre.
+  // Y en la ficha del maestro, con su nombre. De ella se sale a los tuyos o a la portada.
   await mia.goto(`/b/${slug}`);
+  const salidas = mia.getByRole('navigation', { name: 'Ruta' });
+  await expect(salidas.getByRole('link')).toHaveText(['La calle', 'Mis peleones']);
+  await expect(salidas.getByRole('link', { name: 'La calle' })).toHaveAttribute('href', '/');
+  await salidas.getByRole('link', { name: 'Mis peleones' }).click();
+  await expect(mia).toHaveURL(/\/mis-peleones$/);
+  await mia.goBack();
   await expect(mia.getByText('1 reclutado.')).toBeVisible();
   await mia.getByRole('link', { name: `${recluta} (nivel 1)` }).click();
   await expect(mia).toHaveURL(/\/b\/recluta/);
+  // El recluta no es mio: de su ficha solo se vuelve a la portada.
+  await expect(mia.getByRole('link', { name: '← La calle' })).toBeVisible();
+  await expect(mia.getByRole('navigation', { name: 'Ruta' })).toHaveCount(0);
 
   for (const vigia of csp) expect(vigia).toEqual([]);
 });
@@ -55,4 +64,32 @@ test('con un nombre largo la barra sigue en una fila', async ({ page }) => {
     expect(Math.abs(centro(marca) - centro(opina)), `a ${width} px`).toBeLessThan(4);
     expect((opina?.x ?? Infinity) + (opina?.width ?? 0)).toBeLessThanOrEqual(width);
   }
+});
+
+test('lo de menos prioridad va en «Más», y al fondo del menu en el movil', async ({ page }) => {
+  await page.goto('/ranking');
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  const mas = nav.getByRole('button', { name: /^Más/ });
+  const glosario = nav.getByRole('link', { name: 'Glosario' });
+
+  await expect(glosario).toBeHidden();
+  await mas.click();
+  await expect(glosario).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(glosario).toBeHidden();
+  await expect(mas).toBeFocused();
+  await mas.click();
+  await glosario.click();
+  await expect(page).toHaveURL(/\/glosario$/);
+  await expect(glosario).toBeHidden();
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await nav.getByRole('button', { name: /^Menú/ }).click();
+  await expect(mas).toBeHidden();
+  const enlaces = await nav.getByRole('link').allInnerTexts();
+  expect(enlaces.slice(-3).map((t) => t.split('\n')[0]?.replace(/ \(.*/, '').trim())).toEqual([
+    '2v2',
+    'Glosario',
+    'Novedades',
+  ]);
 });

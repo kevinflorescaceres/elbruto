@@ -334,6 +334,8 @@ export function BrutePage() {
     <Pagina
       ancha
       volver={volver}
+      // Solo los tuyos cuelgan de «Mis peleones»: la de un rival vuelve a la portada.
+      ruta={mine ? [volver, { a: '/mis-peleones', texto: 'Mis peleones' }] : undefined}
       cabecera={{
         compacta: true,
         titulo: b.name,

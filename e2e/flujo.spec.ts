@@ -157,15 +157,20 @@ test('una luchadora se crea como mujer y su ficha lo dice', async ({ browser }) 
 
 test('el punto de novedades se apaga al verlas y no vuelve', async ({ page }) => {
   await page.goto('/');
-  const enlace = page.getByRole('link', { name: /Novedades/ });
-  await expect(enlace).toBeVisible();
+  const mas = page.getByRole('button', { name: /^Más/ });
+  await expect(mas).toBeVisible();
+  // Cerrado, el punto va en «Más»; abierto, en el enlace.
   await expect(page.locator('.punto-novedad:visible')).toHaveCount(1);
-
-  await enlace.click();
+  await mas.click();
+  await expect(page.locator('.punto-novedad:visible')).toHaveCount(1);
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /Novedades/ })
+    .click();
   await expect(page.getByRole('heading', { name: 'Novedades' })).toBeVisible();
   await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
 
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Novedades/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Más/ })).toBeVisible();
   await expect(page.locator('.punto-novedad:visible')).toHaveCount(0);
 });

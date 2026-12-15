@@ -51,7 +51,7 @@ function EnlaceTuyo() {
     );
   return (
     <NavLink to="/" end>
-      {brutes.length === 0 ? 'Haz el tuyo' : 'Hoy'}
+      {brutes.length === 0 ? 'Haz el tuyo' : 'La calle'}
     </NavLink>
   );
 }
@@ -71,28 +71,21 @@ function EnlaceCuenta() {
 }
 
 /**
- * La vuelta a la portada, con un solo nombre: «Hoy» si tienes peleones (la
+ * La vuelta a la portada, con un solo nombre: «La calle» si tienes peleones (la
  * portada abre con lo de hoy) y «Portada» si no. Antes el visitante leia «Mis peleones»
  * sin tener ninguno, y la misma vuelta se llamaba de tres formas.
  */
 export function useVolverAPortada(): { a: string; texto: string } {
   const me = useMe();
   const tiene = (me.data?.brutes.length ?? 0) > 0;
-  return { a: '/', texto: tiene ? 'Hoy' : 'Portada' };
+  return { a: '/', texto: tiene ? 'La calle' : 'Portada' };
 }
 
-/**
- * La navegacion. En escritorio va en linea; en el movil se pliega tras «Menú»
- * en un cartel que cuelga de la barra, porque con Torneos y Ranked no cabe junto a
- * la marca. Se cierra con Esc, al tocar fuera y al cambiar de pagina.
- *
- * Torneos y Ranked entran aqui, entre lo tuyo y Ranking, cuando existan.
- */
-function Navegacion({ novedad }: { novedad: boolean }) {
+/** Lo que se abre y se cierra en la barra: con Esc, al tocar fuera y al cambiar de pagina. */
+function useDesplegable<T extends HTMLElement>() {
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
-  const caja = useRef<HTMLElement>(null);
-  const idLista = useId();
+  const caja = useRef<T>(null);
   const { pathname } = useLocation();
 
   useEffect(() => setAbierto(false), [pathname]);
@@ -115,6 +108,64 @@ function Navegacion({ novedad }: { novedad: boolean }) {
     };
   }, [abierto]);
 
+  return { abierto, alternar: () => setAbierto((a) => !a), boton, caja };
+}
+
+/**
+ * Lo de menos prioridad, al final. En escritorio cuelga de «Más»; en el movil el
+ * boton no sale (lo decide el CSS) y los enlaces van al fondo del menu, a la vista.
+ */
+function Mas({ novedad }: { novedad: boolean }) {
+  const { abierto, alternar, boton, caja } = useDesplegable<HTMLLIElement>();
+  const idLista = useId();
+  const { pathname } = useLocation();
+  const aqui = /^\/(2v2|glosario|novedades)(\/|$)/.test(pathname);
+
+  return (
+    <li ref={caja} className="barra-mas">
+      <button
+        ref={boton}
+        type="button"
+        className={aqui ? 'boton-mas actual' : 'boton-mas'}
+        aria-expanded={abierto}
+        aria-controls={idLista}
+        onClick={alternar}
+      >
+        Más
+        <svg className="flecha-mas" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 4.5 6 8l3.5-3.5" />
+        </svg>
+        {novedad && !abierto && <PuntoNovedad />}
+      </button>
+      <ul id={idLista} className={abierto ? 'mas-enlaces abierto' : 'mas-enlaces'}>
+        <li>
+          <NavLink to="/2v2">2v2</NavLink>
+        </li>
+        <li>
+          <NavLink to="/glosario">Glosario</NavLink>
+        </li>
+        <li>
+          <NavLink to="/novedades">
+            Novedades
+            {novedad && <PuntoNovedad />}
+          </NavLink>
+        </li>
+      </ul>
+    </li>
+  );
+}
+
+/**
+ * La navegacion. En escritorio va en linea; en el movil se pliega tras «Menú»
+ * en un cartel que cuelga de la barra, porque con Torneos y Ranked no cabe junto a
+ * la marca.
+ *
+ * Torneos y Ranked entran aqui, entre lo tuyo y Ranking, cuando existan.
+ */
+function Navegacion({ novedad }: { novedad: boolean }) {
+  const { abierto, alternar, boton, caja } = useDesplegable<HTMLElement>();
+  const idLista = useId();
+
   return (
     <nav ref={caja} className="barra-nav" aria-label="Principal">
       <button
@@ -123,7 +174,7 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         className="boton-menu"
         aria-expanded={abierto}
         aria-controls={idLista}
-        onClick={() => setAbierto((a) => !a)}
+        onClick={alternar}
       >
         <IconoMenu />
         <span className="solo-lector">Menú</span>
@@ -141,21 +192,9 @@ function Navegacion({ novedad }: { novedad: boolean }) {
           <NavLink to="/ranking">Ranking</NavLink>
         </li>
         <li>
-          <NavLink to="/2v2">2v2</NavLink>
-        </li>
-        <li>
-          <NavLink to="/novedades">
-            Novedades
-            {novedad && <PuntoNovedad />}
-          </NavLink>
-        </li>
-        {/* En escritorio el glosario va en el pie: la barra se guarda para lo que se juega. */}
-        <li className="solo-menu">
-          <NavLink to="/glosario">Glosario</NavLink>
-        </li>
-        <li>
           <EnlaceCuenta />
         </li>
+        <Mas novedad={novedad} />
       </ul>
     </nav>
   );
@@ -181,6 +220,7 @@ export interface Cabecera {
 export function Pagina({
   children,
   volver,
+  ruta,
   cabecera,
   pegada,
   sinAvisos,
@@ -188,6 +228,11 @@ export function Pagina({
 }: {
   children: ReactNode;
   volver?: { a: string; texto: string };
+  /**
+   * En vez de `volver`, donde esta la pagina, de lo general a lo particular y sin ella
+   * misma. Sin flecha: con dos niveles, una flecha promete volver por donde se vino.
+   */
+  ruta?: { a: string; texto: string }[] | undefined;
   cabecera?: Cabecera;
   /** Sin aire entre el cartel y lo primero: el marcador del combate se le une. */
   pegada?: boolean;
@@ -206,11 +251,24 @@ export function Pagina({
   useEffect(() => {
     void resincronizarPush();
   }, []);
-  const enlaceVolver = volver !== undefined && (
-    <p className="volver">
-      <Link to={volver.a}>← {volver.texto}</Link>
-    </p>
-  );
+  const enlaceVolver =
+    ruta !== undefined ? (
+      <nav aria-label="Ruta">
+        <ol className="volver ruta">
+          {ruta.map((paso) => (
+            <li key={paso.a}>
+              <Link to={paso.a}>{paso.texto}</Link>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    ) : (
+      volver !== undefined && (
+        <p className="volver">
+          <Link to={volver.a}>← {volver.texto}</Link>
+        </p>
+      )
+    );
   // Cerrar el modal marca la novedad como vista: se repinta para apagar el punto.
   const [, repintar] = useReducer((n: number) => n + 1, 0);
   const novedad = useNovedadSinLeer();
