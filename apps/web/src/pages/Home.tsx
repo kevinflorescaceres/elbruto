@@ -131,27 +131,28 @@ function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
         </div>
       </Link>
       {/* Dos enlaces hermanos, no uno dentro de otro: no se pueden anidar. En el
-          movil, el texto va bajo el nombre y la accion a la derecha (styles.css). */}
+          movil, la accion y el texto van bajo el nombre, cada uno en su fila (styles.css). */}
       <div className="peleon-estado">
         {brute.pendingLevelUp ? (
           <>
-            {/* En el movil lo dice el boton: el texto no cabia a su lado. */}
-            <span className="peleon-quedan peleon-largo aviso">Mejora pendiente</span>
             <span className="peleon-accion">
               <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
                 Elegir mejora
               </Link>
             </span>
+            {/* En el movil lo dice el boton: sobra. */}
+            <span className="peleon-quedan peleon-largo aviso">Mejora pendiente</span>
           </>
         ) : quedan > 0 ? (
           <>
+            {/* Como en la ficha: el boton primero y lo que le queda, debajo y aparte. */}
+            <span className="peleon-accion">
+              <BuscarPelea slug={brute.slug} quedan={quedan} />
+            </span>
             <span className="peleon-quedan">
               {/* Espacio duro: «Quedan» y la cifra no se separan. */}
               {quedan === 1 ? `Queda${NBSP}1` : `Quedan${NBSP}${quedan}`}
               <span className="peleon-oculta">{quedan === 1 ? ' pelea' : ' peleas'}</span> hoy
-            </span>
-            <span className="peleon-accion">
-              <BuscarPelea slug={brute.slug} quedan={quedan} />
             </span>
           </>
         ) : (

@@ -4195,12 +4195,12 @@ a.boton {
   }
 }
 
+/* Uno debajo del otro: lado a lado, el texto quedaba pegado al boton dorado. */
 .peleon-estado {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-3);
   padding-top: var(--e-3);
   border-top: 1px solid var(--linea);
 }
@@ -4220,8 +4220,8 @@ a.boton {
 
 /*
  * En el movil, cada peleon es una tira baja: el retrato chico a la izquierda; arriba
- * el nombre y el nivel, a todo lo ancho; debajo, lo que le queda hoy y la accion a
- * la derecha. Como tarjetas apiladas, con varios peleones la lista no se acababa
+ * el nombre y el nivel, a todo lo ancho; debajo, la accion y lo que le queda hoy,
+ * cada uno en su fila. Como tarjetas apiladas, con varios peleones la lista no se acababa
  * nunca. El enlace y el estado comparten rejilla (subgrid y `display: contents`)
  * sin cambiar el orden del lector.
  */
@@ -4233,7 +4233,7 @@ a.boton {
   .tarjeta-peleon {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
     align-items: center;
     gap: var(--e-1) var(--e-3);
     padding: var(--e-2) var(--e-3);
@@ -4241,7 +4241,7 @@ a.boton {
 
   .tarjeta-peleon .ficha-mini {
     grid-column: 1 / 4;
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     display: grid;
     grid-template-columns: subgrid;
     grid-template-rows: subgrid;
@@ -4249,7 +4249,7 @@ a.boton {
 
   /* El retrato solo trae alto: el ancho sale de su viewBox (116 x 136). */
   .tarjeta-peleon .ficha-mini > svg {
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     align-self: center;
     width: calc(3.5rem * 116 / 136);
     height: 3.5rem;
@@ -4294,18 +4294,26 @@ a.boton {
   }
 
   .peleon-quedan {
-    grid-column: 2;
-    grid-row: 2;
     font-size: var(--t-meta);
   }
 
-  /* Con el aviso escrito («Te avisaremos a medianoche») no se come la fila. */
-  .peleon-accion {
-    grid-column: 3;
+  /* Bajo el nombre, en el orden del HTML y cada uno en su fila: a lo ancho de la
+     tarjeta, el dorado (que no se parte) ya no se monta sobre el texto. */
+  .peleon-estado > * {
+    grid-column: 2 / 4;
+    justify-self: start;
+  }
+
+  .peleon-estado > :first-child {
     grid-row: 2;
-    justify-content: flex-end;
-    max-width: 55%;
-    text-align: right;
+  }
+
+  .peleon-estado > :last-child {
+    grid-row: 3;
+  }
+
+  .peleon-accion + .peleon-quedan {
+    margin-top: var(--e-1);
   }
 
   /* El dorado, a la medida de una fila: el de las tarjetas (letra de titulo) se

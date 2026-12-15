@@ -120,7 +120,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Mis peleones',
         texto:
-          'en el móvil, cada peleón ocupa una fila baja con su botón al lado, y con muchos se ven los diez primeros y el resto a un toque.',
+          'en el móvil, cada peleón ocupa una fila baja con su botón y, debajo, las peleas que le quedan, y con muchos se ven los diez primeros y el resto a un toque.',
       },
       {
         tipo: 'arreglo',

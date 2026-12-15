@@ -682,7 +682,7 @@ arriba. Una pantalla no se da por buena si falla un punto.
 - La apertura no retrasa poder escribir.
 - «Los del cerro» (podio de 3 y lista) y «Esta noche en la barra» (un ejemplo de pelea) debajo.
 - «Mis peleones» (quien ya juega): en el móvil, una fila baja por peleón (retrato de 56 px, nombre y nivel
-  arriba; lo que le queda hoy y su botón debajo), sin el récord. Con más de diez, los diez primeros del
+  arriba; debajo, su botón y, aparte bajo él, lo que le queda hoy, nunca lado a lado), sin el récord. Con más de diez, los diez primeros del
   orden elegido y «Ver los N»; buscando se ven todos los que coinciden.
 
 ### Creación de peleón (modal)
