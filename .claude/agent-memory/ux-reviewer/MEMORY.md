@@ -1,1 +1,1 @@
-- [Camorra: contexto y hallazgos](proyecto-camorra.md) — movil 360, tokens, Playwright, cuentas, 2v2, portada, modal, letrero, ventana, esqueletos, ficha con columna quieta, encaje del canvas (2026-12-14)
+- [Camorra: contexto y hallazgos](proyecto-camorra.md) — movil 360, tokens, Playwright, cuentas, portada, modal, ventana, ficha, filas de Mis peleones (2026-12-14)

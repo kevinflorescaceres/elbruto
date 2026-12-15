@@ -1570,33 +1570,45 @@ th {
 }
 
 /*
- * Desde 48rem la barra se queda arriba al bajar (la ficha la necesita para que su
- * columna del peleon no se mueva nada). Su alto (`--alto-barra`) lo descuentan lo
+ * La barra se queda arriba al bajar, tambien en el movil (ahi, en una sola fila de
+ * 60 px: los 44 de toque y su aire). En escritorio la ficha la necesita para que su
+ * columna del peleon no se mueva nada. Su alto (`--alto-barra`) lo descuentan lo
  * pegado arriba y los saltos a anclas. Velada y no opaca: debajo sigue el fondo de
- * la hora. En el movil no: ahi lo que se pega arriba es el escenario de la ficha.
+ * la hora. Con el telefono apaisado no hay alto que regalar: ahi se suelta.
  */
 :root {
-  --alto-barra: 0px;
+  --alto-barra: 3.75rem;
 }
 
 @media (min-width: 48rem) {
   :root {
     --alto-barra: 4.75rem;
   }
+}
 
-  html {
-    scroll-padding-top: calc(var(--alto-barra) + var(--e-3));
+html {
+  scroll-padding-top: calc(var(--alto-barra) + var(--e-3));
+}
+
+.barra-superior {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: var(--alto-barra);
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--noche) 82%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
+}
+
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  :root {
+    --alto-barra: 0px;
   }
 
   .barra-superior {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    min-height: var(--alto-barra);
-    box-sizing: border-box;
-    background: color-mix(in srgb, var(--noche) 82%, transparent);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
+    position: relative;
+    box-shadow: none;
   }
 }
 
@@ -1773,13 +1785,16 @@ main:has(.confirmar) + .pie,
    * En el movil la barra es la marca, Opina y Menú: con Torneos y Ranked los
    * enlaces no caben junto a la marca, y una segunda fila empujaba el combate.
    */
+  /* Una sola fila, siempre: pegada arriba, una segunda fila se comeria la pantalla. */
   .barra-superior {
+    flex-wrap: nowrap;
     gap: 0 var(--e-2);
-    padding-inline: var(--e-3);
+    padding: var(--e-2) var(--e-3);
   }
 
+  /* La placa, del alto del toque (44 px): la barra pegada no pasa de 60. */
   .barra-superior a.marca {
-    padding: var(--e-1) var(--e-4) var(--e-2);
+    padding: 0 var(--e-4);
     font-size: var(--t-h3);
   }
 
@@ -1789,6 +1804,14 @@ main:has(.confirmar) + .pie,
 
   .sello-beta {
     letter-spacing: 0.04em;
+  }
+
+  /* Por debajo de 352 px, marca, Beta, Opina y Menú no caben en una fila: el sello
+     es lo que sobra (la pagina de novedades y Opina ya dicen que es una beta). */
+  @media (max-width: 21.99rem) {
+    .sello-beta {
+      display: none;
+    }
   }
 
   /* Opina va antes que Menú: el menu, en la esquina, donde se le busca. */
@@ -2580,13 +2603,19 @@ details.novedad-categoria[open] summary {
   --glosario-saltos: calc(44px + var(--borde));
 }
 
+/* El foco que sube al tabular hacia atras no queda bajo los saltos pegados (el
+   scroll-padding de la pagina solo descuenta la barra). */
+.glosario-seccion summary {
+  scroll-margin-top: var(--glosario-saltos);
+}
+
 .glosario-tabla-caja {
   /* Un panel hondo y opaco: las celdas pegadas (cabecera y nombre) tapan con su mismo
      color, y el fondo de la hora no asoma a parches por detras de la tabla. */
   --papel: var(--pizarra-honda);
   background: var(--pizarra-honda);
   overflow: auto;
-  max-height: calc(100dvh - var(--glosario-saltos) - var(--e-4));
+  max-height: calc(100dvh - var(--alto-barra) - var(--glosario-saltos) - var(--e-4));
   scroll-margin-top: calc(var(--glosario-saltos) + var(--e-2));
   border: var(--borde) solid var(--linea);
   border-radius: var(--radio);
@@ -5556,6 +5585,13 @@ main.ancha,
   }
 }
 
+/* En el movil la cartela es una hoja abajo: sube desde el borde. */
+@keyframes cartela-hoja {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 .cartela-voz {
   display: grid;
   gap: var(--e-1);
@@ -5819,17 +5855,13 @@ main.ancha,
 }
 
 @media (max-width: 47.99rem) {
-  /* Pegados arriba, el escenario recortado por el suelo y la cartela en dos lineas. */
+  /*
+   * En el movil lo que se queda arriba es la barra, no el escenario: pegado, con la
+   * cartela abierta se comia mas de media pantalla de un telefono chico y dejaba la
+   * coleccion en una rendija. El escenario va suelto, en su sitio.
+   */
   .escena-pegada {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: grid;
     gap: var(--e-2);
-    margin-inline: calc(-1 * var(--e-4));
-    padding: var(--e-2) var(--e-4);
-    background: var(--papel);
-    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
   }
 
   /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
@@ -5844,16 +5876,40 @@ main.ancha,
     margin-top: calc(-1 * var(--e-2));
   }
 
+  /*
+   * Lo elegido sale en una hoja abajo, sobre «Buscar pelea»: se lee sin perder de
+   * vista la coleccion, y la equis (o tocar fuera) la quita. Lo de arriba de la
+   * pagina no se mueve al abrirla.
+   */
   .cartela.abierta {
-    padding: var(--e-1) 0 var(--e-2) var(--e-3);
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 5;
+    max-height: 50svh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--e-3) var(--e-2) calc(var(--e-4) + env(safe-area-inset-bottom)) var(--e-4);
+    border-radius: var(--r-panel) var(--r-panel) 0 0;
+    box-shadow: 0 -6px 16px -6px rgb(0 0 0 / 60%);
   }
 
-  /* Que el foco de teclado no caiga bajo lo pegado: arriba el escenario y su
-     cartela (como mucho 30svh mas dos lineas, y el marco), abajo la tarjeta de pelear. */
-  .pieza-armero,
-  .naipe {
-    scroll-margin-top: calc(30svh + 7rem + 2 * var(--e-3));
-    scroll-margin-bottom: 7rem;
+  @media (prefers-reduced-motion: no-preference) {
+    .cartela.abierta {
+      animation-name: cartela-hoja;
+    }
+  }
+
+  /* La tarjeta de pelear pegada al pie es mas alta que una hoja corta y asomaba
+     por encima, recortada: mientras la hoja esta abierta, se aparta. */
+  .ficha-dos:has(.cartela.abierta) .ficha-accion:not(.quieta) {
+    visibility: hidden;
+  }
+
+  /* Que el foco de teclado no caiga bajo la hoja (o la tarjeta de pelear, que es
+     mas baja): todo lo que se enfoca en la coleccion, tambien sus enlaces. */
+  .ficha-coleccion :is(a, button, summary) {
+    scroll-margin-bottom: 10rem;
   }
 
   .cartela-nombre {
@@ -5866,13 +5922,7 @@ main.ancha,
 }
 
 @media (max-width: 47.99rem) and (max-height: 30rem) {
-  /* Telefono apaisado: no hay alto para pegar nada arriba. Suelto, el escenario
-     entero y estrecho en vez de una franja recortada. */
-  .escena-pegada {
-    position: static;
-    box-shadow: none;
-  }
-
+  /* Telefono apaisado: el escenario entero y estrecho en vez de una franja recortada. */
   .escena-marco {
     width: 100%;
     max-width: calc(85svh * 600 / 440);
@@ -5881,11 +5931,6 @@ main.ancha,
 
   .escena-lienzo {
     max-height: none;
-  }
-
-  .pieza-armero,
-  .naipe {
-    scroll-margin-top: 0;
   }
 }
 
