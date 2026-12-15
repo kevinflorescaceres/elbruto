@@ -114,7 +114,7 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'cambio',
         texto:
-          'En la ficha, en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo, y ya no te tapa media pantalla mientras recorres lo que tiene.',
+          'En la ficha, en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo, y ya no te tapa media pantalla mientras recorres lo que tiene. El peleón sigue a la vista al bajar.',
       },
       {
         tipo: 'cambio',

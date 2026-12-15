@@ -5981,19 +5981,41 @@ main.ancha,
 
 @media (max-width: 47.99rem) {
   /*
-   * En el movil lo que se queda arriba es la barra, no el escenario: pegado, con la
-   * cartela abierta se comia mas de media pantalla de un telefono chico y dejaba la
-   * coleccion en una rendija. El escenario va suelto, en su sitio.
+   * El peleon viaja contigo: el escenario se pega justo bajo la barra. Antes, con la
+   * cartela pegada debajo, el bloque se comia mas de media pantalla de un telefono
+   * chico; ahora la cartela sale en una hoja abajo y aqui solo queda el escenario
+   * (un tercio del alto como mucho). Sin backdrop-filter: haria de caja de la hoja
+   * fija, que va dentro.
    */
+  /* Alto maximo del lienzo pegado; el foco de la coleccion lo descuenta (mas marco y aire).
+     En un telefono bajo (SE), un cuarto: con la barra y la hoja, la coleccion se quedaba
+     en una rendija. */
+  :root {
+    --alto-lienzo: 30svh;
+  }
+
+  @media (max-height: 42rem) {
+    :root {
+      --alto-lienzo: 25svh;
+    }
+  }
+
   .escena-pegada {
+    position: sticky;
+    top: var(--alto-barra);
+    z-index: 2;
     gap: var(--e-2);
+    margin-inline: calc(-1 * var(--e-4));
+    padding: var(--e-2) var(--e-4);
+    background: color-mix(in srgb, var(--noche) 92%, transparent);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
   }
 
   /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
      por arriba y por abajo, el peleon entero en medio. */
   .escena-lienzo {
     width: 100%;
-    max-height: 30svh;
+    max-height: var(--alto-lienzo);
     aspect-ratio: 600 / 440;
   }
 
@@ -6034,6 +6056,7 @@ main.ancha,
   /* Que el foco de teclado no caiga bajo la hoja (o la tarjeta de pelear, que es
      mas baja): todo lo que se enfoca en la coleccion, tambien sus enlaces. */
   .ficha-coleccion :is(a, button, summary) {
+    scroll-margin-top: calc(var(--alto-lienzo) + 3.5rem);
     scroll-margin-bottom: 10rem;
   }
 
@@ -6056,6 +6079,19 @@ main.ancha,
 
   .escena-lienzo {
     max-height: none;
+  }
+
+  /* Apaisado, el escenario entero ocupa casi toda la pantalla: suelto, como la barra. */
+  .escena-pegada {
+    position: static;
+    margin-inline: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .ficha-coleccion :is(a, button, summary) {
+    scroll-margin-top: 0;
   }
 }
 
