@@ -162,3 +162,25 @@ tapa piezas al tabular, equis/Escape/fuera cierran y el foco vuelve a la pieza, 
 Abiertos: enlace «Todas las armas, manas...» (tras la coleccion) queda bajo .ficha-accion/la hoja al tabular (sin scroll-margin);
 summary «Que mide cada columna» del glosario queda bajo los saltos (scroll-padding no suma --glosario-saltos; previo);
 a 412x915 asoma una franja de «Buscar pelea» sobre la hoja; Opina de la barra 34 px de alto.
+
+**Auditoria de huecos 2026-12-14 (staging, worktree ../elbruto-integracion dcf5300, para el lanzamiento 2026-12-16):**
+Sesion en staging sin cuenta: POST /api/brutes desde page.evaluate da cookie de keeper (registrar pide confirmar por correo:
+no se puede con example.com). 4 peleas por API con /opponents + POST /fights dan nivel 2 con mejora pendiente.
+Peleones de prueba en staging: audito-i0u4, auditora-wtyu (storageState en scratchpad, efimero). Lienzo del combate en
+headless: lanzar Chromium con --use-angle=swiftshader --enable-unsafe-swiftshader. Combate publico: /fight/cmxmmckmv00cv30adl50ahy7x.
+/api/2v2 vacio en staging: /2v2/:id y la eleccion de parejas no se pudieron ver. Impeccable: solo rayas y hard-offset-shadow; /fight exit 1.
+Pendiente Bar porteno al cierre: combate (sin aparato: barras a sangre, sin medallones, titulo «X contra Y», reproductor de texto,
+narracion suelta); ranking parcial (filas 44 px en un panel crema, «cartel» cuadrado de 24 px en vez de medalla 40, sin clave,
+sin mini figura, cabecera en movil); mejora de nivel y arena parciales (tarjetas crema, sin tira/clave); lectura sin panel/tiras;
+botones dorados 45-49 px (pide 64) y Abril 22; campos sin bloque de clave; contenedor 52rem (pide 73,75).
+Bug grave Mis peleones movil (#119): .peleon-accion max-width 55% se resuelve contra la columna 3 (73 px) y «Buscar pelea»
+desborda a la izquierda tapando «Quedan 6 hoy» (320/375/430). Latido de Opina: .boton.opinar-barra.latir gana en
+especificidad a la regla de reduce (styles.css:2047 vs 2091). Siguen <44: «← Volver/Portada» 17, Opina 34, summaries 23/31,
+Denunciar 35, enlace 2V2 29 de ancho, checkboxes de Opciones 20.
+
+**Revision 2026-12-14 (rama fix/bar-porteno-mis-peleones-boton, f05a16b: boton sobre «Quedan N hoy»):** APROBADO.
+Vite :5174 + API :3000, cuenta prueba@camorra.local (12 peleones, todos con 6). Agotado sin tocar la base: route
+`**/api/me` con fightsLeftToday 0 (los agotados van al final de la lista); «Avisame» necesita route `**/api/push/clave`
+con clave no nula y addInitScript que fije Notification.permission 'default' (headless da 'denied' aun con permissions).
+Movil: boton-texto 8 px; agotado texto-boton 4 px. Avisos abiertos: en escritorio «Mejora pendiente» va encima del
+boton y «Quedan» debajo (orden distinto); comentario viejo Home.tsx:133-134 («la accion a la derecha»).

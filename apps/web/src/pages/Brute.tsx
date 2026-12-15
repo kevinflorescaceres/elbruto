@@ -64,7 +64,7 @@ function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
   if (report.isSuccess) return <p className="apagado">Denuncia recibida. Gracias.</p>;
   if (!open)
     return (
-      <button className="apagado" onClick={() => setOpen(true)}>
+      <button className="apagado denunciar" onClick={() => setOpen(true)}>
         Denunciar este nombre
       </button>
     );
@@ -648,8 +648,8 @@ export function BrutePage() {
         </div>
       ) : (
         <div className="ficha-dos">
-          {/* En el movil, el escenario va suelto sobre la coleccion; lo elegido sale
-              en una hoja abajo (la cartela, fija al pie). */}
+          {/* En el movil, el escenario va pegado bajo la barra sobre la coleccion; lo
+              elegido sale en una hoja abajo (la cartela, fija al pie). */}
           <div className="ficha-tramo">
             {escena}
             <div className="ficha-col-datos ficha-coleccion">{coleccion}</div>

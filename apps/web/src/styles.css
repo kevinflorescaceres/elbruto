@@ -1647,7 +1647,10 @@ html {
 .barra-superior a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--toque);
+  /* «2v2» media 29 px de ancho: tambien a lo ancho llega a 44. */
+  min-width: var(--toque);
 }
 
 /*
@@ -1893,6 +1896,7 @@ main:has(.confirmar) + .pie,
 
   .barra-enlaces a {
     display: flex;
+    justify-content: flex-start;
     font-size: var(--t-entrada);
   }
 
@@ -2088,7 +2092,9 @@ details.novedad-categoria[open] summary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton.opinar-barra {
+  /* Con .latir: la regla del latido tiene una clase mas y si no, ganaba. */
+  .boton.opinar-barra,
+  .boton.opinar-barra.latir {
     animation: none;
     transition: none;
   }
@@ -2383,13 +2389,19 @@ details.novedad-categoria[open] summary {
   gap: var(--e-2);
 }
 
+/* «Denunciar este nombre» media 35 px de alto. */
+.denunciar {
+  min-height: var(--toque);
+}
+
 /* La leyenda de las cifras, plegada bajo ellas. */
 .que-hace summary {
   cursor: pointer;
   color: var(--apagado);
   font-size: var(--t-apoyo);
-  /* El area tactil, no solo la linea de texto. */
-  padding-block: var(--e-1);
+  /* El area tactil, no solo la linea de texto: 44 px de alto (sin flex, que quita
+     el triangulo de plegar). */
+  padding-block: calc((var(--toque) - 1lh) / 2);
 }
 
 .que-hace dl {
@@ -2573,6 +2585,7 @@ details.novedad-categoria[open] summary {
 }
 
 .glosario-leyenda-caja summary {
+  padding-block: calc((var(--toque) - 1lh) / 2);
   cursor: pointer;
   font-weight: 700;
   font-size: var(--t-apoyo);
@@ -4195,12 +4208,12 @@ a.boton {
   }
 }
 
+/* Uno debajo del otro: lado a lado, el texto quedaba pegado al boton dorado. */
 .peleon-estado {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-3);
   padding-top: var(--e-3);
   border-top: 1px solid var(--linea);
 }
@@ -4220,8 +4233,8 @@ a.boton {
 
 /*
  * En el movil, cada peleon es una tira baja: el retrato chico a la izquierda; arriba
- * el nombre y el nivel, a todo lo ancho; debajo, lo que le queda hoy y la accion a
- * la derecha. Como tarjetas apiladas, con varios peleones la lista no se acababa
+ * el nombre y el nivel, a todo lo ancho; debajo, la accion y lo que le queda hoy,
+ * cada uno en su fila. Como tarjetas apiladas, con varios peleones la lista no se acababa
  * nunca. El enlace y el estado comparten rejilla (subgrid y `display: contents`)
  * sin cambiar el orden del lector.
  */
@@ -4233,7 +4246,7 @@ a.boton {
   .tarjeta-peleon {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
     align-items: center;
     gap: var(--e-1) var(--e-3);
     padding: var(--e-2) var(--e-3);
@@ -4241,7 +4254,7 @@ a.boton {
 
   .tarjeta-peleon .ficha-mini {
     grid-column: 1 / 4;
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     display: grid;
     grid-template-columns: subgrid;
     grid-template-rows: subgrid;
@@ -4249,7 +4262,7 @@ a.boton {
 
   /* El retrato solo trae alto: el ancho sale de su viewBox (116 x 136). */
   .tarjeta-peleon .ficha-mini > svg {
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     align-self: center;
     width: calc(3.5rem * 116 / 136);
     height: 3.5rem;
@@ -4294,18 +4307,26 @@ a.boton {
   }
 
   .peleon-quedan {
-    grid-column: 2;
-    grid-row: 2;
     font-size: var(--t-meta);
   }
 
-  /* Con el aviso escrito («Te avisaremos a medianoche») no se come la fila. */
-  .peleon-accion {
-    grid-column: 3;
+  /* Bajo el nombre, en el orden del HTML y cada uno en su fila: a lo ancho de la
+     tarjeta, el dorado (que no se parte) ya no se monta sobre el texto. */
+  .peleon-estado > * {
+    grid-column: 2 / 4;
+    justify-self: start;
+  }
+
+  .peleon-estado > :first-child {
     grid-row: 2;
-    justify-content: flex-end;
-    max-width: 55%;
-    text-align: right;
+  }
+
+  .peleon-estado > :last-child {
+    grid-row: 3;
+  }
+
+  .peleon-accion + .peleon-quedan {
+    margin-top: var(--e-1);
   }
 
   /* El dorado, a la medida de una fila: el de las tarjetas (letra de titulo) se
@@ -5973,19 +5994,41 @@ main.ancha,
 
 @media (max-width: 47.99rem) {
   /*
-   * En el movil lo que se queda arriba es la barra, no el escenario: pegado, con la
-   * cartela abierta se comia mas de media pantalla de un telefono chico y dejaba la
-   * coleccion en una rendija. El escenario va suelto, en su sitio.
+   * El peleon viaja contigo: el escenario se pega justo bajo la barra. Antes, con la
+   * cartela pegada debajo, el bloque se comia mas de media pantalla de un telefono
+   * chico; ahora la cartela sale en una hoja abajo y aqui solo queda el escenario
+   * (un tercio del alto como mucho). Sin backdrop-filter: haria de caja de la hoja
+   * fija, que va dentro.
    */
+  /* Alto maximo del lienzo pegado; el foco de la coleccion lo descuenta (mas marco y aire).
+     En un telefono bajo (SE), un cuarto: con la barra y la hoja, la coleccion se quedaba
+     en una rendija. */
+  :root {
+    --alto-lienzo: 30svh;
+  }
+
+  @media (max-height: 42rem) {
+    :root {
+      --alto-lienzo: 25svh;
+    }
+  }
+
   .escena-pegada {
+    position: sticky;
+    top: var(--alto-barra);
+    z-index: 2;
     gap: var(--e-2);
+    margin-inline: calc(-1 * var(--e-4));
+    padding: var(--e-2) var(--e-4);
+    background: color-mix(in srgb, var(--noche) 92%, transparent);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 53%);
   }
 
   /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
      por arriba y por abajo, el peleon entero en medio. */
   .escena-lienzo {
     width: 100%;
-    max-height: 30svh;
+    max-height: var(--alto-lienzo);
     aspect-ratio: 600 / 440;
   }
 
@@ -6026,6 +6069,7 @@ main.ancha,
   /* Que el foco de teclado no caiga bajo la hoja (o la tarjeta de pelear, que es
      mas baja): todo lo que se enfoca en la coleccion, tambien sus enlaces. */
   .ficha-coleccion :is(a, button, summary) {
+    scroll-margin-top: calc(var(--alto-lienzo) + 3.5rem);
     scroll-margin-bottom: 10rem;
   }
 
@@ -6048,6 +6092,19 @@ main.ancha,
 
   .escena-lienzo {
     max-height: none;
+  }
+
+  /* Apaisado, el escenario entero ocupa casi toda la pantalla: suelto, como la barra. */
+  .escena-pegada {
+    position: static;
+    margin-inline: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .ficha-coleccion :is(a, button, summary) {
+    scroll-margin-top: 0;
   }
 }
 

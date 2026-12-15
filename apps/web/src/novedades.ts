@@ -114,13 +114,18 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'cambio',
         texto:
-          'En la ficha, en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo, y ya no te tapa media pantalla mientras recorres lo que tiene.',
+          'En la ficha, en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo, y ya no te tapa media pantalla mientras recorres lo que tiene. El peleón sigue a la vista al bajar.',
       },
       {
         tipo: 'cambio',
         sujeto: 'Mis peleones',
         texto:
-          'en el móvil, cada peleón ocupa una fila baja con su botón al lado, y con muchos se ven los diez primeros y el resto a un toque.',
+          'en el móvil, cada peleón ocupa una fila baja con su botón y, debajo, las peleas que le quedan, y con muchos se ven los diez primeros y el resto a un toque.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          '«2v2» en la barra, «¿Qué hace cada cifra?», «Qué mide cada columna» y «Denunciar este nombre» se aciertan mejor con el dedo, y el botón Opina ya no late si tu equipo pide menos movimiento.',
       },
       {
         tipo: 'arreglo',

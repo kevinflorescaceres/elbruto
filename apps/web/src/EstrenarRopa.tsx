@@ -15,19 +15,28 @@ const CALMA_MS = 150;
 const TOPE_MS = 2000;
 
 /**
- * Trae la tarjeta a la vista y le pasa el foco al titulo. La barra va pegada arriba
- * (salvo con el movil apaisado) y la taparia: se baja hasta justo debajo de ella.
+ * Lo que tapa por arriba un elemento pegado: su alto si esta pegado y cae en la misma
+ * columna que la tarjeta (en escritorio el escenario va en la otra y no tapa nada).
+ */
+function alto(pegado: Element | null, caja: DOMRect): number {
+  if (pegado === null || getComputedStyle(pegado).position !== 'sticky') return 0;
+  const r = pegado.getBoundingClientRect();
+  return r.left < caja.right && caja.left < r.right ? r.height : 0;
+}
+
+/**
+ * Trae la tarjeta a la vista y le pasa el foco al titulo. La barra y, en el movil, el
+ * escenario van pegados arriba (salvo con el movil apaisado) y la taparian: se baja
+ * hasta justo debajo de ellos.
  */
 function llevarHasta(titulo: HTMLElement) {
   titulo.focus({ preventScroll: true });
   const tarjeta = titulo.closest('.estrenar-ropa');
   if (tarjeta === null) return;
   const caja = tarjeta.getBoundingClientRect();
-  const barra = document.querySelector('.barra-superior');
   const tapa =
-    barra !== null && getComputedStyle(barra).position === 'sticky'
-      ? barra.getBoundingClientRect().height
-      : 0;
+    alto(document.querySelector('.barra-superior'), caja) +
+    alto(document.querySelector('.escena-pegada'), caja);
   const arriba = tapa + HOLGURA;
   if (caja.top >= arriba && caja.bottom <= window.innerHeight) return;
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
