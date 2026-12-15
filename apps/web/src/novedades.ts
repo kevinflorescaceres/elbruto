@@ -125,6 +125,11 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'arreglo',
         texto:
+          '«2v2» en la barra, «¿Qué hace cada cifra?», «Qué mide cada columna» y «Denunciar este nombre» se aciertan mejor con el dedo, y el botón Opina ya no late si tu equipo pide menos movimiento.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
           'Las peleas para ver de la portada vuelven a leerse: el texto salía claro sobre fondo claro.',
       },
       {

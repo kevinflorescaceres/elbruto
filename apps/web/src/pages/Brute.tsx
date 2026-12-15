@@ -64,7 +64,7 @@ function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
   if (report.isSuccess) return <p className="apagado">Denuncia recibida. Gracias.</p>;
   if (!open)
     return (
-      <button className="apagado" onClick={() => setOpen(true)}>
+      <button className="apagado denunciar" onClick={() => setOpen(true)}>
         Denunciar este nombre
       </button>
     );

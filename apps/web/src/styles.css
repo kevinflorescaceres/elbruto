@@ -1647,7 +1647,10 @@ html {
 .barra-superior a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--toque);
+  /* «2v2» media 29 px de ancho: tambien a lo ancho llega a 44. */
+  min-width: var(--toque);
 }
 
 /*
@@ -1893,6 +1896,7 @@ main:has(.confirmar) + .pie,
 
   .barra-enlaces a {
     display: flex;
+    justify-content: flex-start;
     font-size: var(--t-entrada);
   }
 
@@ -2088,7 +2092,9 @@ details.novedad-categoria[open] summary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton.opinar-barra {
+  /* Con .latir: la regla del latido tiene una clase mas y si no, ganaba. */
+  .boton.opinar-barra,
+  .boton.opinar-barra.latir {
     animation: none;
     transition: none;
   }
@@ -2383,13 +2389,19 @@ details.novedad-categoria[open] summary {
   gap: var(--e-2);
 }
 
+/* «Denunciar este nombre» media 35 px de alto. */
+.denunciar {
+  min-height: var(--toque);
+}
+
 /* La leyenda de las cifras, plegada bajo ellas. */
 .que-hace summary {
   cursor: pointer;
   color: var(--apagado);
   font-size: var(--t-apoyo);
-  /* El area tactil, no solo la linea de texto. */
-  padding-block: var(--e-1);
+  /* El area tactil, no solo la linea de texto: 44 px de alto (sin flex, que quita
+     el triangulo de plegar). */
+  padding-block: calc((var(--toque) - 1lh) / 2);
 }
 
 .que-hace dl {
@@ -2573,6 +2585,7 @@ details.novedad-categoria[open] summary {
 }
 
 .glosario-leyenda-caja summary {
+  padding-block: calc((var(--toque) - 1lh) / 2);
   cursor: pointer;
   font-weight: 700;
   font-size: var(--t-apoyo);
