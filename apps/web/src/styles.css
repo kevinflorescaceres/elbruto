@@ -3637,16 +3637,29 @@ a.boton {
   padding-top: var(--e-2);
 }
 
-/* Aviso antes de entrar: los peleones de este navegador se van con la cuenta. */
+/* Pregunta antes de entrar: los peleones de este navegador, a la cuenta o fuera. */
 .aviso-adopcion {
+  display: grid;
+  gap: var(--e-1);
+  min-width: 0;
   margin: 0;
   padding: var(--e-2) var(--e-3);
+  border: 0;
   border-left: var(--borde) solid var(--acento);
   background: var(--papel-hondo);
 }
 
+/* El legend de un fieldset no entra en el grid: float lo devuelve al flujo. */
+.aviso-adopcion legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--e-1);
+  font-weight: 600;
+}
+
 .aviso-adopcion .ayuda {
-  margin: var(--e-1) 0 0;
+  margin: 0;
 }
 
 /* Casilla con su texto al lado; el texto largo se parte debajo de si mismo. */

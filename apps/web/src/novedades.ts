@@ -91,6 +91,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'cada día, tu peleón tiene un rival de su nivel, el mismo todo el día. Rétale desde la portada: si le ganas, la tabla del día lo marca.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Entrar en tu cuenta',
+        texto:
+          'si en ese navegador tienes peleones sin cuenta, ahora hay que elegir si pasan a la cuenta o se quedan fuera. Antes se quedaban fuera si no marcabas la casilla, y era fácil perderlos de vista.',
+      },
     ],
   },
   {
