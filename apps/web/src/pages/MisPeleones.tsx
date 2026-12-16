@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { CrearAqui } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
 import { useMe, usePendientes } from '../hooks.js';
+import { Modal } from '../Modal.js';
 import { Reclutados } from '../Reclutas.js';
 import { Boton, Pagina, useVolverAPortada } from '../ui.js';
 import { MisPeleones } from './Home.js';
@@ -11,6 +14,7 @@ export function MisPeleonesPage() {
   const me = useMe();
   const pendientes = usePendientes();
   const volver = useVolverAPortada();
+  const [creando, setCreando] = useState(false);
   const cabecera = { titulo: 'Mis peleones' };
 
   if (me.isPending)
@@ -46,6 +50,14 @@ export function MisPeleonesPage() {
 
   return (
     <Pagina volver={volver} cabecera={cabecera}>
+      <div className="titulo-con-accion">
+        <p className="apagado">Cada uno tiene sus propias peleas al día.</p>
+        <Boton onClick={() => setCreando(true)}>Crear otro</Boton>
+      </div>
+      {/* Al crearlo lleva a la portada, que lo presenta y pide guardar su enlace. */}
+      <Modal abierto={creando} alCerrar={() => setCreando(false)} titulo="Otro peleón" foco="campo">
+        <CrearAqui titulo={null} aviso={null} />
+      </Modal>
       <MisPeleones brutes={brutes} principal sinTitulo />
       {/* Sin guardar su enlace no pueden pelear: como en la portada, se guarda aqui mismo. */}
       {pendientes.map((enlace) => (

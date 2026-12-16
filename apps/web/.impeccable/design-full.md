@@ -338,7 +338,7 @@ Piezas de madera y papel que se pulsan.
   línea: lo secundario a la izquierda, botón principal a la derecha. Abre arriba, con el foco en el título si es
   de lectura o en el primer campo si es un formulario. Se cierra con la equis, con Esc o al tocar fuera. Entra en 240 ms y se va por donde vino en 180; quieto con movimiento reducido.
 - **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena, «Crear
-  otro» en la portada de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
+  otro» en la portada y en Mis peleones de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
 - **Final del combate** (`FinCombate.tsx`, `.fin-modal`): hasta 600 px. La cabecera es el cartel que cuelga en el
   lienzo («Gana X»; `.cartel-combate`, en HTML): papel hondo, filete doble con escuadras y rombos en las esquinas, título centrado
   en tinta a `--t-cartel` entre dos rombos («Ganaste», «Perdiste»), la racha y la crónica debajo, y los iconos de

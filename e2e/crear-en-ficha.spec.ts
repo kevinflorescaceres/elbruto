@@ -77,4 +77,15 @@ test('quien ya juega crea otro en un modal, con un nombre propuesto', async ({ p
   await page.goto('/');
   const mios = page.getByRole('region', { name: 'Mis peleones' });
   await expect(mios.getByRole('button', { name: 'Crear otro' })).toBeVisible();
+
+  // Tambien desde su pagina: al crearlo, la portada lo presenta.
+  await page.goto('/mis-peleones');
+  await page.getByRole('button', { name: 'Crear otro' }).click();
+  await expect(modal.getByRole('textbox')).toBeFocused();
+  await modal.getByRole('button', { name: 'Proponer uno' }).click();
+  await expect(modal.getByRole('textbox')).not.toHaveValue('');
+  const tercero = await modal.getByRole('textbox').inputValue();
+  await modal.getByRole('radio', { name: 'Hombre' }).click();
+  await modal.getByRole('button', { name: `Crear a ${tercero}` }).click();
+  await expect(page.getByRole('heading', { name: `Aquí está ${tercero}` })).toBeFocused();
 });
