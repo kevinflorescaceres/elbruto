@@ -15,6 +15,12 @@ export function montarCarteles(contenedor: HTMLElement): HTMLElement {
   return capa;
 }
 
+/**
+ * Desde aqui, en un telefono el cartel se parte en dos lineas («Ganan X y Y», del 2v2) y le
+ * taparia la cara a quien celebra: lleva `es-largo`, con la letra mas chica (styles.css).
+ */
+const LETRAS_LARGO = 23;
+
 /** Cuelga un cartel en la capa, invisible: lo ensena la linea de tiempo. */
 export function colgarCartel(
   capa: HTMLElement,
@@ -22,7 +28,12 @@ export function colgarCartel(
   { grande, queda }: { grande: boolean; queda: boolean },
 ): HTMLElement {
   const cartel = document.createElement('div');
-  cartel.className = ['cartel-combate', grande && 'es-grande', queda && 'es-cierre']
+  cartel.className = [
+    'cartel-combate',
+    grande && 'es-grande',
+    queda && 'es-cierre',
+    queda && texto.length >= LETRAS_LARGO && 'es-largo',
+  ]
     .filter(Boolean)
     .join(' ');
   cartel.style.opacity = '0';

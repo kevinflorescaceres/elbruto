@@ -607,13 +607,17 @@ time {
   visibility: hidden;
 }
 
-/* Sin alto: el cartel queda centrado en esta linea, mida lo que mida. */
+/*
+ * Sin alto: el cartel queda centrado en esta linea, mida lo que mida. Lo centra `align-content`:
+ * la fila mide lo que el cartel, y sin el cuelga de la linea y tapa la cara de quien gana.
+ */
 .cartel-sitio {
   --u: max(100cqw / 1440, 100cqh / 420);
 
   position: absolute;
   inset: 22% 0 auto;
   display: grid;
+  align-content: center;
   place-items: center;
   height: 0;
 }
@@ -647,13 +651,25 @@ time {
   border-image: var(--filete-cartel) 24;
 }
 
+/* «Ganan X y Y» en un telefono: dos lineas que caben por encima de las caras. */
+@container (max-width: 40rem) {
+  .cartel-combate.es-largo {
+    padding: 10px 18px;
+    font-size: 17px;
+  }
+
+  .cartel-combate.es-largo::before {
+    border-width: 12px;
+  }
+}
+
 /*
  * El del sitio: mas chico y arriba del todo, para no tapar las caras. El disco del emblema
  * se monta en el canto sin llegar al nombre, que queda centrado en el filete.
  */
 .cartel-sitio:has(.es-sitio) {
   top: calc(max(50 * var(--u), 27px) + 4 * var(--u));
-  align-items: start;
+  align-content: start;
 }
 
 .cartel-combate.es-sitio {

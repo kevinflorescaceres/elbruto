@@ -81,6 +81,10 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'arreglo',
+        texto: 'El cartel de quien gana ya no le tapa la cara mientras celebra.',
+      },
+      {
+        tipo: 'arreglo',
         texto:
           '«¿Qué hace cada cifra?», «Qué mide cada columna» y «Denunciar este nombre» se aciertan mejor con el dedo, y el botón Opina ya no late si tu equipo pide menos movimiento.',
       },

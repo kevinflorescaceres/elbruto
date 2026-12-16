@@ -130,6 +130,13 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
     await expect(fin).toBeVisible();
     await fin.getByRole('button', { name: 'Cerrar' }).click();
     await expect(fin).toBeHidden();
+    // «Gana X» va centrado en el 22 % de la arena: mas abajo tapa la cara de quien gana.
+    const centro = await paginaMia.locator('.cartel-combate.es-cierre').evaluate((cartel) => {
+      const caja = cartel.getBoundingClientRect();
+      const arena = cartel.closest('.carteles-combate')!.getBoundingClientRect();
+      return (caja.top + caja.height / 2 - arena.top) / arena.height;
+    });
+    expect(centro).toBeCloseTo(0.22, 2);
     // El pie no tapa la caida con "Se acabó". En un combate sin frases no hay pie.
     await expect(paginaMia.locator('.combate-pie', { hasText: /Se acabó/ })).toHaveCount(0);
     // El combate en texto se abre desde la barra del reproductor.
