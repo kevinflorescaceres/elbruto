@@ -5,7 +5,7 @@
  * y el final del combate.
  *
  * `alCerrar` se llama una vez por apertura, en cuanto se cierra de cualquier forma
- * (el boton de cerrar, Esc, `useCerrarModal` o `abierto` a false). Con el boton y
+ * (el boton de cerrar, Esc, un toque fuera, `useCerrarModal` o `abierto` a false). Con el boton y
  * con `useCerrarModal` se llama en el acto, sin esperar al evento `close`: ese llega
  * en otra tarea, y una recarga o una navegacion lo pierden.
  */
@@ -16,6 +16,7 @@ import {
   useEffect,
   useId,
   useRef,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 
@@ -23,6 +24,18 @@ const CerrarModal = createContext<() => void>(() => {});
 
 /** Cierra el modal que lo contiene: para «Entendido», un enlace que navega, etc. */
 export const useCerrarModal = () => useContext(CerrarModal);
+
+/** Si el puntero cae en el velo: sus eventos llegan al `<dialog>`, pero fuera de su caja. */
+function enElVelo(e: MouseEvent<HTMLDialogElement>): boolean {
+  if (e.target !== e.currentTarget) return false;
+  const caja = e.currentTarget.getBoundingClientRect();
+  return (
+    e.clientX < caja.left ||
+    e.clientX > caja.right ||
+    e.clientY < caja.top ||
+    e.clientY > caja.bottom
+  );
+}
 
 export function Modal({
   abierto,
@@ -65,6 +78,9 @@ export function Modal({
   const alCerrarActual = useRef(alCerrar);
   alCerrarActual.current = alCerrar;
 
+  // El toque tiene que empezar y acabar fuera: seleccionar texto y soltar en el velo no cierra.
+  const pulsadoFuera = useRef(false);
+
   const avisar = useCallback(() => {
     if (avisado.current) return;
     avisado.current = true;
@@ -98,6 +114,13 @@ export function Modal({
       className={className === undefined ? 'modal' : `modal ${className}`}
       aria-labelledby={`${id}-titulo`}
       aria-describedby={bajada === undefined ? undefined : `${id}-bajada`}
+      onPointerDown={(e) => {
+        pulsadoFuera.current = enElVelo(e);
+      }}
+      onClick={(e) => {
+        if (pulsadoFuera.current && enElVelo(e)) cerrar();
+        pulsadoFuera.current = false;
+      }}
       // Un close que llega con el dialogo ya abierto otra vez es de la apertura anterior.
       onClose={() => {
         if (dialogo.current?.open !== true) avisar();
