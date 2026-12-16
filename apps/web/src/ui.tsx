@@ -277,7 +277,8 @@ export function Pagina({
   const alTerminarAviso = useCallback(() => setAvisoListo(true), []);
   return (
     <>
-      {sinAvisos !== true && !avisoListo && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
+      {/* Sigue montado al terminar, para que el modal se vaya animado; sin aviso no pinta nada. */}
+      {sinAvisos !== true && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
       {sinAvisos !== true && avisoListo && <NovedadesModal alCerrar={repintar} />}
       <a className="saltar" href="#contenido">
         Saltar al contenido

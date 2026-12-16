@@ -72,12 +72,16 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Ventanas',
         texto:
-          'las novedades, el aviso de peleas y Opina se cierran también con una equis, y sus botones se quedan a la vista aunque el texto sea largo.',
+          'las novedades, el aviso de peleas y Opina se cierran también con una equis o tocando fuera, y sus botones se quedan a la vista aunque el texto sea largo.',
       },
       {
         tipo: 'cambio',
         texto:
           'Si miras la ficha de un peleón y aún no tienes el tuyo, «Crear el mío» lo crea ahí mismo.',
+      },
+      {
+        tipo: 'arreglo',
+        texto: 'El cartel de quien gana ya no le tapa la cara mientras celebra.',
       },
       {
         tipo: 'arreglo',

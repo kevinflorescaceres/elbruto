@@ -607,13 +607,17 @@ time {
   visibility: hidden;
 }
 
-/* Sin alto: el cartel queda centrado en esta linea, mida lo que mida. */
+/*
+ * Sin alto: el cartel queda centrado en esta linea, mida lo que mida. Lo centra `align-content`:
+ * la fila mide lo que el cartel, y sin el cuelga de la linea y tapa la cara de quien gana.
+ */
 .cartel-sitio {
   --u: max(100cqw / 1440, 100cqh / 420);
 
   position: absolute;
-  inset: 22% 0 auto;
+  inset: 19% 0 auto;
   display: grid;
+  align-content: center;
   place-items: center;
   height: 0;
 }
@@ -647,13 +651,25 @@ time {
   border-image: var(--filete-cartel) 24;
 }
 
+/* «Ganan X y Y» en un telefono: dos lineas que caben por encima de las caras. */
+@container (max-width: 40rem) {
+  .cartel-combate.es-largo {
+    padding: 10px 18px;
+    font-size: 17px;
+  }
+
+  .cartel-combate.es-largo::before {
+    border-width: 12px;
+  }
+}
+
 /*
  * El del sitio: mas chico y arriba del todo, para no tapar las caras. El disco del emblema
  * se monta en el canto sin llegar al nombre, que queda centrado en el filete.
  */
 .cartel-sitio:has(.es-sitio) {
   top: calc(max(50 * var(--u), 27px) + 4 * var(--u));
-  align-items: start;
+  align-content: start;
 }
 
 .cartel-combate.es-sitio {
@@ -3912,6 +3928,14 @@ dialog {
  * penumbra, con cabecera, cuerpo con scroll propio y pie fijo con las acciones.
  */
 .modal {
+  --salida: 180ms;
+  --sale-hacia: 14px;
+
+  /* El navegador solo lo fija mientras esta abierto: sin esto salta y se descoloca al irse. */
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  overflow: auto;
   /* El borde, dentro: si no, en el movil se sale de la pantalla. */
   box-sizing: border-box;
   width: min(520px, calc(100% - 2 * var(--e-4)));
@@ -3928,7 +3952,6 @@ dialog {
 /* Solo abierto: un `display` a secas ganaria al `display: none` del dialogo cerrado. */
 .modal[open] {
   display: flex;
-  flex-direction: column;
 }
 
 .modal::backdrop {
@@ -4079,13 +4102,53 @@ dialog {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .modal {
+    --entrada: modal-entra 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
   .modal[open] {
-    animation: modal-entra 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: var(--entrada);
   }
 
   .modal[open]::backdrop {
-    animation: modal-velo 240ms ease-out both;
+    animation: modal-velo 240ms ease-out backwards;
   }
+
+  /*
+   * Al cerrar se va por donde vino, algo mas rapido. El dialogo ya esta cerrado: `display` y
+   * `overlay` solo lo dejan a la vista, y encima de todo, mientras se desvanece. La entrada
+   * sigue en la lista, y la salida corre encima: se puede cerrar a medio abrir (la del final
+   * del combate dura mas de 2 s) sin que salte ni aparezca de golpe lo que faltaba.
+   */
+  .modal,
+  .modal::backdrop {
+    transition:
+      display var(--salida) allow-discrete,
+      overlay var(--salida) allow-discrete;
+  }
+
+  .modal:not([open]) {
+    animation:
+      var(--entrada),
+      modal-sale var(--salida) ease-in forwards;
+  }
+
+  .modal:not([open])::backdrop {
+    animation:
+      modal-velo 240ms ease-out backwards,
+      modal-velo-sale var(--salida) ease-in forwards;
+  }
+
+  /* La barra de scroll vuelve al final: si no, el modal da un salto de lado al irse. */
+  html:not(:has(dialog[open]:modal)) {
+    transition: overflow 180ms step-end allow-discrete;
+  }
+}
+
+/* Mientras se va no estorba: lo de detras ya se puede tocar. */
+.modal:not([open]),
+.modal:not([open])::backdrop {
+  pointer-events: none;
 }
 
 @keyframes modal-entra {
@@ -4101,12 +4164,27 @@ dialog {
   }
 }
 
+@keyframes modal-sale {
+  to {
+    opacity: 0;
+    transform: translateY(var(--sale-hacia));
+  }
+}
+
+@keyframes modal-velo-sale {
+  to {
+    opacity: 0;
+  }
+}
+
 /*
  * El final del combate (FinCombate.tsx): la cabecera es el cartel que cuelga en el lienzo
  * (`.cartel-combate`): mismo papel, filete doble con escuadras y rombos, y letra
  * de tinta centrada. Si cambia uno, cambia el otro. La madera y el oro quedan para el nivel.
  */
 .fin-modal {
+  --sale-hacia: -48px;
+
   width: min(600px, calc(100% - 2 * var(--e-4)));
 }
 
@@ -4466,23 +4544,18 @@ dialog {
  * nivel rueda, cae su cartel y late el boton principal. Sin movimiento, todo en su sitio.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .fin-modal[open] {
-    animation: fin-cae 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
   .fin-modal {
+    --entrada: fin-cae 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     --espera: 0ms;
   }
 
   .fin-estreno {
     --espera: 1700ms;
-  }
-
-  .fin-estreno[open] {
-    transform-origin: 0 0;
-    animation:
+    --entrada:
       fin-nace-del-cartel 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards,
       fin-despliega 520ms var(--espera) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+    transform-origin: 0 0;
   }
 
   /* Por orden: el titulo, la frase, el resto del modal (`--espera`) y, al final, los enlaces. */
