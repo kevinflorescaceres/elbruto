@@ -85,6 +85,22 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'list': {
+      const [filter] = args;
+      const where = filter === 'bots' ? { isBot: true } : filter === 'jugadores' ? { isBot: false } : {};
+      const brutes = await prisma.brute.findMany({
+        where,
+        include: { keeper: { select: { id: true, email: true } } },
+        orderBy: { level: 'desc' },
+      });
+      for (const b of brutes) {
+        const keeper = b.keeper ? `${b.keeper.email} (${b.keeper.id.slice(0, 8)})` : 'sin keeper';
+        console.log(`${b.slug.padEnd(24)} nivel ${String(b.level).padStart(2)}  ${b.isBot ? 'BOT' : 'JUG'}  ${keeper}`);
+      }
+      console.log(`Total: ${brutes.length}`);
+      break;
+    }
+
     case 'recalcular-rachas': {
       const { peleas, peleones } = await recalcularRachas();
       console.log(`rachas recalculadas: ${peleas} peleas, ${peleones} peleones`);
@@ -93,7 +109,7 @@ async function main(): Promise<void> {
 
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | recalcular-rachas',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas',
       );
       process.exitCode = 1;
   }
