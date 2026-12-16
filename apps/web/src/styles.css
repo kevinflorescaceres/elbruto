@@ -1083,10 +1083,12 @@ th {
   outline-color: var(--oro);
 }
 
-/* El texto de la barra mide 26 px de alto: el alto minimo lleva la zona de toque a 44. */
+/* El texto de la barra mide 26 px de alto: los minimos llevan la zona de toque a 44 x 44. */
 .barra-superior a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: var(--toque);
   min-height: var(--toque);
 }
 
@@ -1399,6 +1401,7 @@ main:has(.confirmar) + .pie,
 
   .barra-enlaces a {
     display: flex;
+    justify-content: flex-start;
     font-size: var(--t-entrada);
   }
 
@@ -1594,7 +1597,9 @@ details.novedad-categoria[open] summary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton.opinar-barra {
+  /* Con .latir: la regla del latido tiene una clase mas y si no, ganaba. */
+  .boton.opinar-barra,
+  .boton.opinar-barra.latir {
     animation: none;
     transition: none;
   }
@@ -1603,25 +1608,6 @@ details.novedad-categoria[open] summary {
   .boton.opinar-barra:active:not(:disabled) {
     transform: none;
   }
-}
-
-.reporte {
-  width: calc(100% - 2 * var(--e-4));
-  max-width: 32rem;
-  padding: var(--e-6);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--papel-claro);
-  color: var(--tinta);
-  box-sizing: border-box;
-}
-
-.reporte::backdrop {
-  background: rgb(36 31 28 / 60%);
-}
-
-.reporte h2 {
-  margin: 0 0 var(--e-4);
 }
 
 .reporte form {
@@ -1649,12 +1635,8 @@ details.novedad-categoria[open] summary {
   font-weight: 700;
 }
 
-.reporte-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--e-3);
-  margin-top: var(--e-4);
+.reporte-recibido {
+  margin: 0;
 }
 
 .tarjeta.hundida {
@@ -1848,13 +1830,19 @@ details.novedad-categoria[open] summary {
   gap: var(--e-2);
 }
 
+/* «Denunciar este nombre» media 35 px de alto. */
+.denunciar {
+  min-height: var(--toque);
+}
+
 /* La leyenda de las cifras, plegada bajo ellas. */
 .que-hace summary {
   cursor: pointer;
   color: var(--apagado);
   font-size: var(--t-apoyo);
-  /* El area tactil, no solo la linea de texto. */
-  padding-block: var(--e-1);
+  /* El area tactil, no solo la linea de texto: 44 px de alto (sin flex, que quita
+     el triangulo de plegar). */
+  padding-block: calc((var(--toque) - 1lh) / 2);
 }
 
 .que-hace dl {
@@ -2030,6 +2018,7 @@ details.novedad-categoria[open] summary {
 }
 
 .glosario-leyenda-caja summary {
+  padding-block: calc((var(--toque) - 1lh) / 2);
   cursor: pointer;
   font-weight: 700;
   font-size: var(--t-apoyo);
@@ -2921,51 +2910,173 @@ details.novedad-categoria[open] summary {
   white-space: nowrap;
 }
 
-/* En el movil la escena se comia un cuarto de pantalla y empujaba el campo abajo. */
-@media (max-width: 48rem) {
-  .portada-escena svg {
-    height: 120px;
-    width: auto;
+/*
+ * La escena de crear: las dos figuras comparten celda y se separan del centro a
+ * partes iguales. Elegir sexo es volver al centro; la otra se desvanece en su lado.
+ * Alto fijo: ni la escena ni lo de debajo saltan al escribir.
+ */
+.escena-crear {
+  --separacion: 76px;
+  box-sizing: border-box;
+  height: 186px;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+}
+
+.escena-crear svg {
+  height: 118px;
+  width: auto;
+}
+
+.escena-crear figure {
+  grid-area: 1 / 1;
+  transform: translateX(calc(-1 * var(--separacion)));
+}
+
+.escena-crear figure.rival {
+  transform: translateX(var(--separacion));
+}
+
+.escena-crear figure.elegida {
+  z-index: 1;
+  transform: none;
+}
+
+.escena-crear figure.fuera {
+  opacity: 0;
+}
+
+/* Dos nombres largos no caben uno al lado del otro: se cortan antes de pisarse. */
+.escena-crear figure:not(.elegida) .cartel {
+  box-sizing: border-box;
+  max-width: calc(2 * var(--separacion) - var(--e-1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.escena-crear .sombra {
+  filter: brightness(0);
+  opacity: 0.22;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .escena-crear figure {
+    transition:
+      transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease-out;
   }
 }
 
 @media (min-width: 48rem) {
-  .portada-escena {
-    padding-inline: var(--e-8);
+  .escena-crear {
+    --separacion: 88px;
+    height: 226px;
+  }
+
+  .escena-crear svg {
+    height: 150px;
+  }
+
+  .escena-crear.portada-escena {
+    width: 372px;
   }
 }
 
-/*
- * El campo a lo ancho y, debajo, Hombre/Mujer y "Crear" en la misma linea: el
- * orden de lectura es el del tabulador (nombre, sexo, crear). Los cuatro en
- * una linea no caben a 360 px. 44 px de alto para el dedo.
- */
-.campo-nombre {
+/* El formulario, en una columna: nombre, sexo, crear y la ayuda. */
+.crear {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'nombre nombre'
-    'sexo crear';
+  gap: var(--e-3);
+}
+
+.crear-rotulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: var(--e-2);
-  /* Un nombre son pocas palabras: en escritorio no hace falta un campo de 700 px. */
+}
+
+.crear-rotulo .etiqueta {
+  margin: 0;
+}
+
+.crear-proponer {
+  flex: none;
+  font-size: var(--t-apoyo);
+}
+
+.crear input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--toque);
+}
+
+.crear > .boton {
+  min-height: var(--toque);
+}
+
+.crear .ayuda,
+.crear-error {
+  margin: 0;
+}
+
+/* Un nombre son pocas palabras: fuera de la portada no hace falta mas ancho. */
+.crear-aqui {
   max-width: 30rem;
 }
 
-.campo-nombre input {
-  grid-area: nombre;
-  min-height: 44px;
-  box-sizing: border-box;
+.crear-aqui .escena-crear,
+.modal .escena-crear {
+  margin-bottom: var(--e-3);
 }
 
-.campo-nombre > .boton {
-  grid-area: crear;
+/* En el movil la ayuda va de una a dos lineas: con su hueco, el modal no salta. */
+@media (max-width: 47.99rem) {
+  .crear .ayuda {
+    min-height: 3em;
+  }
+}
+
+/* La portada en el escritorio: todo en una fila, con la ayuda debajo. */
+@media (min-width: 48rem) {
+  .crear.en-linea {
+    grid-template-columns: minmax(0, 1fr) 200px auto;
+    align-items: end;
+  }
+
+  .crear.en-linea > .boton {
+    min-width: 150px;
+    max-width: 280px;
+  }
+
+  .crear.en-linea .ayuda,
+  .crear.en-linea .crear-error {
+    grid-column: 1 / -1;
+  }
+}
+
+/* «Mis peleones» con «Crear otro» al lado. */
+.titulo-con-accion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e-3);
+  margin-bottom: var(--e-4);
+}
+
+.titulo-con-accion h2 {
+  margin: 0;
+}
+
+.titulo-con-accion .boton {
+  flex: none;
+  min-height: var(--toque);
 }
 
 /* Dos botones pegados, como un interruptor de dos posiciones. */
 .sexo {
-  grid-area: sexo;
-  display: inline-flex;
-  justify-self: start;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
 /*
@@ -3404,30 +3515,6 @@ a.boton {
   min-height: var(--toque);
 }
 
-/* --- Vista previa del nombre --- */
-
-.nombre-ayuda-fila {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--e-3);
-}
-
-.nombre-vista {
-  flex: none;
-  /*
-   * Sin sexo elegido van dos, hombre y mujer, lado a lado y al mismo tamano que
-   * uno solo: a 56 px no se distinguian las caras, que es lo que se compara. El
-   * retrato ya trae aire a los lados, asi que no necesitan hueco entre ellos.
-   */
-  display: flex;
-  align-items: flex-end;
-  margin-top: var(--e-2);
-  padding: var(--e-1) var(--e-2) 0;
-  background: linear-gradient(to top, var(--linea) 0 0.5rem, var(--papel-hondo) 0.5rem);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio);
-}
-
 /* --- Recien creado --- */
 
 .recien-acciones {
@@ -3739,15 +3826,17 @@ dialog {
   overscroll-behavior: contain;
 }
 
-/* Modales al entrar (peleas recibidas y novedades): una pieza de papel sobre la pagina en penumbra. */
-.novedades-modal,
-.aviso-modal {
-  /* El relleno y el borde, dentro: si no, en el movil se sale de la pantalla. */
+/*
+ * El modal unico (DESIGN.md, Modal; Modal.tsx): una pieza de papel sobre la pagina en
+ * penumbra, con cabecera, cuerpo con scroll propio y pie fijo con las acciones.
+ */
+.modal {
+  /* El borde, dentro: si no, en el movil se sale de la pantalla. */
   box-sizing: border-box;
   width: min(520px, calc(100% - 2 * var(--e-4)));
+  max-width: none;
   max-height: calc(100dvh - 2 * var(--e-4));
-  overflow-y: auto;
-  padding: var(--e-6);
+  padding: 0;
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel-claro);
@@ -3755,38 +3844,148 @@ dialog {
   box-shadow: var(--sombra-pieza-alta);
 }
 
-.novedades-modal::backdrop,
-.aviso-modal::backdrop {
+/* Solo abierto: un `display` a secas ganaria al `display: none` del dialogo cerrado. */
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal::backdrop {
   background: rgb(36 31 28 / 55%);
 }
 
-.novedades-modal h2,
-.aviso-modal h2 {
-  margin: 0 0 var(--e-1);
+.modal-cabecera {
+  display: flex;
+  flex: none;
+  gap: var(--e-3);
+  align-items: flex-start;
+  padding: var(--e-6) var(--e-6) var(--e-3);
 }
 
-/* El titulo recibe el foco al abrir solo para que el lector empiece por arriba. */
-.novedades-modal h2:focus,
-.aviso-modal h2:focus {
+.modal-titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-titulo {
+  margin: 0;
+}
+
+/* Reciben el foco por codigo, para que el lector empiece por ahi; no se pulsan. */
+.modal-titulo:focus,
+.reporte-recibido:focus {
   outline: none;
+}
+
+.modal-bajada {
+  margin: var(--e-1) 0 0;
+  color: var(--apagado);
+}
+
+/* La equis: 44 px de toque, metida en la esquina para no empujar el titulo. */
+.modal-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.modal-cerrar path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.modal-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--e-6) var(--e-5);
+}
+
+.modal-pie {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--e-3) var(--e-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--e-4) var(--e-6);
+  border-top: 1px solid var(--linea);
+}
+
+/* El principal, siempre a la derecha: solo, acompanado o en una segunda linea. */
+.modal-pie > :last-child {
+  margin-left: auto;
+}
+
+/* Opina vive dentro de la barra, que pone el foco en oro: sobre el papel no se ve. */
+.modal :focus-visible {
+  outline-color: var(--acento);
+}
+
+@media (max-width: 47.99rem) {
+  .modal-cabecera {
+    padding: var(--e-5) var(--e-4) var(--e-3);
+  }
+
+  .modal-cuerpo {
+    padding: 0 var(--e-4) var(--e-4);
+  }
+
+  .modal-pie {
+    gap: var(--e-2);
+    padding: var(--e-3) var(--e-4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] {
+    animation: modal-entra 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .modal[open]::backdrop {
+    animation: modal-velo 240ms ease-out both;
+  }
+}
+
+@keyframes modal-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes modal-velo {
+  from {
+    opacity: 0;
+  }
 }
 
 .novedades-modal .novedad h3 {
   margin: var(--e-4) 0 var(--e-2);
 }
 
+.novedades-modal .novedad:first-child h3 {
+  margin-top: 0;
+}
+
 .novedades-modal .novedad-puntos {
   margin-bottom: 0;
 }
 
-.novedades-modal-pie,
-.aviso-modal-pie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-4);
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--e-6);
+/* El enlace de la nota, con alto de dedo. */
+.novedades-modal-nota a,
+.aviso-modal-nota a {
+  display: inline-block;
+  padding-block: var(--e-3);
 }
 
 .novedades-modal-nota,
@@ -3831,13 +4030,6 @@ dialog {
 
 .aviso-modal time {
   flex: none;
-}
-
-/* En el movil el relleno del modal se comia el ancho de las filas. */
-@media (max-width: 47.99rem) {
-  .aviso-modal {
-    padding: var(--e-5) var(--e-4);
-  }
 }
 
 /*

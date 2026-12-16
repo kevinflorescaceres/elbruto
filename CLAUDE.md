@@ -28,6 +28,8 @@ lo que queda en el contexto, no la salida de los tests (medido el 2026-12-14: ~1
 
 El `.env` de la raiz (ignorado por git) manda sobre los valores por defecto, y la shell
 manda sobre el `.env`. Lo leen los scripts del servidor, vitest, playwright y Prisma.
+**Claude: no intentes leer el `.env`** (está denegado y tumba la llamada entera); las variables están en
+`.env.example`. Si añades una variable de entorno, apúntala ahí.
 Lo propio de cada maquina (roles, instancias compartidas) va en `CLAUDE.local.md`, ignorado por git.
 
 Hay dos caminos y ambos valen:

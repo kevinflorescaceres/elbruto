@@ -67,6 +67,18 @@ describe('creacion de luchadores', () => {
     expect(me.body.brutes[0].fightsLeftToday).toBe(6);
   });
 
+  it('el nombre que propone se puede crear tal cual', async () => {
+    const browser = new Browser(app);
+    const propuesto = await browser.call('GET', '/api/nombres/propuesto');
+    expect(propuesto.status).toBe(200);
+    const res = await browser.call('POST', '/api/brutes', {
+      name: propuesto.body.name,
+      gender: 'female',
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.brute.name).toBe(propuesto.body.name);
+  });
+
   it('rechaza nombres repetidos, mal formados y bloqueados', async () => {
     const browser = new Browser(app);
     await browser.call('POST', '/api/brutes', { name: 'Chirlo Choro', gender: 'male' });

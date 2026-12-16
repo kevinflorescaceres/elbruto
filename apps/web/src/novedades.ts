@@ -48,6 +48,33 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-16',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Crear un peleón',
+        texto:
+          'lo ves en grande mientras escribes su nombre, y si no se te ocurre ninguno, «Proponer uno» te da uno libre. Si ya juegas, está en el botón «Crear otro» de la portada.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Ventanas',
+        texto:
+          'las novedades, el aviso de peleas y Opina se cierran también con una equis, y sus botones se quedan a la vista aunque el texto sea largo.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Si miras la ficha de un peleón y aún no tienes el tuyo, «Crear el mío» lo crea ahí mismo.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          '«¿Qué hace cada cifra?», «Qué mide cada columna» y «Denunciar este nombre» se aciertan mejor con el dedo, y el botón Opina ya no late si tu equipo pide menos movimiento.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-15',
     puntos: [
       {

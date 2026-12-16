@@ -151,6 +151,10 @@ export const meSchema = z.object({
   }),
 });
 
+// --- GET /api/nombres/propuesto ---
+/** Un nombre libre para «Proponer uno». No queda reservado. */
+export const nombrePropuestoSchema = z.object({ name: nameSchema });
+
 // --- POST /api/brutes ---
 export const createBruteBody = z.object({
   name: nameSchema,
