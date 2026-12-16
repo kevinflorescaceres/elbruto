@@ -23,6 +23,8 @@
 
   --borde: 2px;
   --radio: 3px;
+  /* El filete del cartel del lienzo. Un SVG no lee variables: lleva --tinta escrita dentro. */
+  --filete-cartel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%23241f1c'%3E%3Cpath stroke-width='2' d='M9 9h54v54H9z'/%3E%3Cpath stroke-width='4' d='M9 23V9h14M49 9h14v14M63 49v14H49M23 63H9V49'/%3E%3C/g%3E%3Cpath fill='%23241f1c' d='M9 3l6 6-6 6-6-6zM63 3l6 6-6 6-6-6zM63 57l6 6-6 6-6-6zM9 57l6 6-6 6-6-6z'/%3E%3C/svg%3E");
 
   /*
    * Lo que se pulsa es una pieza de la mesa (DESIGN.md, The Se-Hunde Rule): un canto
@@ -575,6 +577,7 @@ time {
  * incluye la barra de scroll, de ahi el `overflow-x: hidden` en el cuerpo.
  */
 .lienzo-combate {
+  position: relative;
   width: 100vw;
   margin-inline: calc(50% - 50vw);
   aspect-ratio: 1440 / 420;
@@ -584,6 +587,141 @@ time {
   line-height: 0;
   background: var(--papel-hondo);
   border-bottom: var(--borde) solid var(--tinta);
+}
+
+/*
+ * Los carteles del combate (`carteles.ts`), en HTML sobre el lienzo. `--u` es una unidad de
+ * la escena (1440 x 420) en pixeles de pantalla, la misma cuenta que hace `object-fit: cover`.
+ */
+.carteles-combate {
+  --u: max(100cqw / 1440, 100cqh / 420);
+
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+
+/* El modal nace de el, con su misma caja. Al cerrarlo, vuelve. */
+.carteles-combate.fuera {
+  visibility: hidden;
+}
+
+/* Sin alto: el cartel queda centrado en esta linea, mida lo que mida. */
+.cartel-sitio {
+  --u: max(100cqw / 1440, 100cqh / 420);
+
+  position: absolute;
+  inset: 22% 0 auto;
+  display: grid;
+  place-items: center;
+  height: 0;
+}
+
+.cartel-combate {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 94cqw;
+  padding: max(22 * var(--u), 14px) max(26 * var(--u), 18px);
+  border: max(3 * var(--u), var(--borde)) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-hondo);
+  box-shadow: calc(6 * var(--u)) calc(7 * var(--u)) 0 rgb(0 0 0 / 28%);
+  color: var(--tinta);
+  font-family: var(--letra-titulo);
+  font-size: max(40 * var(--u), 22px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.cartel-combate.es-grande {
+  font-size: max(54 * var(--u), 28px);
+}
+
+.cartel-combate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: max(22 * var(--u), 16px) solid transparent;
+  border-image: var(--filete-cartel) 24;
+}
+
+/*
+ * El del sitio: mas chico y arriba del todo, para no tapar las caras. El disco del emblema
+ * se monta en el canto sin llegar al nombre, que queda centrado en el filete.
+ */
+.cartel-sitio:has(.es-sitio) {
+  top: calc(max(50 * var(--u), 27px) + 4 * var(--u));
+  align-items: start;
+}
+
+.cartel-combate.es-sitio {
+  padding: max(15 * var(--u), 10px) max(30 * var(--u), 20px);
+  font-size: max(30 * var(--u), 17px);
+}
+
+.cartel-combate.es-sitio::before {
+  border-width: max(18 * var(--u), 12px);
+}
+
+.cartel-emblema {
+  --lado: max(60 * var(--u), 32px);
+
+  position: absolute;
+  /* Asoma todo menos lo que hay entre el canto y el filete. */
+  top: calc(max(50 * var(--u), 27px) * -1);
+  left: calc(50% - var(--lado) / 2);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--lado);
+  height: var(--lado);
+  border: max(3 * var(--u), var(--borde)) solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel-hondo);
+}
+
+.cartel-emblema svg {
+  width: 66%;
+  height: 66%;
+}
+
+.cartel-combate-letra {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.4em;
+  align-items: center;
+}
+
+.cartel-combate-letra > span {
+  grid-area: 1 / 2;
+  text-wrap: balance;
+}
+
+.cartel-combate-letra::before,
+.cartel-combate-letra::after {
+  content: '';
+  grid-row: 1;
+  width: 0.22em;
+  height: 0.22em;
+  background: currentcolor;
+  opacity: 0.8;
+  transform: rotate(45deg);
+}
+
+.cartel-combate-letra::before {
+  grid-column: 1;
+}
+
+.cartel-combate-letra::after {
+  grid-column: 3;
+}
+
+/* Al acabar se va la letra y queda el cartel vacio, del que nace el modal (`ESPERA_LETRA`). */
+.se-borra .es-cierre .cartel-combate-letra {
+  opacity: 0;
+  transition: opacity 200ms 150ms ease-in;
 }
 
 /*
@@ -2410,61 +2548,6 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * El final: el resultado en texto (el lienzo no se lee en voz alta) y la
- * siguiente accion. Es el momento de mas emocion y el de compartir.
- */
-.fin {
-  margin-top: var(--e-4);
-}
-
-.fin-titulo {
-  margin: 0;
-  font-size: var(--t-h2);
-}
-
-/*
- * Recibe el foco por codigo al acabar (tabindex -1), para que el lector de
- * pantalla anuncie el resultado; no se pulsa ni se llega con el tabulador.
- * Cuando el combate acababa solo, sin nada enfocado, el navegador lo daba por
- * foco de teclado y pintaba el anillo alrededor de «Ganaste», como si el titulo
- * estuviera seleccionado.
- */
-.fin-titulo:focus {
-  outline: none;
-}
-
-.fin-turnos {
-  margin: 0 0 var(--e-2);
-}
-
-/* El resumen es la noticia despues del titulo: en tinta, no en gris. */
-.fin-cronica {
-  margin: var(--e-1) 0 var(--e-3);
-  max-width: 40ch;
-  text-wrap: pretty;
-}
-
-.fin-resumen {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-2) var(--e-3);
-  margin: 0;
-}
-
-.fin-rachas {
-  list-style: none;
-  margin: var(--e-2) 0 0;
-  padding: 0;
-}
-
-.fin-racha-logro {
-  /* Madera sobre papel: el rojo es de «Perdió». */
-  color: var(--madera);
-  font-weight: 700;
-}
-
-/*
  * El sello de racha: «5 seguidas». Metal porque es algo ganado (The Cartel Rule),
  * nunca verde: el verde es de «Ganó». Tres escalones, los mismos que la tablilla de
  * la ficha: bronce (3), plata (5) y oro (10). Las rachas de derrotas no llevan sello.
@@ -2499,22 +2582,10 @@ details.novedad-categoria[open] summary {
   margin: 0 0 var(--e-1);
 }
 
-.fin-nivel {
-  color: var(--acento);
-}
-
-.fin-acciones {
-  margin-top: var(--e-4);
-}
-
-.fin-acciones:empty {
-  display: none;
-}
-
 /*
  * Compartir y mirar al rival: texto, no botones. Ni raya ni banda propia; la
- * accion principal de la tarjeta es la de arriba. Bajo la escena (mientras se
- * ve) y al pie de la tarjeta, la misma fila.
+ * accion esta en el modal del final. Va bajo la escena mientras se ve; al acabar,
+ * las dos cosas son iconos en la cabecera del modal.
  */
 .enlaces-combate {
   gap: 0 var(--e-5);
@@ -2550,14 +2621,10 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * "¿Y tú?" dentro de la tarjeta del final: el formulario trae su propia tarjeta
+ * "¿Y tú?" dentro del modal del final: el formulario trae su propia tarjeta
  * (en la portada va suelto), y una tarjeta dentro de otra eran dos marcos. Aqui
  * se queda solo el contenido, y el titulo baja un escalon bajo el del final.
  */
-.fin-ytu {
-  margin-top: var(--e-4);
-}
-
 .fin-ytu .tarjeta {
   border: 0;
   padding: 0;
@@ -2566,7 +2633,21 @@ details.novedad-categoria[open] summary {
 }
 
 .fin-ytu h2 {
+  margin-top: 0;
   font-size: var(--t-h3);
+}
+
+/* Todo el ancho del modal y una escena mas baja, para que el boton de crear quede a la vista. */
+.fin-ytu .crear-aqui {
+  max-width: none;
+}
+
+.fin-ytu .escena-crear {
+  height: 150px;
+}
+
+.fin-ytu .escena-crear svg {
+  height: 92px;
 }
 
 /* El combate en texto, desplegado por la barra del reproductor justo debajo. */
@@ -3882,17 +3963,68 @@ dialog {
   color: var(--apagado);
 }
 
-/* La equis: 44 px de toque, metida en la esquina para no empujar el titulo. */
-.modal-cerrar {
-  display: grid;
+/* El h2 y, si lo hay, un sello al lado (fuera del nombre del dialogo). */
+.modal-titulo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-3);
+  align-items: center;
+}
+
+/*
+ * Los iconos de la cabecera (compartir, ir al rival, cerrar): 44 px de toque, metidos
+ * en la esquina para no empujar el titulo.
+ */
+.modal-iconos {
+  display: flex;
   flex: none;
+  margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) 0 0;
+}
+
+.modal-icono {
+  display: grid;
   place-items: center;
   width: var(--toque);
   height: var(--toque);
-  margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-3)) 0 0;
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
+}
+
+.modal-icono .icono {
+  width: 20px;
+  height: 20px;
+}
+
+/* «Enlace copiado.», a la izquierda del icono y sin mover nada; se va solo. */
+.icono-compartir {
+  position: relative;
+}
+
+.globo-aviso {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
+  padding: var(--e-1) var(--e-2);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  width: max-content;
+  max-width: 190px;
+}
+
+.globo-aviso.error {
+  color: var(--acento);
+}
+
+.globo-aviso:empty {
+  display: none;
 }
 
 .modal-cerrar path {
@@ -3966,6 +4098,556 @@ dialog {
 @keyframes modal-velo {
   from {
     opacity: 0;
+  }
+}
+
+/*
+ * El final del combate (FinCombate.tsx): la cabecera es el cartel que cuelga en el lienzo
+ * (`.cartel-combate`): mismo papel, filete doble con escuadras y rombos, y letra
+ * de tinta centrada. Si cambia uno, cambia el otro. La madera y el oro quedan para el nivel.
+ */
+.fin-modal {
+  width: min(600px, calc(100% - 2 * var(--e-4)));
+}
+
+.fin-modal .modal-cabecera {
+  position: relative;
+  justify-content: center;
+  padding: var(--e-8) var(--e-6) var(--e-6);
+  background: var(--papel-hondo);
+  border-bottom: var(--borde) solid var(--tinta);
+  text-align: center;
+}
+
+/* El filete de dentro, con las cuatro esquinas. */
+.fin-modal .modal-cabecera::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 24px solid transparent;
+  border-image: var(--filete-cartel) 24;
+  pointer-events: none;
+}
+
+.fin-modal .modal-titulo-fila {
+  flex-direction: column;
+  gap: var(--e-2);
+  align-items: center;
+}
+
+.fin-modal .modal-titulo {
+  display: flex;
+  gap: var(--e-4);
+  align-items: center;
+  font-size: var(--t-cartel);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Un rombo a cada lado, como remate. */
+.fin-modal .modal-titulo::before,
+.fin-modal .modal-titulo::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: currentcolor;
+  opacity: 0.8;
+  transform: rotate(45deg);
+}
+
+/* «Gana X» lleva nombres: un escalon menos que «Ganaste», y bajo los iconos. */
+.fin-ajeno .modal-titulo {
+  max-width: 13.5em;
+  font-size: var(--t-h1);
+}
+
+.fin-ajeno .modal-cabecera {
+  padding-top: 58px;
+}
+
+.fin-modal .modal-bajada {
+  margin: var(--e-2) auto 0;
+  max-width: 40ch;
+  color: var(--tinta-suave);
+  font-size: var(--t-entrada);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.fin-modal .modal-cabecera .sello-racha {
+  margin: 0;
+}
+
+/* En la esquina, dentro del filete, para que el titulo quede centrado de verdad. */
+.fin-modal .modal-iconos {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  margin: 0;
+}
+
+.fin-modal .modal-cuerpo {
+  /* clip y no hidden: las chispas que se salen de lado no vuelven desplazable el cuerpo. */
+  overflow-x: clip;
+  padding-top: var(--e-5);
+}
+
+/* Quien mira una pelea ajena y ya juega no tiene nada que leer aqui. */
+.fin-modal .modal-cuerpo:empty {
+  display: none;
+}
+
+.fin-modal .modal-cuerpo:empty + .modal-pie {
+  border-top: 0;
+}
+
+.fin-linea {
+  margin: var(--e-3) 0 0;
+  color: var(--apagado);
+}
+
+.fin-linea:first-child {
+  margin-top: 0;
+}
+
+.fin-agotado {
+  display: grid;
+  justify-items: start;
+  gap: var(--e-3);
+}
+
+.fin-agotado:not(:first-child) {
+  margin-top: var(--e-4);
+}
+
+/*
+ * Los tres botones, en la misma linea: por arriba, porque bajo el principal va el aviso de
+ * peleas, y del mismo alto, porque unos son enlaces y otros botones.
+ */
+.fin-modal .modal-pie {
+  align-items: flex-start;
+}
+
+.fin-modal .modal-pie .boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+/* La revancha y el principal, juntos a la derecha. El error, debajo y a lo ancho. */
+.fin-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.fin-revancha-error {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* El principal y, debajo, cuantas peleas quedan. */
+.fin-accion {
+  display: grid;
+  justify-items: end;
+  gap: var(--e-1);
+}
+
+.fin-bajo {
+  margin: 0;
+  color: var(--apagado);
+  font-size: var(--t-meta);
+}
+
+/* El medidor: lo que habia, en oro apagado; lo de esta pelea, en oro vivo, de --desde a --hasta. */
+.medidor-fin-rotulos,
+.medidor-fin-ganado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.medidor-fin-rotulos {
+  margin-bottom: var(--e-2);
+}
+
+.medidor-fin-nivel {
+  display: inline-flex;
+  gap: var(--e-2);
+  align-items: baseline;
+}
+
+.medidor-fin-cifra,
+.odometro {
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h2);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.medidor-fin-barra {
+  position: relative;
+  height: var(--e-5);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--madera);
+}
+
+.medidor-fin-antes,
+.medidor-fin-nuevo {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
+.medidor-fin-antes {
+  width: var(--desde);
+  background: color-mix(in srgb, var(--oro) 62%, var(--madera));
+}
+
+.medidor-fin-nuevo {
+  left: var(--desde);
+  width: calc(var(--hasta) - var(--desde));
+  background: var(--oro);
+  transform-origin: left center;
+}
+
+.medidor-fin-ganado {
+  margin: var(--e-2) 0 0;
+  color: var(--apagado);
+  font-size: var(--t-apoyo);
+}
+
+.medidor-fin-ganado strong {
+  color: var(--madera);
+  font-size: var(--t-entrada);
+}
+
+/* Subir de nivel: la barra entera pasa a oro vivo. */
+.sube .medidor-fin-nuevo {
+  left: 0;
+  width: 100%;
+}
+
+.odometro {
+  display: inline-block;
+  position: relative;
+  height: 1em;
+  overflow: hidden;
+  color: var(--madera);
+  font-size: var(--t-h1);
+  vertical-align: bottom;
+}
+
+.odometro-tira {
+  display: block;
+  transform: translateY(-1em);
+}
+
+.odometro-tira > span {
+  display: block;
+  height: 1em;
+  text-align: right;
+}
+
+.medidor-fin-brillo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.medidor-fin-brillo::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, var(--papel-claro), transparent);
+  opacity: 0;
+  content: '';
+}
+
+.chispas {
+  position: absolute;
+  top: 50%;
+  right: var(--e-3);
+  pointer-events: none;
+}
+
+.chispas i {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: var(--e-4);
+  height: var(--e-4);
+  background: var(--oro);
+  /* Sobre el papel el oro solo no se ve: el contorno de tinta, como todo el arte. */
+  filter: drop-shadow(0 0 1px var(--tinta));
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+}
+
+.fin-nivel {
+  display: grid;
+  justify-items: center;
+  gap: var(--e-2);
+  margin-top: var(--e-4);
+}
+
+.fin-nivel-cartel {
+  margin: 0;
+  padding: var(--e-1) var(--e-6);
+  font-size: var(--t-cartel);
+  font-weight: 800;
+  line-height: 1.2;
+  transform-origin: 50% 0;
+}
+
+.fin-nivel .fin-linea {
+  margin: 0;
+}
+
+@media (max-width: 47.99rem) {
+  /* Los iconos, en su fila encima: en la esquina pisaban el titulo. */
+  .fin-modal .modal-cabecera {
+    padding: 58px var(--e-5) var(--e-5);
+  }
+
+  .fin-ajeno .modal-titulo {
+    font-size: var(--t-h2);
+  }
+
+  .fin-modal .modal-cuerpo {
+    padding-top: var(--e-4);
+  }
+
+  /* En columna y a todo lo ancho: el principal abajo, a mano del pulgar. */
+  .fin-modal .modal-pie {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fin-modal .modal-pie > * {
+    margin-left: 0;
+  }
+
+  .fin-accion {
+    justify-items: stretch;
+    text-align: center;
+  }
+
+  .fin-botones {
+    flex-direction: column;
+    gap: var(--e-2);
+    align-items: stretch;
+  }
+
+  /* El principal es a veces un enlace, que no centra su texto como un boton. */
+  .fin-modal .modal-pie .boton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+/*
+ * La secuencia. Sobre el lienzo cae el cartel («Gana X») mientras el ganador celebra. Se le
+ * va la letra (`.se-borra`) y en el acto crece hasta ser la cabecera entera (`fin-estreno`),
+ * con solo el titulo; luego llegan la frase, el resto del modal y, al final, los enlaces.
+ * Solo sube si no cabe debajo. Al reabrir con «Resultado» el modal cae entero, sin espera.
+ * Luego, si sube de nivel: la barra se llena, un destello la recorre, saltan chispas, el
+ * nivel rueda, cae su cartel y late el boton principal. Sin movimiento, todo en su sitio.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .fin-modal[open] {
+    animation: fin-cae 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .fin-modal {
+    --espera: 0ms;
+  }
+
+  .fin-estreno {
+    --espera: 1700ms;
+  }
+
+  .fin-estreno[open] {
+    transform-origin: 0 0;
+    animation:
+      fin-nace-del-cartel 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards,
+      fin-despliega 520ms var(--espera) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  /* Por orden: el titulo, la frase, el resto del modal (`--espera`) y, al final, los enlaces. */
+  .fin-estreno .modal-titulo {
+    animation: modal-velo 250ms 180ms ease-out backwards;
+  }
+
+  .fin-estreno .modal-bajada,
+  .fin-estreno .modal-cabecera .sello-racha {
+    animation: modal-velo 350ms 900ms ease-out backwards;
+  }
+
+  .fin-estreno .modal-iconos {
+    animation: modal-velo 600ms calc(var(--espera) + 600ms) ease-out backwards;
+  }
+
+  /* Con el teclado se puede llegar antes: que no haya un foco invisible. */
+  .fin-estreno .modal-iconos:has(:focus-visible) {
+    animation: none;
+  }
+
+  .fin-modal .medidor-fin-nuevo {
+    animation: medidor-avanza 900ms calc(var(--espera) + 500ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .fin-modal .sube .medidor-fin-nuevo {
+    animation: medidor-llena 900ms calc(var(--espera) + 500ms) cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+
+  .medidor-fin-brillo::before {
+    animation: medidor-barre 700ms calc(var(--espera) + 1400ms) ease-out both;
+  }
+
+  .chispas i {
+    animation: chispa 1000ms calc(var(--espera) + 1400ms + var(--i) * 30ms)
+      cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .odometro-tira {
+    animation: odometro-rueda 600ms calc(var(--espera) + 1500ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .medidor-fin-completo,
+  .fin-nivel .fin-linea {
+    animation: modal-velo 400ms calc(var(--espera) + 1800ms) ease-out both;
+  }
+
+  .fin-nivel-cartel {
+    animation:
+      fin-cartel-cae 420ms calc(var(--espera) + 1800ms) cubic-bezier(0.16, 1, 0.3, 1) both,
+      fin-cartel-columpia 1000ms calc(var(--espera) + 2220ms) ease-out;
+  }
+
+  .fin-modal:has(.sube) .fin-accion .boton.principal {
+    animation: fin-late 500ms calc(var(--espera) + 2500ms) ease-out;
+  }
+}
+
+/* El borde de arriba, los lados y la sombra quedan fuera del recorte; por abajo, la cabecera. */
+@keyframes fin-despliega {
+  from {
+    opacity: 0.999;
+    clip-path: inset(-12px -12px calc(100% - var(--alto-cabecera, 100%) - var(--borde)) -12px);
+  }
+
+  to {
+    clip-path: inset(-12px);
+  }
+}
+
+/*
+ * El 0.999: con el modal opaco, Chromium no pinta el lienzo de debajo aunque el recorte
+ * lo deje a la vista, y salia un rectangulo blanco bajo la cabecera.
+ */
+@keyframes fin-nace-del-cartel {
+  from {
+    transform: var(--caja-cartel, scale(0.9));
+  }
+}
+
+@keyframes fin-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+}
+
+@keyframes medidor-avanza {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes medidor-llena {
+  from {
+    clip-path: inset(0 calc(100% - var(--desde)) 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes medidor-barre {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(260%);
+  }
+}
+
+@keyframes chispa {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1.1) rotate(160deg);
+  }
+}
+
+@keyframes odometro-rueda {
+  from {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fin-cartel-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-32px);
+  }
+}
+
+@keyframes fin-cartel-columpia {
+  20% {
+    transform: rotate(-4deg);
+  }
+
+  50% {
+    transform: rotate(2.5deg);
+  }
+
+  75% {
+    transform: rotate(-1deg);
+  }
+}
+
+@keyframes fin-late {
+  50% {
+    transform: scale(1.05);
   }
 }
 

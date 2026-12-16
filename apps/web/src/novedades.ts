@@ -57,6 +57,18 @@ export const NOVEDADES: readonly Novedad[] = [
           'lo ves en grande mientras escribes su nombre, y si no se te ocurre ninguno, «Proponer uno» te da uno libre. Si ya juegas, está en el botón «Crear otro» de la portada.',
       },
       {
+        tipo: 'nuevo',
+        sujeto: 'Final del combate',
+        texto:
+          'el resultado sale en una ventana, con la barra de experiencia que avanza y una celebración si subes de nivel. Si la cierras para mirar la escena, «Resultado» la vuelve a abrir. Y si te quedan peleas, «Revancha» te enfrenta otra vez al mismo.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Carteles del combate',
+        texto:
+          'el del sitio, «¡Camorra!» y el de quien gana se ven nítidos en cualquier pantalla. Del último sale la ventana del final.',
+      },
+      {
         tipo: 'cambio',
         sujeto: 'Ventanas',
         texto:

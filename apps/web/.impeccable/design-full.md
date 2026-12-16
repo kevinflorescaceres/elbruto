@@ -219,7 +219,7 @@ estilo. Se cargan solo cinco pesos: 700 y 800 de Alegreya, 400, 500 y 700 de Ale
 ### Hierarchy
 
 - **Display** (800, fluida entre 34 y 56 px): el título de la portada y de los momentos (subir de
-  nivel, el final del combate), en el cartel de madera.
+  nivel, el final del combate), en un cartel.
 - **Headline** (800, 34 px): el título de cada pantalla.
 - **Title** (800, 25 px) y **Title small** (800, 21 px): secciones y tarjetas.
 - **Lead** (400, 19 px): la frase que abre una pantalla.
@@ -337,8 +337,20 @@ Piezas de madera y papel que se pulsan.
   cada lado. Cabecera con título, bajada opcional y equis de 44 px; cuerpo con scroll propio; pie fijo tras una
   línea: lo secundario a la izquierda, botón principal a la derecha. Abre arriba, con el foco en el título si es
   de lectura o en el primer campo si es un formulario. Entra en 240 ms; quieto con movimiento reducido.
-- **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena y «Crear
-  otro» en la portada de quien ya juega. Ninguna ventana nueva monta su propio `<dialog>`.
+- **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena, «Crear
+  otro» en la portada de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
+- **Final del combate** (`FinCombate.tsx`, `.fin-modal`): hasta 600 px. La cabecera es el cartel que cuelga en el
+  lienzo («Gana X»; `.cartel-combate`, en HTML): papel hondo, filete doble con escuadras y rombos en las esquinas, título centrado
+  en tinta a `--t-cartel` entre dos rombos («Ganaste», «Perdiste»), la racha y la crónica debajo, y los iconos de
+  compartir, ver al rival y cerrar arriba a la derecha. Si cambia uno de los dos carteles, cambia el otro. En el cuerpo, sobre
+  papel, la barra de experiencia: pista de madera, lo que había en oro apagado y lo ganado en oro vivo. Pie: «Ver la pelea
+  otra vez» y la acción que toca; en el móvil, en columna y a todo el ancho. Al acabar, al cartel del
+  lienzo se le va la letra y crece ahí mismo hasta ser la cabecera entera, con solo el título; después llegan la
+  frase, el resto del modal y, al final y discretos, los enlaces. Solo sube lo justo si no cabe en la ventana. Cerrado,
+  se reabre con «Resultado» en la barra del reproductor. Quien llega sin peleón tiene ahí el formulario de crear, sin pie.
+- **Subir de nivel**: la única secuencia larga (unos 3 s). La barra se llena, la recorre un destello, saltan
+  chispas, el número rueda, cae el cartel «¡Nivel N!» y el botón «Elegir mejora» late una vez. Con movimiento
+  reducido, todo quieto en su estado final.
 - **Crear un peleón** (`CrearPeleon.tsx`): escena arriba y formulario debajo. Quien llega por primera vez lo
   tiene a la vista, con la escena en el cartel; quien ya juega lo abre en el modal. Sin nombre, siluetas o
   los de muestra; con nombre, el hombre y la mujer que saldrían; al elegir, el elegido se desliza al centro en
@@ -384,9 +396,8 @@ en un eje. Cada peleón y cada bicho lleva una sombra de tinta al 22 % en el sue
 también. Los detalles del decorado (telarañas, halos de lumbre, charcos, estrellas, pájaros) van sin
 contorno de tinta, en tonos de su escena o con `alfa`, y nunca detrás de una cabeza: se ven si se buscan.
 
-Mientras entra el reparto, arriba en el centro, la medalla del sitio: disco de papel con el emblema y
-placa con el nombre, en papel, tinta y filete interior, de la familia del cartel de apertura, al que pasa
-el relevo en el mismo punto. Ni madera ni oro: el sitio no se gana (The Cartel Rule).
+Mientras entra el reparto, arriba en el centro, la medalla del sitio: el mismo cartel en HTML, más chico, con el
+nombre y el emblema en un disco de papel montado en el canto de arriba, pegada al techo para no tapar las caras. Pasa el relevo al cartel de apertura. Ni madera ni oro: el sitio no se gana (The Cartel Rule).
 
 ## Do's and Don'ts
 

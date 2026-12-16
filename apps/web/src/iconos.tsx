@@ -79,3 +79,32 @@ export const IconoTexto = () => (
     <rect x="2.5" y="11" width="7" height="1.9" rx="0.6" />
   </Icono>
 );
+
+/** Dos eslabones: el enlace del combate, para compartirlo. */
+export const IconoEnlace = () => (
+  <Icono>
+    <path
+      d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.1 9.2a2.6 2.6 0 0 0 3.7 3.7l.9-.9"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+  </Icono>
+);
+
+/** Cabeza y hombros: ir a la ficha de un peleon. */
+export const IconoPeleon = () => (
+  <Icono>
+    <circle cx="8" cy="5" r="3" />
+    <path d="M2.5 14.2c0-3.1 2.5-5 5.5-5s5.5 1.9 5.5 5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5Z" />
+  </Icono>
+);
+
+/** Una medalla con su cinta: el resultado del combate. */
+export const IconoResultado = () => (
+  <Icono>
+    <path d="M4.2 1.5h2.6l1.2 3.2 1.2-3.2h2.6L9.9 6.3H6.1Z" />
+    <circle cx="8" cy="10.3" r="4.2" />
+  </Icono>
+);

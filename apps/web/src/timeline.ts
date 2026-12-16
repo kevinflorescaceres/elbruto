@@ -4,6 +4,7 @@
  * Todo lo que se anima se crea antes de reproducir: si se crearan objetos sobre
  * la marcha, saltar al final o repetir dejaria la escena a medias.
  */
+import { colgarCartel, colgarMedalla } from './carteles.js';
 import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
 import { mulberry32 } from '@camorra/engine';
@@ -33,10 +34,8 @@ import {
   drawActor,
   drawEscenario,
   ESCALA_ACTOR,
-  makeAnnounce,
   makeFloater,
   makeImpacto,
-  makeMedalla,
   makeAnicos,
   makeArmaSuelta,
   makeArmaRota,
@@ -94,11 +93,11 @@ function medidaDe(view: ActorView): { alto: number; delante: number } {
 
 /**
  * Lo que necesita cada movimiento ademas de su actor. El mundo es lo que
- * tiembla; los carteles van en la capa de arriba, que no se mueve.
+ * tiembla; los carteles van en HTML, encima del lienzo.
  */
 interface Escena {
   mundo: Container;
-  carteles: Container;
+  carteles: HTMLElement | null;
   menosMovimiento: boolean;
   /** Donde esta cada uno y hacia donde mira, al ir montando la linea de tiempo. */
   sitios: Map<string, Sitio>;
@@ -942,21 +941,20 @@ function addMove(
 ): void {
   // El cartel no es de nadie: se pinta en medio de la pantalla.
   if (move.kind === 'announce') {
-    const label = makeAnnounce(move.text, move.grande);
-    label.alpha = 0;
-    escena.carteles.addChild(label);
+    if (escena.carteles === null) return;
+    const label = colgarCartel(escena.carteles, move.text, move);
     if (!escena.menosMovimiento) {
       fromTo(
         tl,
-        label.scale,
-        { x: 0.6, y: 0.6 },
-        { x: 1, y: 1, duration: duration * 0.45, ease: 'back.out(2)' },
+        label,
+        { scale: 0.6 },
+        { scale: 1, duration: duration * 0.45, ease: 'back.out(2)' },
         at,
       );
     }
-    fromTo(tl, label, { alpha: 0 }, { alpha: 1, duration: duration * 0.25 }, at);
+    fromTo(tl, label, { opacity: 0 }, { opacity: 1, duration: duration * 0.25 }, at);
     // El de cierre se queda: es quien gano, y `Ir al final` aterriza justo aqui.
-    if (!move.queda) tl.to(label, { alpha: 0, duration: duration * 0.3 }, at + duration * 0.7);
+    if (!move.queda) tl.to(label, { opacity: 0, duration: duration * 0.3 }, at + duration * 0.7);
     return;
   }
 
@@ -1580,19 +1578,19 @@ export function buildTimeline(
     menosMovimiento?: boolean;
     /** Pixeles de verdad por pixel de escena: la caché del fondo se pinta a esa medida. */
     resolucion?: number;
+    /** La capa de HTML donde caen los carteles (`montarCarteles`). Sin ella no salen. */
+    carteles?: HTMLElement;
   } = {},
 ): gsap.core.Timeline {
-  // El mundo tiembla con los golpes; los carteles, encima y quietos.
   const mundo = new Container();
-  const carteles = new Container();
   // La camara solo se acerca y se aleja; el temblor mueve `mundo` por dentro,
-  // asi uno no pisa al otro. Los carteles van fuera: no se agrandan con ella.
+  // asi uno no pisa al otro.
   const camara = new Container();
   camara.addChild(mundo);
-  stage.addChild(camara, carteles);
+  stage.addChild(camara);
   const escena: Escena = {
     mundo,
-    carteles,
+    carteles: opciones.carteles ?? null,
     menosMovimiento: opciones.menosMovimiento ?? false,
     sitios: new Map(
       scene.actors.map((a) => [a.id, { x: a.home.x * SIZE.width, facing: a.facing }]),
@@ -1679,22 +1677,20 @@ export function buildTimeline(
     );
   }
 
-  if (escenario !== undefined) {
-    const medalla = makeMedalla(escenario);
-    medalla.alpha = 0;
-    carteles.addChild(medalla);
+  if (escenario !== undefined && escena.carteles !== null) {
+    const medalla = colgarMedalla(escena.carteles, escenario);
     const relevo = finDeLaEntrada(scene);
-    fromTo(timeline, medalla, { alpha: 0 }, { alpha: 1, duration: 0.25 }, 0);
+    fromTo(timeline, medalla, { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0);
     if (!escena.menosMovimiento) {
       fromTo(
         timeline,
-        medalla.scale,
-        { x: 0.7, y: 0.7 },
-        { x: 1, y: 1, duration: 0.4, ease: 'back.out(2)' },
+        medalla,
+        { scale: 0.7 },
+        { scale: 1, duration: 0.4, ease: 'back.out(2)' },
         0,
       );
     }
-    timeline.to(medalla, { alpha: 0, duration: 0.15, ease: 'power1.in' }, relevo);
+    timeline.to(medalla, { opacity: 0, duration: 0.15, ease: 'power1.in' }, relevo);
   }
   let caras = lineaDeCaras(views, scene, escena.menosMovimiento, 1);
   timeline.add(caras, 0);

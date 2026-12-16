@@ -4,7 +4,7 @@
  * El guion lo construye `fightScene.ts`, que es puro y esta probado. Aqui solo
  * se monta el lienzo, se ata la linea de tiempo y se exponen los controles.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Application } from 'pixi.js';
 // Las extensiones del navegador van en este mismo trozo. Sin esto, Pixi las pide
 // por su cuenta al arrancar, otro viaje de red despues de bajar este fichero.
@@ -25,21 +25,29 @@ import { peleonesDe, type CualquierCombate } from './combate.js';
 import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
+import { montarCarteles } from './carteles.js';
 import { EscenaCombate } from './EscenaCombate.js';
 import { vigiaDeRitmo } from './ritmoAdaptativo.js';
 import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
 /**
+ * En una pantalla ancha el lienzo se estira por encima de SIZE: hasta aqui se dibuja a su
+ * tamano de verdad, o las lineas y las letras salian pixeladas. El vigia de ritmo lo rebaja
+ * si el equipo no da.
+ */
+const AMPLIACION_MAXIMA = 2;
+
+/**
  * Pixeles de verdad por pixel de escena. El lienzo se dibuja a SIZE y `cover` lo
  * escala para llenar su hueco: en un movil lo encoge a la mitad, y dibujarlo a
  * la densidad entera de la pantalla era pintar cuatro veces los pixeles que se
- * ven, en cada fotograma. Nunca pasa de la densidad de la pantalla.
+ * ven, en cada fotograma.
  */
 function resolucion(contenedor: HTMLElement, rebaja = 1): number {
   const { width, height } = contenedor.getBoundingClientRect();
   const escala = Math.max(width / SIZE.width, height / SIZE.height);
   const densidad = window.devicePixelRatio || 1;
-  const plena = escala > 0 ? densidad * Math.min(1, escala) : densidad;
+  const plena = escala > 0 ? densidad * Math.min(AMPLIACION_MAXIMA, escala) : densidad;
   // La rebaja del vigia de ritmo nunca deja el lienzo por debajo de 0.75: mas
   // blando que eso, los trazos finos se deshacen.
   return Math.min(plena, Math.max(RESOLUCION_MINIMA, plena * rebaja));
@@ -53,8 +61,14 @@ export function FightPlayer({
   alTerminar,
   texto,
   conFrases,
+  otraVez,
+  resultado,
 }: {
   replay: CualquierCombate;
+  /** «Resultado» en la barra al acabar: reabre el modal del final. `abierto`, si ya lo esta. */
+  resultado?: { abrir: () => void; boton: Ref<HTMLButtonElement>; abierto: boolean };
+  /** Para volver a verlo desde fuera: el modal del final («Ver la pelea otra vez»). */
+  otraVez?: Ref<(() => void) | null>;
   /** Avisa al acabar (o al saltar al final) y al volver a empezar. */
   alTerminar?: (terminado: boolean) => void;
   /** El combate en texto y si trae frases: pasan tal cual al marco. */
@@ -65,6 +79,7 @@ export function FightPlayer({
   // El relleno de cada barra del marcador, por id de peleon (`A`, `B` o `A0`...`B1`).
   const barras = useRef<Record<string, HTMLDivElement | null>>({});
   const timeline = useRef<gsap.core.Timeline | null>(null);
+  const carteles = useRef<HTMLElement | null>(null);
   const app = useRef<Application | null>(null);
   // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
   const [aLaVista, setALaVista] = useState(true);
@@ -77,10 +92,21 @@ export function FightPlayer({
   const [velocidad, setVelocidad] = useState(1);
   const [pie, setPie] = useState<Pie | null>(null);
   const [terminado, setTerminado] = useState(false);
+  const modalAbierto = resultado?.abierto ?? false;
 
   useEffect(() => {
     alTerminar?.(terminado);
   }, [terminado, alTerminar]);
+
+  useImperativeHandle(otraVez, () => () => {
+    const tl = timeline.current;
+    if (tl === null) return;
+    // Lo mismo que el boton de la barra.
+    setPie(null);
+    tl.restart();
+    setReproduciendo(true);
+    setTerminado(false);
+  });
 
   useEffect(() => {
     const contenedor = host.current;
@@ -143,10 +169,13 @@ export function FightPlayer({
         vigia = new ResizeObserver(redimensionar);
         vigia.observe(contenedor);
 
+        const capa = montarCarteles(contenedor);
+        carteles.current = capa;
         const escena = planFight(replay);
         const tl = buildTimeline(aplicacion.stage, escena, setPie, barras.current, {
           menosMovimiento: sinMovimiento,
           resolucion: aplicacion.renderer.resolution,
+          carteles: capa,
         });
         // Pausado donde ya ha entrado todo el reparto: en el segundo 0 no hay nadie.
         if (sinMovimiento) tl.pause(finDeLaEntrada(escena));
@@ -171,6 +200,8 @@ export function FightPlayer({
       mirador.disconnect();
       timeline.current?.kill();
       timeline.current = null;
+      carteles.current?.remove();
+      carteles.current = null;
       app.current?.destroy(true, { children: true });
       app.current = null;
     };
@@ -202,6 +233,19 @@ export function FightPlayer({
     aplicacion.render();
   }, [listo, reproduciendo, aLaVista, velocidad, terminado]);
 
+  useEffect(() => {
+    if (!listo || carteles.current === null) return;
+    // Se borra la letra y el modal nace del cartel vacio (`ESPERA_LETRA`, FinCombate.tsx).
+    carteles.current.classList.toggle('se-borra', terminado && !sinMovimiento);
+  }, [listo, terminado, sinMovimiento]);
+
+  useEffect(() => {
+    if (!listo || carteles.current === null) return;
+    // El modal ocupa su sitio. Al cerrarlo, el cartel vuelve con «Gana X».
+    carteles.current.classList.toggle('fuera', modalAbierto);
+    if (modalAbierto) carteles.current.classList.remove('se-borra');
+  }, [listo, modalAbierto]);
+
   const tl = timeline.current;
   // El sitio, que en el lienzo dice la medalla: asi lo oye tambien el lector.
   const escenario = ESCENARIOS[escenarioDe(replay.seed)];
@@ -212,6 +256,7 @@ export function FightPlayer({
   return (
     <EscenaCombate
       peleones={peleonesDe(replay)}
+      {...(resultado !== undefined && { resultado })}
       barras={(id) => (el) => {
         barras.current[id] = el;
       }}
