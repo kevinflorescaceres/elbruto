@@ -17,12 +17,12 @@ lo que queda en el contexto, no la salida de los tests (medido el 2026-12-14: ~1
   solo si cambia el catalogo o el combate.
 - Mientras iteras, el test del archivo tocado (`pnpm --filter <paquete> exec vitest run <archivo>`).
   En e2e, solo el spec afectado (`pnpm e2e e2e/<spec>.spec.ts`): la suite entera ya la corre CI en cada push.
-- **Capturas de pantalla fuera de la conversacion principal:** una imagen leida ahi se vuelve a pagar en
-  cada turno siguiente. Que las mire un subagente (`ux-reviewer`) y devuelva el veredicto en texto; si hay
-  que verlas aqui, recortadas a la zona que importa.
+- **Capturas de pantalla:** generarlas todas con un solo script y leerlas juntas en un turno (varios Read en
+  paralelo), recortadas a la zona que importa: lo caro es el turno, no la imagen (medido el 2026-12-15). Subagente
+  solo para una revision completa o con criterio independiente, no para mirar unas pocas.
 - **Editar con Edit/Write, no con `sed -i` ni `python3 -`**: el hook de prettier + eslint solo salta con
   Edit|Write.
-- Una sesion por PR o fase: las sesiones largas son las que mas gastan.
+- Cuando abrir una sesion nueva: ver «Sesiones largas».
 
 ## Base de datos (local)
 
@@ -142,11 +142,21 @@ Medido el 2026-12-14: una sesion empieza en ~39 k de contexto, pero un «sigue c
 
 - **Retomar desde la memoria, no desde transcripts:** no abrir los `.jsonl` de sesiones anteriores
   (8-14 k cada uno). El estado de una serie vive en su memoria; si falta algo, se anade ahi al cerrar.
+- **Sesion nueva** si la tarea siguiente no usa lo ya leido, o si su memoria tiene un «Para empezar». Si sigue en
+  los mismos archivos, continuar: el tope de 200k ya limita el gasto, y reexplorar 50k sale mas caro que seguir.
+- **Relevo barato:** al cerrar una tarea con algo pendiente, dejar en su memoria un bloque «Para empezar» de 5 lineas
+  como maximo: siguiente paso, rama, 3-6 archivos con la funcion o zona, y que no hace falta releer.
 - **Compactar al cerrar cada subtarea** (PR abierto, revision terminada, despliegue comprobado):
   dejar lo pendiente en la memoria y proponer `/compact` o una sesion nueva (Claude no puede
   compactar solo). Lo que viene despues relee un contexto mucho mas chico.
-- **Agrupar lecturas independientes en un mismo turno** (varios `sed -n`/`grep`/Read en paralelo):
-  cada turno relee todo el contexto.
+- **Agrupar lecturas:** antes de explorar, listar lo que hace falta y pedirlo en un solo turno (varios
+  `sed -n`/`grep`/Read en paralelo); una segunda tanda solo si la primera abre preguntas.
+- **Subagentes, modelo y alcance** (medido el 2026-12-15: criticas y `ux-reviewer` son el 75 % de su gasto):
+  - `model: sonnet` en la critica B (detector) y en las re-revisiones que solo comprueban arreglos concretos. Opus en
+    la critica A y en la primera revision de una pantalla.
+  - Encargo cerrado: pantalla, anchos, que cambio y que no mirar. Para comprobar un arreglo, solo la zona afectada.
+    Si lleva navegador, pedirle tambien un solo script para todas las capturas y leerlas en paralelo.
+  - Critica A+B solo para pantallas nuevas o redisenos; para un retoque basta `ux-reviewer`.
 - **Archivos grandes por trozos:** `styles.css` tiene miles de lineas. `grep -n` para ubicar y leer
   con offset/limit; no releerlo entero tras cada cambio.
 
