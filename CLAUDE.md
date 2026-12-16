@@ -49,8 +49,9 @@ Las reglas de `apps/web` (api.ts, rutas en dos sitios, estilos, `/impeccable`, `
 ## Arte
 
 El arte son datos (`apps/web/src/art/`), con dos renderers que hay que tocar a la vez. Antes de dar por buena
-una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `art/`, `timeline*.ts` u
-`og.png`, lee `.claude/rules/arte.md`** (se carga sola con Read/Edit, no con la shell).
+una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `art/` o `timeline*.ts`,
+lee `.claude/rules/arte.md`; para vistas previas, `og.png` o iconos, `.claude/rules/arte-imagenes.md`** (se
+cargan solas con Read/Edit, no con la shell).
 
 ## Convenciones
 
@@ -76,14 +77,14 @@ una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `ar
 - **Los textos que ve el jugador llevan tildes.** Los comentarios del código no, para
   evitar problemas de codificación, pero la interfaz es español correcto.
 - `apps/web/public/og.png` se genera con `pnpm --filter @camorra/web art` y se rasteriza
-  a mano (ver `.claude/rules/arte.md`). Se versiona: no se construye en cada despliegue.
+  a mano (ver `.claude/rules/arte-imagenes.md`). Se versiona: no se construye en cada despliegue.
 
 ## El combate
 
 **Antes de tocar `packages/engine/` o `combate.md`, lee `.claude/rules/combate.md`**: se carga sola
 al abrir esos archivos con Read/Edit, pero no si trabajas solo con la shell. Ahí están las fórmulas
 implementadas y cómo medir el balance; `combate.md` manda sobre `plan.md` §6. Si tocas números del catálogo, corre `pnpm balance`; si cambian las reglas del combate, sube
-`ENGINE_VERSION` (ver Convenciones).
+`ENGINE_VERSION` (ver Convenciones) y apunta qué cambió y por qué en `docs/historia-motores.md`, no en esos dos.
 
 ## Despliegue (Kamal en el VPS de Pantheon)
 
