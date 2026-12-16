@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import { EVENTO_PENDIENTES, leerPendientes, type EnlacePendiente } from './enlacesPendientes.js';
 import { api } from './api.js';
 
@@ -48,4 +49,32 @@ export function usePendientes(): EnlacePendiente[] {
     };
   }, []);
   return lista;
+}
+
+/** Pelear contra alguien e ir a ver el combate: la arena y la revancha. */
+export function usePelear(slug: string) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rival: string) => api.startFight(slug, rival),
+    onSuccess: async (result) => {
+      // El resultado viaja con la navegacion: la repeticion no trae la experiencia. Se navega
+      // antes de refrescar: en el final del combate, los datos nuevos cambiaban el modal.
+      await navigate(`/fight/${result.fightId}`, {
+        state: {
+          resultado: {
+            slug,
+            won: result.won,
+            xpGained: result.xpGained,
+            leveledUp: result.leveledUp,
+          },
+        },
+      });
+      await Promise.all(
+        [['brute', slug], ['fights', slug], ['me'], ['hoy']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+  });
 }

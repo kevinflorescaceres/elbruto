@@ -17,7 +17,7 @@ import {
   TRAZO,
   type ArmaVista,
 } from './art/parts.js';
-import { ESCENARIOS, type Escenario, type Pieza } from './art/escenarios.js';
+import { ESCENARIOS, type Pieza } from './art/escenarios.js';
 import { buildRig, dibujarArma, dibujarFormas, posar, setWeapon, type Rig } from './art/pixiRig.js';
 import { COMBATE } from './art/poses.js';
 import type { Actor } from './fightScene.js';
@@ -33,87 +33,6 @@ export function weaponOf(id: string): ArmaVista | undefined {
   if (id === 'punos' || id.startsWith('pet:')) return undefined;
   const weapon = getWeapon(id);
   return { id: weapon.id, category: weapon.category, reach: weapon.reach };
-}
-
-export function makeAnnounce(text: string, grande: boolean): Container {
-  const label = new Text({
-    text,
-    style: {
-      fontFamily: 'Alegreya, Georgia, serif',
-      fontSize: grande ? 54 : 40,
-      fontWeight: 'bold',
-      fill: 0x2a2a2a,
-      align: 'center',
-    },
-  });
-  label.anchor.set(0.5);
-
-  const grupo = new Container();
-  const w = label.width + 92;
-  const h = label.height + 44;
-  const x0 = -w / 2;
-  const y0 = -h / 2;
-
-  const placa = new Graphics();
-  // Sombra dura, para que el cartel se despegue del escenario.
-  placa.roundRect(x0 + 6, y0 + 7, w, h, RADIO).fill({ color: 0x000000, alpha: 0.28 });
-  // Cuerpo del cartel y filete grueso por fuera.
-  placa
-    .roundRect(x0, y0, w, h, RADIO)
-    .fill({ color: aEntero(LIENZO.fondo), alpha: 0.96 })
-    .stroke({ width: 4, color: TRAZO });
-  // Filete fino por dentro: es lo que le da el aire de cartel impreso.
-  placa.rect(x0 + 9, y0 + 9, w - 18, h - 18).stroke({ width: 2, color: TRAZO });
-
-  // Escuadras y rombo en cada esquina del filete interior.
-  const brazo = 16;
-  for (const [ex, ey] of [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [1, 1],
-  ] as const) {
-    const x = ex === 0 ? x0 + 9 : x0 + w - 9;
-    const y = ey === 0 ? y0 + 9 : y0 + h - 9;
-    const sx = ex === 0 ? 1 : -1;
-    const sy = ey === 0 ? 1 : -1;
-
-    placa
-      .moveTo(x + sx * brazo, y)
-      .lineTo(x, y)
-      .lineTo(x, y + sy * brazo)
-      .stroke({ width: 4, color: TRAZO });
-
-    const r = 5;
-    placa
-      .moveTo(x, y - r)
-      .lineTo(x + r, y)
-      .lineTo(x, y + r)
-      .lineTo(x - r, y)
-      .closePath()
-      .fill(TRAZO);
-  }
-
-  // Un rombo suelto a cada lado del texto, como remate.
-  for (const lado of [-1, 1]) {
-    const cx = (lado * (label.width + 44)) / 2;
-    const r = 6;
-    placa
-      .moveTo(cx, -r)
-      .lineTo(cx + r, 0)
-      .lineTo(cx, r)
-      .lineTo(cx - r, 0)
-      .closePath()
-      .fill({ color: TRAZO, alpha: 0.8 });
-  }
-
-  grupo.addChild(placa, label);
-  grupo.x = SIZE.width / 2;
-  // Arriba del todo: el marcador se fue al DOM y dejo libre esa franja, asi que
-  // el cartel ya no tiene que caer sobre la cara de los peleones (que llegan a
-  // y = 133).
-  grupo.y = SIZE.height * 0.22;
-  return grupo;
 }
 
 export interface ActorView {
@@ -289,62 +208,6 @@ function dibujarPiezas(piezas: readonly Pieza[]): Container {
 export function drawEscenario(indice: number): Container {
   const escenario = ESCENARIOS[indice % ESCENARIOS.length];
   return escenario === undefined ? new Container() : dibujarPiezas(escenario.piezas);
-}
-
-/** Radio del disco de la medalla y lo que ocupa el emblema dentro. */
-const MEDALLA = { radio: 34, emblema: 40 };
-
-/**
- * La medalla del sitio: un disco de papel con el emblema y, colgada debajo, la
- * placa con el nombre. Es de la familia del cartel de apertura (papel, tinta y
- * filete por dentro) porque le pasa el relevo en el mismo sitio. Ni madera ni
- * oro: el sitio no se gana (The Cartel Rule).
- */
-export function makeMedalla(escenario: Escenario): Container {
-  const grupo = new Container();
-  const papel = aEntero(LIENZO.fondo);
-  const tinta = aEntero(TRAZO);
-
-  const nombre = new Text({
-    text: escenario.nombre,
-    style: {
-      fontFamily: 'Alegreya, Georgia, serif',
-      fontSize: 27,
-      fontWeight: 'bold',
-      fill: tinta,
-    },
-  });
-  nombre.anchor.set(0.5);
-  const w = nombre.width + 52;
-  const h = 40;
-  // La placa asoma bajo el disco, que la sujeta por arriba.
-  const y0 = MEDALLA.radio - 12;
-  nombre.y = y0 + h / 2 + 3;
-
-  const placa = new Graphics();
-  placa.roundRect(-w / 2 + 5, y0 + 6, w, h, RADIO).fill({ color: 0x000000, alpha: 0.28 });
-  placa
-    .roundRect(-w / 2, y0, w, h, RADIO)
-    .fill(papel)
-    .stroke({ width: 4, color: tinta });
-  placa.rect(-w / 2 + 7, y0 + 7, w - 14, h - 14).stroke({ width: 2, color: tinta });
-
-  const { radio } = MEDALLA;
-  const disco = new Graphics();
-  disco.circle(4, 5, radio).fill({ color: 0x000000, alpha: 0.28 });
-  disco.circle(0, 0, radio).fill(papel).stroke({ width: 4, color: tinta });
-  disco.circle(0, 0, radio - 7).stroke({ width: 2, color: tinta });
-
-  const emblema = dibujarPiezas(escenario.emblema);
-  emblema.scale.set(MEDALLA.emblema / 64);
-  emblema.position.set(-MEDALLA.emblema / 2, -MEDALLA.emblema / 2);
-
-  grupo.addChild(placa, nombre, disco, emblema);
-  grupo.x = SIZE.width / 2;
-  // Arriba del todo, donde luego cae el cartel; la placa acaba en y = 112, por
-  // encima de las coronillas (133).
-  grupo.y = 50;
-  return grupo;
 }
 
 /**

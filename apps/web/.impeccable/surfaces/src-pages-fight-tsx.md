@@ -12,4 +12,4 @@ related_targets: ["src/FightPlayer.tsx","src/EscenaCombate.tsx","src/FinCombate.
 - **Al acabar:** al dueño, «Ganaste» o «Perdiste» y la vuelta al bucle (Buscar pelea); al visitante, «Gana X» y «¿Y tú?» dentro de la misma tarjeta final. Compartir, «Ver otra vez» y «Ver el combate en texto» van en una fila terciaria, sin competir con la acción principal.
 - **Interacción:** controles de reproducción (pausa, velocidad, ir al final) en la banda de madera pegada bajo el lienzo, con aspecto de controles y no de acciones del juego. Al llegar al final, el foco va al título de la tarjeta y la tarjeta entra en pantalla.
 - **Restricciones:** escena de 1440×420 que en pantallas estrechas se recorta por los lados; `prefers-reduced-motion`; el combate en texto es la alternativa accesible y se mantiene. Textos del e2e: «Ir al final», «Se acabó en N turnos», «Ganó»/«Perdió».
-- **Sin decidir:** la revancha (decisión de producto: emparejamiento y motor). No inventarla desde la interfaz.
+- **Revancha** (decidida el 2026-12-15): botón secundario junto a «Buscar pelea» si quedan peleas y el rival está a tiro. Es una pelea normal: gasta una del día.

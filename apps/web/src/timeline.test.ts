@@ -59,7 +59,6 @@ vi.mock('./pixiScene.js', async (original) => {
       decorados.push(c);
       return c;
     },
-    makeMedalla: vacio,
     makeFloater: () => {
       const c = new Container();
       flotantes.push(c);
@@ -85,7 +84,6 @@ vi.mock('./pixiScene.js', async (original) => {
       piezas.push(...cascos, ...gotas);
       return { cascos, gotas };
     },
-    makeAnnounce: vacio,
     changeWeapon: (view: { actor: { id: string } }, weapon: string) => {
       enMano.set(view.actor.id, weapon);
     },

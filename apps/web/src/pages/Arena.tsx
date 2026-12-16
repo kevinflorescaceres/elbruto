@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { esGigante } from '@camorra/engine';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX } from '@camorra/shared';
 import { SelloRacha } from '../SelloRacha.js';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
-import { useBrute } from '../hooks.js';
+import { useBrute, usePelear } from '../hooks.js';
 import { api, ApiError } from '../api.js';
 
 export function ArenaPage() {
   const { slug = '' } = useParams();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const yo = useBrute(slug);
   // Tocar una tarjeta la elige; pelear es otro gesto (Confirmar).
   const [elegido, setElegido] = useState<string | null>(null);
@@ -35,26 +33,7 @@ export function ArenaPage() {
   });
   const rivales = opponents.data?.pages.flatMap((p) => p.opponents) ?? [];
 
-  const fight = useMutation({
-    mutationFn: (opponentSlug: string) => api.startFight(slug, opponentSlug),
-    onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
-      await queryClient.invalidateQueries({ queryKey: ['fights', slug] });
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
-      await queryClient.invalidateQueries({ queryKey: ['hoy'] });
-      // El resultado viaja con la navegacion: la repeticion no trae la experiencia.
-      await navigate(`/fight/${result.fightId}`, {
-        state: {
-          resultado: {
-            slug,
-            won: result.won,
-            xpGained: result.xpGained,
-            leveledUp: result.leveledUp,
-          },
-        },
-      });
-    },
-  });
+  const fight = usePelear(slug);
 
   // Solo un 403 quiere decir que no es tuyo; un 404, un limite o la red caida son otra cosa.
   if (opponents.error) {

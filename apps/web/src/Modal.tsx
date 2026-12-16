@@ -1,7 +1,8 @@
 /**
  * El modal unico del juego (DESIGN.md, Modal): un `<dialog>` nativo con `showModal()`,
  * cabecera con titulo y cerrar, cuerpo con scroll propio y pie fijo con las acciones.
- * Lo usan las novedades, el aviso de peleas, Opina y crear un peleon desde la ficha o la portada.
+ * Lo usan las novedades, el aviso de peleas, Opina, crear un peleon desde la ficha o la portada
+ * y el final del combate.
  *
  * `alCerrar` se llama una vez por apertura, en cuanto se cierra de cualquier forma
  * (el boton de cerrar, Esc, `useCerrarModal` o `abierto` a false). Con el boton y
@@ -28,6 +29,8 @@ export function Modal({
   alCerrar,
   titulo,
   bajada,
+  junto,
+  acciones,
   pie,
   children,
   foco = 'titulo',
@@ -38,6 +41,10 @@ export function Modal({
   titulo: ReactNode;
   /** Una linea bajo el titulo, en la cabecera. */
   bajada?: ReactNode;
+  /** Junto al titulo pero fuera del h2 (no entra en el nombre del dialogo): un sello. */
+  junto?: ReactNode;
+  /** Botones de icono antes de la equis: compartir, ir a otro sitio. 44 px cada uno. */
+  acciones?: ReactNode;
   /** Las acciones: un boton principal como mucho, y la secundaria. Fijo al pie. */
   pie?: ReactNode;
   children: ReactNode;
@@ -99,20 +106,31 @@ export function Modal({
       <CerrarModal.Provider value={cerrar}>
         <div className="modal-cabecera">
           <div className="modal-titulos">
-            <h2 id={`${id}-titulo`} ref={refTitulo} tabIndex={-1} className="modal-titulo">
-              {titulo}
-            </h2>
+            <div className="modal-titulo-fila">
+              <h2 id={`${id}-titulo`} ref={refTitulo} tabIndex={-1} className="modal-titulo">
+                {titulo}
+              </h2>
+              {junto}
+            </div>
             {bajada !== undefined && (
               <p id={`${id}-bajada`} className="modal-bajada">
                 {bajada}
               </p>
             )}
           </div>
-          <button type="button" className="modal-cerrar" onClick={cerrar} aria-label="Cerrar">
-            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-              <path d="M5 5l10 10M15 5L5 15" />
-            </svg>
-          </button>
+          <div className="modal-iconos">
+            {acciones}
+            <button
+              type="button"
+              className="modal-icono modal-cerrar"
+              onClick={cerrar}
+              aria-label="Cerrar"
+            >
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+                <path d="M5 5l10 10M15 5L5 15" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div ref={cuerpo} className="modal-cuerpo">
           {children}
