@@ -40,6 +40,7 @@ import { ReclutasDe } from '../Reclutas.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
+import { Modal } from '../Modal.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
@@ -62,7 +63,7 @@ function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
   if (report.isSuccess) return <p className="apagado">Denuncia recibida. Gracias.</p>;
   if (!open)
     return (
-      <button className="apagado" onClick={() => setOpen(true)}>
+      <button className="apagado denunciar" onClick={() => setOpen(true)}>
         Denunciar este nombre
       </button>
     );
@@ -100,6 +101,7 @@ function Desafio({ rival }: { rival: BruteProfile }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const me = useMe();
+  const [creando, setCreando] = useState(false);
 
   // Solo valen los mios que puedan atacarle: el mio primero, el rival despues.
   const candidatos = (me.data?.brutes ?? [])
@@ -117,12 +119,25 @@ function Desafio({ rival }: { rival: BruteProfile }) {
   });
 
   if (me.data === undefined) return null;
+  // Sin peleon: una tarjeta del alto de la de pelear, y el formulario en el modal.
   if (me.data.brutes.length === 0) {
     return (
-      <CrearAqui
-        titulo="¿Y tú?"
-        aviso={`Para desafiar a ${rival.name} necesitas un peleón. Pon un nombre y lo tienes.`}
-      />
+      <Tarjeta hundida>
+        <h3>¿Y tú?</h3>
+        <p>Para desafiar a {rival.name} necesitas un peleón. Pon un nombre y lo tienes.</p>
+        <Boton tipo="principal" onClick={() => setCreando(true)}>
+          Crear el mío
+        </Boton>
+        <Modal
+          abierto={creando}
+          alCerrar={() => setCreando(false)}
+          titulo="Tu peleón"
+          bajada={`Con él ya puedes desafiar a ${rival.name}.`}
+          foco="campo"
+        >
+          <CrearAqui titulo={null} aviso={null} />
+        </Modal>
+      </Tarjeta>
     );
   }
 

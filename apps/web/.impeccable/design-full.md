@@ -332,10 +332,13 @@ Piezas de madera y papel que se pulsan.
 
 ### Modal
 
-- **Novedades al entrar** (`NovedadesModal`): `<dialog>` nativo, papel claro con borde de tinta de 2 px, esquinas de
+- **Modal único** (`Modal.tsx`): `<dialog>` nativo, papel claro con borde de tinta de 2 px, esquinas de
   3 px y `--sombra-pieza-alta`, sobre un velo de tinta al 55 %. Ancho máximo 520 px; en el móvil, 16 px de aire a
-  cada lado y scroll propio. Abre arriba, con el foco en el título. Pie: enlace a la izquierda, botón principal a
-  la derecha. Es el único modal: no usarlo para avisos que no sean de lectura.
+  cada lado. Cabecera con título, bajada opcional y equis de 44 px; cuerpo con scroll propio; pie fijo tras una
+  línea: lo secundario a la izquierda, botón principal a la derecha. Abre arriba, con el foco en el título si es
+  de lectura o en el primer campo si es un formulario. Entra en 240 ms; quieto con movimiento reducido.
+- **Dónde se usa:** novedades y aviso de peleas al entrar, Opina y «Crear el mío» en la ficha ajena. Ninguna
+  ventana nueva monta su propio `<dialog>`.
 - **Opción** (`.opcion`): casilla de `--e-5` en el acento, con título en negrita y explicación apagada debajo;
   toda la fila es zona de toque (`--toque`).
 
