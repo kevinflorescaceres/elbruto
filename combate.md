@@ -10,7 +10,7 @@ Documento para la fase de pulido. Complementa la sección 6 de `PLAN.md` y la re
 
 No son los números exactos, son cinco propiedades estructurales. Si faltan, el combate se siente distinto aunque las cifras coincidan.
 
-1. **Golpes múltiples (combos).** Una acción de ataque puede producir 2 o 3 impactos seguidos. Es lo que hace que las armas rápidas se vean rápidas. Depende de la velocidad (Ritmo; se llamó Brío) y del arma _(de la agilidad hasta el motor 8)_.
+1. **Golpes múltiples (combos).** Una acción de ataque puede producir 2 o 3 impactos seguidos. Es lo que hace que las armas rápidas se vean rápidas. Depende de la velocidad (Ritmo) y del arma.
 2. **Turnos consecutivos.** No hay alternancia estricta. Con velocidad alta y arma de intervalo bajo, un luchador ataca varias veces antes de que el rival responda.
 3. **El arma se pierde.** Las armas se lanzan, se descartan al cambiar y se pueden desarmar. El luchador vuelve a puños o saca otra. Esto crea variación dentro del mismo combate.
 4. **Fallar es frecuente.** Esquivar, bloquear y contraatacar ocurren seguido. Un combate sin fallos se ve plano.
@@ -25,16 +25,9 @@ Estos valores están documentados públicamente y conviene respetarlos tal cual.
 ### Vida
 
 - **Vida base: 50.**
-- **Cada punto de resistencia (endurance) da +5 de vida** (+6 con base 30 hasta ENGINE_VERSION 7).
-- **Cada nivel da +3 de vida** (+1,5 hasta ENGINE_VERSION 4), independiente de la resistencia.
+- En este proyecto la base es 40, cada punto de resistencia (endurance) da +5 y cada nivel +3 (ver §4.1).
 - La resistencia que dejan los bichos no baja de 0. La vida mínima posible de un luchador es 43.
 - En la práctica un luchador nivel 1 tiene alrededor de **58 de vida** (base 40 + 3 puntos de resistencia + 3 del nivel).
-
-La fórmula actual del proyecto (`50 + endurance * 6`) es correcta. **Falta agregar el término por nivel.**
-
-```
-maxHp = floor(40 + endurance * 5 + level * 3)   # 30 + 6 hasta el 7; 50 y 1.5 hasta el 4
-```
 
 ### Estadísticas iniciales
 
@@ -44,8 +37,8 @@ maxHp = floor(40 + endurance * 5 + level * 3)   # 30 + 6 hasta el 7; 50 y 1.5 ha
 ### Qué controla cada estadística
 
 - **Fuerza:** daño de casi todos los ataques.
-- **Agilidad (Reflejos):** esquivar y acertar, contada contra la del rival. Además, es la estadística principal del daño de las armas arrojadizas (la fuerza influye menos). Hasta el motor 8 daba también la probabilidad de combo.
-- **Velocidad (Ritmo; se llamó Brío):** el intervalo entre acciones y, desde el motor 8, la **probabilidad de combo**: pegar más veces, más a menudo y seguidas. Más velocidad significa más probabilidad de volver a atacar inmediatamente después de atacar.
+- **Agilidad (Reflejos):** esquivar y acertar, contada contra la del rival. Además, es la estadística principal del daño de las armas arrojadizas (la fuerza influye menos).
+- **Velocidad (Ritmo):** el intervalo entre acciones y la **probabilidad de combo**: pegar más veces, más a menudo y seguidas. Más velocidad significa más probabilidad de volver a atacar inmediatamente después de atacar.
 - **Resistencia:** solo vida.
 
 ### Categorías de arma
@@ -71,7 +64,7 @@ Combate entre dos luchadores nivel 1 sin mascotas:
 | Métrica                                             | Objetivo         |
 | --------------------------------------------------- | ---------------- |
 | Impactos totales en el combate                      | 12 a 25          |
-| Acciones totales (incluye fallos y cambios de arma) | 15 a 20 (era 20 a 40); 17 a 23 desde el nivel 10 y 19 a 26 desde el 20 |
+| Acciones totales (incluye fallos y cambios de arma) | 15 a 20; 17 a 23 desde el nivel 10 y 19 a 26 desde el 20 |
 | Daño medio por impacto                              | 5 a 12           |
 | Duración de la animación                            | 25 a 45 segundos |
 | Combates que llegan al tope de turnos               | < 0.5%           |
@@ -83,9 +76,9 @@ Nivel 10 contra nivel 10: mismo número de impactos aproximado, no más. La prog
 
 ---
 
-## 4. Implementación actual en el motor (ENGINE_VERSION 5)
+## 4. Implementación actual en el motor (ENGINE_VERSION 8)
 
-> **Nota:** Las desviaciones respecto al documento original de diseño están medidas y justificadas. Ver `CLAUDE.md` §§108–150 para el detalle numérico y la trazabilidad al script `pnpm balance`.
+> **Nota:** aquí solo van las reglas vigentes. Qué cambió en cada motor, por qué y con qué medidas está en `docs/historia-motores.md`; cómo se mide el balance, en `.claude/rules/combate.md`.
 
 ### 4.1 Vida
 
@@ -93,26 +86,24 @@ Nivel 10 contra nivel 10: mismo número de impactos aproximado, no más. La prog
 maxHp = floor(40 + endurance * 5 + level * 3)
 ```
 
-_(Ajustado en el motor 8: con `30 + 6·aguante`, a nivel 1 un punto de aguante valía el triple que uno de agilidad. Las dos rectas se cruzan en aguante 10. Con 2 o 2,5 por nivel los combates quedaban por debajo de los objetivos desde el nivel 10.)_
-
-- La base cambió de 50 a 30 en ENGINE_VERSION 4; el término por nivel pasó de 1.5 a 3 al quitar el redondeo de la fuerza. Ver `packages/engine/src/brute.ts:54`.
+Ver `maxHpFor` en `packages/engine/src/brute.ts`.
 
 ### 4.2 Combos
 
-Nuevo mecanismo en la resolución de un ataque. Tras un impacto exitoso, tirar de nuevo:
+Tras un impacto exitoso, tirar de nuevo:
 
 ```
-comboChance = weapon.comboRate + speed * 3   // en porcentaje (agility * 3 hasta el motor 8, y agility * 2 antes)
+comboChance = weapon.comboRate + speed * 3   // en porcentaje
 comboChance = clamp(comboChance, 0, 45)
 ```
 
-_(Motor 8: el combo pasa de la agilidad a la velocidad. La agilidad daba esquiva, acierto y combo, y era la estadística que más valía en todos los niveles; la velocidad solo daba el intervalo y era la que menos. Así cada una tiene un papel: Reflejos es que no te toquen y acertar; Ritmo, pegar más veces. Los bichos encadenan con su velocidad, como los peleones (ver §4.8). Resuello sube la velocidad en pleno combate, y con ella el combo.)_
+Cada estadística tiene un papel: Reflejos es que no te toquen y acertar; Ritmo, pegar más veces. Los bichos encadenan con su velocidad, como los peleones (ver §4.8). Resuello sube la velocidad en pleno combate, y con ella el combo.
 
 - Máximo 3 impactos por acción.
 - Cada impacto adicional hace **70% del daño** del anterior.
 - Cada impacto adicional se tira de nuevo contra la misma probabilidad.
 - Cada impacto genera su propio evento `hit` + `damage`, para que el cliente pueda animar la secuencia.
-- **Un lanzamiento no encadena** _(motor 7)_: sea arrojadiza o un arma de mano lanzada, es un solo impacto. Antes una botija que reventaba podía pegar tres veces, y los impactos de más no gastaban tiro: con la agilidad de quien lanza (15 de media; entonces el combo salía de ella), encadenaba al tope del 45%.
+- **Un lanzamiento no encadena**: sea arrojadiza o un arma de mano lanzada, es un solo impacto.
 - `comboRate` es el **extra del arma** sobre lo que da la velocidad, no un interruptor: con 0 se encadena igual por velocidad. Por eso lo de no encadenar al lanzar va aparte.
 - `comboRate` por categoría (valores actuales en `catalog.ts`):
   - rápida: 16–19 (chaira 19, puntilla 16)
@@ -152,14 +143,14 @@ Efecto buscado: con velocidad 3 y arma rápida, el luchador acumula rachas de 2 
 
 ### 4.4 Iniciativa inicial
 
-Al comenzar el combate, el tiempo inicial de cada luchador se sortea con el PRNG en un rango pequeño en vez de empezar ambos en 0, para que el primer golpe no sea siempre del mismo lado. Ver `simulate.ts:200-210`.
+Al comenzar el combate, el tiempo inicial de cada luchador se sortea con el PRNG en un rango pequeño en vez de empezar ambos en 0, para que el primer golpe no sea siempre del mismo lado. Ver «Iniciativa inicial» en `simulate.ts`.
 
 ### 4.5 Daño
 
 ```
-base    = weapon.damage + strength * weapon.strengthScale / 100     # sin floor desde ENGINE_VERSION 4
+base    = weapon.damage + strength * weapon.strengthScale / 100     # sin floor
 variado = floor(base * rand(80, 120) / 100)
-final   = max(1, round(variado * (100 - defender.armor) / 100))   # porcentaje desde ENGINE_VERSION 8 (antes, puntos fijos); en cada impacto desde el 5
+final   = max(1, round(variado * (100 - defender.armor) / 100))   # en cada impacto
 ```
 
 Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3` en el término de escalado.
@@ -184,24 +175,17 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 | Garrafa de Greda      | 28   | arrojadiza  | 110           |
 | Cuchillos de Tiro     | 8    | arrojadiza  | 100           |
 
-> **Motor 6:** la Banqueta pasó de 18 a 22 porque ahora se rompe a menudo; la Botija, de 10 a 24 porque se lanza una sola vez; el Cascote, de 9 a 10 porque ya no es infinito.
->
-> **Motor 7:** sin combo al lanzar, las arrojadizas perdían entre el 21% y el 24% de su daño. Se compensa en el escalado (de 70 a 110; los Cuchillos, de 60 a 100) y no en el daño base: el combo venía de la agilidad y crecía con el nivel (desde el motor 8 viene de la velocidad), y subir la base las disparaba a nivel 1 (62% entre categorías) sin llegar a nivel 20.
->
-> **Motor 8:** la Vara de Fresno pasa de 9 a 10 y la Hachuela de 9 a 11. Con la esquiva relativa, el combo del ritmo y la armadura en porcentaje, las dos se quedaban en el 34% frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra. La Hachuela necesita más porque se lanza y se queda en el suelo. Con el bloqueo por fuerza, el Camote pasa de 10 a 11: se quedaba en el 35,2% a niveles 8 y 10, justo en el borde.
-
-> **Nota:** Puños vale 6 (no 3) desde que el nivel 1 empieza sin arma; con 3 el combate se iba a ~37 impactos. Con 6 vuelve a ~21, como cuando había arma por defecto.
+> **Nota:** Puños vale 6 (no 3) porque el nivel 1 empieza sin arma.
 
 ### 4.6 Defensa
 
 Resolver en este orden y registrar el evento correspondiente:
 
-1. **Esquiva:** entre peleones, `clamp(26 + (defender.agility - attacker.agility) * 2.5 - weapon.accuracyBonus, 5, 36)` por ciento (el azar tira enteros, así que el medio punto se pierde); si ataca o defiende un bicho, `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)`.  
-   (Era `10 + agility * 2`, tope 40, y luego `17 + agility * 3`. Desde el motor 8 cuenta la diferencia de agilidad: con la del defensor sola, desde el nivel 15 casi todos estaban en el techo y un punto de agilidad no valía nada. Primero fue 3 por punto de diferencia; bajó a 2,5 con el bloqueo por fuerza, porque la agilidad era la estadística que más valía por punto y el Camote quedaba fuera de la banda. Ver `dodgeChance` en `simulate.ts`.)
-2. **Bloqueo:** la pasiva **Mano Zurda** da `block: 15%`, y entre peleones se suma la **fuerza**: `clamp(defender.strength - attacker.strength, 0, 10)` (motor 8; `bloqueoPorFuerza`), así que solo para por fuerza quien tiene más que su atacante. Es flojo a propósito: con una base para todos o 2 por punto, la fuerza (que ya da el daño) pasaba a ser la mejor estadística, y cada bloqueo tira la rotura del arma del atacante. Con bichos, solo Mano Zurda.
-3. **Contraataque tras esquivar:** suma tres partes. Entre peleones, los **reflejos**: `clamp(5 + (defender.agility - attacker.agility) * 2, 0, 20)` (motor 8; `contraPorReflejos` en `simulate.ts`), así que con reflejos iguales es un 5% y quien tiene 3 o más puntos menos no contesta por reflejos. Un **arma larga** en la mano añade 25 (`COUNTER_LARGA`), y **Revire** su 20. Con bichos solo cuentan el arma larga y Revire.
+1. **Esquiva:** entre peleones, `clamp(26 + (defender.agility - attacker.agility) * 2.5 - weapon.accuracyBonus, 5, 36)` por ciento (el azar tira enteros, así que el medio punto se pierde); si ataca o defiende un bicho, `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)`. Ver `dodgeChance` en `simulate.ts`.
+2. **Bloqueo:** la pasiva **Mano Zurda** da `block: 15%`, y entre peleones se suma la **fuerza**: `clamp(defender.strength - attacker.strength, 0, 10)` (`bloqueoPorFuerza`), así que solo para por fuerza quien tiene más que su atacante. Es flojo a propósito. Con bichos, solo Mano Zurda.
+3. **Contraataque tras esquivar:** suma tres partes. Entre peleones, los **reflejos**: `clamp(5 + (defender.agility - attacker.agility) * 2, 0, 20)` (`contraPorReflejos` en `simulate.ts`), así que con reflejos iguales es un 5% y quien tiene 3 o más puntos menos no contesta por reflejos. Un **arma larga** en la mano añade 25 (`COUNTER_LARGA`), y **Revire** su 20. Con bichos solo cuentan el arma larga y Revire.
 4. **Contraataque — Revire (pasiva):** también tras **encajar un golpe**, con su 20% (sin reflejos ni arma larga, que necesitan el hueco de la esquiva).
-5. Un contraataque no admite otro de vuelta y es un golpe normal (con su combo). Con una **arrojadiza** en la mano se **lanza** al que atacaba, como cualquier ataque con ella (motor 8: antes pegaba de cerca con ella). Evento `counter` y después el `attack` (o `throwWeapon` y `attack`). Ver `contestar` en `simulate.ts`.
+5. Un contraataque no admite otro de vuelta y es un golpe normal (con su combo). Con una **arrojadiza** en la mano se **lanza** al que atacaba, como cualquier ataque con ella. Evento `counter` y después el `attack` (o `throwWeapon` y `attack`). Ver `contestar` en `simulate.ts`.
 
 ### 4.7 Gestión de armas
 
@@ -209,18 +193,18 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 
 - Sacar un arma del inventario (acción que consume turno). Evento `drawWeapon`.
 - Descartar el arma en mano para sacar otra.
-- Lanzar el arma en mano: cada arma lleva `throwWeight`, el peso de la acción lanzar en el sorteo de cada turno (0 = nunca). Hoy solo la Hachuela lo tiene entre las de mano _(motor 7)_; la idea es que con el tiempo todas se puedan lanzar, cada una con su peso. Lanzada pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (su `throwWeight`, 12, frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
-- **Qué arma se empuña** _(motor 7)_: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
+- Lanzar el arma en mano: cada arma lleva `throwWeight`, el peso de la acción lanzar en el sorteo de cada turno (0 = nunca). Hoy solo la Hachuela lo tiene entre las de mano; la idea es que con el tiempo todas se puedan lanzar, cada una con su peso. Lanzada pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (su `throwWeight`, 12, frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
+- **Qué arma se empuña**: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
-- **Arrojadizas con stock (motor 6):** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Camote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
-- **Rotura (motor 6):** cada arma de mano tiene `breakChance` (0–100), que se tira en **cada impacto que conecta**; un bloqueo cuenta como impacto y una esquiva no. Si se rompe a mitad de combo, el combo se corta ahí. Evento `weaponLost` con `reason: 'rota'`. Si el golpe tumba al rival, no se tira.
+- **Arrojadizas con stock:** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Camote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
+- **Rotura:** cada arma de mano tiene `breakChance` (0–100), que se tira en **cada impacto que conecta**; un bloqueo cuenta como impacto y una esquiva no. Si se rompe a mitad de combo, el combo se corta ahí. Evento `weaponLost` con `reason: 'rota'`. Si el golpe tumba al rival, no se tira.
 
   | Arma | breakChance |
   | --- | --- |
   | Puños, arrojadizas, bichos | 0 |
   | Chaira, Puntilla, Vara de Fresno | 1 |
-  | Jifero, Verduguillo | 2 |
+  | Jifero, Verduguillo, Hachuela | 2 |
   | Porra de Corchete | 4 |
   | Chuzo de Sereno | 5 |
   | Tranca de Portón | 8 |
@@ -240,18 +224,18 @@ Al obtener una mascota, el luchador **pierde resistencia** (y por lo tanto vida)
 
 Mínimo 0. La vida base de 40 no se ve afectada, solo la parte que viene de la resistencia.
 
-_(Motor 8: los bichos tienen velocidad, como un peleón. Muerden con un intervalo común de 130 (`MORDISCO_INTERVALO`) que su velocidad acelera, y encadenan con ella. Antes cada uno traía su intervalo (80, 105 y 130), no tenía velocidad y encadenaba con la agilidad; con 7 y 3 muerden a 76 y 100 y encadenan 21 y 9 (antes 15 y 6): un poco más, para que se sigan leyendo «rápido» y «cadencia normal».)_
+Los bichos tienen velocidad, como un peleón: muerden con un intervalo común de 130 (`MORDISCO_INTERVALO`) que su velocidad acelera, y encadenan con ella.
 
-### 4.9 Habilidades — Motor 5 (pasivas de disparo)
+### 4.9 Habilidades (pasivas de disparo)
 
-A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparos condicionales** que se arman/gastan durante el combate. Ver `simulate.ts` y `catalog.ts`:
+Las pasivas no son bonus estáticos sino **disparos condicionales** que se arman/gastan durante el combate. Ver `simulate.ts` y `catalog.ts`:
 
 | Habilidad         | Tipo    | Efecto (resumen)                                                                 |
 | ----------------- | ------- | -------------------------------------------------------------------------------- |
 | **Cuero Curtido** | pasiva  | Una vez por combate, el golpe que la tumbaría la deja con 1 de vida (`lastStand`). |
-| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 15% menos de daño (`armor: 15`). Hasta el motor 7, 2 puntos menos (y antes del 5, solo el primero). |
+| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 15% menos de daño (`armor: 15`). |
 | **Pies Ligeros**  | pasiva  | Tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo (`afterDodge`). |
-| **Brazo de Fragua** | pasiva | Su primer ataque pega x2,5, y si lo esquivan o lo paran se pierde (`firstBlow: 2.5`). Hasta el motor 7, x2 al primer golpe que conectaba. |
+| **Brazo de Fragua** | pasiva | Su primer ataque pega x2,5, y si lo esquivan o lo paran se pierde (`firstBlow: 2.5`). |
 | **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +12 de velocidad el resto del combate (`secondWind`). |
 | **Mano Zurda**    | pasiva  | 15% de bloquear un impacto (`block: 15`).                                        |
 | **Revire**        | pasiva  | 20% de contraatacar **tras encajar un golpe** (`counter: 20`).                   |
@@ -261,24 +245,20 @@ A partir de ENGINE_VERSION 5, las pasivas no son bonus estáticos sino **disparo
 | Habilidad    | Efecto                                      |
 | ------------ | ------------------------------------------- |
 | Trago Largo  | Cura 50% de la vida perdida (`heal: 50`).   |
-| Seguidilla   | Ataca tres veces seguidas, cada ataque con su esquiva, su combo y su contra (`flurry: 3`). Se llamó Zurriagazo (id `zurriagazo`); hasta el motor 7, el siguiente golpe pegaba x2. |
+| Seguidilla   | Ataca tres veces seguidas, cada ataque con su esquiva, su combo y su contra (`flurry: 3`). Su id es `zurriagazo`. |
 | Zancadilla   | **Quita el turno al rival, lo desarma y le da una patada** (`disarm` + daño a puños + salto de turno). Ver §4.10. |
 
 ### 4.10 Desarme (Zancadilla)
 
-_(Se llamó Desjarrete hasta el motor 8; su id sigue siendo `desjarrete`.)_
-
-La habilidad **Zancadilla** (activa) hace tres cosas en un solo uso:
+La habilidad **Zancadilla** (activa, id `desjarrete`) hace tres cosas en un solo uso:
 1. El rival pierde su próximo turno (se salta su acción en la cola de iniciativa).
 2. El arma del rival cae y queda inutilizable (evento `disarm`).
-3. El usuario le da una patada a las corvas (motor 8): un solo impacto, sin combo, con los números
+3. El usuario le da una patada a las corvas: un solo impacto, sin combo, con los números
    de los puños (daño, escalado de fuerza, precisión). El arma que lleve sigue en la mano y no se
    desgasta ni se rompe con la patada. **No se puede esquivar ni contraatacar** (con el rival trabado no
-   hay hueco), pero sí parar. Hasta que se ajustó el contraataque por reflejos se esquivaba y se
-   contestaba como cualquier golpe, y la maña quedaba bajo el 35% a nivel 3.
+   hay hueco), pero sí parar.
 
-Hasta el motor 7 el golpe era con el arma en mano, con su combo y su rotura. En el log no cambia
-nada: `skill`, `disarm` si el rival iba armado, `move` y un `attack` con `weapon: 'punos'`; el
+En el log: `skill`, `disarm` si el rival iba armado, `move` y un `attack` con `weapon: 'punos'`; el
 cliente lo anima como patada (`attackPatada`) porque sigue al `skill` de la Zancadilla.
 
 Ver el caso `'disarm'` de `useSkill` en `simulate.ts`.

@@ -1,0 +1,77 @@
+# Historia de los motores de combate
+
+Qué cambió en cada `ENGINE_VERSION` y por qué, con lo que se midió. **Solo hace falta para entender una decisión
+antigua o antes de deshacerla**: las reglas vigentes están en `combate.md` §4 y en `.claude/rules/combate.md`.
+
+Al subir de motor, la historia va aquí y en esos dos archivos queda solo la regla nueva.
+
+## Hasta el motor 4
+
+- **Vida:** la fórmula de partida era `50 + aguante·6`, sin término por nivel. En el motor 4 la base bajó a 30 y el
+  término por nivel pasó de 1,5 a 3: al quitar el redondeo de la fuerza subió el daño a nivel 10.
+- **Daño:** desde el motor 4 el aporte de la fuerza no se redondea; se trunca una sola vez, tras el ±20%.
+- **Puños a 6** (eran 3): el nivel 1 pasó a empezar sin arma, y con 3 el combate se iba a ~37 impactos. Con 6
+  vuelve a ~21, como cuando había arma por defecto.
+- **Esquiva:** `17 + agilidad*3` y no el `10 + agilidad*2` del documento. Con base 10 los fallos se quedaban en el
+  12,6% (objetivo, 20-35%), y el ×3 es para que un punto de agilidad valga casi lo que uno de resistencia. El techo
+  es 36 y no 40: con 40, a nivel 10 los fallos se iban al 35,6%.
+- **Combo:** era `agilidad*2`, luego `agilidad*3`.
+
+## Motor 5
+
+- Las pasivas dejan de ser bonus fijos («+N a una estadística») y pasan a dispararse en un momento del combate:
+  Cuero Curtido, Resuello, Pies Ligeros y Brazo de Fragua. El bonus fijo ya lo da subir de nivel.
+- La armadura de Callo Viejo (2 puntos) frena **cada** impacto; antes, solo el primero.
+
+## Motor 6
+
+- Las arrojadizas traen `stock`: antes eran infinitas. Las armas de mano pueden romperse (`breakChance`).
+- Daños para compensar: la Banqueta, de 18 a 22, porque se rompe a menudo; la Botija, de 10 a 24, porque se lanza
+  una sola vez; el Cascote (hoy Camote), de 9 a 10, porque ya no es infinito.
+
+## Motor 7
+
+- **Un lanzamiento no encadena.** Antes una botija que reventaba podía pegar tres veces, y los impactos de más no
+  gastaban tiro: con la agilidad de quien lanza (15 de media; entonces el combo salía de ella), encadenaba al tope
+  del 45%.
+- **Escalado de las arrojadizas**, de 70 a 110 (los Cuchillos, de 60 a 100): sin combo perdían entre el 21% y el 24%
+  de su daño. Se compensó en el escalado y no en el daño base porque el combo venía de la agilidad y crecía con el
+  nivel; subir la base las disparaba a nivel 1 (62% entre categorías) sin llegar a nivel 20. Desde el motor 8 el
+  combo sale de la velocidad: **falta ver si el escalado sigue haciendo falta**.
+- Llega la Hachuela, la primera arma de mano que se lanza.
+- **Elección de arma** (`weaponScore`): pasa a hacer la misma cuenta que el golpe. Antes contaba solo la fuerza, y
+  con el escalado de 110 daba la arrojadiza al peleón fuerte, que luego pegaba con su poca agilidad.
+
+## Motor 8
+
+- **Vida**, de `30 + 6·aguante` a `40 + 5·aguante` (más 3 por nivel): a nivel 1 un punto de aguante valía el triple
+  que uno de agilidad. Las dos rectas se cruzan en aguante 10. Con 2 o 2,5 por nivel los combates quedaban por
+  debajo de los objetivos desde el nivel 10.
+- **Combo**, de la agilidad a la velocidad. La agilidad daba esquiva, acierto y combo, y era la estadística que más
+  valía en todos los niveles; la velocidad solo daba el intervalo y era la que menos. Así cada una tiene un papel:
+  Reflejos es que no te toquen y acertar; Ritmo (se llamó Brío), pegar más veces.
+- **Armadura**, de 2 puntos fijos a un 15%: restar 2 pesaba un tercio a nivel 1 y nada a nivel 30.
+- **Esquiva entre peleones**, por diferencia de agilidad. Con la del defensor sola, desde el nivel 15 casi todos
+  estaban en el techo y un punto de agilidad no valía nada. Primero fue 3 por punto; bajó a 2,5 con el bloqueo por
+  fuerza, porque la agilidad era la que más valía por punto y el Camote quedaba fuera de la banda.
+- **Bloqueo por fuerza**, flojo a propósito: con una base para todos o 2 por punto, la fuerza (que ya da el daño)
+  pasaba a ser la mejor estadística, y cada bloqueo tira la rotura del arma del atacante. Antes solo paraba Mano Zurda.
+- **Contraataque por reflejos**, relativo como la esquiva para que no crezca con el nivel. Antes solo contestaban el
+  arma larga y Revire. Con una arrojadiza en la mano, contestar pasa a ser lanzarla: antes pegaba de cerca con ella.
+- **Brazo de Fragua**, x2,5 en el primer ataque y se pierde si no entra. Era x2 al primer golpe que entraba: la misma
+  maña que el Zurriagazo de entonces, sin poder fallar.
+- **Zurriagazo pasa a Seguidilla** (id `zurriagazo`) y ataca tres veces; antes, el siguiente golpe pegaba x2.
+- **Desjarrete pasa a Zancadilla** (id `desjarrete`) y su golpe es una patada a puños. Antes era con el arma en mano,
+  con su combo y su rotura. Al principio la patada se esquivaba y se contestaba como cualquier golpe, y la maña
+  quedaba bajo el 35% a nivel 3.
+- **Bichos con velocidad.** Antes cada uno traía su intervalo (80, 105 y 130) y encadenaba con la agilidad. Con 7 y 3
+  de velocidad, Chucho y Mastín muerden a 76 y 100 y encadenan 21 y 9 (antes 15 y 6): un poco más, para que se sigan
+  leyendo «rápido» y «cadencia normal».
+- **Armas:** la Vara de Fresno, de 9 a 10, y la Hachuela, de 9 a 11. Con los cambios de arriba se quedaban en el 34%
+  frente a 3 puntos entre los niveles 5 y 10 (la banda empieza en 35); ahora rinden como el Verduguillo y la Porra.
+  La Hachuela necesita más porque se lanza y se queda en el suelo. El Camote, de 10 a 11: con el bloqueo por fuerza se
+  quedaba en el 35,2% a niveles 8 y 10, justo en el borde.
+- **`pnpm balance` (v2)** repite con otra semilla y 15000 combates lo que cae a menos de 2 puntos del borde, por
+  dentro o por fuera. Repetir solo lo que salía fuera dejaba pasar lo que entraba por suerte: el Camote a nivel 8
+  daba 35,4% al repetir con 3000 combates y 33,8% con 15000.
+- **Objetivo de acciones totales** (`combate.md` §3), de 20-40 a 15-20 a nivel 1.

@@ -1,7 +1,7 @@
 /**
  * Iconos de app: todos salen de `public/favicon.svg`, el unico emblema que hay.
  * `pnpm --filter @camorra/web art <dir>` escribe sus SVG y se rasterizan a mano,
- * como `og.png` (ver .claude/rules/arte.md). Puro: recibe el favicon como texto.
+ * como `og.png` (ver .claude/rules/arte-imagenes.md). Puro: recibe el favicon como texto.
  */
 
 export interface Icono {
