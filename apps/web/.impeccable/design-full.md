@@ -337,8 +337,12 @@ Piezas de madera y papel que se pulsan.
   cada lado. Cabecera con título, bajada opcional y equis de 44 px; cuerpo con scroll propio; pie fijo tras una
   línea: lo secundario a la izquierda, botón principal a la derecha. Abre arriba, con el foco en el título si es
   de lectura o en el primer campo si es un formulario. Entra en 240 ms; quieto con movimiento reducido.
-- **Dónde se usa:** novedades y aviso de peleas al entrar, Opina y «Crear el mío» en la ficha ajena. Ninguna
-  ventana nueva monta su propio `<dialog>`.
+- **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena y «Crear
+  otro» en la portada de quien ya juega. Ninguna ventana nueva monta su propio `<dialog>`.
+- **Crear un peleón** (`CrearPeleon.tsx`): escena arriba y formulario debajo. Quien llega por primera vez lo
+  tiene a la vista, con la escena en el cartel; quien ya juega lo abre en el modal. Sin nombre, siluetas o
+  los de muestra; con nombre, el hombre y la mujer que saldrían; al elegir, el elegido se desliza al centro en
+  420 ms y el otro se desvanece en 200 ms (sin movimiento, si se pide reducido). Alto fijo: nada salta al escribir.
 - **Opción** (`.opcion`): casilla de `--e-5` en el acento, con título en negrita y explicación apagada debajo;
   toda la fila es zona de toque (`--toque`).
 

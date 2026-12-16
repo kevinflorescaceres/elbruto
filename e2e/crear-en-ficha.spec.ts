@@ -39,7 +39,42 @@ test('sin peleon, la ficha ajena deja crear el tuyo en un modal', async ({ page 
 
   await modal.getByRole('textbox').fill(`Mio ${Math.random().toString(36).slice(2, 7)}`);
   await modal.getByRole('radio', { name: 'Hombre' }).click();
-  await modal.getByRole('button', { name: 'Crear', exact: true }).click();
+  await modal.getByRole('button', { name: 'Crear a Mio' }).click();
   await expect(modal).toBeHidden();
   await expect(abrir).toBeHidden();
+});
+
+test('quien ya juega crea otro en un modal, con un nombre propuesto', async ({ page }) => {
+  await page.goto('/');
+  // Llega recien: el formulario esta a la vista, sin modal.
+  await page.getByRole('button', { name: 'Proponer uno' }).click();
+  await expect(page.getByLabel('Nombre del peleón')).not.toHaveValue('');
+  const primero = await page.getByLabel('Nombre del peleón').inputValue();
+  await page.getByRole('radio', { name: 'Hombre' }).click();
+  await page.getByRole('button', { name: `Crear a ${primero}` }).click();
+  await expect(page.getByRole('heading', { name: `Aquí está ${primero}` })).toBeVisible();
+
+  // Con uno solo no hay lista, pero si el boton.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Crear otro' }).click();
+  const modal = page.getByRole('dialog', { name: 'Otro peleón' });
+  await expect(modal.getByRole('textbox')).toBeFocused();
+
+  // El nombre cogido se dice, y el aviso se va al cambiarlo.
+  await modal.getByRole('textbox').fill(primero);
+  await modal.getByRole('radio', { name: 'Mujer' }).click();
+  const deElla = page.getByRole('dialog', { name: 'Otra peleona' });
+  await deElla.getByRole('button', { name: `Crear a ${primero}` }).click();
+  await expect(deElla.getByRole('alert')).toContainText('ya está cogido');
+  await deElla.getByRole('button', { name: 'Proponer otro' }).click();
+  await expect(deElla.getByRole('textbox')).not.toHaveValue(primero);
+  await expect(deElla.getByRole('alert')).toHaveCount(0);
+
+  const segundo = await deElla.getByRole('textbox').inputValue();
+  await deElla.getByRole('button', { name: `Crear a ${segundo}` }).click();
+  await expect(page.getByRole('heading', { name: `Aquí está ${segundo}` })).toBeFocused();
+
+  await page.goto('/');
+  const mios = page.getByRole('region', { name: 'Mis peleones' });
+  await expect(mios.getByRole('button', { name: 'Crear otro' })).toBeVisible();
 });

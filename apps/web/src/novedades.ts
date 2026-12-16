@@ -51,6 +51,12 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-16',
     puntos: [
       {
+        tipo: 'nuevo',
+        sujeto: 'Crear un peleón',
+        texto:
+          'lo ves en grande mientras escribes su nombre, y si no se te ocurre ninguno, «Proponer uno» te da uno libre. Si ya juegas, está en el botón «Crear otro» de la portada.',
+      },
+      {
         tipo: 'cambio',
         sujeto: 'Ventanas',
         texto:

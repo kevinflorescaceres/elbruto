@@ -15,10 +15,12 @@ async function crearPeleon(
   // Sin sexo elegido no se crea: ninguna opcion viene marcada de entrada.
   await expect(page.getByRole('button', { name: 'Crear' })).toBeDisabled();
   await expect(page.getByText('Elige si es hombre o mujer.')).toBeVisible();
-  // La vista previa ensena las dos figuras hasta que se elige, y una despues.
-  await expect(page.locator('.nombre-vista svg')).toHaveCount(2);
+  // El cartel ensena las dos figuras hasta que se elige; despues, una va al centro con su nombre.
+  const escena = page.locator('.escena-crear');
+  await expect(escena.locator('.cartel')).toHaveText(['Hombre', 'Mujer']);
   await page.getByRole('radio', { name: sexo }).click();
-  await expect(page.locator('.nombre-vista svg')).toHaveCount(1);
+  await expect(escena.locator('.elegida .cartel')).toHaveText(suyo);
+  await expect(escena.locator('.fuera')).toHaveCSS('opacity', '0');
   await expect(page.getByRole('radio', { name: sexo })).toHaveAttribute('aria-checked', 'true');
   // Elegido el sexo, ya es un peleon concreto: la etiqueta concuerda.
   await expect(

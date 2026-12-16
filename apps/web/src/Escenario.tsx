@@ -16,24 +16,38 @@ export interface Figura {
   /** Sin nombre no hay cartel. */
   nombre?: string;
   expresion?: Expresion;
+  /** Solo la silueta: todavia no es nadie. */
+  sombra?: boolean;
+}
+
+/** Con una elegida: esa va al centro y la otra se desvanece. */
+function lugar(i: number, elegida: number | null | undefined): string {
+  const lado = i === 1 ? 'rival' : '';
+  if (elegida == null) return lado;
+  return `${lado} ${i === elegida ? 'elegida' : 'fuera'}`;
 }
 
 export function Escenario({
   figuras,
   alto = 150,
   className,
+  elegida,
 }: {
   figuras: Figura[];
   alto?: number;
   className?: string;
+  /** Cual de las dos se ha elegido. Solo con la clase `escena-crear`. */
+  elegida?: number | null;
 }) {
   return (
     // Decorativo: quien sale ya esta dicho en el texto de la pagina.
     <div className={className === undefined ? 'escenario' : `escenario ${className}`} aria-hidden>
       {figuras.map((f, i) => (
         // El segundo mira hacia el primero. Solo la figura: el cartel se lee igual.
-        <figure key={f.slug} className={i === 1 ? 'rival' : undefined}>
-          <div className="escenario-figura">
+        // La clave es el sitio: al crear, el hombre y la mujer comparten slug, y al
+        // cambiar de nombre la figura tiene que ser la misma para poder deslizarse.
+        <figure key={i} className={lugar(i, elegida)}>
+          <div className={f.sombra === true ? 'escenario-figura sombra' : 'escenario-figura'}>
             <Fighter
               appearance={f.appearance}
               slug={f.slug}

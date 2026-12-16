@@ -27,6 +27,7 @@ import {
   levelUpSchema,
   meSchema,
   okResponse,
+  nombrePropuestoSchema,
   opponentsSchema,
   outfitResponse,
   rankingSchema,
@@ -95,6 +96,7 @@ export const api = {
   hoy: () => call(hoySchema, '/hoy'),
   rivalDelDia: (slug: string) =>
     call(rivalDelDiaSchema, `/brutes/${encodeURIComponent(slug)}/rival-del-dia`),
+  nombrePropuesto: () => call(nombrePropuestoSchema, '/nombres/propuesto'),
   createBrute: (name: string, gender: Gender, masterSlug?: string) =>
     call(createBruteResponse, '/brutes', post({ name, gender, masterSlug })),
   claimPreview: (token: string) =>

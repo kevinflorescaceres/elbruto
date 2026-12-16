@@ -1,5 +1,5 @@
 import { AvisarPeleas } from '../AvisarPeleas.js';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { createBrute, getSkill } from '@camorra/engine';
@@ -18,9 +18,9 @@ import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Cuenta } from '../Cuenta.js';
 import { useMe, usePendientes } from '../hooks.js';
 import { segun } from '../genero.js';
-import { FormularioNombre, useCrearPeleon } from '../CrearPeleon.js';
+import { EscenaCrear, FormularioCrear, useCrearPeleon } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
-import { Escenario } from '../Escenario.js';
+import { Modal } from '../Modal.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
@@ -263,9 +263,12 @@ export function MisPeleones({
   brutes,
   principal,
   sinTitulo = false,
+  accion,
 }: {
   brutes: BruteProfile[];
   principal: boolean;
+  /** Al lado del titulo: «Crear otro». */
+  accion?: ReactNode;
   /** En /mis-peleones el titulo ya es el de la pagina. */
   sinTitulo?: boolean;
 }) {
@@ -288,7 +291,12 @@ export function MisPeleones({
         ? { 'aria-label': 'Mis peleones' }
         : { 'aria-labelledby': 'mis-peleones-titulo' })}
     >
-      {!sinTitulo && <h2 id="mis-peleones-titulo">Mis peleones</h2>}
+      {!sinTitulo && (
+        <div className="titulo-con-accion">
+          <h2 id="mis-peleones-titulo">Mis peleones</h2>
+          {accion}
+        </div>
+      )}
       {conControles && (
         <ControlesPeleones
           buscador={buscador}
@@ -402,9 +410,12 @@ export function Home() {
   const [creado, setCreado] = useState<BruteProfile | null>(() =>
     creadoEnOtraPantalla(location.state),
   );
-  const { name, setName, gender, setGender, ayuda, create } = useCrearPeleon(masterSlug, (brute) =>
-    setCreado(brute),
-  );
+  // Quien ya juega crea otro en un modal; quien llega, en la pagina.
+  const [creando, setCreando] = useState(false);
+  const nuevo = useCrearPeleon(masterSlug, (brute) => {
+    setCreado(brute);
+    setCreando(false);
+  });
 
   const misPeleones = me.data?.brutes ?? [];
   const reclutamiento = recluta(
@@ -412,8 +423,6 @@ export function Home() {
     maestro,
     misPeleones.map((b) => b.slug),
   );
-  // Si te recluta alguien, en el escenario esta el: dice mas que dos de muestra.
-  const escena = reclutamiento.tipo === 'valido' ? [reclutamiento.maestro] : MUESTRA;
   // Quien ya tiene peleones y no viene por un enlace de otro, viene a jugar.
   const veterano = misPeleones.length > 0 && reclutamiento.tipo === 'ninguno';
   // Lo de hoy: la tabla del dia, el cierre y las peleas que ver. Solo para quien ya juega.
@@ -425,18 +434,7 @@ export function Home() {
       : reclutamiento.tipo === 'aviso'
         ? reclutamiento.texto
         : null;
-  const formulario = (titulo: string) => (
-    <FormularioNombre
-      titulo={titulo}
-      name={name}
-      setName={setName}
-      gender={gender}
-      setGender={setGender}
-      ayuda={ayuda}
-      create={create}
-      aviso={aviso}
-    />
-  );
+  const crearOtro = <Boton onClick={() => setCreando(true)}>Crear otro</Boton>;
 
   const enlaces = pendientes.map((enlace) => (
     <EnlaceRecuperacion
@@ -487,31 +485,36 @@ export function Home() {
                 </span>
               </>
             ),
-            // Decorativa: el nombre ya va en el texto, o son de muestra.
+            // Al escribir, el cartel ensena a quien sale: los de muestra dejan su sitio.
+            // Si te recluta alguien, se queda y el tuyo sale a su lado.
             extra: (
-              <Escenario
+              <EscenaCrear
                 className="portada-escena"
-                figuras={escena.map((brute) => ({
-                  appearance: brute.appearance,
-                  slug: brute.slug,
-                  weapon: armaVisible(brute.weapons),
-                  nombre: brute.name,
-                }))}
+                nuevo={nuevo}
+                muestra={MUESTRA}
+                maestro={reclutamiento.tipo === 'valido' ? reclutamiento.maestro : undefined}
               />
             ),
           };
 
   return (
     <Pagina cabecera={cabecera}>
+      {/* Antes que la tarjeta del recien creado: al cerrarse devuelve el foco al boton
+          que lo abrio, y despues la tarjeta se lo lleva a su titulo. */}
+      {(creado !== null || veterano) && (
+        <Modal
+          abierto={creando}
+          alCerrar={() => setCreando(false)}
+          titulo={segun(nuevo.gender ?? undefined, 'Otro peleón', 'Otra peleona')}
+          foco="campo"
+        >
+          <EscenaCrear nuevo={nuevo} />
+          <FormularioCrear nuevo={nuevo} />
+        </Modal>
+      )}
       {creado !== null ? (
         <>
-          <RecienCreado
-            brute={creado}
-            otro={() => {
-              create.reset();
-              setCreado(null);
-            }}
-          />
+          <RecienCreado brute={creado} otro={() => setCreando(true)} />
           {enlaces}
         </>
       ) : veterano ? (
@@ -524,16 +527,26 @@ export function Home() {
             reintentar={() => void hoy.refetch()}
           />
           {/* Con uno solo, el boton de arriba ya lo ensena: la lista lo repetiria. */}
-          {misPeleones.length > 1 && <MisPeleones brutes={misPeleones} principal />}
+          {misPeleones.length > 1 ? (
+            <MisPeleones brutes={misPeleones} principal accion={crearOtro} />
+          ) : (
+            <section className="portada-seccion" aria-labelledby="otro-peleon-titulo">
+              <div className="titulo-con-accion">
+                <h2 id="otro-peleon-titulo">¿Otro peleón?</h2>
+                {crearOtro}
+              </div>
+              <p className="apagado">Cada uno tiene sus propias peleas al día.</p>
+            </section>
+          )}
           {enlaces}
-          <div className="portada-seccion">
-            {formulario(segun(gender ?? undefined, 'Otro peleón', 'Otra peleona'))}
-          </div>
         </>
       ) : (
         <>
           <div className="portada-form">
-            {formulario(segun(gender ?? undefined, 'Nuevo peleón', 'Nueva peleona'))}
+            <Tarjeta>
+              {aviso !== null && <p className="apagado recluta-texto">{aviso}</p>}
+              <FormularioCrear nuevo={nuevo} enLinea />
+            </Tarjeta>
           </div>
           {enlaces}
           {/* Tiene peleones pero viene por el enlace de otro: abajo, por si acaso. */}

@@ -49,6 +49,7 @@ import {
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { checkName } from './names.js';
+import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
 import { avisarReporte } from './notify.js';
 import { redactarEnTexto, redactarTokens } from './redact.js';
@@ -183,6 +184,25 @@ export function registerRoutes(
   const HORA_MS = 60 * 60 * 1000;
   const DIA_MS = 24 * HORA_MS;
   const strictLimit = { config: { rateLimit: { max: createLimit, timeWindow: '1 hour' } } };
+
+  // Sin tope propio: se pulsa varias veces seguidas, y el global ya protege.
+  app.get('/api/nombres/propuesto', async () => {
+    const name = await proponerNombre(
+      (nombre) => {
+        const check = checkName(nombre);
+        return check.ok ? check.slug : null;
+      },
+      async (slugs) => {
+        const filas = await prisma.brute.findMany({
+          where: { slug: { in: slugs } },
+          select: { slug: true },
+        });
+        return new Set(filas.map((f) => f.slug));
+      },
+    );
+    if (name === null) throw new HttpError(503, 'No quedan nombres que proponer. Escribe el tuyo.');
+    return { name };
+  });
 
   app.post('/api/brutes', strictLimit, async (request, reply) => {
     const { name, gender, masterSlug } = createBruteBody.parse(request.body);

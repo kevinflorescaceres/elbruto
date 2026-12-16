@@ -15,7 +15,7 @@ export interface AyudaNombre {
   valido: boolean;
 }
 
-const IDENTIDAD = 'De él salen su cara y sus estadísticas, y no se puede cambiar.';
+const IDENTIDAD = 'De él salen su cara y sus estadísticas.';
 
 export function ayudaNombre(name: string): AyudaNombre {
   const limpio = name.trim();
@@ -49,8 +49,7 @@ export function ayudaNombre(name: string): AyudaNombre {
     };
   }
   return {
-    texto:
-      'Así saldrá. La cara y las estadísticas salen del nombre; el sexo lo eliges tú. Nada de esto se puede cambiar.',
+    texto: 'El nombre y el sexo no se pueden cambiar después.',
     tipo: 'info',
     valido: true,
   };
