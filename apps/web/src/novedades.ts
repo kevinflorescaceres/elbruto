@@ -54,7 +54,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'nuevo',
         sujeto: 'Crear un peleón',
         texto:
-          'lo ves en grande mientras escribes su nombre, y si no se te ocurre ninguno, «Proponer uno» te da uno libre. Si ya juegas, está en el botón «Crear otro» de la portada.',
+          'lo ves en grande mientras escribes su nombre, y si no se te ocurre ninguno, «Proponer uno» te da uno libre. Si ya juegas, está en el botón «Crear otro» de la portada y de Mis peleones.',
       },
       {
         tipo: 'nuevo',

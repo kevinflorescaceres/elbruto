@@ -3152,7 +3152,7 @@ details.novedad-categoria[open] summary {
   }
 }
 
-/* «Mis peleones» con «Crear otro» al lado. */
+/* «Mis peleones» (o una frase, en su pagina) con «Crear otro» al lado. */
 .titulo-con-accion {
   display: flex;
   justify-content: space-between;
@@ -3161,7 +3161,7 @@ details.novedad-categoria[open] summary {
   margin-bottom: var(--e-4);
 }
 
-.titulo-con-accion h2 {
+.titulo-con-accion :is(h2, p) {
   margin: 0;
 }
 
