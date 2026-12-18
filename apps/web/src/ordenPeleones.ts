@@ -99,6 +99,15 @@ export function filtrarPeleones(brutes: readonly BruteProfile[], texto: string):
   return brutes.filter((b) => plano(b.name).includes(buscado));
 }
 
+/** Cuantos se ven en cada tanda; despues, todos. Pares: en el escritorio van de a dos por fila. */
+const TANDAS = [6, 12];
+
+/** Cuantos peleones de la lista se ven en esa tanda. No se corta para esconder uno solo. */
+export function cuantosSeVen(total: number, tanda: number): number {
+  const tope = TANDAS[tanda] ?? total;
+  return total - tope <= 1 ? total : tope;
+}
+
 function esOrden(valor: string | undefined): valor is Orden {
   return ORDENES.some((o) => o.id === valor);
 }

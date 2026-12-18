@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BruteProfile } from '@camorra/shared';
 import {
+  cuantosSeVen,
   filtrarPeleones,
   guardarOrden,
   leerOrden,
@@ -157,5 +158,22 @@ describe('leerOrden / guardarOrden', () => {
     };
     expect(leerOrden(roto)).toEqual({ orden: ORDEN_POR_DEFECTO, inversa: false });
     expect(() => guardarOrden({ orden: 'nivel', inversa: false }, roto)).not.toThrow();
+  });
+});
+
+describe('cuantosSeVen', () => {
+  it('seis, doce y despues todos', () => {
+    expect([0, 1, 2].map((tanda) => cuantosSeVen(20, tanda))).toEqual([6, 12, 20]);
+  });
+
+  it('no corta la lista para esconder uno solo', () => {
+    expect(cuantosSeVen(7, 0)).toBe(7);
+    expect(cuantosSeVen(8, 0)).toBe(6);
+    expect(cuantosSeVen(13, 1)).toBe(13);
+  });
+
+  it('con pocos se ven todos', () => {
+    expect(cuantosSeVen(2, 0)).toBe(2);
+    expect(cuantosSeVen(6, 0)).toBe(6);
   });
 });

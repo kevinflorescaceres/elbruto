@@ -324,6 +324,13 @@ Piezas de madera y papel que se pulsan.
 - **Border:** tinta, 2 px.
 - **Internal Padding:** 16 px. Al elegirla, borde y anillo interior en rojo de vino sobre papel hundido,
   y hundida sobre su canto.
+- **Mis peleones** (`TarjetaPeleon`, `.peleon-propio`, en la portada y en su página): la misma tarjeta en
+  el móvil y en el escritorio. A la izquierda, el busto (`Fighter` con `encuadre="busto"`) en un recuadro de papel
+  hundido, con el nivel de pie; a la derecha, a todo el ancho, nombre, victorias y derrotas en cifras, cómo está hoy
+  («Quedan 6 peleas hoy», «Mejora pendiente») y el botón. Los renglones son siempre los mismos, así que todas miden lo
+  mismo. Un nombre largo achica su
+  letra (`anchoNombre.ts`) en vez de bajar a otra línea.
+  Con muchos, se ven seis, luego doce y luego todos («Ver 6 más»); buscando, todos los que coinciden.
 
 ### Inputs / Fields
 
