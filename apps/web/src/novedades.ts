@@ -66,7 +66,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Ficha',
         texto:
-          'en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo (se cierra con la equis) en vez de pegarte media pantalla arriba.',
+          'en el móvil, la barra de arriba se queda a mano al bajar, y lo que dice un arma, una maña o un bicho sale en una hoja abajo (se cierra con la equis) en vez de pegarte media pantalla arriba.',
       },
     ],
   },

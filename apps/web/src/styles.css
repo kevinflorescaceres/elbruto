@@ -1458,10 +1458,34 @@ main:has(.confirmar) + .pie,
   /*
    * En el movil la barra es la marca, Opina y Menú: con Torneos y Ranked los
    * enlaces no caben junto a la marca, y una segunda fila empujaba el combate.
+   * Se queda pegada arriba al bajar, en una sola fila (pegada, una segunda se
+   * comeria la pantalla). Su alto lo descuentan lo pegado arriba y los saltos a anclas.
    */
+  :root {
+    --alto-barra: 3.75rem;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--alto-barra) + var(--e-3));
+  }
+
   .barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    min-height: var(--alto-barra);
     gap: 0 var(--e-2);
     padding-inline: var(--e-3);
+  }
+
+  /* Por debajo de 352 px, marca, Beta, Opina y Menú no caben en una fila: el sello
+     es lo que sobra (la pagina de novedades y Opina ya dicen que es una beta). */
+  @media (max-width: 21.99rem) {
+    .sello-beta {
+      display: none;
+    }
   }
 
   .marca {
@@ -2089,7 +2113,7 @@ details.novedad-categoria[open] summary {
    forma de cambiar de seccion. Las anclas dejan su alto de aire (--glosario-aire). */
 .glosario-saltos {
   position: sticky;
-  top: 0;
+  top: var(--alto-barra, 0px);
   /* Por encima de la cabecera pegada de las tablas (2 y 3): al acabarse la tabla,
      la cabecera sube con ella y se pintaba encima de los saltos. */
   z-index: 4;
@@ -2207,7 +2231,7 @@ details.novedad-categoria[open] summary {
 
 .glosario-tabla-caja {
   overflow: auto;
-  max-height: calc(100dvh - var(--glosario-saltos) - var(--e-4));
+  max-height: calc(100dvh - var(--alto-barra, 0px) - var(--glosario-saltos) - var(--e-4));
   scroll-margin-top: calc(var(--glosario-saltos) + var(--e-2));
   border: var(--borde) solid var(--linea);
   border-radius: var(--radio);
@@ -5485,7 +5509,16 @@ main.ancha,
 }
 
 @media (max-width: 47.99rem) and (max-height: 30rem) {
-  /* Telefono apaisado: el escenario entero y estrecho en vez de una franja recortada. */
+  /* Telefono apaisado: no hay alto para pegar nada arriba, ni la barra. Suelto, el
+     escenario entero y estrecho en vez de una franja recortada. */
+  :root {
+    --alto-barra: 0px;
+  }
+
+  .barra-superior {
+    position: relative;
+  }
+
   .escena-pegada {
     position: static;
     box-shadow: none;

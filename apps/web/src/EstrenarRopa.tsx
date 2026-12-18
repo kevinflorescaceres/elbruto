@@ -15,15 +15,20 @@ const CALMA_MS = 150;
 const TOPE_MS = 2000;
 
 /**
- * Trae la tarjeta a la vista y le pasa el foco al titulo. Nada va pegado arriba
- * (el escenario va suelto en el movil y en escritorio esta en la otra columna).
+ * Trae la tarjeta a la vista y le pasa el foco al titulo. La barra va pegada arriba
+ * en el movil (salvo apaisado) y la taparia: se baja hasta justo debajo de ella.
  */
 function llevarHasta(titulo: HTMLElement) {
   titulo.focus({ preventScroll: true });
   const tarjeta = titulo.closest('.estrenar-ropa');
   if (tarjeta === null) return;
   const caja = tarjeta.getBoundingClientRect();
-  const arriba = HOLGURA;
+  const barra = document.querySelector('.barra-superior');
+  const tapa =
+    barra !== null && getComputedStyle(barra).position === 'sticky'
+      ? barra.getBoundingClientRect().height
+      : 0;
+  const arriba = tapa + HOLGURA;
   if (caja.top >= arriba && caja.bottom <= window.innerHeight) return;
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({
