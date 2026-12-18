@@ -1,5 +1,13 @@
 import { describe as group, expect, it } from 'vitest';
-import { campoDeApariencia, createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
+import {
+  campoDeApariencia,
+  createBrute,
+  FISTS,
+  getWeapon,
+  OUTFIT_DE_SIEMPRE,
+  PETS,
+  WEAPONS,
+} from '@camorra/engine';
 import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
   ATUENDOS,
@@ -23,6 +31,7 @@ import {
   lookFrom,
   MASCOTAS,
   montarCabeza,
+  type NombrePieza,
   PALETA,
   profundidad,
   PUNO,
@@ -51,6 +60,95 @@ import {
 
 const PARTES = new Set<PartName>(RIG.map((p) => p.name));
 
+// --- Para mirar el dibujo por lo que se ve, no por como esta escrito ---
+
+type Punto = [number, number];
+
+/** Las piezas con un nombre (`Shape.pieza`), en su orden de pintado. */
+const piezas = (formas: readonly Shape[], nombre: NombrePieza): Shape[] =>
+  formas.filter((f) => f.pieza === nombre);
+
+/** Los puntos de una ruta; de un circulo (arcos relativos), los cuatro de sus cantos. */
+const contorno = (d: string): Punto[] => {
+  const arco = /^M (\S+) (\S+) a (\S+) (\S+) /.exec(d);
+  if (arco === null) return puntosDe(d, 20);
+  const [x, y, rx, ry] = arco.slice(1).map(Number) as [number, number, number, number];
+  return [
+    [x, y],
+    [x + rx, y - ry],
+    [x + 2 * rx, y],
+    [x + rx, y + ry],
+  ];
+};
+
+/** El centro de la caja de una forma. */
+const centro = ({ d }: Shape): Punto => {
+  const puntos = contorno(d);
+  const medio = (ns: number[]) => (Math.min(...ns) + Math.max(...ns)) / 2;
+  return [medio(puntos.map(([x]) => x)), medio(puntos.map(([, y]) => y))];
+};
+
+/** Lo que hay de un punto a una linea quebrada. */
+const distancia = ([x, y]: Punto, linea: Punto[]): number => {
+  let d = Infinity;
+  for (let i = 0; i + 1 < linea.length; i++) {
+    const [ax, ay] = linea[i]!;
+    const [bx, by] = linea[i + 1]!;
+    const l = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t =
+      l === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l));
+    d = Math.min(d, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
+  }
+  return d;
+};
+
+const dentro = ([x, y]: Punto, poligono: Punto[]): boolean => {
+  let c = false;
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+    const [xi, yi] = poligono[i]!;
+    const [xj, yj] = poligono[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+
+/**
+ * Que parte de unas lineas (0 a 1) cae sobre la tinta de otras formas: su
+ * relleno o su trazo.
+ */
+const tapado = (lineas: Shape[], tinta: Shape[]): number => {
+  const formas = tinta
+    .filter((s) => !/a /.test(s.d))
+    .map((s) => ({
+      poligono: puntosDe(s.d),
+      medio: s.stroke === false ? 0 : (s.trazo ?? 3) / 2,
+      relleno: s.trazo === undefined,
+    }));
+  const puntos = lineas.flatMap((s) =>
+    puntosDe(s.d, 20).flatMap((p, i, ps) => {
+      const q = ps[i + 1];
+      const tramo: Punto[] =
+        q === undefined
+          ? [p]
+          : [0, 1, 2, 3, 4, 5].map((k) => [
+              p[0] + ((q[0] - p[0]) * k) / 6,
+              p[1] + ((q[1] - p[1]) * k) / 6,
+            ]);
+      return tramo.map((punto) => ({ punto, margen: (s.trazo ?? 3) / 4 }));
+    }),
+  );
+  const bajo = puntos.filter(({ punto, margen }) =>
+    formas.some(
+      ({ poligono, medio, relleno }) =>
+        (relleno && dentro(punto, poligono)) || distancia(punto, poligono) < medio + margen,
+    ),
+  );
+  return bajo.length / puntos.length;
+};
+
+/** Lo mas que se puede tapar de una ceja: un roce en una punta no cuenta. */
+const CEJA_TAPADA = 0.3;
+
 group('rig', () => {
   it('cada parte cuelga de otra que existe, y solo la cadera de nada', () => {
     const vistas = new Set<PartName>();
@@ -74,26 +172,25 @@ const esVictoria = (name: AnimName): boolean => (VICTORIAS as readonly string[])
 group('animaciones', () => {
   const nombres = Object.keys(ANIMATIONS) as AnimName[];
 
-  it('estan las 12 que pide el plan, mas el cruzado del uno-dos y la patada de Desjarrete', () => {
-    expect(nombres).toEqual([
-      'idle',
-      'walk',
-      'attackRapida',
-      'attackPatada',
-      'attackPesada',
-      'attackLarga',
-      'attackArrojadiza',
-      'attackCruzado',
-      'hit',
-      'evade',
-      'block',
-      'throw',
-      'death',
-      'victory',
-      'victoryBiceps',
-      'victorySalto',
-      'victoryChulo',
-    ]);
+  it('estan las que pide el plan: una por lo que pasa en un combate', () => {
+    // Lo que no puede faltar. Las de mas (otra victoria, otro golpe) caben sin
+    // tocar el test: las revisan los de abajo, que recorren `nombres`.
+    expect(nombres).toEqual(
+      expect.arrayContaining([
+        'idle',
+        'walk',
+        'attackRapida',
+        'attackPesada',
+        'attackLarga',
+        'attackArrojadiza',
+        'hit',
+        'evade',
+        'block',
+        'throw',
+        'death',
+        'victory',
+      ]),
+    );
   });
 
   it('los keyframes van de 0 a 1 sin retroceder y tocan partes reales', () => {
@@ -278,8 +375,10 @@ group('animaciones', () => {
     expect(capaDe('armBack', -0.5)).toBeLessThan(torso);
     expect(capaDe('armFront', -0.5)).toBeGreaterThan(torso);
     expect(capaDe('armFront', -0.5)).toBeLessThan(cabeza);
-    // La carga del cruzado se enrosca: por eso su brazo va detras.
-    const carga = ANIMATIONS.attackCruzado.frames.find((f) => f.parts.armBack?.x === -3);
+    // La carga del cruzado (el frame de antes del contacto) se enrosca: por eso
+    // su brazo va detras.
+    const { frames, contacto } = ANIMATIONS.attackCruzado;
+    const carga = frames[frames.findIndex((f) => f.t === contacto) - 1];
     expect(brazoAtrasDelante(carga?.parts.torso?.giro ?? 0)).toBe(false);
   });
 
@@ -413,9 +512,7 @@ group('animaciones', () => {
       const arriba = puntos(escote.d).filter((p) => p.y <= yCuello);
       expect(medio(cuello), `giro ${giro}`).toBeCloseTo(medio(arriba), 0);
       // La nariz va hacia donde gira el torso.
-      const nariz = medio(
-        puntos(cabeza.debajo.find((f) => f.fill === 'oscuro' && f.trazo === 2.2)!.d),
-      );
+      const nariz = medio(piezas(cabeza.debajo, 'nariz').flatMap((f) => puntos(f.d)));
       expect(Math.sign(Math.round(nariz)), `giro ${giro}`).toBe(Math.sign(giro));
     }
   });
@@ -428,13 +525,6 @@ group('animaciones', () => {
   });
 
   it('la amarra del parche no pasa por el ojo sano, gire o no la cabeza', () => {
-    const numeros = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
-    const aSegmento = (px: number, py: number, [ax, ay, bx, by]: number[]) => {
-      const dx = bx! - ax!;
-      const dy = by! - ay!;
-      const t = Math.max(0, Math.min(1, ((px - ax!) * dx + (py - ay!) * dy) / (dx * dx + dy * dy)));
-      return Math.hypot(px - (ax! + t * dx), py - (ay! + t * dy));
-    };
     for (const gender of [undefined, 'female'] as const) {
       for (const giro of GIROS) {
         const cabeza = cabezaPorCapas(
@@ -442,24 +532,23 @@ group('animaciones', () => {
           undefined,
           giro,
         );
-        // El ojo sano es el circulo de los ojos mas a la derecha (el parche tapa el izquierdo).
-        const ojos = cabeza.caras.neutral
-          .filter((f) => f.fill === 'oscuro' && f.d.includes(' a '))
-          .map((f) => {
-            const [x, y, r] = numeros(f.d);
-            return { x: x! + r!, y: y!, r: r! };
-          });
-        const sano = ojos.reduce((a, b) => (b.x > a.x ? b : a));
-        const amarra = cabeza.encima.find((f) => f.trazo !== undefined)!;
-        const tramos = amarra.d
-          .split('M')
-          .filter((t) => t.trim() !== '')
-          .map(numeros);
-        for (const tramo of tramos) {
-          // Con la mitad de su trazo y un pelo de aire.
-          expect(aSegmento(sano.x, sano.y, tramo), `giro ${giro}`).toBeGreaterThan(
-            sano.r + 1.3 + 1,
-          );
+        // El ojo sano es el que queda mas lejos del parche.
+        const [parche] = piezas(cabeza.encima, 'parche');
+        const delParche = (f: Shape) => distancia(centro(f), [centro(parche!), centro(parche!)]);
+        const [sano] = piezas(cabeza.caras.neutral, 'pupila').sort(
+          (a, b) => delParche(b) - delParche(a),
+        );
+        const radio = centro(sano!)[1] - Math.min(...contorno(sano!.d).map(([, y]) => y));
+        const amarras = piezas(cabeza.encima, 'amarra');
+        expect(amarras.length).toBeGreaterThan(0);
+        for (const amarra of amarras) {
+          // Cada tramo suelto por su lado: entre uno y otro no hay tinta.
+          for (const tramo of amarra.d.split('M').filter((t) => t.trim() !== '')) {
+            // Con la mitad de su trazo y un pelo de aire.
+            expect(distancia(centro(sano!), puntosDe(`M${tramo}`)), `giro ${giro}`).toBeGreaterThan(
+              radio + (amarra.trazo ?? 3) / 2 + 1,
+            );
+          }
         }
       }
     }
@@ -606,17 +695,13 @@ group('armas', () => {
       JSON.stringify(weaponShapes({ id: w.id, category: w.category, reach: w.reach })),
     );
     expect(new Set(siluetas).size).toBe(WEAPONS.length);
+    // Por las rutas: la de su categoria en otro color seria la misma silueta.
+    const rutas = (formas: Shape[]) => formas.map((s) => s.d);
     for (const w of WEAPONS) {
       const propia = weaponShapes({ id: w.id, category: w.category, reach: w.reach });
       const deCategoria = weaponShapes({ category: w.category, reach: w.reach });
-      expect(propia, w.id).not.toEqual(deCategoria);
+      expect(rutas(propia), w.id).not.toEqual(rutas(deCategoria));
     }
-  });
-
-  it('la hachuela lleva su propia silueta, no la de su categoria', () => {
-    const propia = weaponShapes({ id: 'hachuela', category: 'media', reach: 2 });
-    const deCategoria = weaponShapes({ category: 'media', reach: 2 });
-    expect(propia.map((s) => s.d)).not.toEqual(deCategoria.map((s) => s.d));
   });
 });
 
@@ -767,103 +852,54 @@ group('luchadoras', () => {
     for (const beard of [1, 2, 3, 4, 5]) expect(montarCabeza({ ...rasgos, beard })).toEqual(sin);
   });
 
-  it('la mellada es la media sonrisa del mellado, abierta, la misma en las luchadoras, con el hueco a un lado', () => {
+  it('la mellada es la media sonrisa del mellado, abierta, y la misma en las luchadoras', () => {
     // Un bloque relleno se leia como caja, o como perilla en una cara de mujer.
-    // En la cabeza 2, la de barbilla larga, la boca no se encoge (`encajarBoca`).
     const rasgos = { head: 2, hair: 0, beard: 0, brow: 0, mark: 0, mouth: 3 };
-    const cara = (gender?: 'female') =>
-      cabezaPorCapas({ ...rasgos, gender }).caras.socarrona.filter(
-        (s) => s.fill !== 'trapo' || !/a 0\./.test(s.d),
-      );
-    const hombre = cabezaPorCapas(rasgos).caras.socarrona;
-    expect(hombre.some((s) => s.fill === 'lengua')).toBe(true);
+    const socarrona = (gender?: 'female') => cabezaPorCapas({ ...rasgos, gender }).caras.socarrona;
+    expect(socarrona().some((s) => s.fill === 'lengua')).toBe(true);
     // En reposo, boca cerrada: la sonrisa de la boca 0.
     const reposo = (mouth: number) => cabezaPorCapas({ ...rasgos, mouth }).caras.neutral;
     expect(reposo(3)).toEqual(reposo(0));
-    // El hueco: la mancha oscura dentro de la fila de dientes, lejos del centro.
-    const dientes = hombre.findIndex((s) => s.fill === 'trapo' && s.d.startsWith('M -5 '));
-    const hueco = hombre[dientes + 1];
-    expect(hueco?.fill).toBe('oscuro');
-    expect(Number(/^M (\S+)/.exec(hueco?.d ?? '')?.[1])).toBeGreaterThan(2);
-    const boca = (formas: typeof hombre) =>
-      formas.slice(formas.indexOf(formas.find((s) => s.fill === 'lengua')!) - 3);
-    expect(boca(cara('female'))).toEqual(boca(cara()));
+    // De la luchadora solo son suyas las cejas (mas altas) y las pestanas.
+    const comun = (formas: Shape[]) =>
+      formas.filter((s) => s.pieza !== 'ceja' && s.pieza !== 'pestana');
+    expect(comun(socarrona('female'))).toEqual(comun(socarrona()));
   });
 
   it('el mellado ensena el hueco en todos los gestos con dientes, y los demas no', () => {
-    // En la cabeza 2, la de barbilla larga, las bocas no se encogen (`encajarBoca`).
-    const rasgos = { head: 2, hair: 0, beard: 0, brow: 0, mark: 0 };
-    // Un hueco: una mancha oscura justo despues de una fila de dientes, a un lado.
-    const huecos = (mouth: number, gesto: Expresion) => {
-      const formas = cabezaPorCapas({ ...rasgos, mouth }).caras[gesto];
-      return formas.filter(
-        (s, i) =>
-          s.fill === 'oscuro' &&
-          formas[i - 1]?.fill === 'trapo' &&
-          Number(/^M (\S+)/.exec(s.d)?.[1]) > 1.5,
-      );
-    };
-    for (const gesto of ['socarrona', 'alegria', 'dolor', 'esfuerzo'] as const) {
-      expect(huecos(3, gesto), gesto).toHaveLength(1);
-      expect(huecos(0, gesto), gesto).toHaveLength(0);
+    const lados = new Set<number>();
+    for (const head of [0, 1, 2, 3]) {
+      const caras = (mouth: number) =>
+        cabezaPorCapas({ head, hair: 0, beard: 0, brow: 0, mark: 0, mouth }).caras;
+      for (const gesto of EXPRESIONES) {
+        const donde = `cabeza ${head} ${gesto}`;
+        const suya = caras(3)[gesto];
+        const [dientes] = piezas(suya, 'dientes');
+        const huecos = piezas(suya, 'hueco');
+        expect(huecos, donde).toHaveLength(dientes === undefined ? 0 : 1);
+        expect(piezas(caras(0)[gesto], 'hueco'), donde).toHaveLength(0);
+        const [hueco] = huecos;
+        if (dientes === undefined || hueco === undefined) continue;
+        // Encima de los dientes y dentro de la fila...
+        expect(suya.indexOf(hueco), donde).toBeGreaterThan(suya.indexOf(dientes));
+        const fila = cajaFormas([dientes]);
+        const falta = cajaFormas([hueco]);
+        expect(falta.x, donde).toBeGreaterThan(fila.x);
+        expect(falta.x + falta.ancho, donde).toBeLessThan(fila.x + fila.ancho);
+        // ...y a un lado, al menos un diente fuera del medio: en medio parecian
+        // dos paletas separadas, no un diente que falta.
+        const corrido = centro(hueco)[0] - centro(dientes)[0];
+        expect(Math.abs(corrido), donde).toBeGreaterThan(falta.ancho);
+        lados.add(Math.sign(corrido));
+      }
     }
+    // Le falta siempre el mismo diente.
+    expect(lados.size).toBe(1);
   });
 
   it('ni el pelo ni la diadema tapan las cejas, de frente y en guardia', () => {
-    // Que parte de una linea cae sobre la tinta de unas formas (su relleno o su
-    // trazo). Un roce en una punta no cuenta; una ceja metida en el flequillo o
-    // bajo la venda, si: llegaban al 100 %. La V del esfuerzo queda fuera, que
-    // roza el nacimiento del pelo a proposito (es un ceno).
-    const tramos = (d: string): [number, number][] =>
-      puntosDe(d, 20).flatMap((p, i, ps) => {
-        const q = ps[i + 1];
-        if (q === undefined) return [p];
-        return [0, 1, 2, 3, 4, 5].map(
-          (k) =>
-            [p[0] + ((q[0] - p[0]) * k) / 6, p[1] + ((q[1] - p[1]) * k) / 6] as [number, number],
-        );
-      });
-    const dentro = ([x, y]: [number, number], poly: [number, number][]): boolean => {
-      let c = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const [xi, yi] = poly[i]!;
-        const [xj, yj] = poly[j]!;
-        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-      }
-      return c;
-    };
-    const distancia = ([x, y]: [number, number], poly: [number, number][]): number => {
-      let d = Infinity;
-      for (let i = 0; i + 1 < poly.length; i++) {
-        const [ax, ay] = poly[i]!;
-        const [bx, by] = poly[i + 1]!;
-        const l = (bx - ax) ** 2 + (by - ay) ** 2;
-        const t =
-          l === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l));
-        d = Math.min(d, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
-      }
-      return d;
-    };
-    const tapado = (lineas: Shape[], tinta: Shape[]): number => {
-      const formas = tinta
-        .filter((s) => !/a /.test(s.d))
-        .map((s) => ({
-          poly: puntosDe(s.d),
-          medio: s.stroke === false ? 0 : (s.trazo ?? 3) / 2,
-          relleno: s.trazo === undefined,
-        }));
-      const puntos = lineas.flatMap((s) =>
-        tramos(s.d).map((p) => ({ p, margen: (s.trazo ?? 3) / 4 })),
-      );
-      const bajo = puntos.filter(({ p, margen }) =>
-        formas.some(
-          ({ poly, medio, relleno }) =>
-            (relleno && dentro(p, poly)) || distancia(p, poly) < medio + margen,
-        ),
-      );
-      return bajo.length / puntos.length;
-    };
-    const ys = (s: Shape) => puntosDe(s.d).map(([, y]) => y);
+    // Una ceja metida en el flequillo o bajo la venda llegaba al 100 %. La V del
+    // esfuerzo queda fuera, que roza el nacimiento del pelo a proposito (es un ceno).
     const tapadas: string[] = [];
     for (const gender of [undefined, 'female'] as const) {
       for (let hair = 0; hair < 6; hair++) {
@@ -876,18 +912,14 @@ group('luchadoras', () => {
                 giro,
               );
               // Lo que va despues de la nariz: el pelo de encima.
-              const pelo = c.debajo.slice(c.debajo.findIndex((s) => s.trazo === 2.2) + 1);
+              const iNariz = c.debajo.map((s) => s.pieza).lastIndexOf('nariz');
+              expect(iNariz).toBeGreaterThan(-1);
+              const pelo = c.debajo.slice(iNariz + 1);
               for (const gesto of ['neutral', 'parpadeo', 'socarrona'] as const) {
-                const cejas = c.caras[gesto].filter(
-                  (s) =>
-                    s.fill === 'oscuro' &&
-                    (s.trazo ?? 0) >= 2.4 &&
-                    !/a /.test(s.d) &&
-                    Math.max(...ys(s)) <= -26.5 &&
-                    Math.min(...ys(s)) < -27.2,
-                );
+                const cejas = piezas(c.caras[gesto], 'ceja');
+                expect(cejas, gesto).toHaveLength(2);
                 const f = tapado(cejas, [...pelo, ...c.encima]);
-                if (f > 0.3)
+                if (f > CEJA_TAPADA)
                   tapadas.push(
                     `${gender ?? 'male'} pelo ${hair} ceja ${brow} marca ${mark} giro ${giro} ${gesto}: ${Math.round(f * 100)} %`,
                   );
@@ -923,16 +955,12 @@ group('luchadoras', () => {
     const fuera: string[] = [];
     for (const gender of [undefined, 'female'] as const) {
       for (let head = 0; head < 4; head++) {
-        // La forma de la cabeza: la de piel que pasa por la calota (y = -42).
-        const cabeza = cabezaPorCapas({
-          head,
-          hair: 0,
-          beard: 0,
-          brow: 0,
-          mouth: 0,
-          mark: 0,
-        }).debajo.find((s) => s.fill === 'piel' && s.d.includes('-42'));
-        const borde = bordeDeBarbilla(cabeza === undefined ? [] : [cabeza]);
+        const craneo = piezas(
+          cabezaPorCapas({ head, hair: 0, beard: 0, brow: 0, mouth: 0, mark: 0 }).debajo,
+          'craneo',
+        );
+        expect(craneo).toHaveLength(1);
+        const borde = bordeDeBarbilla(craneo);
         for (const giro of [0, ...GIROS]) {
           for (let mouth = 0; mouth < 4; mouth++) {
             const caras = cabezaPorCapas(
@@ -976,11 +1004,8 @@ group('luchadoras', () => {
       mark: 0,
       gender: 'female' as const,
     };
-    // `circulo(0, -49, 7.5)`, el monio de la luchadora.
-    const monio = 'M -7.5 -49 a 7.5 7.5 0 1 0 15 0 a 7.5 7.5 0 1 0 -15 0 Z';
-    const lleva = (shapes: Shape[]) => shapes.some((s) => s.d === monio);
-    expect(lleva(montarCabeza(rasgos))).toBe(true);
-    expect(lleva(montarCabeza(rasgos, []))).toBe(false);
+    expect(piezas(montarCabeza(rasgos), 'monio')).not.toHaveLength(0);
+    expect(piezas(montarCabeza(rasgos, []), 'monio')).toHaveLength(0);
   });
 
   const rasgosM = {
@@ -1003,18 +1028,31 @@ group('luchadoras', () => {
     }
   });
 
-  it('la ceja de la luchadora va 1,5 mas alta, y las del gesto no se mueven', () => {
-    // Sin chirlo, las dos primeras formas de la cara son las cejas del personaje.
-    const caras = (r: Rasgos) => cabezaPorCapas(r).caras;
-    const m = caras(rasgosM);
-    const h = caras({ ...rasgosM, gender: undefined });
-    expect(m.neutral[0]?.d).toBe('M -10.5 -30 L -4 -30');
-    expect(m.neutral[1]?.d).toBe('M 10.5 -30 L 4 -30');
-    expect(m.parpadeo.slice(0, 2)).toEqual(m.neutral.slice(0, 2));
-    expect(m.socarrona[0]).toEqual(m.neutral[0]);
+  it('las pestanas de la luchadora dejan ver sus cejas en todos los gestos', () => {
+    // Por eso las suyas van mas altas que las del hombre: a la misma altura, el
+    // parpado se las comia.
+    for (const brow of [0, 1, 2, 3]) {
+      const { caras } = cabezaPorCapas({ ...rasgosM, brow });
+      for (const gesto of EXPRESIONES) {
+        const cejas = piezas(caras[gesto], 'ceja');
+        const pestanas = piezas(caras[gesto], 'pestana');
+        if (cejas.length === 0 || pestanas.length === 0) continue;
+        expect(tapado(cejas, pestanas), `ceja ${brow} ${gesto}`).toBeLessThanOrEqual(CEJA_TAPADA);
+      }
+    }
+  });
+
+  it('las cejas del personaje siguen siendo las suyas, y las del gesto son de todos', () => {
+    const cejas = (r: Rasgos, gesto: Expresion) => piezas(cabezaPorCapas(r).caras[gesto], 'ceja');
+    const hombre = { ...rasgosM, gender: undefined };
+    for (const r of [rasgosM, hombre]) {
+      expect(cejas(r, 'neutral')).toHaveLength(2);
+      expect(cejas(r, 'parpadeo')).toEqual(cejas(r, 'neutral'));
+      expect(cejas(r, 'socarrona')[0]).toEqual(cejas(r, 'neutral')[0]);
+    }
     // La V del esfuerzo y la ceja enarcada son del gesto, no del personaje.
-    expect(m.esfuerzo.slice(0, 2)).toEqual(h.esfuerzo.slice(0, 2));
-    expect(m.socarrona[1]).toEqual(h.socarrona[1]);
+    expect(cejas(rasgosM, 'esfuerzo')).toEqual(cejas(hombre, 'esfuerzo'));
+    expect(cejas(rasgosM, 'socarrona')[1]).toEqual(cejas(hombre, 'socarrona')[1]);
   });
 
   it('con chirlo, la luchadora lleva el claro grande', () => {
@@ -1072,11 +1110,10 @@ group('el arma suelta, para el glosario', () => {
 group('atuendos', () => {
   const b = createBrute('Chirlo de la Cava');
 
-  it('el 0 es el jubón de siempre: quien se queda como estaba no cambia', () => {
-    const jubon = lookFrom({ ...b.appearance, outfit: 0 }, b.slug);
-    expect(jubon.parts.torso?.map((f) => f.fill)).toEqual(['ropa', 'piel', 'ropa2']);
-    expect(jubon.parts.armFront).toHaveLength(1);
-    expect(jubon.parts.armFront?.[0]?.fill).toBe('ropa');
+  it('el de siempre es el jubón: quien se queda como estaba no cambia de ropa', () => {
+    // Se guarda el numero, no el nombre: reordenar `ATUENDOS` vestiria de otra
+    // cosa a los que eligieron quedarse con el suyo.
+    expect(ATUENDOS[OUTFIT_DE_SIEMPRE]?.nombre).toBe('jubón');
   });
 
   it('cada atuendo viste los seis cuerpos y aguanta todos los giros', () => {
@@ -1108,17 +1145,20 @@ group('atuendos', () => {
   it('el mandil va sobre la faja y gira entero en guardia', () => {
     const look = lookFrom({ ...b.appearance, outfit: 3 }, b.slug);
     const torso = look.torsos[GIROS.indexOf(0)]!;
-    const iMandil = torso.findIndex((f) => f.fill === 'madera');
-    expect(torso.findIndex((f) => f.fill === 'ropa2')).toBeLessThan(iMandil);
-    const mandil = (formas: Shape[]) => formas.find((f) => f.fill === 'madera')!;
-    const bajo = (d: string) => {
-      const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
-      const xs = n.filter((_, j) => j % 2 === 0 && n[j + 1] === 18.6);
+    const mandil = (formas: Shape[]) => piezas(formas, 'mandil')[0]!;
+    const iFaja = torso.findIndex((f) => f.fija);
+    expect(iFaja).toBeGreaterThan(-1);
+    expect(torso.indexOf(mandil(torso))).toBeGreaterThan(iFaja);
+    // Donde cae el medio de su canto de abajo.
+    const bajo = ({ d }: Shape) => {
+      const puntos = puntosDe(d);
+      const y = Math.max(...puntos.map((p) => p[1]));
+      const xs = puntos.filter((p) => p[1] > y - 0.01).map(([x]) => x);
       return (Math.min(...xs) + Math.max(...xs)) / 2;
     };
-    expect(bajo(mandil(torso).d)).toBeCloseTo(0, 5);
-    // Sin `gira`, el bajo (y=18,6) no se movia: la torsion es 0 por debajo de la faja.
-    expect(bajo(mandil(look.torsos[GIROS.indexOf(0.5)]!).d)).toBeGreaterThan(1.5);
+    expect(bajo(mandil(torso))).toBeCloseTo(0, 5);
+    // Sin `gira`, el bajo no se movia: la torsion es 0 por debajo de la faja.
+    expect(bajo(mandil(look.torsos[GIROS.indexOf(0.5)]!))).toBeGreaterThan(1.5);
   });
 
   it('en guardia los tirantes giran con el pecho y solo la faja se queda quieta', () => {
@@ -1126,13 +1166,13 @@ group('atuendos', () => {
     const deFrente = look.torsos[GIROS.indexOf(0)]!;
     const enGuardia = look.torsos[GIROS.indexOf(0.5)]!;
     const faja = (formas: Shape[]) => formas.find((f) => f.fija)!;
-    const tirantes = (formas: Shape[]) => formas.filter((f) => f.fill === 'ropa2' && !f.fija);
-    expect(tirantes(deFrente)).toHaveLength(2);
+    const tirantes = (formas: Shape[]) => piezas(formas, 'tirante');
+    expect(tirantes(deFrente)).not.toHaveLength(0);
     expect(faja(enGuardia).d).toBe(faja(deFrente).d);
     tirantes(enGuardia).forEach((t, i) => expect(t.d).not.toBe(tirantes(deFrente)[i]!.d));
     // La costura del costado va justo debajo de la faja, no de los tirantes.
     const iFaja = enGuardia.findIndex((f) => f.fija);
-    expect(enGuardia[iFaja - 1]).toMatchObject({ fill: 'oscuro', trazo: 1.3 });
+    expect(enGuardia[iFaja - 1]?.pieza).toBe('costura');
   });
 
   it('un peleon sin atuendo guardado saca el suyo del slug', () => {
@@ -1173,20 +1213,18 @@ group('brillo de la pupila', () => {
 
   it('los ojos abiertos lo llevan, y en el mismo lado de los dos ojos', () => {
     const cara = lookFrom({ ...base, skinColor: 4 }, 'pieles').cabeza.caras;
-    // Un circulo `trapo`: `M x0 y a r r ...`, con el centro en x0 + r.
-    const centros = (formas: Shape[]) =>
-      formas.flatMap((s) => {
-        const m = /^M (\S+) (\S+) a (\S+) /.exec(s.d);
-        return s.fill === 'trapo' && m !== null
-          ? [[Number(m[1]) + Number(m[3]), Number(m[2])]]
-          : [];
-      });
-    for (const gesto of ['neutral', 'esfuerzo', 'socarrona'] as const) {
-      const [izq, der] = centros(cara[gesto]);
-      expect(centros(cara[gesto])).toHaveLength(2);
-      // Los ojos estan en -7 y 7: el brillo se corre lo mismo en los dos.
-      expect((izq?.[0] ?? 0) + 7).toBeCloseTo((der?.[0] ?? 0) - 7);
-      expect(izq?.[1]).toBe(der?.[1]);
+    const abiertos = EXPRESIONES.filter((gesto) => piezas(cara[gesto], 'pupila').length > 0);
+    expect(abiertos).toContain('neutral');
+    for (const gesto of abiertos) {
+      const pupilas = piezas(cara[gesto], 'pupila').map(centro);
+      const brillos = piezas(cara[gesto], 'brillo').map(centro);
+      expect(brillos, gesto).toHaveLength(pupilas.length);
+      // Corrido lo mismo respecto al centro de cada ojo: la luz viene de un sitio.
+      const corrido = brillos.map(([x, y], i) => [x - pupilas[i]![0], y - pupilas[i]![1]]);
+      for (const [dx, dy] of corrido) {
+        expect(dx, gesto).toBeCloseTo(corrido[0]![0]!);
+        expect(dy, gesto).toBeCloseTo(corrido[0]![1]!);
+      }
     }
   });
 });

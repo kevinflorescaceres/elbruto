@@ -147,25 +147,28 @@ group('escenarios', () => {
     const bodega = ESCENARIOS.find((e) => e.id === 'bodega');
     expect(bodega).toBeDefined();
     if (bodega === undefined) return;
-    // Los circulos rellenos de un diametro dado: su centro es el de su caja.
-    const centros = (diametro: number, color: string) =>
-      bodega.piezas
-        .filter((p) => p.color === color)
-        .map((p) => caja(p.d))
-        .filter((c) => Math.abs(c.x2 - c.x1 - diametro) < 0.5)
-        .map((c) => ({ x: (c.x1 + c.x2) / 2, y: (c.y1 + c.y2) / 2 }));
-    const comprobar = (puntos: { x: number; y: number }[], diametro: number) => {
-      expect(puntos.length).toBeGreaterThan(2);
+    for (const nombre of ['barrica', 'botella'] as const) {
+      const puntos = bodega.piezas
+        .filter((p) => p.nombre === nombre)
+        .map((p) => {
+          const c = caja(p.d);
+          return {
+            x: (c.x1 + c.x2) / 2,
+            y: (c.y1 + c.y2) / 2,
+            // Lo que ocupa de verdad: la ruta y medio trazo por cada lado.
+            radio: (c.x2 - c.x1 + (p.trazo?.grosor ?? 0)) / 2,
+          };
+        });
+      expect(puntos.length, nombre).toBeGreaterThan(2);
       for (const a of puntos) {
-        const vecinas = puntos.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y));
+        // Lo que hay de tinta a tinta hasta cada una de las demas.
+        const huecos = puntos
+          .filter((b) => b !== a)
+          .map((b) => Math.hypot(a.x - b.x, a.y - b.y) - a.radio - b.radio);
         // Ninguna se monta sobre otra, y cada una toca al menos a una.
-        for (const d of vecinas) expect(d).toBeGreaterThanOrEqual(diametro - 0.6);
-        expect(Math.min(...vecinas)).toBeCloseTo(diametro, 0);
+        for (const hueco of huecos) expect(hueco, nombre).toBeGreaterThanOrEqual(-0.6);
+        expect(Math.min(...huecos), nombre).toBeCloseTo(0, 0);
       }
-    };
-    // La ruta va medio grosor hacia dentro, para que la tinta no se salga: el
-    // circulo dibujado mide el diametro menos el grosor del trazo.
-    comprobar(centros(80 - 4, '#b08e5e'), 80);
-    comprobar(centros(20 - 2, '#3c4a3a'), 20);
+    }
   });
 });

@@ -80,7 +80,31 @@ export interface Shape {
    * cuando se miraba el tinte, se quedaban de frente con el pecho girado.
    */
   fija?: true;
+  /**
+   * Que es, para los tests que la buscan. No se pinta. Los tests la reconocian
+   * por su grosor, su tinte o sus coordenadas, y retocar el dibujo los rompia
+   * aunque la regla que guardan (que la ceja se vea, que el monio no asome)
+   * siguiera cumpliendose.
+   */
+  pieza?: NombrePieza;
 }
+
+/** Solo las que algun test necesita encontrar: no hace falta nombrarlas todas. */
+export type NombrePieza =
+  | 'amarra'
+  | 'brillo'
+  | 'ceja'
+  | 'costura'
+  | 'craneo'
+  | 'dientes'
+  | 'hueco'
+  | 'mandil'
+  | 'monio'
+  | 'nariz'
+  | 'parche'
+  | 'pestana'
+  | 'pupila'
+  | 'tirante';
 
 export const PALETA = {
   // Una por `skinColor`, del 0 al 8 que sortea el motor. La 4 esta retirada y se
@@ -424,6 +448,7 @@ export function torsoGirado(shapes: Shape[], giro: number): Shape[] {
     d: `M ${r2(x(-23))} -23 Q ${r2(x(-13) + 0.6)} -13 ${r2(x(-5))} -5`,
     fill: 'oscuro',
     trazo: 1.3,
+    pieza: 'costura',
   };
   // Debajo de la faja y encima del cuerpo: detras del cuerpo no se veria.
   const iFaja = girado.findIndex((shape) => shape.fija);
@@ -1037,7 +1062,11 @@ export const ATUENDOS: readonly Atuendo[] = [
     torso: ({ silueta, faja }) => [
       silueta,
       { d: 'M -6 -30.5 Q -6 -20 0 -20 Q 6 -20 6 -30.5', fill: 'piel' },
-      ...par({ d: 'M 6.8 -30.5 L 9.4 -30.5 L 6.6 -3 L 4.4 -3 Z', fill: 'ropa2' }),
+      ...par({
+        d: 'M 6.8 -30.5 L 9.4 -30.5 L 6.6 -3 L 4.4 -3 Z',
+        fill: 'ropa2',
+        pieza: 'tirante',
+      }),
       faja,
     ],
     brazo: BRAZO_DESNUDO,
@@ -1071,6 +1100,7 @@ export const ATUENDOS: readonly Atuendo[] = [
         d: 'M -4.5 -27 L 4.5 -27 L 4.5 -20 Q 4.7 -10 9.2 -9 L 11.5 16.8 Q 11.5 18.6 9.7 18.6 L -9.7 18.6 Q -11.5 18.6 -11.5 16.8 L -9.2 -9 Q -4.7 -10 -4.5 -20 Z',
         fill: 'madera',
         gira: GIRA_MANDIL,
+        pieza: 'mandil',
       },
       {
         d: 'M -6.4 0 L 6.4 0 L 6.4 5 Q 6.4 8 3.4 8 L -3.4 8 Q -6.4 8 -6.4 5 Z',
@@ -1218,22 +1248,17 @@ const OREJAS: Shape[] = [
   { d: 'M 15 -27 Q 22 -28 22 -22 Q 22 -16 15 -17 Z', fill: 'piel' },
 ];
 
+/** Un craneo: la calota y, desde la sien derecha, lo que la cierra por abajo. */
+const craneo = (mandibula: string): Shape[] => [
+  { d: `${CALOTA} ${mandibula} Z`, fill: 'piel', pieza: 'craneo' },
+];
+
 /** Cuatro mandibulas bajo la misma calota: redonda, cuadrada, alargada y de pomulos. */
 const CABEZAS: Shape[][] = [
-  [{ d: `${CALOTA} Q 17 -7 0 -7 Q -17 -7 -17 -26 Z`, fill: 'piel' }],
-  [{ d: `${CALOTA} L 17 -14 Q 17 -7 10 -7 L -10 -7 Q -17 -7 -17 -14 Z`, fill: 'piel' }],
-  [
-    {
-      d: `${CALOTA} Q 16.5 -12 9 -6 Q 4 -3 0 -3 Q -4 -3 -9 -6 Q -16.5 -12 -17 -26 Z`,
-      fill: 'piel',
-    },
-  ],
-  [
-    {
-      d: `${CALOTA} Q 21.5 -19 14 -12 Q 7 -6 0 -6 Q -7 -6 -14 -12 Q -21.5 -19 -17 -26 Z`,
-      fill: 'piel',
-    },
-  ],
+  craneo('Q 17 -7 0 -7 Q -17 -7 -17 -26'),
+  craneo('L 17 -14 Q 17 -7 10 -7 L -10 -7 Q -17 -7 -17 -14'),
+  craneo('Q 16.5 -12 9 -6 Q 4 -3 0 -3 Q -4 -3 -9 -6 Q -16.5 -12 -17 -26'),
+  craneo('Q 21.5 -19 14 -12 Q 7 -6 0 -6 Q -7 -6 -14 -12 Q -21.5 -19 -17 -26'),
 ];
 
 /**
@@ -1248,12 +1273,17 @@ const CABEZAS: Shape[][] = [
  * (ARTE-Y-TOKENS.md §1.5).
  */
 function brillosDePupila(y: number, r: number): Shape[] {
-  return [-7.9, 6.1].map((x) => ({ d: circulo(x, y, r), fill: 'trapo', stroke: false }));
+  return [-7.9, 6.1].map((x) => ({
+    d: circulo(x, y, r),
+    fill: 'trapo',
+    stroke: false,
+    pieza: 'brillo',
+  }));
 }
 
 const OJOS: Shape[] = [
-  { d: circulo(-7, -24, 2.4), fill: 'oscuro', stroke: false },
-  { d: circulo(7, -24, 2.4), fill: 'oscuro', stroke: false },
+  { d: circulo(-7, -24, 2.4), fill: 'oscuro', stroke: false, pieza: 'pupila' },
+  { d: circulo(7, -24, 2.4), fill: 'oscuro', stroke: false, pieza: 'pupila' },
   ...brillosDePupila(-24.9, 0.7),
 ];
 
@@ -1318,6 +1348,7 @@ const OJOS_DE_VUELTA = [
       d: 'M -9.2 -24.6 L -4.8 -24.6 Q -4.8 -21.6 -7 -21.6 Q -9.2 -21.6 -9.2 -24.6 Z',
       fill: 'oscuro',
       stroke: false,
+      pieza: 'pupila',
     },
     { d: 'M -10 -24.6 L -4 -24.6', fill: 'oscuro', trazo: 2.4 },
   ]),
@@ -1325,13 +1356,16 @@ const OJOS_DE_VUELTA = [
   ...brillosDePupila(-22.6, 0.55),
 ];
 
+/** Una ceja, del personaje o del gesto. */
+const ceja = (d: string, trazo = 2.4): Shape => ({ d, fill: 'oscuro', trazo, pieza: 'ceja' });
+
 /**
  * Cejas en V, mas cerradas que cualquiera de las del personaje: el esfuerzo se
  * dice con ellas y con los dientes, y los ojos se quedan abiertos. La punta de
  * dentro no baja de -28.8: mas abajo se fundia con la correa del parche, que
  * cruza por -25.5 en ese punto.
  */
-const CEJAS_EN_V = parDeOjos([{ d: 'M -10.8 -33.2 L -4.2 -28.8', fill: 'oscuro', trazo: 3 }]);
+const CEJAS_EN_V = parDeOjos([ceja('M -10.8 -33.2 L -4.2 -28.8', 3)]);
 
 /**
  * La ceja del lado del rival, enarcada: la suficiencia se dice con ella. Sin
@@ -1341,7 +1375,7 @@ const CEJAS_EN_V = parDeOjos([{ d: 'M -10.8 -33.2 L -4.2 -28.8', fill: 'oscuro',
 const CEJA_ENARCADA: Shape[] = [
   // Mas baja y corta que al principio: en guardia la cola se fundia con el
   // nacimiento del pelo y la ceja parecia un mechon.
-  { d: 'M 3.8 -29 Q 7 -33 10.4 -30', fill: 'oscuro', trazo: 2.6 },
+  ceja('M 3.8 -29 Q 7 -33 10.4 -30', 2.6),
 ];
 
 /*
@@ -1352,14 +1386,24 @@ const CEJA_ENARCADA: Shape[] = [
 /** `:D`, con la fila de dientes de arriba y la lengua. */
 const BOCA_RISA: Shape[] = [
   { d: 'M -8 -16 L 8 -16 Q 8 -5.5 0 -5.5 Q -8 -5.5 -8 -16 Z', fill: 'oscuro', stroke: false },
-  { d: 'M -6.4 -15 L 6.4 -15 L 6.1 -13 L -6.1 -13 Z', fill: 'trapo', stroke: false },
+  {
+    d: 'M -6.4 -15 L 6.4 -15 L 6.1 -13 L -6.1 -13 Z',
+    fill: 'trapo',
+    stroke: false,
+    pieza: 'dientes',
+  },
   { d: 'M -4.6 -6.8 Q 0 -10.8 4.6 -6.8 Q 0 -6.2 -4.6 -6.8 Z', fill: 'lengua', stroke: false },
 ];
 
 /** Abierta y mas ancha abajo: el quejido, con dientes arriba y lengua. */
 const BOCA_QUEJIDO: Shape[] = [
   { d: 'M -4.4 -16 L 4.4 -16 L 7.8 -8.2 L -7.8 -8.2 Z', fill: 'oscuro', stroke: false },
-  { d: 'M -3.6 -15 L 3.6 -15 L 4.3 -13.2 L -4.3 -13.2 Z', fill: 'trapo', stroke: false },
+  {
+    d: 'M -3.6 -15 L 3.6 -15 L 4.3 -13.2 L -4.3 -13.2 Z',
+    fill: 'trapo',
+    stroke: false,
+    pieza: 'dientes',
+  },
   { d: 'M -5.6 -9 Q 0 -12.2 5.6 -9 Z', fill: 'lengua', stroke: false },
 ];
 
@@ -1375,7 +1419,12 @@ const BOCA_ONDA: Shape[] = [
  */
 const BOCA_DIENTES: Shape[] = [
   { d: 'M -6.4 -12 L 6.4 -14.2 L 6 -11.4 L -6 -10 Z', fill: 'oscuro', stroke: false },
-  { d: 'M -4.4 -11.9 L 4.6 -13.4 L 4.5 -12.2 L -4.3 -10.8 Z', fill: 'trapo', stroke: false },
+  {
+    d: 'M -4.4 -11.9 L 4.6 -13.4 L 4.5 -12.2 L -4.3 -10.8 Z',
+    fill: 'trapo',
+    stroke: false,
+    pieza: 'dientes',
+  },
   { d: 'M -6.4 -12 L 6.4 -14.2 L 6 -11.4 L -6 -10 Z', fill: 'oscuro', trazo: 1.5 },
 ];
 
@@ -1407,7 +1456,7 @@ const CLARO_DEL_OJO_MUJER: Shape[] = [
 ];
 
 /** Una pestana: trazo fino, mas que el de los ojos, para que no pese. */
-const pestana = (d: string): Shape => ({ d, fill: 'oscuro', trazo: 1.3 });
+const pestana = (d: string): Shape => ({ d, fill: 'oscuro', trazo: 1.3, pieza: 'pestana' });
 
 /** Parpado de arriba con dos pestanas hacia fuera: el ojo abierto de la luchadora. */
 const PESTANAS_ABIERTAS = parDeOjos([
@@ -1415,6 +1464,7 @@ const PESTANAS_ABIERTAS = parDeOjos([
     d: 'M -10.6 -24.6 Q -9.6 -27.6 -6 -27.2 Q -4.4 -26.9 -3.6 -25.6',
     fill: 'oscuro',
     trazo: 1.6,
+    pieza: 'pestana',
   },
   pestana('M -10.3 -26 L -12.4 -27.4'),
   // Acortada (el spec la llevaba a -10.4 -29.2) para no tocar la ceja subida.
@@ -1441,27 +1491,20 @@ const PESTANAS: Record<Expresion, Shape[]> = {
  * Nariz: solo la linea de abajo, como las cejas y la boca. Rellena y con
  * contorno se comia la cara y se leia como un hocico.
  */
-const NARIZ: Shape[] = [{ d: 'M -2.5 -18.5 Q 0 -16.5 2.5 -18.5', fill: 'oscuro', trazo: 2.2 }];
+const NARIZ: Shape[] = [
+  { d: 'M -2.5 -18.5 Q 0 -16.5 2.5 -18.5', fill: 'oscuro', trazo: 2.2, pieza: 'nariz' },
+];
 
 /** Cuatro cejas: recta, caida, arqueada y partida por cicatriz. */
 const CEJAS: Shape[][] = [
-  [
-    { d: 'M -10.5 -28.5 L -4 -28.5', fill: 'oscuro', trazo: 2.4 },
-    { d: 'M 10.5 -28.5 L 4 -28.5', fill: 'oscuro', trazo: 2.4 },
-  ],
-  [
-    { d: 'M -10.5 -30.5 L -4 -27.5', fill: 'oscuro', trazo: 2.4 },
-    { d: 'M 10.5 -30.5 L 4 -27.5', fill: 'oscuro', trazo: 2.4 },
-  ],
-  [
-    { d: 'M -10.5 -27.5 Q -7.25 -32 -4 -27.5', fill: 'oscuro', trazo: 2.4 },
-    { d: 'M 10.5 -27.5 Q 7.25 -32 4 -27.5', fill: 'oscuro', trazo: 2.4 },
-  ],
-  [
-    { d: 'M -10.5 -28.5 L -8 -28.5 M -6.5 -29.5 L -4 -29.5', fill: 'oscuro', trazo: 2.4 },
-    { d: 'M 10.5 -28.5 L 4 -28.5', fill: 'oscuro', trazo: 2.4 },
-  ],
+  [ceja('M -10.5 -28.5 L -4 -28.5'), ceja('M 10.5 -28.5 L 4 -28.5')],
+  [ceja('M -10.5 -30.5 L -4 -27.5'), ceja('M 10.5 -30.5 L 4 -27.5')],
+  [ceja('M -10.5 -27.5 Q -7.25 -32 -4 -27.5'), ceja('M 10.5 -27.5 Q 7.25 -32 4 -27.5')],
+  [ceja('M -10.5 -28.5 L -8 -28.5 M -6.5 -29.5 L -4 -29.5'), ceja('M 10.5 -28.5 L 4 -28.5')],
 ];
+
+/** El hueco del diente que falta: una mancha de tinta sobre la fila de dientes. */
+const hueco = (d: string): Shape => ({ d, fill: 'oscuro', stroke: false, pieza: 'hueco' });
 
 /**
  * La mellada: una sonrisa abierta y torcida, mas alta hacia el rival como la
@@ -1482,8 +1525,13 @@ const BOCA_MELLADA: Shape[] = [
     fill: 'oscuro',
     stroke: false,
   },
-  { d: 'M -5 -13 L 5.6 -14.8 L 5.5 -12.2 L -4.9 -10.6 Z', fill: 'trapo', stroke: false },
-  { d: 'M 2.7 -14.4 L 4.3 -14.7 L 4.2 -11.8 L 2.7 -11.6 Z', fill: 'oscuro', stroke: false },
+  {
+    d: 'M -5 -13 L 5.6 -14.8 L 5.5 -12.2 L -4.9 -10.6 Z',
+    fill: 'trapo',
+    stroke: false,
+    pieza: 'dientes',
+  },
+  hueco('M 2.7 -14.4 L 4.3 -14.7 L 4.2 -11.8 L 2.7 -11.6 Z'),
   {
     d: 'M -2.6 -9.4 Q 1.4 -12.2 5 -10.4 Q 3 -8.9 0.6 -8.9 Q -1.4 -8.9 -2.6 -9.4 Z',
     fill: 'lengua',
@@ -1502,15 +1550,9 @@ const BOCA_MELLADA: Shape[] = [
  * reirse, al quejarse y al pegar, como se le reconocen la barba o el chirlo.
  */
 const HUECO_EN: ReadonlyMap<Shape[], Shape> = new Map([
-  [BOCA_RISA, { d: 'M 2.7 -15 L 4.3 -15 L 4.2 -13 L 2.7 -13 Z', fill: 'oscuro', stroke: false }],
-  [
-    BOCA_QUEJIDO,
-    { d: 'M 1.6 -15 L 2.8 -15 L 2.9 -13.2 L 1.6 -13.2 Z', fill: 'oscuro', stroke: false },
-  ],
-  [
-    BOCA_DIENTES,
-    { d: 'M 2.2 -13.1 L 3.4 -13.3 L 3.4 -11.9 L 2.2 -11.7 Z', fill: 'oscuro', stroke: false },
-  ],
+  [BOCA_RISA, hueco('M 2.7 -15 L 4.3 -15 L 4.2 -13 L 2.7 -13 Z')],
+  [BOCA_QUEJIDO, hueco('M 1.6 -15 L 2.8 -15 L 2.9 -13.2 L 1.6 -13.2 Z')],
+  [BOCA_DIENTES, hueco('M 2.2 -13.1 L 3.4 -13.3 L 3.4 -11.9 L 2.2 -11.7 Z')],
 ]);
 
 /**
@@ -1519,12 +1561,12 @@ const HUECO_EN: ReadonlyMap<Shape[], Shape> = new Map([
  */
 const MELLADAS = new Map<Shape[], Shape[]>();
 function mellar(boca: Shape[], mellado: boolean): Shape[] {
-  const hueco = HUECO_EN.get(boca);
-  if (!mellado || hueco === undefined) return boca;
+  const suHueco = HUECO_EN.get(boca);
+  if (!mellado || suHueco === undefined) return boca;
   const hecha = MELLADAS.get(boca);
   if (hecha !== undefined) return hecha;
-  const dientes = boca.findIndex((s) => s.fill === 'trapo');
-  const con = [...boca.slice(0, dientes + 1), hueco, ...boca.slice(dientes + 1)];
+  const dientes = boca.findIndex((s) => s.pieza === 'dientes');
+  const con = [...boca.slice(0, dientes + 1), suHueco, ...boca.slice(dientes + 1)];
   MELLADAS.set(boca, con);
   return con;
 }
@@ -1593,8 +1635,13 @@ const MARCAS: { enLaPiel: Shape[]; puesta: Shape[] }[] = [
     // La amarra sale del parche hacia su oreja y, por arriba, cruza la frente en
     // diagonal hasta la coronilla. Recta de lado a lado pasaba por el ojo sano.
     puesta: [
-      { d: 'M -18 -27 L -9 -25.5 M -6 -27.5 L 3.5 -41.5', fill: 'oscuro', trazo: 2.6 },
-      { d: circulo(-7, -24, 5), fill: 'oscuro' },
+      {
+        d: 'M -18 -27 L -9 -25.5 M -6 -27.5 L 3.5 -41.5',
+        fill: 'oscuro',
+        trazo: 2.6,
+        pieza: 'amarra',
+      },
+      { d: circulo(-7, -24, 5), fill: 'oscuro', pieza: 'parche' },
     ],
   },
   {
@@ -1751,7 +1798,7 @@ const PELOS_MUJER: Peinado[] = [
     // casquete despues, que cubre la base del monio.
     detras: [],
     encima: [
-      { d: circulo(0, -49, 7.5), fill: 'pelo' },
+      { d: circulo(0, -49, 7.5), fill: 'pelo', pieza: 'monio' },
       goma(0, -42.5, 4.5),
       { d: CAP_ATRAS, fill: 'pelo' },
     ],
@@ -2191,11 +2238,13 @@ function narizDeLado(cabeza: Shape[], lado: number): Shape[] {
       d: `M ${x(-3)} -22 L ${x(-0.4)} -22 Q ${x(3.6)} -18.6 ${x(2.6)} -16.6 Q ${x(1.9)} -15.2 ${x(-0.6)} -15.6 L ${x(-3)} -15.6 Z`,
       fill: 'piel',
       stroke: false,
+      pieza: 'nariz',
     },
     {
       d: `M ${x(-0.4)} -22 Q ${x(3.6)} -18.6 ${x(2.6)} -16.6 Q ${x(1.9)} -15.2 ${x(-0.6)} -15.6`,
       fill: 'oscuro',
       trazo: GROSOR_LINEA,
+      pieza: 'nariz',
     },
   ];
 }

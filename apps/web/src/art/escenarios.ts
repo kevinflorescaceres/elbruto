@@ -25,6 +25,8 @@ export interface Pieza {
    * suelo, halos de luz, telarañas. Sin ella, opaca.
    */
   alfa?: number;
+  /** Que es, para los tests que la buscan (como `Shape.pieza`). No se pinta. */
+  nombre?: 'barrica' | 'botella';
 }
 
 export interface Escenario {
@@ -510,7 +512,7 @@ const ARRIBA_PILA = r(Y_BARRICA_ALTA - BARRICA);
  * vecino y bajaba del suelo.
  */
 const barrica = (x: number, y: number): Pieza[] => [
-  circulo(x, y, BARRICA - TINTA.grosor / 2, C.tablaMedia, TINTA),
+  { ...circulo(x, y, BARRICA - TINTA.grosor / 2, C.tablaMedia, TINTA), nombre: 'barrica' },
   circulo(x, y, r(BARRICA * 0.68), 'none', { color: C.tablaOscura, grosor: 3 }),
   circulo(x, y, 6, C.tablaOscura),
 ];
@@ -536,10 +538,13 @@ function botellero(): Pieza[] {
     for (let i = 0; i < cuantas; i++) {
       const x = desde + i * radio * 2;
       // El contorno, por dentro del radio: asi se tocan sin montarse.
-      piezas.push(circulo(x, y, radio - 1, C.cipres, { color: C.oscuro, grosor: 2 }), {
-        ...circulo(x - 3, y - 3, 2.5, C.yeso),
-        alfa: 0.6,
-      });
+      piezas.push(
+        {
+          ...circulo(x, y, radio - 1, C.cipres, { color: C.oscuro, grosor: 2 }),
+          nombre: 'botella',
+        },
+        { ...circulo(x - 3, y - 3, 2.5, C.yeso), alfa: 0.6 },
+      );
     }
   }
   return piezas;
