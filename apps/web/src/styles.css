@@ -1458,10 +1458,34 @@ main:has(.confirmar) + .pie,
   /*
    * En el movil la barra es la marca, Opina y Menú: con Torneos y Ranked los
    * enlaces no caben junto a la marca, y una segunda fila empujaba el combate.
+   * Se queda pegada arriba al bajar, en una sola fila (pegada, una segunda se
+   * comeria la pantalla). Su alto lo descuentan lo pegado arriba y los saltos a anclas.
    */
+  :root {
+    --alto-barra: 3.75rem;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--alto-barra) + var(--e-3));
+  }
+
   .barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    min-height: var(--alto-barra);
     gap: 0 var(--e-2);
     padding-inline: var(--e-3);
+  }
+
+  /* Por debajo de 352 px, marca, Beta, Opina y Menú no caben en una fila: el sello
+     es lo que sobra (la pagina de novedades y Opina ya dicen que es una beta). */
+  @media (max-width: 21.99rem) {
+    .sello-beta {
+      display: none;
+    }
   }
 
   .marca {
@@ -2089,7 +2113,7 @@ details.novedad-categoria[open] summary {
    forma de cambiar de seccion. Las anclas dejan su alto de aire (--glosario-aire). */
 .glosario-saltos {
   position: sticky;
-  top: 0;
+  top: var(--alto-barra, 0px);
   /* Por encima de la cabecera pegada de las tablas (2 y 3): al acabarse la tabla,
      la cabecera sube con ella y se pintaba encima de los saltos. */
   z-index: 4;
@@ -2207,7 +2231,7 @@ details.novedad-categoria[open] summary {
 
 .glosario-tabla-caja {
   overflow: auto;
-  max-height: calc(100dvh - var(--glosario-saltos) - var(--e-4));
+  max-height: calc(100dvh - var(--alto-barra, 0px) - var(--glosario-saltos) - var(--e-4));
   scroll-margin-top: calc(var(--glosario-saltos) + var(--e-2));
   border: var(--borde) solid var(--linea);
   border-radius: var(--radio);
@@ -2795,11 +2819,12 @@ details.novedad-categoria[open] summary {
 
   /*
    * La accion del dia, pegada al pie mientras se baja por la ficha; al llegar a
-   * su sitio se queda en el. Compacta: la frase y el boton en una linea.
+   * su sitio se queda en el. Compacta: la frase y el boton en una linea. Flota a un
+   * pelo del borde, como la hoja de la cartela (mismo aire, misma sombra).
    */
   .ficha-accion {
     position: sticky;
-    bottom: 0;
+    bottom: calc(var(--e-2) + env(safe-area-inset-bottom));
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
@@ -2807,7 +2832,7 @@ details.novedad-categoria[open] summary {
     justify-content: space-between;
     gap: var(--e-2) var(--e-3);
     padding: var(--e-3);
-    box-shadow: 0 -6px 16px -8px rgb(36 31 28 / 35%);
+    box-shadow: 0 6px 18px -4px rgb(36 31 28 / 50%);
   }
 
   .ficha-accion > p {
@@ -5136,6 +5161,25 @@ main.ancha,
   background: var(--papel-claro);
 }
 
+/* La equis solo existe en la hoja del movil; en escritorio la cartela no se cierra. */
+.cartela-cerrar {
+  display: none;
+}
+
+.cartela-cerrar path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* En el movil la cartela es una hoja abajo: sube desde el borde. */
+@keyframes cartela-hoja {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 .cartela-vacia {
   align-content: center;
   border-color: var(--papel-hondo);
@@ -5375,17 +5419,14 @@ main.ancha,
 }
 
 @media (max-width: 47.99rem) {
-  /* Pegados arriba, el escenario recortado por el suelo y la cartela en dos lineas. */
+  /*
+   * En el movil lo que se queda arriba es la barra, no el escenario: pegado, con la
+   * cartela abierta se comia mas de media pantalla de un telefono chico y dejaba la
+   * coleccion en una rendija. El escenario va suelto, en su sitio.
+   */
   .escena-pegada {
-    position: sticky;
-    top: 0;
-    z-index: 2;
     display: grid;
     gap: var(--e-2);
-    margin-inline: calc(-1 * var(--e-4));
-    padding: var(--e-2) var(--e-4);
-    background: var(--papel);
-    box-shadow: 0 6px 14px -8px rgb(36 31 28 / 45%);
   }
 
   /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
@@ -5411,12 +5452,51 @@ main.ancha,
     padding: var(--e-2) var(--e-3);
   }
 
-  /* Que el foco de teclado no caiga bajo lo pegado: arriba el escenario y su
-     cartela (como mucho 30svh mas dos lineas), abajo la tarjeta de pelear. */
-  .pieza-armero,
-  .naipe {
-    scroll-margin-top: calc(30svh + 7rem);
-    scroll-margin-bottom: 7rem;
+  /*
+   * Lo elegido sale en una hoja abajo, sobre «Buscar pelea»: se lee sin perder de
+   * vista la coleccion, y la equis (o tocar fuera) la quita. Lo de arriba de la
+   * pagina no se mueve al abrirla.
+   */
+  .cartela.abierta {
+    position: fixed;
+    /* Al ancho de la tarjeta de pelear (el margen de la pagina), que ocupa su sitio. */
+    inset-inline: var(--e-4);
+    bottom: calc(var(--e-2) + env(safe-area-inset-bottom));
+    z-index: 5;
+    max-height: 50svh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--e-3) var(--e-2) var(--e-3) var(--e-4);
+    box-shadow: 0 6px 18px -4px rgb(36 31 28 / 50%);
+  }
+
+  .cartela-cerrar {
+    position: absolute;
+    top: var(--e-1);
+    right: var(--e-1);
+    display: grid;
+  }
+
+  .cartela.abierta .cartela-nombre {
+    padding-right: var(--toque);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cartela.abierta {
+      animation: cartela-hoja var(--duracion, 0.2s) ease-out;
+    }
+  }
+
+  /* La tarjeta de pelear pegada al pie es mas alta que una hoja corta y asomaba
+     por encima, recortada: mientras la hoja esta abierta, se aparta. */
+  .ficha-dos:has(.cartela.abierta) .ficha-accion:not(.quieta) {
+    visibility: hidden;
+  }
+
+  /* Que el foco de teclado no caiga bajo la hoja (o la tarjeta de pelear, que es
+     mas baja): todo lo que se enfoca en la coleccion, tambien sus enlaces. */
+  .ficha-coleccion :is(a, button, summary) {
+    scroll-margin-bottom: 10rem;
   }
 
   .cartela-nombre {
@@ -5429,8 +5509,16 @@ main.ancha,
 }
 
 @media (max-width: 47.99rem) and (max-height: 30rem) {
-  /* Telefono apaisado: no hay alto para pegar nada arriba. Suelto, el escenario
-     entero y estrecho en vez de una franja recortada. */
+  /* Telefono apaisado: no hay alto para pegar nada arriba, ni la barra. Suelto, el
+     escenario entero y estrecho en vez de una franja recortada. */
+  :root {
+    --alto-barra: 0px;
+  }
+
+  .barra-superior {
+    position: relative;
+  }
+
   .escena-pegada {
     position: static;
     box-shadow: none;
@@ -5446,10 +5534,6 @@ main.ancha,
     max-height: none;
   }
 
-  .pieza-armero,
-  .naipe {
-    scroll-margin-top: 0;
-  }
 }
 
 @media (min-width: 48rem) {
