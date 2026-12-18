@@ -43,7 +43,7 @@ export const WEAPONS: readonly Weapon[] = [
   // Rapidas: pegan poco y a menudo, y son dificiles de esquivar.
   {
     id: 'chaira',
-    name: 'Chaira',
+    name: 'Afilador',
     category: 'rapida',
     damage: 6,
     accuracyBonus: 5,
@@ -72,7 +72,7 @@ export const WEAPONS: readonly Weapon[] = [
   // Medias: el termino medio en todo.
   {
     id: 'jifero',
-    name: 'Jifero',
+    name: 'Estoque',
     category: 'media',
     damage: 9,
     accuracyBonus: 4,
@@ -101,7 +101,7 @@ export const WEAPONS: readonly Weapon[] = [
   // Largas: alcance y contraataque.
   {
     id: 'verduguillo',
-    name: 'Verduguillo',
+    name: 'Pica',
     category: 'larga',
     damage: 10,
     accuracyBonus: 4,
@@ -115,7 +115,7 @@ export const WEAPONS: readonly Weapon[] = [
   },
   {
     id: 'chuzo',
-    name: 'Chuzo de Sereno',
+    name: 'Chuzo',
     category: 'larga',
     damage: 13,
     accuracyBonus: 1,
@@ -208,7 +208,7 @@ export const WEAPONS: readonly Weapon[] = [
   },
   {
     id: 'botija',
-    name: 'Botija de Vino',
+    name: 'Botella',
     category: 'arrojadiza',
     damage: 24,
     accuracyBonus: 1,
@@ -279,7 +279,7 @@ export const SKILLS: readonly Skill[] = [
   },
   {
     id: 'resuello',
-    name: 'Resuello',
+    name: 'Segundo aire',
     type: 'pasiva',
     effect: { kind: 'secondWind', below: 30, speed: 12 },
   },
@@ -291,14 +291,14 @@ export const SKILLS: readonly Skill[] = [
   },
   {
     id: 'revire',
-    name: 'Revire',
+    name: 'Contragolpe',
     type: 'pasiva',
     effect: { kind: 'counter', chance: 20 },
   },
   // Activas: una vez por combate.
   {
     id: 'trago-largo',
-    name: 'Trago Largo',
+    name: 'Levantamuertos',
     type: 'activa',
     effect: { kind: 'heal', percent: 50 },
   },
