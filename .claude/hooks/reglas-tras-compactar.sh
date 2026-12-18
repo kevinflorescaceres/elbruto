@@ -8,6 +8,7 @@ estas zonas (tambien desde la shell), vuelve a leer su archivo; si no la vas a t
 - vistas previas (ogCombate, ogImagen), og.png o iconos: .claude/rules/arte-imagenes.md
 - packages/engine/ o combate.md: .claude/rules/combate.md
 - apps/web/: apps/web/CLAUDE.md
+- apps/server/: apps/server/CLAUDE.md
 - deploy.yml, .kamal/, Dockerfile, TRUST_PROXY o un despliegue: .claude/rules/cloudflare-proxy.md
 Las imagenes vistas antes tampoco estan: no describas de memoria un detalle visual que el resumen no recoja.
 TXT

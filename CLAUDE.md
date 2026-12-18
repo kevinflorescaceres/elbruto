@@ -72,9 +72,6 @@ cargan solas con Read/Edit, no con la shell).
 - **El servidor no contiene reglas de juego.** Todo lo que decide algo (`simulate`,
   `addXp`, `rollLevelUpOptions`, `applyLevelUpOption`, `createBrute`, `slugify`) vive
   en el motor. Si te ves escribiendo una fórmula en `apps/server`, está en el sitio malo.
-- Prisma 7 no admite `url` en el schema: la conexión va en `apps/server/prisma.config.ts`
-  y el cliente usa el driver adapter de `pg`. `prisma` está fijado en 7.10.1 porque su
-  tag `latest` en npm apunta a una release candidate de la 8.
 - `ENGINE_VERSION` (`packages/engine/src/simulate.ts`) sube cada vez que cambian las reglas del combate.
   Los combates antiguos se siguen viendo: se reproducen desde su log guardado, no se
   vuelven a simular.
@@ -99,34 +96,18 @@ Produccion: `https://camorra.florescaceres.cl`, en un VPS compartido con otras a
 `.claude/rules/cloudflare-proxy.md`**: un `kamal deploy` por Bash no la carga.
 
 Kamal construye desde el **commit** HEAD: lo no commiteado no se despliega. Cómo desplegar, dónde
-están los secretos, los accessories (`db`, `backup`) y los comandos: skill `desplegar`.
-
-**Staging** (hoy sin uso; queda como recurso si hace falta): `https://camorra-staging.florescaceres.cl`, destino `staging` de Kamal (`-d staging`):
-`config/deploy.staging.yml` encima de `deploy.yml`, `.kamal/secrets.staging`, servicio y base propios
-(`camorra-staging-db`), sin backups y con `NO_INDEX`. Se despliega desde la rama que haya que probar. Detalle
-en la skill `desplegar`.
+están los secretos, los accessories (`db`, `backup`), staging (hoy sin uso) y los comandos: skill `desplegar`.
 
 **Detras del proxy de Cloudflare (nube naranja, SSL Full strict):** apagar la nube naranja deja la app
 sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Con `EXIGIR_PROXY` la app
 responde 403 a lo que no llega por Cloudflare. Detalle en
 `.claude/rules/cloudflare-proxy.md`.
 
-**Opiniones de la beta:** el botón «Opina» de `Opinar.tsx` (en la barra de cada `Pagina`) guarda en la
-tabla `Feedback` y avisa al movil por ntfy si existe `NTFY_URL` (secreto, leido de
-`~/.config/camorra/ntfy-url`; el tema de ntfy.sh lo lee cualquiera que lo sepa). Sin la
-variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-feedback`.
-
-**Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de
-`~/.config/camorra/resend-api-key`; `MAIL_FROM` en `deploy.yml`, y su dominio debe estar verificado en Resend).
-Sin la clave, en produccion pedir un enlace responde 503; entrar con contrasena va igual. Detalle en `plan.md` §4.
-
-**El rate limit vive en memoria del proceso** y se reinicia en cada deploy. Con una sola
-maquina basta; con varias, haria falta un almacen compartido.
+**Servidor:** Prisma, los avisos por ntfy, los correos por Resend y el rate limit están en `apps/server/CLAUDE.md`,
+que se carga al trabajar ahí con Read/Edit; desde la shell, léelo. Opiniones de la beta: `pnpm admin list-feedback`.
 
 ## Antes de publicar
 
-- El servidor sirve el frontend solo si existe `apps/web/dist`. En desarrollo no existe y
-  de eso se encarga Vite con su proxy, asi que `pnpm dev` no cambia.
 - **Pendiente** (plan.md §11): confirmar "Camorra" en el buscador oficial de INAPI. La
   busqueda previa y lo que falta estan en `docs/MARCAS.md`. No bloquea desplegar en privado.
 - El contacto de `Legal.tsx` es `camorra@florescaceres.cl`, un reenvio de Cloudflare Email
