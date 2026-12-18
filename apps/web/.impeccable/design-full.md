@@ -324,13 +324,15 @@ Piezas de madera y papel que se pulsan.
 - **Border:** tinta, 2 px.
 - **Internal Padding:** 16 px. Al elegirla, borde y anillo interior en rojo de vino sobre papel hundido,
   y hundida sobre su canto.
-- **Mis peleones** (`TarjetaPeleon`, `.peleon-propio`, en la portada y en su página): la misma tarjeta en
+- **Mis peleones** (`TarjetaPeleon`, `.peleon-propio`, en «A pelear» de la portada y en su página): la misma tarjeta en
   el móvil y en el escritorio. A la izquierda, el busto (`Fighter` con `encuadre="busto"`) en un recuadro de papel
   hundido, con el nivel de pie; a la derecha, a todo el ancho, nombre, victorias y derrotas en cifras, cómo está hoy
   («Quedan 6 peleas hoy», «Mejora pendiente») y el botón. Los renglones son siempre los mismos, así que todas miden lo
   mismo. Un nombre largo achica su
   letra (`anchoNombre.ts`) en vez de bajar a otra línea.
   Con muchos, se ven seis, luego doce y luego todos («Ver 6 más»); buscando, todos los que coinciden.
+  En la portada, dos como mucho: a quien le toca y otro con algo que hacer (antes, el de una mejora pendiente); la lista,
+  solo en su página. Con uno solo, en el escritorio va a todo el ancho con el botón al lado.
 
 ### Inputs / Fields
 
@@ -345,7 +347,7 @@ Piezas de madera y papel que se pulsan.
   línea: lo secundario a la izquierda, botón principal a la derecha. Abre arriba, con el foco en el título si es
   de lectura o en el primer campo si es un formulario. Se cierra con la equis, con Esc o al tocar fuera. Entra en 240 ms y se va por donde vino en 180; quieto con movimiento reducido.
 - **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena, «Crear
-  otro» en la portada y en Mis peleones de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
+  otro» en la portada (con uno solo) y en Mis peleones de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
 - **Final del combate** (`FinCombate.tsx`, `.fin-modal`): hasta 600 px. La cabecera es el cartel que cuelga en el
   lienzo («Gana X»; `.cartel-combate`, en HTML): papel hondo, filete doble con escuadras y rombos en las esquinas, título centrado
   en tinta a `--t-cartel` entre dos rombos («Ganaste», «Perdiste»), la racha y la crónica debajo, y los iconos de

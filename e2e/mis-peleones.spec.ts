@@ -76,7 +76,15 @@ test('con muchos se ven por tandas, y todas las tarjetas miden lo mismo', async 
     await ruta.fulfill({ response: respuesta, json: me });
   });
 
-  await page.goto('/mis-peleones');
+  // En la portada, dos: a quien le toca pelear y el de la mejora. La lista, en su pagina.
+  await page.goto('/');
+  const pelear = page.getByRole('region', { name: 'A pelear' });
+  await expect(pelear.locator('.peleon-propio')).toHaveCount(2);
+  await expect(pelear.getByRole('link', { name: 'Elegir mejora' })).toHaveCount(1);
+  await expect(page.locator('.peleon-propio')).toHaveCount(2);
+  await pelear.getByRole('link', { name: 'Ver mis 14 peleones' }).click();
+  await expect(page).toHaveURL(/\/mis-peleones$/);
+
   const mios = page.getByRole('region', { name: 'Mis peleones' });
   const tarjetas = mios.locator('.peleon-propio');
   const verMas = mios.getByRole('button', { name: /^Ver \d+ más$/ });

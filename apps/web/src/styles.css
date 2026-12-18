@@ -3609,7 +3609,7 @@ a.boton {
  * este. Los renglones son siempre los mismos, asi que todas miden lo mismo con
  * mejora o sin ella, con el nombre y el record que sean.
  */
-.mis-peleones .lista-peleones {
+:is(.mis-peleones .lista-peleones, .hoy-peleones) {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 
@@ -3770,6 +3770,28 @@ a.boton {
 
   .peleon-record b {
     font-size: var(--t-h2);
+  }
+}
+
+/* «A pelear» con uno solo: a todo el ancho, con el boton al lado y no debajo. */
+@media (min-width: 48rem) {
+  .hoy-peleones .peleon-propio:only-child {
+    grid-column: 1 / -1;
+    grid-template-columns: 152px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 168px;
+  }
+
+  .hoy-peleones .peleon-propio:only-child .peleon-datos {
+    justify-content: center;
+    gap: var(--e-4);
+    margin-bottom: var(--margen);
+  }
+
+  .hoy-peleones .peleon-propio:only-child .peleon-estado {
+    grid-area: 1 / 3;
+    align-content: center;
+    gap: var(--e-2);
+    margin-top: var(--margen);
   }
 }
 
@@ -5833,26 +5855,6 @@ main.ancha,
   align-items: center;
   min-height: 24px;
   font-size: var(--t-meta);
-}
-
-/* Destino de «Ver todos mis peleones»: el titulo no queda pegado al borde de arriba. */
-#mis-peleones {
-  scroll-margin-top: var(--e-6);
-}
-
-/* El boton unico: una fila, no una tarjeta alta. */
-.hoy-turno {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-2) var(--e-3);
-  margin-bottom: 0;
-  padding-block: var(--e-2);
-}
-
-.hoy-turno-ficha {
-  align-items: center;
 }
 
 .hoy-destacadas {

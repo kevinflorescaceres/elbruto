@@ -56,6 +56,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'cada peleón se ve ahora de cerca, con sus victorias y derrotas en grande y las peleas que le quedan hoy justo encima del botón. En el móvil hay que bajar menos para llegar al último, y si tienes muchos, ves los seis primeros y los demás a un toque.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'La calle',
+        texto:
+          '«A pelear» te enseña a quién le toca y, si hay otro con algo que hacer, uno más. La lista entera ya no se repite debajo: está en «Mis peleones», con el botón para crear otro.',
+      },
     ],
   },
   {

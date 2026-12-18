@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { BruteProfile } from '@camorra/shared';
-import { peleonDeHoy, razonDeHoy, textoDias, victoriasParaPodio, type FilaHoy } from './portada.js';
+import {
+  otroDeHoy,
+  peleonDeHoy,
+  razonDeHoy,
+  textoDias,
+  victoriasParaPodio,
+  type FilaHoy,
+} from './portada.js';
 
 function p(slug: string, extra: Partial<BruteProfile> = {}): BruteProfile {
   return {
@@ -50,6 +57,26 @@ describe('peleonDeHoy', () => {
 
   it('sin nada que hacer: a esperar al cierre', () => {
     expect(peleonDeHoy([p('a')])).toMatchObject({ tipo: 'esperar', brute: { slug: 'a' } });
+  });
+});
+
+describe('otroDeHoy', () => {
+  const otro = (lista: BruteProfile[]): string | undefined => {
+    const turno = peleonDeHoy(lista);
+    return turno === null ? undefined : otroDeHoy(lista, turno)?.slug;
+  };
+
+  it('antes el de una mejora pendiente que otro que puede pelear', () => {
+    const a = p('a', { fightsLeftToday: 6 });
+    const b = p('b', { fightsLeftToday: 5 });
+    expect(otro([a, b, p('c', { pendingLevelUp: true })])).toBe('c');
+    expect(otro([a, b, p('c')])).toBe('b');
+  });
+
+  it('nadie mas si los demas no tienen nada que hacer, o si solo hay uno', () => {
+    expect(otro([p('a', { fightsLeftToday: 6 }), p('b')])).toBeUndefined();
+    expect(otro([p('a'), p('b')])).toBeUndefined();
+    expect(otro([p('a', { pendingLevelUp: true })])).toBeUndefined();
   });
 });
 

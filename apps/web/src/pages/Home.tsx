@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { createBrute, getSkill } from '@camorra/engine';
@@ -205,19 +205,16 @@ export function MisPeleones({
   brutes,
   principal,
   sinTitulo = false,
-  accion,
 }: {
   brutes: BruteProfile[];
   principal: boolean;
-  /** Al lado del titulo: «Crear otro». */
-  accion?: ReactNode;
   /** En /mis-peleones el titulo ya es el de la pagina. */
   sinTitulo?: boolean;
 }) {
   const [texto, setTexto] = useState('');
   const [eleccion, setEleccion] = useState<Eleccion>(() => leerOrden());
   const buscador = useRef<HTMLInputElement>(null);
-  // Solo en la portada de quien ya juega y con lista larga: con pocos, estorba.
+  // Solo en su pagina y con lista larga: con pocos, estorba.
   const conControles = principal && brutes.length >= MINIMO_PARA_ORDENAR;
   const visibles = conControles
     ? ordenarPeleones(filtrarPeleones(brutes, texto), eleccion.orden, eleccion.inversa)
@@ -240,20 +237,13 @@ export function MisPeleones({
   }, [tanda]);
 
   return (
-    // El id es el destino de «Ver todos mis peleones», en la tarjeta de «A pelear».
     <section
-      id="mis-peleones"
       className={sinTitulo ? 'mis-peleones' : 'mis-peleones portada-seccion'}
       {...(sinTitulo
         ? { 'aria-label': 'Mis peleones' }
         : { 'aria-labelledby': 'mis-peleones-titulo' })}
     >
-      {!sinTitulo && (
-        <div className="titulo-con-accion">
-          <h2 id="mis-peleones-titulo">Mis peleones</h2>
-          {accion}
-        </div>
-      )}
+      {!sinTitulo && <h2 id="mis-peleones-titulo">Mis peleones</h2>}
       {conControles && (
         <ControlesPeleones
           buscador={buscador}
@@ -497,10 +487,8 @@ export function Home() {
             error={hoy.isError}
             reintentar={() => void hoy.refetch()}
           />
-          {/* Con uno solo, el boton de arriba ya lo ensena: la lista lo repetiria. */}
-          {misPeleones.length > 1 ? (
-            <MisPeleones brutes={misPeleones} principal accion={crearOtro} />
-          ) : (
+          {/* Con varios, la lista y «Crear otro» estan en «Mis peleones». */}
+          {misPeleones.length === 1 && (
             <section className="portada-seccion" aria-labelledby="otro-peleon-titulo">
               <div className="titulo-con-accion">
                 <h2 id="otro-peleon-titulo">¿Otro peleón?</h2>

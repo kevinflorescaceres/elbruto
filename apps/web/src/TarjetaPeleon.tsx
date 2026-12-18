@@ -8,7 +8,7 @@ import { Cuenta } from './Cuenta.js';
 import { BuscarPelea } from './ui.js';
 
 /**
- * Un peleon propio, con lo que puede hacer hoy: en la portada y en «Mis peleones». Quien vuelve cada
+ * Un peleon propio, con lo que puede hacer hoy: en «A pelear» de la portada y en «Mis peleones». Quien vuelve cada
  * dia viene a esto: antes tenia que entrar en cada ficha para saber si le
  * quedaban peleas.
  */
