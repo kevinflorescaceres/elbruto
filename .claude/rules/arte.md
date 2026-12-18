@@ -10,6 +10,13 @@ paths:
 `plan.md` §11 en lo que detalla (el contenido original sigue sin negociarse). `PRODUCT.md` es el
 contexto de producto para el trabajo de diseño.
 
+- **[Fijo], [Hoy] y [Probado].** Cada regla de dibujo de `ARTE-Y-TOKENS.md` (§1.4 a §1.6) lleva una de las tres.
+  Solo [Fijo] obliga; [Hoy] es lo que se eligio y se cambia si hay algo mejor, y [Probado] cuenta lo que no
+  funciono con el dibujo de entonces, no lo que esta prohibido. Una regla nueva entra con su etiqueta.
+- **Los tests de arte miran el resultado, no como esta escrito el dibujo.** La pieza se busca por su nombre
+  (`Shape.pieza`; `Pieza.nombre` en los escenarios; si falta, se anade a la union), nunca por su grosor, su tinte o
+  una coordenada, y se comprueba la regla («la amarra no pasa por el ojo sano»). Si un retoque rompe un test sin
+  romper ninguna regla [Fijo], se corrige el test para que mire la regla.
 - **El arte son datos.** `art/parts.ts` tiene las rutas SVG y las paletas; `art/poses.ts`
   las animaciones como keyframes. Ninguno de los dos sabe de Pixi ni del DOM.
 - **Dos renderers, un origen.** `art/Fighter.tsx` pinta `<svg>` para la ficha y la arena;
@@ -23,7 +30,7 @@ contexto de producto para el trabajo de diseño.
   (variedad, poses, golpes, armas, bichos). Es la unica forma de mirar el arte sin navegador:
   usalo antes de dar por buena cualquier ruta nueva. Para verlas como PNG hace falta un
   rasterizador: `@resvg/resvg-js` es dependencia de `apps/server`, se puede usar desde ahi.
-- **Las cuatro cabezas comparten la calota** (`CALOTA` en `parts.ts`): solo cambian de la sien
+- **[Hoy] Las cuatro cabezas comparten la calota** (`CALOTA` en `parts.ts`): solo cambian de la sien
   para abajo. Pelos y sombreros se dibujan una vez contra ella. Un peinado tiene tres capas
   (`detras`, `encima`, `bajoSombrero`) y `montarCabeza(rasgos, sombrero?)` ya sabe ponerle un
   sombrero, aunque `Appearance` aun no tenga el campo. La hoja `cabezas.svg` lo comprueba.
