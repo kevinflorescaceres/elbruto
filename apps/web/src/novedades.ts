@@ -48,6 +48,17 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-18',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Martillo de Herrero',
+        texto:
+          'arma nueva para tu peleón: pesa más que la Hachuela de un golpe y se lanza con más ganas, pero encadena menos y se parte antes. Como ella, si la lanzas se queda en el suelo el resto del combate.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-16',
     puntos: [
       {

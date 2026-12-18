@@ -107,7 +107,7 @@ Cada estadística tiene un papel: Reflejos es que no te toquen y acertar; Ritmo,
 - `comboRate` es el **extra del arma** sobre lo que da la velocidad, no un interruptor: con 0 se encadena igual por velocidad. Por eso lo de no encadenar al lanzar va aparte.
 - `comboRate` por categoría (valores actuales en `catalog.ts`):
   - rápida: 16–19 (chaira 19, puntilla 16)
-  - media: 8–12 (jifero 12, hachuela 9, porra 8)
+  - media: 8–12 (jifero 12, hachuela 9, porra 8, martillo 8)
   - larga: 4–7 (verduguillo 7, vara 6, chuzo 4)
   - pesada: 0
   - arrojadiza: 0
@@ -134,6 +134,7 @@ Valores de `interval` **actuales en `catalog.ts`** (ajustados por balance, disti
 | Banqueta de Taberna   | pesada      | 132      |
 | Tranca de Portón      | pesada      | 150      |
 | Hachuela              | media       | 80       |
+| Martillo de Herrero   | media       | 84       |
 | Camote                | arrojadiza  | 64       |
 | Botija de Vino        | arrojadiza  | 76       |
 | Garrafa de Greda      | arrojadiza  | 90       |
@@ -170,6 +171,7 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 | Banqueta de Taberna   | 22   | pesada      | 110           |
 | Tranca de Portón      | 22   | pesada      | 130           |
 | Hachuela              | 11   | media       | 80            |
+| Martillo de Herrero   | 13   | media       | 90            |
 | Camote                | 11   | arrojadiza  | 110           |
 | Botija de Vino        | 24   | arrojadiza  | 110           |
 | Garrafa de Greda      | 28   | arrojadiza  | 110           |
@@ -193,7 +195,7 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 
 - Sacar un arma del inventario (acción que consume turno). Evento `drawWeapon`.
 - Descartar el arma en mano para sacar otra.
-- Lanzar el arma en mano: cada arma lleva `throwWeight`, el peso de la acción lanzar en el sorteo de cada turno (0 = nunca). Hoy solo la Hachuela lo tiene entre las de mano; la idea es que con el tiempo todas se puedan lanzar, cada una con su peso. Lanzada pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (su `throwWeight`, 12, frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
+- Lanzar el arma en mano: cada arma lleva `throwWeight`, el peso de la acción lanzar en el sorteo de cada turno (0 = nunca). Hoy la Hachuela (12) y el Martillo de Herrero (30) lo tienen entre las de mano; la idea es que con el tiempo todas se puedan lanzar, cada una con su peso. Lanzada pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (su `throwWeight` frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
 - **Qué arma se empuña**: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
@@ -205,6 +207,7 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
   | Puños, arrojadizas, bichos | 0 |
   | Chaira, Puntilla, Vara de Fresno | 1 |
   | Jifero, Verduguillo, Hachuela | 2 |
+  | Martillo de Herrero | 3 |
   | Porra de Corchete | 4 |
   | Chuzo de Sereno | 5 |
   | Tranca de Portón | 8 |

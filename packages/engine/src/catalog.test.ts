@@ -23,9 +23,9 @@ group('armas que se gastan', () => {
       expect(w.throwWeight, w.id).toBeGreaterThanOrEqual(0);
     }
     expect(FISTS.throwWeight).toBe(0);
-    // Hoy solo la Hachuela se lanza entre las de mano.
+    // Hoy solo la Hachuela y el Martillo de Herrero se lanzan entre las de mano.
     const deMano = WEAPONS.filter((w) => !soloSeLanza(w) && w.throwWeight > 0);
-    expect(deMano.map((w) => w.id)).toEqual(['hachuela']);
+    expect(deMano.map((w) => w.id)).toEqual(['martillo', 'hachuela']);
   });
 
   it('breakChance va de 0 a 100', () => {

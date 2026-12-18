@@ -33,8 +33,8 @@ las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se
   lanzarse) y el daño escala con agilidad.
 - **Lanzar**: un solo impacto, sin combo y sin acercarse (`lanzado` en `resolveAttack`). No se ata a la categoría:
   `comboRate` es el extra del arma sobre la velocidad, y un 0 no quiere decir "no encadena" (las pesadas también
-  tienen 0 y encadenan). La Hachuela es la única de mano con `throwWeight` mayor que 0 (peso de lanzar en `act()`;
-  0 = nunca, y con el tiempo todas tendrán el suyo): lanzada pega ×1,25 (`LANZAR_ARMA_DE_MANO`) y se queda en el
+  tienen 0 y encadenan). La Hachuela y el Martillo de Herrero son las de mano con `throwWeight` mayor que 0 (peso de
+  lanzar en `act()`; 0 = nunca, y con el tiempo todas tendrán el suyo): lanzadas pegan ×1,25 (`LANZAR_ARMA_DE_MANO`) y se quedan en el
   suelo el resto del combate, sin romperse.
 - **Elección de arma** (`weaponScore`): daño esperado por tiempo con la misma cuenta que el golpe (`aporteDe`,
   `comboDe`). Si cambias una, cambia la otra.

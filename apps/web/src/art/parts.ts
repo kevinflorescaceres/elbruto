@@ -2398,9 +2398,9 @@ export interface ArmaVista {
 
 /**
  * La silueta de cada arma del catalogo; la de categoria (`ARMAS`) queda para un arma
- * nueva que aun no tenga la suya. La Hachuela es media, pero dibujada como un
- * cuchillo grande no se entendia que es lo que se lanza y queda en el suelo: mango
- * hasta la punta y la hoja a un lado, en el extremo.
+ * nueva que aun no tenga la suya. La Hachuela y el Martillo de Herrero son medias,
+ * pero dibujadas como un cuchillo grande no se entendia que son armas de mano que
+ * se lanzan y quedan en el suelo: mango hasta la punta y la cabeza al extremo.
  */
 const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
   // Las de un solo tiro son vasijas: con la silueta de piedra de su categoria
@@ -2433,6 +2433,17 @@ const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
   hachuela: [
     { d: 'M 0 -2 L 27 -2 L 27 2 L 0 2 Z', fill: 'madera' },
     { d: 'M 19 -4 L 28 -4 L 28 1 Q 33 4 34 11 Q 26 12 19 9 Q 21 4 19 1 Z', fill: 'metal' },
+  ],
+  // Martillo de herrero: mango largo de madera y cabeza de hierro maciza, en
+  // bloque, cruzada al extremo. La hachuela lleva la hoja en cuña; aqui no hay
+  // filo: la cabeza engorda por los dos lados del mango.
+  martillo: [
+    { d: 'M -2 -2.2 L 28 -2.2 L 28 2.2 L -2 2.2 Z', fill: 'madera' },
+    {
+      d: 'M 24 -6.4 L 33 -6.4 Q 34.5 -6.4 34.5 -5 L 34.5 5 Q 34.5 6.4 33 6.4 L 24 6.4 Q 22.6 6.4 22.6 5 L 22.6 -5 Q 22.6 -6.4 24 -6.4 Z',
+      fill: 'metal',
+    },
+    { d: 'M 29.4 -5.4 L 31.4 -5.4 L 31.4 5.4 L 29.4 5.4 Z', fill: 'oscuro', stroke: false },
   ],
   // Cada arma con su silueta (antes, una por categoria: la chaira y la puntilla
   // salian iguales, las tres largas tambien y los cuchillos de tiro eran una piedra).

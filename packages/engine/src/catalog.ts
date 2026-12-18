@@ -171,8 +171,23 @@ export const WEAPONS: readonly Weapon[] = [
     stock: null,
     breakChance: 8,
   },
-  // La unica de mano que tambien se lanza: pega x1.25 al lanzarla, pero se queda
-  // en el suelo el resto del combate (motor 7).
+  // De mano y lanzables: pegan x1.25 al lanzarlas, pero se quedan en el suelo
+  // el resto del combate (motor 7). El martillo pega mas y vive mas de la fuerza,
+  // pero es mas lento, encadena menos y se rompe antes que la hachuela.
+  {
+    id: 'martillo',
+    name: 'Martillo de Herrero',
+    category: 'media',
+    damage: 13,
+    accuracyBonus: 1,
+    interval: 84,
+    comboRate: 8,
+    strengthScale: 90,
+    reach: 2,
+    throwWeight: 30,
+    stock: null,
+    breakChance: 3,
+  },
   {
     id: 'hachuela',
     name: 'Hachuela',
@@ -376,7 +391,7 @@ export const getPet = (id: string): Pet => required(PETS_BY_ID, id, 'Mascota');
 /**
  * La arrojadiza es municion: atacar es lanzarla, gasta `stock` y no se rompe por
  * impacto. Cualquier otra arma es de pelea, y que se lance o no lo dice su
- * `throwWeight` (hoy solo la Hachuela; con el tiempo, todas con su peso).
- * `catalog.test.ts` fija que `stock` cuadra con la categoria.
+ * `throwWeight` (hoy la Hachuela y el Martillo de Herrero; con el tiempo, todas
+ * con su peso). `catalog.test.ts` fija que `stock` cuadra con la categoria.
  */
 export const soloSeLanza = (weapon: Weapon): boolean => weapon.category === 'arrojadiza';
