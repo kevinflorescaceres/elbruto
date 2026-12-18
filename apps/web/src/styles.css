@@ -3577,6 +3577,8 @@ a.boton {
 .enlace-ficha-nombre {
   font-family: var(--letra-titulo);
   font-size: var(--t-entrada);
+  /* Un nombre de una sola palabra larga se salia de la tarjeta. */
+  overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {
@@ -3593,6 +3595,204 @@ a.boton {
   gap: var(--e-2);
   padding-top: var(--e-3);
   border-top: 1px solid var(--linea);
+}
+
+.peleones-mas {
+  display: flex;
+  justify-content: center;
+  margin: var(--e-4) 0 0;
+}
+
+/*
+ * Mis peleones: el busto en su recuadro, con el nivel de pie, y al lado lo demas a
+ * todo el ancho. Es la misma tarjeta en el movil y en el escritorio, mas grande en
+ * este. Los renglones son siempre los mismos, asi que todas miden lo mismo con
+ * mejora o sin ella, con el nombre y el record que sean.
+ */
+:is(.mis-peleones .lista-peleones, .hoy-peleones) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+.peleon-propio {
+  --margen: var(--e-3);
+  --letra-nombre: var(--t-entrada);
+  --pie-retrato: 24px;
+  display: grid;
+  grid-template-columns: clamp(94px, 27vw, 112px) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.peleon-propio .ficha-mini {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  align-items: stretch;
+  gap: inherit;
+  /* Por dentro: la tarjeta recorta lo que sale de ella. */
+  outline-offset: -4px;
+}
+
+.peleon-retrato {
+  position: relative;
+  grid-row: 1 / -1;
+  border-right: var(--borde) solid var(--tinta);
+  background: var(--papel-hondo);
+}
+
+.peleon-retrato > svg {
+  position: absolute;
+  top: var(--e-2);
+  width: 100%;
+  height: calc(100% - var(--pie-retrato) - var(--e-2));
+}
+
+.peleon-nivel {
+  position: absolute;
+  inset: auto 0 0;
+  border-top: 1px solid var(--linea);
+  background: var(--papel-claro);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  line-height: calc(var(--pie-retrato) - 1px);
+  text-align: center;
+}
+
+.peleon-datos {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin: var(--margen) var(--margen) 0;
+  container-type: inline-size;
+}
+
+/* La letra baja lo justo para caber en una linea; en el tope, dos lineas en el mismo alto. */
+.peleon-propio .enlace-ficha-nombre {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  font-size: clamp(var(--t-marca), 100cqi / var(--ancho-nombre), var(--letra-nombre));
+  line-height: 1;
+}
+
+.peleon-record {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--tinta-suave);
+  font-size: var(--t-meta);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.peleon-record > span + span {
+  border-left: 1px solid var(--linea);
+}
+
+.peleon-record b {
+  display: block;
+  color: var(--tinta);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+}
+
+.peleon-propio .peleon-estado {
+  position: relative;
+  display: grid;
+  grid-area: 2 / 2;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: var(--e-1);
+  margin: var(--e-2) var(--margen) var(--margen);
+  padding: 0;
+  border: 0;
+  font-size: var(--t-meta);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.peleon-propio .peleon-estado .boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding-inline: var(--e-2);
+}
+
+/* Con el enlace sin guardar, su porque ocupa el renglon de las peleas que quedan. */
+.peleon-estado:has(.buscar-bloqueado) > .peleon-quedan {
+  display: none;
+}
+
+.peleon-propio .buscar-bloqueado {
+  display: flex;
+  flex-flow: column-reverse nowrap;
+  align-items: stretch;
+  gap: inherit;
+}
+
+/* En el sitio del boton, y de su alto. */
+.peleon-vuelven {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 0 var(--e-2);
+  min-height: 46px;
+  color: var(--tinta-suave);
+}
+
+/* Los 44 px de toque siguen; el margen negativo evita que abran la linea. */
+.peleon-vuelven .boton-texto {
+  margin-block: -12px;
+}
+
+@media (min-width: 48rem) {
+  .peleon-propio {
+    --margen: var(--e-4);
+    --letra-nombre: var(--t-h3);
+    --pie-retrato: 28px;
+    grid-template-columns: 152px minmax(0, 1fr);
+  }
+
+  .peleon-nivel,
+  .peleon-record,
+  .peleon-propio .peleon-estado {
+    font-size: var(--t-apoyo);
+  }
+
+  .peleon-record b {
+    font-size: var(--t-h2);
+  }
+}
+
+/* «A pelear» con uno solo: a todo el ancho, con el boton al lado y no debajo. */
+@media (min-width: 48rem) {
+  .hoy-peleones .peleon-propio:only-child {
+    grid-column: 1 / -1;
+    grid-template-columns: 152px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 168px;
+  }
+
+  .hoy-peleones .peleon-propio:only-child .peleon-datos {
+    justify-content: center;
+    gap: var(--e-4);
+    margin-bottom: var(--margen);
+  }
+
+  .hoy-peleones .peleon-propio:only-child .peleon-estado {
+    grid-area: 1 / 3;
+    align-content: center;
+    gap: var(--e-2);
+    margin-top: var(--margen);
+  }
 }
 
 /* --- Reclutados: en la ficha, los nombres uno tras otro bajo el enlace --- */
@@ -5655,26 +5855,6 @@ main.ancha,
   align-items: center;
   min-height: 24px;
   font-size: var(--t-meta);
-}
-
-/* Destino de «Ver todos mis peleones»: el titulo no queda pegado al borde de arriba. */
-#mis-peleones {
-  scroll-margin-top: var(--e-6);
-}
-
-/* El boton unico: una fila, no una tarjeta alta. */
-.hoy-turno {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-2) var(--e-3);
-  margin-bottom: 0;
-  padding-block: var(--e-2);
-}
-
-.hoy-turno-ficha {
-  align-items: center;
 }
 
 .hoy-destacadas {

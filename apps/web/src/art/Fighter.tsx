@@ -98,6 +98,11 @@ interface Props {
    * menos movimiento (lo corta `styles.css`).
    */
   expresion?: Expresion;
+  /**
+   * `busto`: de la cintura para arriba, para una tarjeta. El tamano lo pone el CSS
+   * del hueco, y lo que sobresale (la punta de un arma larga) se corta en el marco.
+   */
+  encuadre?: 'entero' | 'busto';
 }
 
 /**
@@ -116,7 +121,15 @@ function ritmoDeParpadeo(slug: string): React.CSSProperties {
 
 export { armaVisible } from './parts.js';
 
-export function Fighter({ appearance, slug, weapon, height = 150, expresion = 'neutral' }: Props) {
+export function Fighter({
+  appearance,
+  slug,
+  weapon,
+  height = 150,
+  expresion = 'neutral',
+  encuadre = 'entero',
+}: Props) {
+  const busto = encuadre === 'busto';
   const look = lookFrom(appearance, slug);
   const hijos = new Map<PartName | null, Joint[]>();
   for (const part of look.rig) {
@@ -162,11 +175,12 @@ export function Fighter({ appearance, slug, weapon, height = 150, expresion = 'n
 
   return (
     <svg
-      viewBox="-58 -128 116 136"
-      height={height}
+      viewBox={busto ? '-37 -129 74 100' : '-58 -128 116 136'}
+      preserveAspectRatio={busto ? 'xMidYMax meet' : undefined}
+      height={busto ? undefined : height}
       role="img"
       aria-label={segun(appearance.gender, 'Retrato del peleón', 'Retrato de la peleona')}
-      style={{ display: 'block', overflow: 'visible' }}
+      style={{ display: 'block', overflow: busto ? 'hidden' : 'visible' }}
     >
       {render('hips')}
     </svg>

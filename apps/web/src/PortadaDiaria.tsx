@@ -1,7 +1,6 @@
 /**
- * La portada de quien ya juega, de arriba abajo: quien gana hoy, el boton para
- * ir a pelear, las peleas de hoy que ver y lo que invita a volver manana.
- * Debajo, en Home, siguen sus peleones.
+ * La portada de quien ya juega, de arriba abajo: quien gana hoy, a quien le toca
+ * pelear, las peleas de hoy que ver y lo que invita a volver manana.
  */
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,12 +9,11 @@ import { api } from './api.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { useMe, usePendientes } from './hooks.js';
 import type { BruteProfile, Destacada, Hoy, Me } from '@camorra/shared';
-import { AvisarPeleas } from './AvisarPeleas.js';
-import { armaVisible, Fighter } from './art/Fighter.js';
 import { Cuenta } from './Cuenta.js';
 import { FilaRanking } from './FilaRanking.js';
 import { segun } from './genero.js';
 import {
+  otroDeHoy,
   peleonDeHoy,
   PODIO,
   razonDeHoy,
@@ -24,7 +22,8 @@ import {
   type FilaHoy,
   type Turno,
 } from './portada.js';
-import { Boton, BuscarPelea, record } from './ui.js';
+import { TarjetaPeleon } from './TarjetaPeleon.js';
+import { Boton } from './ui.js';
 
 function TextoDestacada({ d }: { d: Destacada }) {
   const ganador = <strong>{d.ganador.name}</strong>;
@@ -129,59 +128,36 @@ function RankingDelDia({
 }
 
 /**
- * Una sola fila: retrato pequeno, nombre, como va y cuantas peleas le quedan, y el
- * boton al lado. Mas baja que las tarjetas de «Mis peleones»: aqui solo importa ir a pelear.
+ * A quien le toca y, como mucho, otro que tambien tiene algo que hacer. La lista
+ * entera esta en «Mis peleones»: aqui alargaba la portada sin decir nada nuevo.
  */
-function BotonDeHoy({ turno, mios, cuantos }: { turno: Turno; mios: FilaHoy[]; cuantos: number }) {
-  const { brute } = turno;
-  const quedan = brute.fightsLeftToday;
+function APelear({
+  turno,
+  otro,
+  mios,
+  cuantos,
+}: {
+  turno: Turno;
+  otro: BruteProfile | null;
+  mios: FilaHoy[];
+  cuantos: number;
+}) {
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-pelear">
-      {/* Con varios, el boton lleva a uno: los demas estan abajo, en «Mis peleones». */}
       <div className="hoy-cabecera">
         <div>
           <h2 id="hoy-pelear">{turno.tipo === 'esperar' ? 'Mañana, más' : 'A pelear'}</h2>
           <p className="apagado hoy-nota">{razonDeHoy(turno, mios, cuantos)}</p>
         </div>
         {cuantos > 1 && (
-          <a href="#mis-peleones" className="hoy-enlace">
-            Ver todos mis peleones
-          </a>
+          <Link to="/mis-peleones" className="hoy-enlace">
+            Ver mis {cuantos} peleones
+          </Link>
         )}
       </div>
-      <div className="tarjeta hoy-turno">
-        <Link to={`/b/${brute.slug}`} className="ficha-mini enlace-ficha hoy-turno-ficha">
-          <Fighter
-            appearance={brute.appearance}
-            slug={brute.slug}
-            weapon={armaVisible(brute.weapons)}
-            height={64}
-          />
-          <div>
-            <strong className="enlace-ficha-nombre">{brute.name}</strong>
-            <div className="apagado">
-              Nivel {brute.level} · {record(brute.wins, brute.losses)}
-            </div>
-            <div className={turno.tipo === 'mejora' ? 'aviso' : undefined}>
-              {turno.tipo === 'mejora'
-                ? 'Mejora pendiente'
-                : turno.tipo === 'esperar'
-                  ? 'Por hoy se acabó: no le quedan peleas.'
-                  : quedan === 1
-                    ? 'Queda 1 pelea hoy'
-                    : `Quedan ${quedan} peleas hoy`}
-            </div>
-          </div>
-        </Link>
-        {turno.tipo === 'mejora' ? (
-          <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
-            Elegir mejora
-          </Link>
-        ) : turno.tipo === 'esperar' ? (
-          <AvisarPeleas modo="boton" />
-        ) : (
-          <BuscarPelea slug={brute.slug} quedan={quedan} />
-        )}
+      <div className="lista-peleones hoy-peleones">
+        <TarjetaPeleon brute={turno.brute} />
+        {otro !== null && <TarjetaPeleon brute={otro} />}
       </div>
     </section>
   );
@@ -355,7 +331,12 @@ export function PortadaDiaria({
     <>
       <RankingDelDia hoy={hoy} brutes={brutes} error={error} reintentar={reintentar} />
       {turno !== null && (
-        <BotonDeHoy turno={turno} mios={hoy?.mios ?? []} cuantos={brutes.length} />
+        <APelear
+          turno={turno}
+          otro={otroDeHoy(brutes, turno)}
+          mios={hoy?.mios ?? []}
+          cuantos={brutes.length}
+        />
       )}
       {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}
       {hoy !== undefined && <TuDia hoy={hoy} sinPeleas={sinPeleas} dias={dias} turno={turno} />}

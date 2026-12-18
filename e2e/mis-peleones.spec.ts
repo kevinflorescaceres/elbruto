@@ -54,6 +54,100 @@ test('mis peleones: se ve el unico que tienes y a quien ha reclutado', async ({ 
   for (const vigia of csp) expect(vigia).toEqual([]);
 });
 
+test('con muchos se ven por tandas, y todas las tarjetas miden lo mismo', async ({ page }) => {
+  await crear(page, '/', `Fila ${aleatorio()}`);
+  const creados = await Promise.all(
+    Array.from({ length: 13 }, () =>
+      page.request.post('/api/brutes', { data: { name: `Fila ${aleatorio()}`, gender: 'male' } }),
+    ),
+  );
+  for (const r of creados) expect(r.ok(), await r.text()).toBe(true);
+
+  // Un estado de cada: con mejora, con un record largo y sin peleas. El primero ya tiene el
+  // boton bloqueado, por el enlace sin guardar.
+  await page.route('**/api/me', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const me = (await respuesta.json()) as { brutes: object[] };
+    Object.assign(me.brutes[1] ?? {}, { pendingLevelUp: true });
+    Object.assign(me.brutes[2] ?? {}, { level: 112, wins: 1234, losses: 1456 });
+    Object.assign(me.brutes[3] ?? {}, { fightsLeftToday: 0 });
+    Object.assign(me.brutes[4] ?? {}, { name: 'Wolframio Wgrandeabcdefg' });
+    Object.assign(me.brutes[5] ?? {}, { name: 'WWWWWWWWWWWWWWWWWWWWWWWW' });
+    await ruta.fulfill({ response: respuesta, json: me });
+  });
+
+  // En la portada, dos: a quien le toca pelear y el de la mejora. La lista, en su pagina.
+  await page.goto('/');
+  const pelear = page.getByRole('region', { name: 'A pelear' });
+  await expect(pelear.locator('.peleon-propio')).toHaveCount(2);
+  await expect(pelear.getByRole('link', { name: 'Elegir mejora' })).toHaveCount(1);
+  await expect(page.locator('.peleon-propio')).toHaveCount(2);
+  await pelear.getByRole('link', { name: 'Ver mis 14 peleones' }).click();
+  await expect(page).toHaveURL(/\/mis-peleones$/);
+
+  const mios = page.getByRole('region', { name: 'Mis peleones' });
+  const tarjetas = mios.locator('.peleon-propio');
+  const verMas = mios.getByRole('button', { name: /^Ver \d+ más$/ });
+  await expect(tarjetas).toHaveCount(6);
+
+  // Buscando salen todos los que coinciden, sin cortar.
+  await mios.getByRole('searchbox').fill('Fila');
+  await expect(tarjetas).toHaveCount(12);
+  await expect(verMas).toHaveCount(0);
+  await mios.getByRole('searchbox').fill('');
+
+  // En cada tanda, el foco pasa al primero de los que aparecen.
+  await expect(verMas).toHaveText('Ver 6 más');
+  await verMas.click();
+  await expect(tarjetas).toHaveCount(12);
+  await expect(tarjetas.nth(6).locator('.enlace-ficha')).toBeFocused();
+  await expect(verMas).toHaveText('Ver 2 más');
+  await verMas.click();
+  await expect(tarjetas).toHaveCount(14);
+  await expect(tarjetas.nth(12).locator('.enlace-ficha')).toBeFocused();
+  await expect(verMas).toHaveCount(0);
+
+  await expect(mios.getByRole('link', { name: 'Elegir mejora' })).toHaveCount(1);
+  await expect(mios.getByText('Por hoy se acabó.')).toHaveCount(1);
+  await expect(mios.getByText('Antes, guarda su enlace.')).toHaveCount(1);
+  for (const width of [320, 375, 640, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const medidas = await tarjetas.evaluateAll((todas) =>
+      todas.map((t) => {
+        const caja = t.getBoundingClientRect();
+        const datos = t.querySelector('.peleon-datos')?.getBoundingClientRect();
+        const estado = t.querySelector('.peleon-estado')?.getBoundingClientRect();
+        return {
+          alto: Math.round(caja.height),
+          // Lo que hay entre el record y el boton, y entre el boton y el borde.
+          hueco: (estado?.top ?? NaN) - (datos?.bottom ?? NaN),
+          borde: caja.right - (estado?.right ?? NaN),
+          // El boton, a todo el ancho: encogido dejaba media tarjeta vacia.
+          botonCorto:
+            (estado?.width ?? NaN) -
+            (t.querySelector('.boton')?.getBoundingClientRect().width ?? estado?.width ?? NaN),
+          nombreFuera: (() => {
+            const n = t.querySelector('.enlace-ficha-nombre');
+            return n === null ? NaN : n.scrollWidth - n.clientWidth;
+          })(),
+        };
+      }),
+    );
+    expect(medidas).toHaveLength(14);
+    expect(new Set(medidas.map((m) => m.alto)).size, `altos a ${width} px`).toBe(1);
+    for (const m of medidas) {
+      expect(m.hueco, `a ${width} px`).toBeGreaterThanOrEqual(0);
+      expect(m.borde, `a ${width} px`).toBeGreaterThan(0);
+      expect(m.botonCorto, `a ${width} px`).toBeLessThan(1);
+      expect(m.nombreFuera, `a ${width} px`).toBe(0);
+    }
+    const desborde = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(desborde, `a ${width} px`).toBe(0);
+  }
+});
+
 test('con un nombre largo la barra sigue en una fila', async ({ page }) => {
   await crear(page, '/', `Maximiliano Wgrande${aleatorio()}`);
   for (const width of [768, 1024, 1280]) {

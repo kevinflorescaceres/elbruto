@@ -33,6 +33,18 @@ export function peleonDeHoy(brutes: BruteProfile[], preferido?: string): Turno |
   return { tipo: 'esperar', brute: primero };
 }
 
+/**
+ * El segundo de «A pelear», si otro tiene algo que hacer. Primero el de una mejora
+ * por elegir, que sin avisar se queda parado; si no, el siguiente que puede pelear.
+ */
+export function otroDeHoy(brutes: BruteProfile[], turno: Turno): BruteProfile | null {
+  const resto = brutes.filter((b) => b.slug !== turno.brute.slug);
+  const conMejora = resto.find((b) => b.pendingLevelUp);
+  if (conMejora !== undefined) return conMejora;
+  const siguiente = peleonDeHoy(resto);
+  return siguiente?.tipo === 'pelear' ? siguiente.brute : null;
+}
+
 export const PODIO = 3;
 
 export type FilaHoy = Hoy['mios'][number];

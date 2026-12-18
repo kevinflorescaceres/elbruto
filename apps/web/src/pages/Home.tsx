@@ -1,21 +1,11 @@
-import { AvisarPeleas } from '../AvisarPeleas.js';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { createBrute, getSkill } from '@camorra/engine';
 import type { BruteProfile } from '@camorra/shared';
 import { api, ApiError } from '../api.js';
-import {
-  Boton,
-  BuscarPelea,
-  Estadistica,
-  EstadisticasEnCombate,
-  Pagina,
-  record,
-  Tarjeta,
-} from '../ui.js';
+import { Boton, BuscarPelea, Estadistica, EstadisticasEnCombate, Pagina, Tarjeta } from '../ui.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
-import { Cuenta } from '../Cuenta.js';
 import { useMe, usePendientes } from '../hooks.js';
 import { segun } from '../genero.js';
 import { EscenaCrear, FormularioCrear, useCrearPeleon } from '../CrearPeleon.js';
@@ -24,7 +14,9 @@ import { Modal } from '../Modal.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
+import { TarjetaPeleon } from '../TarjetaPeleon.js';
 import {
+  cuantosSeVen,
   filtrarPeleones,
   guardarOrden,
   leerOrden,
@@ -98,56 +90,6 @@ function RecienCreado({ brute, otro }: { brute: BruteProfile; otro: () => void }
           </div>
         </div>
       </Tarjeta>
-    </div>
-  );
-}
-
-/**
- * Un peleon propio en la portada, con lo que puede hacer hoy. Quien vuelve cada
- * dia viene a esto: antes tenia que entrar en cada ficha para saber si le
- * quedaban peleas.
- */
-function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
-  const quedan = brute.fightsLeftToday;
-  return (
-    <div className="tarjeta tarjeta-peleon">
-      <Link to={`/b/${brute.slug}`} className="ficha-mini enlace-ficha">
-        <Fighter
-          appearance={brute.appearance}
-          slug={brute.slug}
-          weapon={armaVisible(brute.weapons)}
-          height={92}
-        />
-        <div>
-          <strong className="enlace-ficha-nombre">{brute.name}</strong>
-          <div className="apagado">
-            Nivel {brute.level} · {record(brute.wins, brute.losses)}
-          </div>
-        </div>
-      </Link>
-      {/* Dos enlaces hermanos, no uno dentro de otro: no se pueden anidar. */}
-      <div className="peleon-estado">
-        {brute.pendingLevelUp ? (
-          <>
-            <span className="aviso">Mejora pendiente</span>
-            <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
-              Elegir mejora
-            </Link>
-          </>
-        ) : quedan > 0 ? (
-          <>
-            <span>{quedan === 1 ? 'Queda 1 pelea hoy' : `Quedan ${quedan} peleas hoy`}</span>
-            <BuscarPelea slug={brute.slug} quedan={quedan} />
-          </>
-        ) : (
-          <>
-            <span className="apagado">
-              Por hoy se acabó. Vuelven en <Cuenta hasta={brute.nextResetAt} />.
-            </span>
-            <AvisarPeleas modo="boton" />
-          </>
-        )}
-      </div>
     </div>
   );
 }
@@ -263,40 +205,45 @@ export function MisPeleones({
   brutes,
   principal,
   sinTitulo = false,
-  accion,
 }: {
   brutes: BruteProfile[];
   principal: boolean;
-  /** Al lado del titulo: «Crear otro». */
-  accion?: ReactNode;
   /** En /mis-peleones el titulo ya es el de la pagina. */
   sinTitulo?: boolean;
 }) {
   const [texto, setTexto] = useState('');
   const [eleccion, setEleccion] = useState<Eleccion>(() => leerOrden());
   const buscador = useRef<HTMLInputElement>(null);
-  // Solo en la portada de quien ya juega y con lista larga: con pocos, estorba.
+  // Solo en su pagina y con lista larga: con pocos, estorba.
   const conControles = principal && brutes.length >= MINIMO_PARA_ORDENAR;
   const visibles = conControles
     ? ordenarPeleones(filtrarPeleones(brutes, texto), eleccion.orden, eleccion.inversa)
     : brutes;
   const buscando = conControles && texto.trim() !== '';
+  // Con muchos, los primeros en el orden elegido y el resto por tandas: si no, la
+  // lista no se acababa nunca. Buscando se ven todos los que coinciden.
+  const [tanda, setTanda] = useState(0);
+  const total = visibles.length;
+  const mostrados = buscando ? visibles : visibles.slice(0, cuantosSeVen(total, tanda));
+  const porVer = cuantosSeVen(total, tanda + 1) - mostrados.length;
+  // Al pedir mas, el foco pasa al primero de los que aparecen: el boton baja o se va.
+  const lista = useRef<HTMLDivElement>(null);
+  const primeroNuevo = useRef(0);
+  useEffect(() => {
+    if (tanda === 0) return;
+    lista.current?.children[primeroNuevo.current]
+      ?.querySelector<HTMLElement>('.enlace-ficha')
+      ?.focus();
+  }, [tanda]);
 
   return (
-    // El id es el destino de «Ver todos mis peleones», en la tarjeta de «A pelear».
     <section
-      id="mis-peleones"
       className={sinTitulo ? 'mis-peleones' : 'mis-peleones portada-seccion'}
       {...(sinTitulo
         ? { 'aria-label': 'Mis peleones' }
         : { 'aria-labelledby': 'mis-peleones-titulo' })}
     >
-      {!sinTitulo && (
-        <div className="titulo-con-accion">
-          <h2 id="mis-peleones-titulo">Mis peleones</h2>
-          {accion}
-        </div>
-      )}
+      {!sinTitulo && <h2 id="mis-peleones-titulo">Mis peleones</h2>}
       {conControles && (
         <ControlesPeleones
           buscador={buscador}
@@ -319,11 +266,25 @@ export function MisPeleones({
               : `${visibles.length} peleones`)}
       </p>
       {visibles.length > 0 ? (
-        <div className="lista-peleones">
-          {visibles.map((brute) => (
-            <TarjetaPeleon key={brute.slug} brute={brute} />
-          ))}
-        </div>
+        <>
+          <div className="lista-peleones" ref={lista}>
+            {mostrados.map((brute) => (
+              <TarjetaPeleon key={brute.slug} brute={brute} />
+            ))}
+          </div>
+          {porVer > 0 && (
+            <p className="peleones-mas">
+              <Boton
+                onClick={() => {
+                  primeroNuevo.current = mostrados.length;
+                  setTanda(tanda + 1);
+                }}
+              >
+                Ver {porVer} más
+              </Boton>
+            </p>
+          )}
+        </>
       ) : (
         <p className="apagado peleones-vacio">
           Ninguno se llama así.{' '}
@@ -526,10 +487,8 @@ export function Home() {
             error={hoy.isError}
             reintentar={() => void hoy.refetch()}
           />
-          {/* Con uno solo, el boton de arriba ya lo ensena: la lista lo repetiria. */}
-          {misPeleones.length > 1 ? (
-            <MisPeleones brutes={misPeleones} principal accion={crearOtro} />
-          ) : (
+          {/* Con varios, la lista y «Crear otro» estan en «Mis peleones». */}
+          {misPeleones.length === 1 && (
             <section className="portada-seccion" aria-labelledby="otro-peleon-titulo">
               <div className="titulo-con-accion">
                 <h2 id="otro-peleon-titulo">¿Otro peleón?</h2>
