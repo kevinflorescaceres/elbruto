@@ -32,16 +32,17 @@ kamal accessory exec backup --reuse "sh backup.sh"   # backup a mano
 
 ## Staging
 
+Hoy no se usa: queda montado como recurso para cuando haga falta probar algo antes de producción, y solo
+se despliega si Kevin lo pide.
+
 `https://camorra-staging.florescaceres.cl`. Todo lo de abajo vale igual añadiendo `-d staging` a cada
 orden de `kamal` y cambiando el dominio en las comprobaciones. Diferencias:
 
 - `config/deploy.staging.yml` se funde encima de `deploy.yml`; los secretos salen de
   `.kamal/secrets.staging` (con destino, `.kamal/secrets` no se lee). Servicio `camorra-staging`:
   contenedores, imagen y Postgres (`camorra-staging-db`) propios; no toca nada de producción.
-- Se despliega desde la **rama de integración** de turno (hoy `integracion/bar-porteno`), no desde
-  `main`: trabaja en un worktree de esa rama al día con `origin`. Los PRs de la serie apuntan a ella;
-  cuando la serie está lista, un PR de la integración a `main` y se despliega producción como siempre.
-  Si `main` avanza, se mergea `main` en la integración (no rebase: la rama es compartida).
+- Se despliega desde la rama que haya que probar, sin pasar por `main`. Lo de "Antes" vale igual,
+  salvo el aviso de que HEAD no es `main`: aquí es lo esperado.
 - Sin backups, sin ntfy y con `NO_INDEX` (`X-Robots-Tag: noindex`). La base se puede tirar y rehacer.
 - No hace falta entrada de novedades para desplegar a staging, ni release de GitHub.
 - Primera vez (o tras borrar la base): `kamal accessory boot db -d staging`, luego
@@ -64,9 +65,9 @@ kamal app version                    # lo que hay ahora: anotarlo para un rollba
 
 - Lo normal es desplegar `main` al día tras un merge. Si HEAD es otra rama o va por detrás de
   `origin/main`, dilo y pregunta antes de seguir.
-- `apps/web/src/novedades.ts` debe tener una entrada con la fecha de hoy si el despliegue trae algo que
-  el jugador note. Si no la tiene, pregúntalo antes de desplegar.
-- Si ese commit no ha pasado CI (no es `main` tras un merge con CI en verde): `pnpm typecheck && pnpm test`
+- Todo lo que se despliega a producción lleva entrada en `apps/web/src/novedades.ts` con la fecha de hoy,
+  también el arte y la animación. Si falta, escríbela (o avisa) antes de desplegar.
+- Si ese commit no ha pasado CI (no es `main` tras un merge con CI en verde): `pnpm check`
   antes. Si fallan, no se despliega.
 - Las migraciones corren solas al arrancar el contenedor (`prisma migrate deploy`): no hay paso aparte,
   pero una migración destructiva merece avisar.

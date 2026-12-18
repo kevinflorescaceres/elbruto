@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'config/deploy.yml'
+  - 'config/deploy*.yml'
   - '.kamal/**'
   - 'Dockerfile'
   - 'apps/server/src/app.ts'

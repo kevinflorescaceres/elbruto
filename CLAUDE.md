@@ -50,7 +50,7 @@ Las reglas de `apps/web` (api.ts, rutas en dos sitios, estilos, `/impeccable`, `
 
 ## Arte
 
-El arte son datos (`apps/web/src/art/`), con dos renderers que hay que tocar a la vez. Antes de dar por buena
+El arte son datos (`apps/web/src/art/`), con tres renderers que hay que tocar a la vez (dos de imagen y uno en texto, `art/svg.ts`). Antes de dar por buena
 una ruta SVG nueva: `pnpm --filter @camorra/web art <dir>`. **Antes de tocar `art/` o `timeline*.ts`,
 lee `.claude/rules/arte.md`; para vistas previas, `og.png` o iconos, `.claude/rules/arte-imagenes.md`** (se
 cargan solas con Read/Edit, no con la shell).
@@ -63,6 +63,8 @@ cargan solas con Read/Edit, no con la shell).
   excepción es `apps/server/vitest.config.ts`: los tests de integración necesitan
   apuntar a otra base de datos y no pueden correr en paralelo sobre ella.
 - Tests junto al código: `src/loquesea.test.ts`.
+- **Worktrees en una carpeta hermana**, `../elbruto-<tema>`, con `git worktree add`: nunca dentro del repo
+  (ni `.worktrees/` ni `.claude/worktrees/`).
 - `packages/engine`: cero dependencias, sin `Math.random`, sin `Date`, sin imports no
   relativos. **ESLint lo bloquea** (regla en `eslint.config.js`), no es solo una convención.
   Los tests del motor sí pueden importar `vitest`.
@@ -99,11 +101,10 @@ Produccion: `https://camorra.florescaceres.cl`, en un VPS compartido con otras a
 Kamal construye desde el **commit** HEAD: lo no commiteado no se despliega. Cómo desplegar, dónde
 están los secretos, los accessories (`db`, `backup`) y los comandos: skill `desplegar`.
 
-**Staging:** `https://camorra-staging.florescaceres.cl`, destino `staging` de Kamal (`-d staging`):
+**Staging** (hoy sin uso; queda como recurso si hace falta): `https://camorra-staging.florescaceres.cl`, destino `staging` de Kamal (`-d staging`):
 `config/deploy.staging.yml` encima de `deploy.yml`, `.kamal/secrets.staging`, servicio y base propios
-(`camorra-staging-db`), sin backups y con `NO_INDEX`. Se despliega desde la rama de integracion de turno
-(hoy `integracion/bar-porteno`), que es donde se mergean los PRs de una serie grande; la serie entra en
-`main` con un solo PR al final. Detalle en la skill `desplegar`.
+(`camorra-staging-db`), sin backups y con `NO_INDEX`. Se despliega desde la rama que haya que probar. Detalle
+en la skill `desplegar`.
 
 **Detras del proxy de Cloudflare (nube naranja, SSL Full strict):** apagar la nube naranja deja la app
 sin HTTPS valido, y `TRUST_PROXY` es una lista de rangos, no un numero. Con `EXIGIR_PROXY` la app
