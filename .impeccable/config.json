@@ -1,0 +1,22 @@
+{
+  "hook": {
+    "enabled": true,
+    "quiet": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "sf mono",
+        "createdAt": "2026-12-02T19:44:04.280Z",
+        "reason": "Claude: pila monoespaciada de .enlace-url, el enlace de recuperacion es un token y no texto (monospace para datos, permitido por craft-floor)"
+      }
+    ]
+  }
+}

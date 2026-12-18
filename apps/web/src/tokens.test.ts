@@ -50,6 +50,17 @@ group('tokens', () => {
     }
   });
 
+  it('design-full.md lleva el mismo frontmatter que DESIGN.md', () => {
+    // El mapa y el documento completo repiten el bloque de tokens: un cambio va en los dos.
+    const completo = readFileSync(
+      resolve(import.meta.dirname, '../.impeccable/design-full.md'),
+      'utf8',
+    );
+    const frontmatter = (md: string): string => /^---\n([\s\S]*?)\n---\n/.exec(md)?.[1] ?? '';
+    expect(frontmatter(design), 'no se leyo el frontmatter').not.toBe('');
+    expect(frontmatter(completo)).toBe(frontmatter(design));
+  });
+
   it('el borde y el radio tambien coinciden', () => {
     expect(variable('borde')).toBe(`${BORDE}px`);
     expect(variable('radio')).toBe(`${RADIO}px`);

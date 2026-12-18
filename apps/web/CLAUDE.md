@@ -16,8 +16,12 @@
   `PRODUCT.md` de la raíz y **`apps/web/DESIGN.md`, el sistema visual**: si cambias un color de
   `packages/shared/src/tokens.ts`/`styles.css`, cámbialo también ahí (`tokens.test.ts` falla si no).
   `DESIGN.md` es un mapa compacto (`impeccable design-compact`); el sistema completo está en
-  `apps/web/.impeccable/design-full.md`, que también se versiona: un cambio de sistema va en los dos. `PRODUCT.md` y `DESIGN.md` se versionan;
-  `.impeccable/` es estado local. Impeccable decide la dirección; `ux-reviewer` comprueba en el navegador.
+  `apps/web/.impeccable/design-full.md`, que también se versiona: un cambio de sistema va en los dos, y el
+  frontmatter tiene que ser idéntico (`tokens.test.ts`). `PRODUCT.md` y `DESIGN.md` se versionan;
+  de `.impeccable/` solo se versionan `design-full.md`, `surfaces/` (los briefs de cada pantalla) y `config.json`:
+  el resto es estado local (ver `.gitignore`). Impeccable decide la dirección; `ux-reviewer` comprueba en el navegador.
+- **Hay dos `.impeccable/config.json`** y manda el de la carpeta desde donde se lanza: el de la raíz es el del
+  hook (sesión abierta en la raíz) y el de `apps/web`, el del detector lanzado desde ahí. Una excepción va en los dos.
 - **`/dev/combate/:semilla`** (solo con `pnpm dev`, fuera del build): un combate de nivel 10-30 simulado
   en el navegador y pintado con la pantalla de combate de verdad. La base local solo tiene peleones
   de nivel 1 a puños; es la forma de ver mañas, armas rotas, rótulos y resúmenes sin desplegar. Con `?modo=2v2`, un 2v2
