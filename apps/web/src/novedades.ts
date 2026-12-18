@@ -52,6 +52,12 @@ export const NOVEDADES: readonly Novedad[] = [
     puntos: [
       {
         tipo: 'cambio',
+        sujeto: 'Ficha',
+        texto:
+          'en el ordenador, el peleón se queda quieto con su acción mientras bajas, y las rachas y las peleas se recorren en su propia zona, bajo él. A la derecha, lo que tiene. La barra de arriba también se queda a mano al bajar en el ordenador.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Mis peleones',
         texto:
           'cada peleón se ve ahora de cerca, con sus victorias y derrotas en grande y las peleas que le quedan hoy justo encima del botón. En el móvil hay que bajar menos para llegar al último, y si tienes muchos, ves los seis primeros y los demás a un toque.',

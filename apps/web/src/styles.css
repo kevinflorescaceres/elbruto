@@ -1454,6 +1454,26 @@ main:has(.confirmar) + .pie,
   padding-bottom: var(--e-16);
 }
 
+/* En escritorio la barra tambien se queda pegada arriba al bajar. Su alto lo descuentan
+   lo pegado debajo (la columna del peleon, los saltos del glosario) y los saltos a anclas. */
+@media (min-width: 48rem) {
+  :root {
+    --alto-barra: 2.875rem;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--alto-barra) + var(--e-3));
+  }
+
+  .barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    min-height: var(--alto-barra);
+  }
+}
+
 @media (max-width: 47.99rem) {
   /*
    * En el movil la barra es la marca, Opina y Menú: con Torneos y Ranked los
@@ -2251,7 +2271,7 @@ details.novedad-categoria[open] summary {
   }
 
   .glosario-tabla thead th {
-    top: var(--glosario-saltos);
+    top: calc(var(--alto-barra, 0px) + var(--glosario-saltos));
   }
 }
 
@@ -5527,50 +5547,197 @@ main.ancha,
   .escena {
     width: 100%;
     max-width: calc(85svh * 600 / 440);
-    justify-self: center;
+    margin-inline: auto;
   }
 
   .escena-lienzo {
     max-height: none;
   }
-
 }
 
 @media (min-width: 48rem) {
-  /* Dos columnas: el escenario, con su cartela y la accion, pegado a la izquierda
-     toda la ficha; la coleccion y lo demas, a la derecha. */
+  /* Dos columnas: a la izquierda el peleon (escenario, cartela y accion) y, debajo,
+     rachas y peleas; a la derecha, lo que tiene y lo demas. */
   .ficha-dos {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     gap: var(--e-8);
     align-items: start;
   }
 
-  .ficha-tramo {
+  /*
+   * La columna del peleon se queda quieta toda la ficha y del alto de la ventana:
+   * arriba el escenario y la accion; debajo, rachas y peleas con su propio
+   * desplazamiento. El reparto lo hace flex: la zona se queda con lo que sobre (al
+   * menos 8rem, unas cuatro filas) y, si no sobra, encoge el escenario, que se recorta
+   * por arriba y por abajo (cielo y suelo) como en el movil.
+   */
+  .ficha-izq {
+    container-type: inline-size;
+    position: sticky;
+    top: calc(var(--alto-barra) + var(--e-4));
+    display: flex;
+    flex-direction: column;
+    gap: var(--e-4);
+    max-height: calc(100svh - var(--alto-barra) - 2 * var(--e-4));
+  }
+
+  /* El envoltorio no cuenta (contents): escenario, cartela y accion son hijos directos
+     de la columna, y solo el escenario encoge. */
+  .ficha-izq > .escena-pegada {
     display: contents;
   }
 
-  .escena-pegada {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    position: sticky;
-    top: var(--e-4);
+  .ficha-izq > .escena-pegada > * {
+    flex: none;
+  }
+
+  .ficha-izq > .escena-pegada > .escena-marco {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    /* El lienzo no baja de 2,5:1: mas apaisado, el recorte se comia la cabeza y los
+       pies. `cqi` es el ancho de la columna (contenedor). */
+    min-height: 40cqi;
+  }
+
+  .escena-marco > .escena {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-width: none;
+  }
+
+  /*
+   * Lo elegido flota sobre el pie del escenario, como un letrero: no ocupa sitio en la
+   * columna (ocupandolo, la zona de peleas se quedaba sin nada). Sin nada elegido no
+   * se ve; la region viva sigue montada para el lector de pantalla.
+   */
+  .escena-marco > .cartela {
+    position: absolute;
+    inset: auto var(--e-3) var(--e-3);
+    z-index: 2;
+    min-height: 0;
+    max-height: 70%;
+    overflow-y: auto;
+    box-shadow: 0 6px 18px -4px rgb(36 31 28 / 50%);
+  }
+
+  .escena-marco > .cartela-vacia {
+    display: none;
+  }
+
+  .escena > .escena-lienzo {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .escena-lienzo canvas {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    object-position: 50% 55%;
   }
 
   .ficha-coleccion {
     grid-column: 2;
-    grid-row: 1;
   }
 
-  .ficha-resto {
-    grid-column: 2;
-    grid-row: 2;
+  .ficha-desliza {
+    flex: 1 1 0;
+    min-height: 8rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--e-2) var(--e-2) var(--e-6);
+    border-top: 2px solid var(--linea);
+    scrollbar-gutter: stable;
+    /* El borde de abajo se desvanece: dice que la zona sigue, tambien con barras
+       de desplazamiento que no se ven (macOS). La mascara solo mira la opacidad. */
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--e-6)), transparent);
   }
 
-  /* Que el escenario, su cartela y la accion quepan en la ventana al bajar. */
-  .escena {
-    max-width: calc((100vh - 20rem) * 600 / 560);
-    width: 100%;
-    justify-self: center;
+  /* La region ya se ve recorrida por el desvanecido: con el foco, el anillo va por
+     dentro y sin mascara, que lo recortaba entero. */
+  .ficha-desliza:focus-visible {
+    outline-offset: -3px;
+    mask-image: none;
+  }
+
+  /* Las tarjetas de accion, compactas: el titulo en su linea, y la frase y los botones
+     en otra. Cada fila que ahorran es escenario. */
+  .ficha-izq .ficha-accion,
+  .ficha-izq .ficha-desafio > .tarjeta {
+    margin: 0;
+  }
+
+  .ficha-izq .ficha-desafio > .tarjeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-2) var(--e-3);
+    padding: var(--e-3) var(--e-4);
+  }
+
+  .ficha-desafio > .tarjeta > h3 {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .ficha-desafio > .tarjeta > p {
+    flex: 1 1 12rem;
+    margin: 0;
+  }
+
+  .ficha-desafio > .tarjeta > .fila {
+    margin: 0;
+  }
+}
+
+/*
+ * Escritorio bajo: no caben con sus minimos el escenario (2,5:1), la accion y la zona
+ * (8rem). Nada quieto; la columna se recorre entera y el escenario, a lo sumo media
+ * ventana, deja la accion en la primera pantalla. Cortes: ver el CSS de abajo.
+ */
+@media (min-width: 48rem) and (max-height: 32.99rem) {
+  .ficha-izq {
+    position: static;
+    max-height: none;
+  }
+
+  .ficha-izq .ficha-desliza {
+    flex: none;
+    overflow: visible;
+    min-height: 0;
+    border-top: 0;
+    padding: 0;
+    mask-image: none;
+  }
+
+  .ficha-izq .escena-lienzo {
+    max-height: 50svh;
+  }
+}
+
+@media (min-width: 48rem) and (max-height: 40.99rem) {
+  .ficha-izq:has(.ficha-accion, .ficha-desafio > *) {
+    position: static;
+    max-height: none;
+  }
+
+  .ficha-izq:has(.ficha-accion, .ficha-desafio > *) .ficha-desliza {
+    flex: none;
+    overflow: visible;
+    min-height: 0;
+    border-top: 0;
+    padding: 0;
+    mask-image: none;
+  }
+
+  .ficha-izq:has(.ficha-accion, .ficha-desafio > *) .escena-lienzo {
+    max-height: 50svh;
   }
 }
 
