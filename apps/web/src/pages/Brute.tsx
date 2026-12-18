@@ -224,6 +224,13 @@ export function BrutePage() {
   const [gesto, setGesto] = useState<{ g: Gesto; vez: number } | null>(null);
   const ancho = useEsAncho();
 
+  // Cerrar con la equis (la hoja del movil) devuelve el foco a la pieza elegida: el
+  // boton desaparece con la hoja y el foco caeria en <body>.
+  const cerrarCartela = () => {
+    document.querySelector<HTMLElement>('.ficha-coleccion [aria-pressed="true"]')?.focus();
+    setSeleccion(null);
+  };
+
   // Soltar lo elegido: con Escape, o tocando fuera de la coleccion y del escenario.
   // El bicho de pie vuelve a echarse.
   useEffect(() => {
@@ -386,7 +393,13 @@ export function BrutePage() {
                 />
               </Suspense>
             </div>
-            <Cartela seleccion={seleccion} b={b} desde={desde} mio={mine} />
+            <Cartela
+              seleccion={seleccion}
+              b={b}
+              desde={desde}
+              mio={mine}
+              alCerrar={cerrarCartela}
+            />
             {ancho && acciones}
           </div>
           <div className="ficha-col-datos ficha-coleccion">
@@ -629,11 +642,13 @@ function Cartela({
   b,
   desde,
   mio,
+  alCerrar,
 }: {
   seleccion: Seleccion | null;
   b: BruteProfile;
   desde: DesdeFicha;
   mio: boolean;
+  alCerrar: () => void;
 }) {
   if (seleccion === null)
     return (
@@ -665,7 +680,20 @@ function Cartela({
     : `Aún no ${femenina ? 'la' : 'lo'} tiene.`;
 
   return (
-    <div className={seleccion.tiene ? 'cartela' : 'cartela cartela-falta'} aria-live="polite">
+    <div
+      className={seleccion.tiene ? 'cartela abierta' : 'cartela abierta cartela-falta'}
+      aria-live="polite"
+    >
+      <button
+        type="button"
+        className="modal-icono cartela-cerrar"
+        aria-label={`Cerrar lo de ${b.name}`}
+        onClick={alCerrar}
+      >
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" />
+        </svg>
+      </button>
       <p className="cartela-nombre">{nombre}</p>
       <p className="cartela-resumen">
         {!seleccion.tiene && <strong>{falta} </strong>}

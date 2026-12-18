@@ -62,6 +62,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           '«A pelear» te enseña a quién le toca y, si hay otro con algo que hacer, uno más. La lista entera ya no se repite debajo: está en «Mis peleones», con el botón para crear otro.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Ficha',
+        texto:
+          'en el móvil, lo que dice un arma, una maña o un bicho sale en una hoja abajo (se cierra con la equis) en vez de pegarte media pantalla arriba.',
+      },
     ],
   },
   {
