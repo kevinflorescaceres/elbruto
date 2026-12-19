@@ -47,6 +47,8 @@ function perfil(b: Brute): FightReplay['snapshotA'] {
     rachas: null,
     pupils: 0,
     master: null,
+    status: 'ACTIVE' as const,
+    statusHistory: [],
   };
 }
 

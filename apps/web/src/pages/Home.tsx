@@ -216,17 +216,21 @@ export function MisPeleones({
   const buscador = useRef<HTMLInputElement>(null);
   // Solo en su pagina y con lista larga: con pocos, estorba.
   const conControles = principal && brutes.length >= MINIMO_PARA_ORDENAR;
-  const visibles = conControles
-    ? ordenarPeleones(filtrarPeleones(brutes, texto), eleccion.orden, eleccion.inversa)
-    : brutes;
+
+  // Separar activos y deshabilitados
+  const activos = brutes.filter((b) => b.status === 'ACTIVE');
+  const deshabilitados = brutes.filter((b) => b.status === 'DISABLED' || b.status === 'BANNED');
+
+  const visiblesActivos = conControles
+    ? ordenarPeleones(filtrarPeleones(activos, texto), eleccion.orden, eleccion.inversa)
+    : activos;
+  const visiblesDeshabilitados = deshabilitados; // No ordenar, solo mostrar
+
   const buscando = conControles && texto.trim() !== '';
-  // Con muchos, los primeros en el orden elegido y el resto por tandas: si no, la
-  // lista no se acababa nunca. Buscando se ven todos los que coinciden.
   const [tanda, setTanda] = useState(0);
-  const total = visibles.length;
-  const mostrados = buscando ? visibles : visibles.slice(0, cuantosSeVen(total, tanda));
+  const total = visiblesActivos.length;
+  const mostrados = buscando ? visiblesActivos : visiblesActivos.slice(0, cuantosSeVen(total, tanda));
   const porVer = cuantosSeVen(total, tanda + 1) - mostrados.length;
-  // Al pedir mas, el foco pasa al primero de los que aparecen: el boton baja o se va.
   const lista = useRef<HTMLDivElement>(null);
   const primeroNuevo = useRef(0);
   useEffect(() => {
@@ -259,13 +263,13 @@ export function MisPeleones({
       {/* Al filtrar, el lector de pantalla oye cuantos quedan. */}
       <p className="solo-lector" aria-live="polite">
         {buscando &&
-          (visibles.length === 0
+          (visiblesActivos.length === 0
             ? 'Ningún peleón se llama así'
-            : visibles.length === 1
+            : visiblesActivos.length === 1
               ? 'Un peleón'
-              : `${visibles.length} peleones`)}
+              : `${visiblesActivos.length} peleones`)}
       </p>
-      {visibles.length > 0 ? (
+      {visiblesActivos.length > 0 ? (
         <>
           <div className="lista-peleones" ref={lista}>
             {mostrados.map((brute) => (
@@ -300,6 +304,18 @@ export function MisPeleones({
             Ver todos
           </button>
         </p>
+      )}
+      {visiblesDeshabilitados.length > 0 && (
+        <div className="peleones-deshabilitados">
+          <h3 className="peleones-deshabilitados-titulo">
+            Deshabilitados ({visiblesDeshabilitados.length})
+          </h3>
+          <div className="lista-peleones">
+            {visiblesDeshabilitados.map((brute) => (
+              <TarjetaPeleon key={brute.slug} brute={brute} />
+            ))}
+          </div>
+        </div>
       )}
     </section>
   );

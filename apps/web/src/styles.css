@@ -3846,6 +3846,61 @@ a.boton {
   }
 }
 
+/* --- Peleones deshabilitados / baneados --- */
+
+.peleon-deshabilitado {
+  opacity: 0.6;
+}
+
+.peleon-retrato .peleon-badge-deshabilitado,
+.peleon-retrato .peleon-badge-baneado {
+  position: absolute;
+  top: var(--e-1);
+  right: var(--e-1);
+  padding: 2px var(--e-2);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: var(--radio);
+  white-space: nowrap;
+}
+
+.peleon-badge-deshabilitado {
+  background: var(--advertencia);
+  color: var(--sobre-advertencia);
+}
+
+.peleon-badge-baneado {
+  background: var(--error);
+  color: var(--sobre-error);
+}
+
+.peleones-deshabilitados {
+  margin-top: var(--e-6);
+  padding-top: var(--e-4);
+  border-top: 1px solid var(--linea);
+}
+
+.peleones-deshabilitados-titulo {
+  margin: 0 0 var(--e-3);
+  font-size: var(--t-h4);
+  color: var(--tinta-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.peleon-acciones {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--e-2);
+}
+
+.peleon-acciones .boton {
+  width: auto;
+  min-width: 120px;
+}
+
 /* --- Reclutados: en la ficha, los nombres uno tras otro bajo el enlace --- */
 
 .reclutas-de {
@@ -5193,6 +5248,39 @@ main.ancha,
   inset: 0;
   object-fit: cover;
   object-position: 50% 80%;
+}
+
+/* --- Ficha deshabilitada / baneada --- */
+
+.ficha-deshabilitada {
+  filter: grayscale(100%);
+  opacity: 0.6;
+}
+
+.ficha-ident .ficha-badge-deshabilitado,
+.ficha-ident .ficha-badge-baneado,
+.ficha-escena .ficha-badge-deshabilitado,
+.ficha-escena .ficha-badge-baneado {
+  display: inline-block;
+  margin-left: var(--e-2);
+  padding: 2px var(--e-2);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: var(--radio);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ficha-badge-deshabilitado {
+  background: var(--advertencia);
+  color: var(--sobre-advertencia);
+}
+
+.ficha-badge-baneado {
+  background: var(--error);
+  color: var(--sobre-error);
 }
 
 .ficha-ident {

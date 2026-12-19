@@ -93,6 +93,9 @@ model Brute {
   /// Hash del enlace de recuperacion. Nulo en los bots.
   claimTokenHash String? @unique
 
+  /// Estado actual: ACTIVE (normal), DISABLED (usuario lo desactivo), BANNED (admin lo baneo).
+  status BruteStatus @default(ACTIVE)
+
   level Int @default(1)
   xp    Int @default(0)
 
@@ -141,12 +144,14 @@ model Brute {
   teamFights    TeamFightMember[]
   rachasRival   RachaRival[]      @relation("rachaDesde")
   rachasContra  RachaRival[]      @relation("rachaContra")
+  statusHistory BruteStatusHistory[]
 
   @@index([level])
   @@index([isBot, level])
   @@index([masterId])
   /// Los peleones de un guardian: la portada, la cuenta y el aviso de peleas buscan por aqui.
   @@index([keeperId])
+  @@index([status])
 }
 
 /// Racha directa de un luchador contra un rival concreto (positiva = le gano seguido).
@@ -248,6 +253,33 @@ model TeamFightMember {
 
   @@unique([teamFightId, side, slot])
   @@index([bruteId])
+}
+
+/// Estado de un peleon.
+enum BruteStatus {
+  ACTIVE
+  DISABLED
+  BANNED
+}
+
+/// Quién inicia un cambio de estado.
+enum StatusInitiator {
+  USER
+  ADMIN
+}
+
+/// Historial de cambios de estado de un peleon (deshabilitar, habilitar, banear, desbanear).
+/// Permite saber cuándo, quién y por qué cambió el estado.
+model BruteStatusHistory {
+  id          String            @id @default(cuid())
+  bruteId     String
+  brute       Brute             @relation(fields: [bruteId], references: [id], onDelete: Cascade)
+  status      BruteStatus
+  initiator   StatusInitiator
+  reason      String?
+  createdAt   DateTime          @default(now())
+
+  @@index([bruteId, createdAt])
 }
 
 /// Denuncia de un luchador (PLAN.md §11).

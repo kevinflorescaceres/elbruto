@@ -99,6 +99,13 @@ export function toProfile(
     rachas: DetalleRachas | null;
     pupils: number;
     master: { name: string; slug: string } | null;
+    status: 'ACTIVE' | 'DISABLED' | 'BANNED';
+    statusHistory?: Array<{
+      status: 'ACTIVE' | 'DISABLED' | 'BANNED';
+      initiator: 'USER' | 'ADMIN';
+      reason: string | null;
+      createdAt: string;
+    }>;
   },
 ): BruteProfile {
   return {
@@ -121,6 +128,8 @@ export function toProfile(
     nextResetAt: nextReset().toISOString(),
     rank: extra.rank ?? null,
     ...extra,
+    status: extra.status,
+    statusHistory: extra.statusHistory,
   };
 }
 
@@ -130,6 +139,12 @@ export type BruteRowConExtras = BruteRow & {
   levelUpChoice?: unknown | null;
   _count?: { pupils: number };
   master?: { name: string; slug: string } | null;
+  statusHistory?: Array<{
+    status: 'ACTIVE' | 'DISABLED' | 'BANNED';
+    initiator: 'USER' | 'ADMIN';
+    reason: string | null;
+    createdAt: Date;
+  }>;
 };
 
 export function rowToProfile(
@@ -152,6 +167,13 @@ export function rowToProfile(
     rachas: opciones.rachas ?? null,
     pupils,
     master: row.master ?? null,
+    status: row.status,
+    statusHistory: row.statusHistory?.map((h) => ({
+      status: h.status,
+      initiator: h.initiator,
+      reason: h.reason,
+      createdAt: h.createdAt.toISOString(),
+    })),
   });
 }
 
@@ -168,6 +190,8 @@ export const snapshotToProfile = (brute: Brute): BruteProfile =>
     rachas: null,
     pupils: 0,
     master: null,
+    status: 'ACTIVE' as const,
+    statusHistory: [],
   });
 
 export { maxHpFor };

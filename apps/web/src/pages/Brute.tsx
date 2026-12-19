@@ -308,6 +308,8 @@ export function BrutePage() {
     );
 
   const b = brute.data;
+  const isDisabled = b.status === 'DISABLED';
+  const isBanned = b.status === 'BANNED';
   const enlaceRecluta = `${window.location.origin}/reclutar/${slug}`;
   // Para que «Volver» del glosario traiga de vuelta a esta ficha.
   const desde: DesdeFicha = { ficha: b.slug, nombre: b.name };
@@ -639,7 +641,7 @@ export function BrutePage() {
             movil las columnas se deshacen y cada pieza toma su orden. */}
         <div className="ficha-col">
           <div
-            className="escena ficha-escena"
+            className={`escena ficha-escena ${isDisabled || isBanned ? 'ficha-deshabilitada' : ''}`}
             role="img"
             aria-label={segun(b.appearance.gender, 'Retrato del peleón', 'Retrato de la peleona')}
           >
@@ -656,6 +658,11 @@ export function BrutePage() {
                 pausado={armeria}
               />
             </Suspense>
+            {(isDisabled || isBanned) && (
+              <span className={isBanned ? 'ficha-badge-baneado' : 'ficha-badge-deshabilitado'}>
+                {isBanned ? 'Baneado' : 'Deshabilitado'}
+              </span>
+            )}
           </div>
 
           <section className="ficha-peleas" aria-labelledby="peleas-titulo">
@@ -694,7 +701,14 @@ export function BrutePage() {
         <div className="ficha-col">
           <div className="ficha-titulo">
             <div className="ficha-ident">
-              <h1>{b.name}</h1>
+              <h1>
+                {b.name}
+                {(isDisabled || isBanned) && (
+                  <span className={isBanned ? 'ficha-badge-baneado' : 'ficha-badge-deshabilitado'}>
+                    {isBanned ? 'Baneado' : 'Deshabilitado'}
+                  </span>
+                )}
+              </h1>
               <p className="ficha-bajada">
                 Nivel {b.level}
                 {b.rank !== null && ` · puesto ${b.rank}`} · {record(b.wins, b.losses)}

@@ -74,6 +74,19 @@ export const bruteProfileSchema = statsSchema.extend({
   pupils: z.number().int().nonnegative(),
   /** Quien lo recluto a el, si alguien lo hizo. */
   master: z.object({ name: z.string(), slug: z.string() }).nullable(),
+  /** Estado actual: ACTIVE, DISABLED (usuario lo desactivo), BANNED (admin lo baneo). */
+  status: z.enum(['ACTIVE', 'DISABLED', 'BANNED']),
+  /** Historial de cambios de estado (solo en GET /api/brutes/:slug para el dueno). */
+  statusHistory: z
+    .array(
+      z.object({
+        status: z.enum(['ACTIVE', 'DISABLED', 'BANNED']),
+        initiator: z.enum(['USER', 'ADMIN']),
+        reason: z.string().nullable(),
+        createdAt: z.string(),
+      }),
+    )
+    .optional(),
 });
 
 export const levelUpOptionSchema = z.discriminatedUnion('type', [
@@ -281,6 +294,34 @@ export const levelUpSchema = z.object({
 });
 export const levelUpBody = z.object({ choiceIndex: z.union([z.literal(0), z.literal(1)]) });
 export const levelUpResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/brutes/:slug/disable (usuario deshabilita su peleon) ---
+export const disableBruteBody = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+export const disableBruteResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/brutes/:slug/enable (usuario habilita su peleon) ---
+export const enableBruteResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/admin/brutes/:slug/ban (admin banea un peleon) ---
+export const banBruteBody = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+export const banBruteResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/admin/brutes/:slug/unban (admin desbanea un peleon) ---
+export const unbanBruteResponse = z.object({ brute: bruteProfileSchema });
+
+// --- GET /api/admin/brutes/:slug/status-history (admin ve historial completo) ---
+export const statusHistoryResponse = z.array(
+  z.object({
+    status: z.enum(['ACTIVE', 'DISABLED', 'BANNED']),
+    initiator: z.enum(['USER', 'ADMIN']),
+    reason: z.string().nullable(),
+    createdAt: z.string(),
+  }),
+);
 
 // --- POST /api/brutes/:slug/outfit ---
 /** `new` estrena el atuendo que sale del nombre; `old` sigue con el jubón. */

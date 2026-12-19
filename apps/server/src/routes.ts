@@ -25,15 +25,17 @@ import {
 } from '@camorra/engine';
 import {
   ARENA_RIVALES,
+  banBruteBody,
   claimBody,
   createBruteBody,
+  disableBruteBody,
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  outfitBody,
   reclutasSchema,
   type Reclutas,
   opponentsQuery,
-  outfitBody,
   reportBody,
   startFightBody,
 } from '@camorra/shared';
@@ -63,6 +65,10 @@ export const bruteInclude = {
   // El recuento de pupilos decide cuantas peleas diarias tiene.
   _count: { select: { pupils: true } },
   master: { select: { name: true, slug: true } },
+  statusHistory: {
+    orderBy: { createdAt: 'asc' },
+    take: 50,
+  },
 } as const;
 
 /** Primero el nivel, luego las victorias, y a igualdad el mas veterano. */
@@ -318,7 +324,7 @@ export function registerRoutes(
     const keeperId = await currentKeeperId(request);
     if (keeperId === null) return { reclutas: [] };
     const filas = await prisma.brute.findMany({
-      where: { master: { keeperId } },
+      where: { master: { keeperId }, status: 'ACTIVE' },
       orderBy: { createdAt: 'desc' },
       select: {
         name: true,
@@ -352,11 +358,11 @@ export function registerRoutes(
 
     const [brutes, total] = await Promise.all([
       prisma.brute.findMany({
-        where: { isBot: false },
+        where: { isBot: false, status: 'ACTIVE' },
         orderBy: ORDEN_RANKING,
         take: limit,
       }),
-      prisma.brute.count({ where: { isBot: false } }),
+      prisma.brute.count({ where: { isBot: false, status: 'ACTIVE' } }),
     ]);
 
     return {
@@ -465,6 +471,7 @@ export function registerRoutes(
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND "isBot" = true
+        AND "status" = 'ACTIVE'
         AND slug <> ALL(${excluir}::text[])
       ORDER BY random() LIMIT ${limite}`
         : prisma.$queryRaw<{ id: string }[]>`
@@ -472,6 +479,7 @@ export function registerRoutes(
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND id <> ${row.id}
         AND ("keeperId" IS NULL OR "keeperId" <> ${row.keeperId ?? ''})
+        AND "status" = 'ACTIVE'
         AND slug <> ALL(${excluir}::text[])
       ORDER BY "isBot" ASC, random() LIMIT ${limite}`;
 
@@ -707,6 +715,64 @@ export function registerRoutes(
     });
   });
 
+  // --- Deshabilitar / Habilitar (usuario) ---
+
+  app.post('/api/brutes/:slug/disable', async (request, reply) => {
+    const { slug } = slugParams.parse(request.params);
+    const { reason } = disableBruteBody.parse(request.body);
+    const row = await loadOwnBrute(request, slug);
+
+    if (row.status === 'DISABLED') throw new HttpError(409, 'Este peleón ya está deshabilitado');
+    if (row.status === 'BANNED') throw new HttpError(409, 'Este peleón está baneado; solo un admin puede restaurarlo');
+    if (row.levelUpChoice !== null) throw new HttpError(409, 'Tienes una mejora pendiente; elige antes de deshabilitar');
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const updated = await tx.brute.update({
+        where: { id: row.id },
+        data: { status: 'DISABLED' },
+        include: bruteInclude,
+      });
+      await tx.bruteStatusHistory.create({
+        data: {
+          bruteId: row.id,
+          status: 'DISABLED',
+          initiator: 'USER',
+          reason: reason ?? null,
+        },
+      });
+      return updated;
+    });
+
+    return reply.code(200).send({ brute: rowToProfile(saved) });
+  });
+
+  app.post('/api/brutes/:slug/enable', async (request, reply) => {
+    const { slug } = slugParams.parse(request.params);
+    const row = await loadOwnBrute(request, slug);
+
+    if (row.status === 'ACTIVE') throw new HttpError(409, 'Este peleón ya está activo');
+    if (row.status === 'BANNED') throw new HttpError(409, 'Este peleón está baneado; solo un admin puede restaurarlo');
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const updated = await tx.brute.update({
+        where: { id: row.id },
+        data: { status: 'ACTIVE' },
+        include: bruteInclude,
+      });
+      await tx.bruteStatusHistory.create({
+        data: {
+          bruteId: row.id,
+          status: 'ACTIVE',
+          initiator: 'USER',
+          reason: null,
+        },
+      });
+      return updated;
+    });
+
+    return reply.code(200).send({ brute: rowToProfile(saved) });
+  });
+
   // --- Moderacion (PLAN.md §11) ---
 
   app.post('/api/reports', strictLimit, async (request, reply) => {
@@ -771,5 +837,75 @@ export function registerRoutes(
       request.log.warn({ err }, 'no se pudo avisar del reporte por ntfy');
     });
     return reply.code(201).send({ ok: true });
+  });
+
+  // --- Admin: Ban / Unban ---
+
+  app.post('/api/admin/brutes/:slug/ban', async (request, reply) => {
+    const { slug } = slugParams.parse(request.params);
+    const { reason } = banBruteBody.parse(request.body);
+    const row = await loadBrute(slug);
+
+    if (row.status === 'BANNED') throw new HttpError(409, 'Este peleón ya está baneado');
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const updated = await tx.brute.update({
+        where: { id: row.id },
+        data: { status: 'BANNED' },
+        include: bruteInclude,
+      });
+      await tx.bruteStatusHistory.create({
+        data: {
+          bruteId: row.id,
+          status: 'BANNED',
+          initiator: 'ADMIN',
+          reason,
+        },
+      });
+      return updated;
+    });
+
+    return reply.code(200).send({ brute: rowToProfile(saved) });
+  });
+
+  app.post('/api/admin/brutes/:slug/unban', async (request, reply) => {
+    const { slug } = slugParams.parse(request.params);
+    const row = await loadBrute(slug);
+
+    if (row.status !== 'BANNED') throw new HttpError(409, 'Este peleón no está baneado');
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const updated = await tx.brute.update({
+        where: { id: row.id },
+        data: { status: 'ACTIVE' },
+        include: bruteInclude,
+      });
+      await tx.bruteStatusHistory.create({
+        data: {
+          bruteId: row.id,
+          status: 'ACTIVE',
+          initiator: 'ADMIN',
+          reason: null,
+        },
+      });
+      return updated;
+    });
+
+    return reply.code(200).send({ brute: rowToProfile(saved) });
+  });
+
+  app.get('/api/admin/brutes/:slug/status-history', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    await loadBrute(slug); // valida que existe
+    const history = await prisma.bruteStatusHistory.findMany({
+      where: { brute: { slug } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return history.map((h) => ({
+      status: h.status,
+      initiator: h.initiator,
+      reason: h.reason,
+      createdAt: h.createdAt.toISOString(),
+    }));
   });
 }

@@ -78,3 +78,27 @@ export function usePelear(slug: string) {
     },
   });
 }
+
+/** Deshabilitar un peleon propio. */
+export function useDisableBrute(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason?: string) => api.disableBrute(slug, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me'] });
+      queryClient.invalidateQueries({ queryKey: ['brute', slug] });
+    },
+  });
+}
+
+/** Habilitar un peleon propio deshabilitado. */
+export function useEnableBrute(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.enableBrute(slug),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me'] });
+      queryClient.invalidateQueries({ queryKey: ['brute', slug] });
+    },
+  });
+}

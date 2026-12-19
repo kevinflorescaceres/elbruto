@@ -1,10 +1,13 @@
 /**
- * Comandos de retirada (PLAN.md §11): renombrar, borrar o botificar un luchador a peticion.
+ * Comandos de retirada (PLAN.md §11): renombrar, deshabilitar, habilitar, banear, desbanear o botificar un luchador a peticion.
  *
  *   pnpm admin list-reports
  *   pnpm admin list-feedback
  *   pnpm admin rename <slug> <nombre nuevo>
- *   pnpm admin delete <slug>
+ *   pnpm admin disable <slug> [razon]
+ *   pnpm admin enable <slug>
+ *   pnpm admin ban <slug> <razon>
+ *   pnpm admin unban <slug>
  *   pnpm admin botificar <slug> [<slug> ...]
  *   pnpm admin recalcular-rachas
  */
@@ -71,11 +74,67 @@ async function main(): Promise<void> {
       break;
     }
 
-    case 'delete': {
+    case 'disable': {
+      const [slug, ...rest] = args;
+      const reason = rest.join(' ') || null;
+      if (slug === undefined) throw new Error('uso: disable <slug> [razon]');
+      const row = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+      if (row.status === 'DISABLED') throw new Error('Ya está deshabilitado');
+      if (row.status === 'BANNED') throw new Error('Está baneado; usa unban para restaurar');
+      await prisma.$transaction(async (tx) => {
+        await tx.brute.update({ where: { id: row.id }, data: { status: 'DISABLED' } });
+        await tx.bruteStatusHistory.create({
+          data: { bruteId: row.id, status: 'DISABLED', initiator: 'ADMIN', reason },
+        });
+      });
+      console.log(`deshabilitado: ${slug}`);
+      break;
+    }
+
+    case 'enable': {
       const [slug] = args;
-      if (slug === undefined) throw new Error('uso: delete <slug>');
-      await prisma.brute.delete({ where: { slug } });
-      console.log(`borrado: ${slug}`);
+      if (slug === undefined) throw new Error('uso: enable <slug>');
+      const row = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+      if (row.status === 'ACTIVE') throw new Error('Ya está activo');
+      if (row.status === 'BANNED') throw new Error('Está baneado; usa unban para restaurar');
+      await prisma.$transaction(async (tx) => {
+        await tx.brute.update({ where: { id: row.id }, data: { status: 'ACTIVE' } });
+        await tx.bruteStatusHistory.create({
+          data: { bruteId: row.id, status: 'ACTIVE', initiator: 'ADMIN', reason: null },
+        });
+      });
+      console.log(`habilitado: ${slug}`);
+      break;
+    }
+
+    case 'ban': {
+      const [slug, ...rest] = args;
+      const reason = rest.join(' ');
+      if (slug === undefined || reason.length === 0) throw new Error('uso: ban <slug> <razon>');
+      const row = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+      if (row.status === 'BANNED') throw new Error('Ya está baneado');
+      await prisma.$transaction(async (tx) => {
+        await tx.brute.update({ where: { id: row.id }, data: { status: 'BANNED' } });
+        await tx.bruteStatusHistory.create({
+          data: { bruteId: row.id, status: 'BANNED', initiator: 'ADMIN', reason },
+        });
+      });
+      console.log(`baneado: ${slug}`);
+      break;
+    }
+
+    case 'unban': {
+      const [slug] = args;
+      if (slug === undefined) throw new Error('uso: unban <slug>');
+      const row = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+      if (row.status !== 'BANNED') throw new Error('No está baneado');
+      await prisma.$transaction(async (tx) => {
+        await tx.brute.update({ where: { id: row.id }, data: { status: 'ACTIVE' } });
+        await tx.bruteStatusHistory.create({
+          data: { bruteId: row.id, status: 'ACTIVE', initiator: 'ADMIN', reason: null },
+        });
+      });
+      console.log(`desbaneado: ${slug}`);
       break;
     }
 
@@ -109,7 +168,7 @@ async function main(): Promise<void> {
 
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | disable <slug> [razon] | enable <slug> | ban <slug> <razon> | unban <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas',
       );
       process.exitCode = 1;
   }

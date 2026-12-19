@@ -72,7 +72,7 @@ export function registerHoy(app: FastifyInstance): void {
                 AND f."winnerId" = b.id AND f."createdAt" >= ${desde}
             )) IS TRUE AS "vencioRival"
           FROM lados l JOIN "Brute" b ON b.id = l.id
-          WHERE NOT b."isBot"
+          WHERE NOT b."isBot" AND b."status" = 'ACTIVE'
           GROUP BY b.id
         )
         SELECT *, (ROW_NUMBER() OVER (ORDER BY wins DESC, losses ASC, level ASC, slug ASC))::int AS rank
@@ -88,6 +88,7 @@ export function registerHoy(app: FastifyInstance): void {
         JOIN "Brute" a ON a.id = f."bruteAId"
         JOIN "Brute" b ON b.id = f."bruteBId"
         WHERE f."createdAt" >= ${desde}
+          AND a."status" = 'ACTIVE' AND b."status" = 'ACTIVE'
         ORDER BY f."createdAt" DESC
         LIMIT ${PELEAS_MIRADAS}`,
     ]);

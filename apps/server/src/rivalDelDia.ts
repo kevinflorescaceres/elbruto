@@ -24,6 +24,7 @@ async function candidatos(row: {
     where: {
       level: rango,
       isBot: false,
+      status: 'ACTIVE',
       id: { not: row.id },
       // Con NULL, un `not: keeperId` a secas descartaria a los que no tienen guardian.
       OR: [{ keeperId: null }, { keeperId: { not: row.keeperId ?? '' } }],
@@ -32,7 +33,7 @@ async function candidatos(row: {
   });
   if (gente.length > 0) return gente.map((b) => b.slug);
   const bots = await prisma.brute.findMany({
-    where: { level: rango, isBot: true },
+    where: { level: rango, isBot: true, status: 'ACTIVE' },
     select: { slug: true },
   });
   return bots.map((b) => b.slug);

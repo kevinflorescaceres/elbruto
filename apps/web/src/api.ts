@@ -15,6 +15,8 @@ import {
   loginLinkPreview,
   claimPreviewResponse,
   createBruteResponse,
+  disableBruteResponse,
+  enableBruteResponse,
   duoListSchema,
   duoMeSchema,
   duoReplaySchema,
@@ -35,6 +37,7 @@ import {
   hoySchema,
   rivalDelDiaSchema,
   startFightResponse,
+  unbanBruteResponse,
 } from '@camorra/shared';
 
 export class ApiError extends Error {
@@ -134,6 +137,15 @@ export const api = {
     call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex })),
   chooseOutfit: (slug: string, keep: 'old' | 'new') =>
     call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
+
+  disableBrute: (slug: string, reason?: string) =>
+    call(disableBruteResponse, `/brutes/${slug}/disable`, post({ reason })),
+  enableBrute: (slug: string) =>
+    call(enableBruteResponse, `/brutes/${slug}/enable`, post({})),
+  banBrute: (slug: string, reason: string) =>
+    call(bruteProfileSchema, `/admin/brutes/${slug}/ban`, post({ reason })),
+  unbanBrute: (slug: string) =>
+    call(unbanBruteResponse, `/admin/brutes/${slug}/unban`, post({})),
 
   fight: (id: string) => call(fightReplaySchema, `/fights/${id}`),
 
