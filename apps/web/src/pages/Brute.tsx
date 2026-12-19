@@ -520,6 +520,7 @@ export function BrutePage() {
       alCerrar={() => {
         setArmeria(false);
         setSeleccion(null);
+        setGesto(null);
       }}
       titulo="Armería"
       bajada={
@@ -559,7 +560,27 @@ export function BrutePage() {
       >
         {pestana === 'arma' ? armas : pestana === 'mana' ? manas : bichos}
       </div>
-      <Cartela seleccion={seleccion} desde={desde} mio={mine} />
+      {/* El probador: el peleon, en chico, hace el gesto de lo que se toca. El de la
+          ficha queda tapado por el modal, y se pausa mientras tanto. */}
+      <div className="armeria-pie">
+        <div className="escena armeria-probador" aria-hidden="true">
+          {armeria && (
+            <Suspense fallback={<div className="escena-lienzo">{retrato}</div>}>
+              <EscenaFichaLienzo
+                appearance={b.appearance}
+                slug={b.slug}
+                name={b.name}
+                arma={enMano}
+                pets={b.pets}
+                gesto={gesto}
+                bichoEnPie={bichoEnPie}
+                retrato={retrato}
+              />
+            </Suspense>
+          )}
+        </div>
+        <Cartela seleccion={seleccion} desde={desde} mio={mine} />
+      </div>
       <p className="equipo-glosario">
         <Link to="/glosario" state={desde}>
           Todas las armas, mañas y bichos, con sus cifras
@@ -629,9 +650,10 @@ export function BrutePage() {
                 name={b.name}
                 arma={enMano}
                 pets={b.pets}
-                gesto={gesto}
-                bichoEnPie={bichoEnPie}
+                gesto={null}
+                bichoEnPie={null}
                 retrato={retrato}
+                pausado={armeria}
               />
             </Suspense>
           </div>
