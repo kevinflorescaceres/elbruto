@@ -74,6 +74,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           '«A pelear» te muestra a quién le toca, y uno más si hace falta. La lista entera está en «Mis peleones».',
       },
+      {
+        tipo: 'arreglo',
+        sujeto: 'Armería',
+        texto:
+          'tu peleón se ve entero al probar una pieza, y si te falta lo dice junto a su nombre. En algunos Android, la barra de pelear ya no deja un hueco vacío debajo.',
+      },
     ],
   },
   {

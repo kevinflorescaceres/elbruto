@@ -5522,8 +5522,9 @@ button.ficha-con strong {
 
 /*
  * Al pie, pegados y en una sola caja: el probador con el peleon y la cartela de lo
- * tocado. El probador encuadra de cerca (la mitad central del escenario, al doble):
- * el peleon llena su hueco y la caja mide lo que el texto, no mas.
+ * tocado. El probador encuadra de cerca, con el peleon entero: el escenario va
+ * anclado por el suelo, y si el texto hace la caja mas alta lo que crece es el cielo,
+ * que es del color del fondo.
  */
 .armeria-pie {
   position: sticky;
@@ -5540,9 +5541,11 @@ button.ficha-con strong {
 }
 
 .armeria-probador {
+  --lado: 88px;
+
   position: relative;
-  width: 88px;
-  aspect-ratio: 1;
+  width: var(--lado);
+  min-height: var(--lado);
   border: 0;
   border-right: var(--borde) solid var(--tinta);
   border-radius: 0;
@@ -5550,9 +5553,9 @@ button.ficha-con strong {
 
 .armeria-probador .escena-lienzo {
   position: absolute;
-  top: -41.67%;
-  left: -50%;
-  width: 200%;
+  bottom: calc(var(--lado) * -0.18);
+  left: calc(var(--lado) * -0.236);
+  width: calc(var(--lado) * 1.6);
 }
 
 .armeria-pie .cartela {
@@ -5564,7 +5567,7 @@ button.ficha-con strong {
 
 @media (min-width: 48rem) {
   .armeria-probador {
-    width: 112px;
+    --lado: 112px;
   }
 }
 
@@ -5603,6 +5606,20 @@ button.ficha-con strong {
 
 .cartela-falta .cartela-nombre {
   color: var(--apagado);
+}
+
+/* Junto al nombre, no en el parrafo: ahi le sumaba una linea. */
+.cartela-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--e-2);
+}
+
+.cartela-aviso {
+  font-size: var(--t-meta);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .cartela-resumen {
@@ -5862,7 +5879,9 @@ body:has(main.ancha) .pie {
     align-items: center;
     justify-content: space-between;
     gap: var(--e-1) var(--e-3);
-    padding: var(--e-2) var(--e-4) calc(var(--e-2) + env(safe-area-inset-bottom));
+    /* Con tope: Chrome de Android declara los 48px de los botones del sistema aunque la
+       pagina ya acabe encima de ellos, y la barra crecia otro tanto en vacio. */
+    padding: var(--e-2) var(--e-4) max(var(--e-2), min(env(safe-area-inset-bottom), var(--e-4)));
     border-top: var(--borde) solid var(--tinta);
     background: var(--papel);
     box-shadow: 0 -6px 14px -8px rgb(36 31 28 / 45%);
@@ -5906,6 +5925,11 @@ body:has(main.ancha) .pie {
   .pestana {
     flex: 1 1 0;
     padding-inline: var(--e-2);
+  }
+
+  /* Con los nombres largos, «Te falta» cabe al lado por estos pocos px. */
+  .armeria-pie .cartela {
+    padding-inline: var(--e-3);
   }
 
   .cartela-nombre {
