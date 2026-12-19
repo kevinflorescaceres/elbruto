@@ -17,6 +17,9 @@ colors:
   gana: '#3f5c3f'
   pierde: '#7a3a3a'
   vida: '#5f7245'
+  pizarra: '#2f3a33'
+  pizarra-marco: '#3b4840'
+  tiza: '#f1ead8'
 typography:
   display:
     fontFamily: 'Alegreya, Georgia, serif'

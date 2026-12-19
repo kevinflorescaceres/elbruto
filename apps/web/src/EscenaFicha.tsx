@@ -2,7 +2,8 @@
  * El lienzo del escenario de la ficha (`escenaFicha.ts`). Se carga aparte, con
  * Pixi: hasta que esta listo, y si no hay WebGL, se ve el retrato quieto que le
  * pasa la pagina. Los gestos llegan por `gesto`; `vez` cambia en cada toque,
- * para que tocar dos veces la misma arma la use dos veces.
+ * para que tocar dos veces la misma arma la use dos veces. Con `pausado` no se pinta
+ * aunque se vea: el de la ficha, mientras la armeria tiene el suyo abierto.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Application } from 'pixi.js';
@@ -26,6 +27,7 @@ export interface PropsEscena {
   bichoEnPie: number | null;
   /** Lo que se ve hasta que hay lienzo, o si no puede haberlo. */
   retrato: ReactNode;
+  pausado?: boolean;
 }
 
 function resolucion(contenedor: HTMLElement): number {
@@ -44,8 +46,13 @@ export function EscenaFichaLienzo({
   gesto,
   bichoEnPie,
   retrato,
+  pausado = false,
 }: PropsEscena) {
   const host = useRef<HTMLDivElement>(null);
+  const app = useRef<Application | null>(null);
+  const visible = useRef(true);
+  const quieto = useRef(pausado);
+  quieto.current = pausado;
   const escena = useRef<EscenaFicha | null>(null);
   const [listo, setListo] = useState(false);
   const clave = `${slug}|${pets.join(',')}`;
@@ -54,7 +61,6 @@ export function EscenaFichaLienzo({
     const contenedor = host.current;
     if (contenedor === null) return;
     let cancelado = false;
-    let app: Application | null = null;
     let mirador: IntersectionObserver | null = null;
     const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -73,7 +79,7 @@ export function EscenaFichaLienzo({
           aplicacion.destroy(true, { children: true });
           return;
         }
-        app = aplicacion;
+        app.current = aplicacion;
         aplicacion.canvas.style.width = '100%';
         aplicacion.canvas.style.height = '100%';
         aplicacion.canvas.setAttribute('aria-hidden', 'true');
@@ -86,7 +92,8 @@ export function EscenaFichaLienzo({
         // Fuera de la pantalla no se pinta: la ficha es larga y el lienzo se queda arriba.
         mirador = new IntersectionObserver(([entrada]) => {
           if (entrada === undefined) return;
-          if (entrada.isIntersecting) aplicacion.ticker.start();
+          visible.current = entrada.isIntersecting;
+          if (entrada.isIntersecting && !quieto.current) aplicacion.ticker.start();
           else aplicacion.ticker.stop();
         });
         mirador.observe(contenedor);
@@ -101,7 +108,8 @@ export function EscenaFichaLienzo({
       mirador?.disconnect();
       escena.current?.destruir();
       escena.current = null;
-      app?.destroy(true, { children: true });
+      app.current?.destroy(true, { children: true });
+      app.current = null;
       setListo(false);
     };
     // El arma de la mano solo cuenta al montar: luego la cambian los gestos.
@@ -114,6 +122,13 @@ export function EscenaFichaLienzo({
   useEffect(() => {
     if (listo) escena.current?.enfocarBicho(bichoEnPie);
   }, [bichoEnPie, listo]);
+
+  useEffect(() => {
+    const ticker = app.current?.ticker;
+    if (!listo || ticker === undefined) return;
+    if (pausado || !visible.current) ticker.stop();
+    else ticker.start();
+  }, [pausado, listo]);
 
   return (
     <div className={listo ? 'escena-lienzo listo' : 'escena-lienzo'} ref={host}>

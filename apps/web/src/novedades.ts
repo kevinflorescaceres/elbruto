@@ -48,31 +48,31 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
-    fecha: '2026-12-18',
+    fecha: '2026-12-19',
     puntos: [
       {
         tipo: 'cambio',
         sujeto: 'Ficha',
         texto:
-          'en el ordenador, el peleón se queda quieto con su acción mientras bajas, y las rachas y las peleas se recorren en su propia zona, bajo él. A la derecha, lo que tiene. La barra de arriba también se queda a mano al bajar en el ordenador.',
+          'se ordena de nuevo: a un lado el peleón y sus peleas; al otro, sus cifras y sus rachas a tiza, en palotes de bronce, plata u oro. Armas, mañas y bichos van en la armería, donde tu peleón prueba lo que tocas. En la ficha de otro hay un solo «Desafiar», y eliges con cuál de los tuyos.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Ficha en el móvil',
+        texto:
+          'el botón de pelear va pegado abajo, la barra de arriba se queda a mano y lo que dice cada pieza sale en una hoja abajo, sin taparte la pantalla.',
       },
       {
         tipo: 'cambio',
         sujeto: 'Mis peleones',
         texto:
-          'cada peleón se ve ahora de cerca, con sus victorias y derrotas en grande y las peleas que le quedan hoy justo encima del botón. En el móvil hay que bajar menos para llegar al último, y si tienes muchos, ves los seis primeros y los demás a un toque.',
+          'cada peleón se ve de cerca, con sus victorias, derrotas y peleas que le quedan hoy en grande. Si tienes muchos, ves seis y los demás a un toque.',
       },
       {
         tipo: 'cambio',
         sujeto: 'La calle',
         texto:
-          '«A pelear» te enseña a quién le toca y, si hay otro con algo que hacer, uno más. La lista entera ya no se repite debajo: está en «Mis peleones», con el botón para crear otro.',
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Ficha',
-        texto:
-          'en el móvil, la barra de arriba se queda a mano al bajar, y lo que dice un arma, una maña o un bicho sale en una hoja abajo (se cierra con la equis) en vez de pegarte media pantalla arriba.',
+          '«A pelear» te muestra a quién le toca, y uno más si hace falta. La lista entera está en «Mis peleones».',
       },
     ],
   },

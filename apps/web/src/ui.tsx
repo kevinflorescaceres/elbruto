@@ -9,6 +9,7 @@ import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
+import { Modal } from './Modal.js';
 import { IconoMenu } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedades.js';
 import { NovedadesModal } from './NovedadesModal.js';
@@ -225,8 +226,14 @@ export function Pagina({
   pegada,
   sinAvisos,
   ancha,
+  pestana,
+  pie,
 }: {
   children: ReactNode;
+  /** Algo discreto de esta pagina que va en el pie, junto a sus enlaces (denunciar). */
+  pie?: ReactNode;
+  /** El titulo de la pestana cuando la pagina pinta su propio h1, sin cabecera. */
+  pestana?: string;
   volver?: { a: string; texto: string };
   /**
    * En vez de `volver`, donde esta la pagina, de lo general a lo particular y sin ella
@@ -243,7 +250,7 @@ export function Pagina({
 }) {
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
-  const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : null;
+  const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : (pestana ?? null);
   useEffect(() => {
     document.title = titulo === null ? 'Camorra' : `${titulo} · Camorra`;
   }, [titulo]);
@@ -334,6 +341,7 @@ export function Pagina({
       <footer className="pie">
         <NavLink to="/opciones">Opciones</NavLink>
         <NavLink to="/legal">Condiciones y privacidad</NavLink>
+        {pie !== undefined && pie !== false && <div className="pie-extra">{pie}</div>}
       </footer>
     </>
   );
@@ -441,19 +449,38 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
   };
 
 /** La leyenda de las cifras, plegada: quien ya lo sabe no tiene por que leerla. */
+/**
+ * La leyenda de las cifras, en un modal (una hoja en el movil): desplegada en la
+ * pagina empujaba hacia abajo todo lo de debajo.
+ */
 export function QueHaceCadaCifra() {
+  const [abierto, setAbierto] = useState(false);
   return (
-    <details className="que-hace">
-      <summary>¿Qué hace cada cifra?</summary>
-      <dl>
-        {ESTADISTICAS.map(([etiqueta, campo]) => (
-          <div key={campo}>
-            <dt>{etiqueta}</dt>
-            <dd>{QUE_HACE[campo].largo}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+    <>
+      <button
+        type="button"
+        className="que-hace-abrir"
+        aria-haspopup="dialog"
+        onClick={() => setAbierto(true)}
+      >
+        ¿Qué hace cada cifra?
+      </button>
+      <Modal
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo="Qué hace cada cifra"
+        className="modal-hoja que-hace"
+      >
+        <dl>
+          {ESTADISTICAS.map(([etiqueta, campo]) => (
+            <div key={campo}>
+              <dt>{etiqueta}</dt>
+              <dd>{QUE_HACE[campo].largo}</dd>
+            </div>
+          ))}
+        </dl>
+      </Modal>
+    </>
   );
 }
 
@@ -522,11 +549,22 @@ export function TarjetaBoton({
 }
 
 /** Barra de progreso: experiencia o vida. */
-export function Barra({ de, entre, etiqueta }: { de: number; entre: number; etiqueta?: string }) {
+export function Barra({
+  de,
+  entre,
+  etiqueta,
+  sinCabecera,
+}: {
+  de: number;
+  entre: number;
+  etiqueta?: string;
+  /** La etiqueta solo para el lector: el rotulo visible lo pone quien la usa. */
+  sinCabecera?: boolean;
+}) {
   const parte = entre > 0 ? Math.max(0, Math.min(1, de / entre)) : 0;
   return (
     <div>
-      {etiqueta !== undefined && (
+      {etiqueta !== undefined && sinCabecera !== true && (
         <div className="barra-cabecera apagado">
           <span>{etiqueta}</span>
           <span className="barra-cifras">

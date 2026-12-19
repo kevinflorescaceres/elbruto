@@ -1,9 +1,9 @@
 /**
- * Las rachas de la ficha, llevadas como en la pared de una taberna: a palotes, de
- * cinco en cinco con la raya cruzada. Lo ganado (victorias y gigantes seguidos) va
- * en una tablilla de madera con palotes de oro (The Cartel Rule), y lo que falta
- * para igualar la mejor marca, en sombra. Debajo, las cuentas pendientes con otros
- * peleones, en tinta. Nada para bots: el servidor no manda sus rachas.
+ * Las rachas de la ficha, en una pizarra como la pared de una taberna: la racha en
+ * curso a palotes, cada uno del metal de su escalon (bronce, plata, oro: The Cartel
+ * Rule), con sus marcas; y las cuentas pendientes con otros peleones, tambien a
+ * palotes de cinco en cinco con la raya cruzada. Nada para bots: el servidor no manda
+ * sus rachas.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -20,7 +20,17 @@ const TOPE_PALOTES = 30;
 /** Un pulso de mano para cada palote: que no salgan de regla. Fijo, no al azar. */
 const PULSO = [-4, 3, -1, 5, -3, 2, -5, 1, 4, -2];
 
-function Grupo({ desde, llenos, total }: { desde: number; llenos: number; total: number }) {
+function Grupo({
+  desde,
+  llenos,
+  total,
+  metal,
+}: {
+  desde: number;
+  llenos: number;
+  total: number;
+  metal?: ((n: number) => Metal | undefined) | undefined;
+}) {
   const n = Math.min(5, total - desde);
   return (
     <svg
@@ -33,10 +43,18 @@ function Grupo({ desde, llenos, total }: { desde: number; llenos: number; total:
         const i = desde + j;
         const clase = i < llenos ? 'palote' : 'palote palote-falta';
         const estilo = { '--i': i } as React.CSSProperties;
+        const m = i < llenos ? metal?.(i + 1) : undefined;
         // El quinto cruza los cuatro de antes.
         if (j === 4)
           return (
-            <path key={j} className={clase} style={estilo} pathLength={1} d="M -2 18 L 22 5" />
+            <path
+              key={j}
+              className={clase}
+              style={estilo}
+              data-metal={m}
+              pathLength={1}
+              d="M -2 18 L 22 5"
+            />
           );
         const x = j * 6;
         const g = PULSO[i % PULSO.length] ?? 0;
@@ -45,6 +63,7 @@ function Grupo({ desde, llenos, total }: { desde: number; llenos: number; total:
             key={j}
             className={clase}
             style={estilo}
+            data-metal={m}
             pathLength={1}
             d={`M ${x} 3 L ${x + g / 4} 21`}
           />
@@ -55,11 +74,28 @@ function Grupo({ desde, llenos, total }: { desde: number; llenos: number; total:
 }
 
 /** `llenos` palotes de tinta (u oro) y, hasta `hasta`, los que faltan en sombra. */
-function Palotes({ llenos, hasta = llenos }: { llenos: number; hasta?: number }) {
+function Palotes({
+  llenos,
+  hasta = llenos,
+  metal,
+}: {
+  llenos: number;
+  hasta?: number;
+  /** El metal del palote n (desde 1): la racha cambia de color al pasar cada escalon. */
+  metal?: (n: number) => Metal | undefined;
+}) {
   const total = Math.min(TOPE_PALOTES, Math.max(llenos, hasta));
   const grupos = [];
   for (let desde = 0; desde < total; desde += 5)
-    grupos.push(<Grupo key={desde} desde={desde} llenos={Math.min(llenos, total)} total={total} />);
+    grupos.push(
+      <Grupo
+        key={desde}
+        desde={desde}
+        llenos={Math.min(llenos, total)}
+        total={total}
+        metal={metal}
+      />,
+    );
   return <span className="palotes">{grupos}</span>;
 }
 
@@ -82,36 +118,82 @@ function useVisto<T extends Element>() {
   return { ref, visto };
 }
 
-function Fila({
-  que,
+/** El metal que gana el palote n de una racha de victorias: bronce, plata, oro o nada. */
+const metalDe = (n: number): Metal | undefined => METALES[escalonRacha(n) - 1];
+
+/**
+ * La racha en curso a palotes, en grande: cada palote del metal del escalon que
+ * alcanza. Debajo, las marcas. Va en la pizarra, sin caja propia.
+ */
+function RachaAhora({
   actual,
+  ganando,
+  perdiendo,
   mejor,
-  metal,
+  victorias,
+  gigantes,
+  mejorGigantes,
 }: {
-  que: string;
   actual: number;
+  ganando: boolean;
+  perdiendo: boolean;
   mejor: number;
-  /** El escalon de la racha en curso: tiñe los palotes y la cifra, y se nombra. */
-  metal?: Metal;
+  victorias: boolean;
+  /** Gigantes tumbados seguidos; nulo si nunca llego a racha. */
+  gigantes: number | null;
+  mejorGigantes: number;
 }) {
+  const metal: Metal | undefined = ganando ? METALES[escalonRacha(actual) - 1] : undefined;
+  const falta = mejor - actual;
   return (
-    <li className="tablilla-fila" data-metal={metal}>
-      <span className="tablilla-que">
-        {que}
-        {metal !== undefined && <span className="tablilla-metal"> · {metal}</span>}
-      </span>
-      <span className="tablilla-cifra">
-        <strong>{actual}</strong>
-        {mejor > actual && <span className="tablilla-mejor">mejor: {mejor}</span>}
-      </span>
-      <Palotes llenos={actual} hasta={mejor} />
-    </li>
+    <div className="rachas-tramo" data-metal={metal}>
+      {(ganando || perdiendo) && (
+        <div className={ganando ? 'rachas-ahora' : 'rachas-ahora mala'}>
+          <Palotes
+            llenos={Math.abs(actual)}
+            hasta={ganando ? mejor : Math.abs(actual)}
+            metal={ganando ? metalDe : undefined}
+          />
+          <p className="rachas-que">
+            <strong>{Math.abs(actual)}</strong>{' '}
+            {ganando ? 'victorias seguidas' : 'derrotas seguidas'}
+            {metal !== undefined && <span className="rachas-metal"> · {metal}</span>}
+            {ganando && (
+              <span className="rachas-falta">
+                {falta > 0 ? `a ${falta} de su mejor marca` : 'su mejor marca'}
+              </span>
+            )}
+          </p>
+        </div>
+      )}
+      {(victorias || gigantes !== null) && (
+        <dl className="rachas-marcas">
+          {victorias && (
+            <div>
+              <dt>mejor racha</dt>
+              <dd>{mejor}</dd>
+            </div>
+          )}
+          {gigantes !== null && (
+            <div>
+              <dt>
+                gigantes seguidos
+                {mejorGigantes > gigantes && (
+                  <span className="rachas-dato"> (mejor {mejorGigantes})</span>
+                )}
+              </dt>
+              <dd>{gigantes}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+    </div>
   );
 }
 
 /**
- * Una de las dos cuentas: a quien le gana seguido (placa de madera y oro: es lo
- * ganado) o quien le gana seguido a el (placa negra, como su nombre).
+ * Una de las dos cuentas, a tiza en la misma pizarra: a quien le gana seguido (en oro:
+ * es lo ganado) o quien le gana seguido a el.
  */
 function Cuenta({
   tipo,
@@ -126,7 +208,7 @@ function Cuenta({
   const gana = tipo === 'domina';
   return (
     <section className={`cuenta cuenta-${tipo}`} aria-label={titulo}>
-      <h4 className="cuenta-placa">{titulo}</h4>
+      <h4 className="cuenta-titulo">{titulo}</h4>
       <ul>
         {filas.map((f) => (
           <li key={f.slug}>
@@ -172,48 +254,34 @@ export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
       ref={ref}
       data-visto={visto || undefined}
     >
-      <h2 className="coleccion-titulo" id="rachas-titulo">
+      <h2 className="rotulo" id="rachas-titulo">
         Rachas
       </h2>
 
-      {(victorias || gigantes) && (
-        <ul className="tablilla">
-          {victorias && (
-            <Fila
-              que="Victorias seguidas"
-              metal={ganando ? METALES[escalonRacha(actual) - 1] : undefined}
-              actual={ganando ? actual : 0}
-              mejor={Math.max(r.mejorRacha, ganando ? actual : 0)}
-            />
-          )}
-          {gigantes && (
-            <Fila
-              que="Gigantes tumbados seguidos"
-              actual={r.matagigantes}
-              mejor={Math.max(r.mejorMatagigantes, r.matagigantes)}
-            />
-          )}
-        </ul>
-      )}
+      {/* La pared de la taberna: la racha y las cuentas, todo a palotes en una pizarra. */}
+      <div className="pizarra rachas-pizarra">
+        {(victorias || gigantes || perdiendo) && (
+          <RachaAhora
+            actual={actual}
+            ganando={ganando}
+            perdiendo={perdiendo}
+            mejor={Math.max(r.mejorRacha, ganando ? actual : 0)}
+            victorias={victorias}
+            gigantes={gigantes ? r.matagigantes : null}
+            mejorGigantes={Math.max(r.mejorMatagigantes, r.matagigantes)}
+          />
+        )}
 
-      {perdiendo && (
-        <p className="rachas-mala">
-          <span>
-            Lleva <strong>{-actual}</strong> derrotas seguidas.
-          </span>
-          <Palotes llenos={-actual} />
-        </p>
-      )}
-
-      {hayCuentas && (
-        <>
-          <h3 className="cuentas-titulo">Cuentas pendientes</h3>
-          <div className="cuentas">
-            <Cuenta tipo="domina" titulo={hijos} filas={r.domina} />
-            <Cuenta tipo="bestia" titulo={padre} filas={r.bestiaNegra} />
+        {hayCuentas && (
+          <div className="rachas-tramo">
+            <h3 className="cuentas-titulo">Cuentas pendientes</h3>
+            <div className="cuentas">
+              <Cuenta tipo="domina" titulo={hijos} filas={r.domina} />
+              <Cuenta tipo="bestia" titulo={padre} filas={r.bestiaNegra} />
+            </div>
           </div>
-        </>
-      )}
+        )}
+      </div>
     </section>
   );
 }
