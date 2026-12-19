@@ -575,6 +575,7 @@ export function BrutePage() {
                 gesto={gesto}
                 bichoEnPie={bichoEnPie}
                 retrato={retrato}
+                sinLetrero
               />
             </Suspense>
           )}
@@ -815,19 +816,17 @@ function Cartela({
     return { nombre: p.name, resumen: describePet(p), ancla: anclaGlosario('bicho', p.id) };
   })();
 
-  const femenina = seleccion.tipo !== 'bicho';
-  const falta = mio
-    ? `Aún no ${femenina ? 'la' : 'lo'} tienes.`
-    : `Aún no ${femenina ? 'la' : 'lo'} tiene.`;
-
   return (
     <div
       className={seleccion.tiene ? 'cartela abierta' : 'cartela abierta cartela-falta'}
       aria-live="polite"
     >
-      <p className="cartela-nombre">{nombre}</p>
+      <div className="cartela-cabecera">
+        <p className="cartela-nombre">{nombre}</p>
+        {/* Corto, para que quepa junto al nombre tambien en el movil. */}
+        {!seleccion.tiene && <p className="cartela-aviso">{mio ? 'Te falta' : 'Le falta'}</p>}
+      </div>
       <p className="cartela-resumen">
-        {!seleccion.tiene && <strong>{falta} </strong>}
         {/* Las frases de las armas no acaban en punto: sin el, el enlace parecia seguir la frase. */}
         {/[.!?)]$/.test(resumen) ? resumen : `${resumen}.`}
         {ancla !== null && (

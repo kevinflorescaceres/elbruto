@@ -28,6 +28,8 @@ export interface PropsEscena {
   /** Lo que se ve hasta que hay lienzo, o si no puede haberlo. */
   retrato: ReactNode;
   pausado?: boolean;
+  /** Sin el nombre flotando sobre la cabeza: en el probador no cabe y ya lo dice la cartela. */
+  sinLetrero?: boolean;
 }
 
 function resolucion(contenedor: HTMLElement): number {
@@ -47,6 +49,7 @@ export function EscenaFichaLienzo({
   bichoEnPie,
   retrato,
   pausado = false,
+  sinLetrero = false,
 }: PropsEscena) {
   const host = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
@@ -88,6 +91,7 @@ export function EscenaFichaLienzo({
           aplicacion,
           { appearance, slug, name, arma, pets },
           sinMovimiento,
+          sinLetrero,
         );
         // Fuera de la pantalla no se pinta: la ficha es larga y el lienzo se queda arriba.
         mirador = new IntersectionObserver(([entrada]) => {

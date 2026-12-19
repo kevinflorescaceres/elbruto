@@ -254,6 +254,7 @@ export function montarEscenaFicha(
   app: Application,
   datos: Datos,
   menosMovimiento: boolean,
+  sinLetrero = false,
 ): EscenaFicha {
   const stage = app.stage;
   stage.addChild(decorado());
@@ -385,6 +386,7 @@ export function montarEscenaFicha(
 
   /** El letrero que flota sobre la cabeza, como en el combate. */
   const letrero = (tl: gsap.core.Timeline, texto: string, color: number, rotulo: boolean) => {
+    if (sinLetrero) return;
     const t = makeFloater(texto, color, rotulo);
     // Junto a la cabeza, del lado al que mira: encima se salia del lienzo.
     t.position.set(Math.min(view.root.x + 100, LIENZO_FICHA.width - t.width / 2 - 36), 70);
