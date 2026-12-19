@@ -6,9 +6,9 @@
  * La mas nueva primero. La fecha hace de identificador: dos despliegues el mismo
  * dia comparten entrada.
  *
- * Puro salvo el almacen, que se inyecta para poder probarlo.
+ * Con una fecha nueva, cambia tambien `ULTIMA_NOVEDAD` (novedadesVista.ts). Este archivo
+ * va en un trozo aparte: no lo importes desde nada que se baje al arrancar (`ui.tsx`, la portada).
  */
-import { almacenPorDefecto, type Almacen } from './almacen.js';
 
 export type TipoNovedad = 'nuevo' | 'cambio' | 'arreglo';
 
@@ -881,13 +881,6 @@ export function formatearFecha(iso: string): string {
   return `${dia} de ${MESES[(mes ?? 1) - 1]} de ${anio}`;
 }
 
-/**
- * Sin vista guardada es la primera visita: no hay nada "nuevo" para quien no
- * conocia lo de antes. `estrenarVista` la guarda para que el siguiente cambio si avise.
- */
-export const hayNovedad = (vista: string | null): boolean =>
-  vista !== null && NOVEDADES[0] !== undefined && vista !== NOVEDADES[0].fecha;
-
 /** Como mucho, las que caben en el modal de entrada; el resto, en /novedades. */
 const MAX_EN_MODAL = 3;
 
@@ -903,31 +896,6 @@ export function novedadesSinVer(
   if (vista === null) return { entradas: [], hayMas: false };
   const nuevas = todas.filter((n) => n.fecha > vista);
   return { entradas: nuevas.slice(0, MAX_EN_MODAL), hayMas: nuevas.length > MAX_EN_MODAL };
-}
-
-const CLAVE = 'camorra:novedades-vista';
-
-export function leerVista(almacen: Almacen | null = almacenPorDefecto()): string | null {
-  try {
-    return almacen?.getItem(CLAVE) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function marcarVista(almacen: Almacen | null = almacenPorDefecto()): void {
-  const ultima = NOVEDADES[0];
-  if (ultima === undefined) return;
-  try {
-    almacen?.setItem(CLAVE, ultima.fecha);
-  } catch {
-    // Sin almacen todo es primera visita: ni punto ni modal, y no rompe nada.
-  }
-}
-
-/** En la primera visita, da por vista la ultima entrada; despues no toca nada. */
-export function estrenarVista(almacen: Almacen | null = almacenPorDefecto()): void {
-  if (leerVista(almacen) === null) marcarVista(almacen);
 }
 
 /** Todos los puntos de una entrada, los sueltos y los de cada categoria. */

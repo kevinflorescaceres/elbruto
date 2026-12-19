@@ -65,8 +65,8 @@ kamal app version                    # lo que hay ahora: anotarlo para un rollba
 
 - Lo normal es desplegar `main` al día tras un merge. Si HEAD es otra rama o va por detrás de
   `origin/main`, dilo y pregunta antes de seguir.
-- Todo lo que se despliega a producción lleva entrada en `apps/web/src/novedades.ts` con la fecha de hoy,
-  también el arte y la animación. Si falta, escríbela (o avisa) antes de desplegar.
+- Todo lo que se despliega a producción lleva entrada en `apps/web/src/novedades.ts` con la fecha de hoy
+  (y esa fecha en `ULTIMA_NOVEDAD`, de `novedadesVista.ts`), también el arte y la animación. Si falta, escríbela (o avisa) antes de desplegar.
 - Si ese commit no ha pasado CI (no es `main` tras un merge con CI en verde): `pnpm check`
   antes. Si fallan, no se despliega.
 - Las migraciones corren solas al arrancar el contenedor (`prisma migrate deploy`): no hay paso aparte,

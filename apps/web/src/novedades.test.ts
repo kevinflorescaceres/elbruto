@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   NOVEDADES,
   aMarkdown,
-  estrenarVista,
   formatearFecha,
-  hayNovedad,
-  leerVista,
-  marcarVista,
   novedadesSinVer,
   puntosDe,
   type Novedad,
 } from './novedades.js';
+import {
+  ULTIMA_NOVEDAD,
+  estrenarVista,
+  hayNovedad,
+  leerVista,
+  marcarVista,
+} from './novedadesVista.js';
 
 function memoria() {
   const datos = new Map<string, string>();
@@ -39,6 +42,10 @@ describe('novedades', () => {
       const anterior = NOVEDADES[i - 1];
       if (anterior !== undefined) expect(n.fecha < anterior.fecha).toBe(true);
     }
+  });
+
+  it('ULTIMA_NOVEDAD es la fecha de la primera entrada', () => {
+    expect(ULTIMA_NOVEDAD).toBe(NOVEDADES[0]?.fecha);
   });
 
   it('ninguna categoria esta vacia ni repite titulo en su entrada', () => {
