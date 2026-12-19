@@ -1,3 +1,5 @@
+// El primero: tiene que correr antes de que se cree ningun esquema.
+import './zodSinEval.js';
 import { isValidElement, lazy, StrictMode, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,11 +28,6 @@ import './styles.css';
 import { meInicial } from './api.js';
 import { Esqueleto } from './Esqueleto.js';
 import { paginaAparte, type PaginaAparte } from './pagina.js';
-import { z } from 'zod';
-
-// Zod 4 compila los esquemas con new Function si puede. La CSP no lo permite
-// (app.ts) y Zod vuelve solo al modo sin compilar; asi ni lo intenta.
-z.config({ jitless: true });
 
 // Solo en desarrollo: en el build, `import.meta.env.DEV` es `false` y Vite
 // quita la ruta y el trozo entero.

@@ -6,6 +6,15 @@ import type { Page } from '@playwright/test';
  */
 export function vigilarCSP(page: Page): string[] {
   const violaciones: string[] = [];
+  // Un eval bloqueado dentro de un `try` (la prueba de Zod) no deja error ni sale en la
+  // consola de Chromium, pero el navegador si avisa al jugador: se pasa a la consola.
+  void page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(
+        `Content Security Policy: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}`,
+      );
+    });
+  });
   page.on('console', (msg) => {
     const texto = msg.text();
     if (/Content Security Policy|unsafe-eval|Refused to/i.test(texto)) {
