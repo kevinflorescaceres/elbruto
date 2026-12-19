@@ -9,36 +9,74 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
+import { meDeLaPeticion } from './account.js';
 import { prisma } from './db.js';
 import { versionDelDibujo } from './ogImagen.js';
 
 const SITE = 'Camorra';
 
 /**
- * Rutas que el frontend sabe pintar. Lo que no encaje es un 404 de verdad. Cada
- * pagina nueva de `apps/web/src/main.tsx` necesita aqui su entrada.
+ * Rutas que el frontend sabe pintar, con el fichero de su pagina en `apps/web/src/pages`.
+ * Lo que no encaje es un 404 de verdad. Cada pagina nueva de `apps/web/src/main.tsx`
+ * necesita aqui su entrada. La portada va en el trozo principal (`null`); las demas se
+ * bajan aparte, y el HTML anuncia la suya para que baje a la vez que el, no despues.
  */
-const RUTAS = [
-  /^\/$/,
-  /^\/legal$/,
-  /^\/ranking$/,
-  /^\/mis-peleones$/,
-  /^\/2v2$/,
-  /^\/2v2\/[\w-]+$/,
-  /^\/novedades$/,
-  /^\/glosario$/,
-  /^\/opciones$/,
-  /^\/b\/[\w-]+(\/(arena|level-up))?$/,
-  /^\/fight\/[\w-]+$/,
+const RUTAS: [RegExp, string | null][] = [
+  [/^\/$/, null],
+  [/^\/reclutar\/[\w-]+$/, null],
+  [/^\/legal$/, 'Legal'],
+  [/^\/ranking$/, 'Ranking'],
+  [/^\/mis-peleones$/, 'MisPeleones'],
+  [/^\/2v2$/, 'Duos'],
+  [/^\/2v2\/[\w-]+$/, 'DuoFight'],
+  [/^\/novedades$/, 'Novedades'],
+  [/^\/glosario$/, 'Glosario'],
+  [/^\/opciones$/, 'Opciones'],
+  [/^\/b\/[\w-]+$/, 'Brute'],
+  [/^\/b\/[\w-]+\/arena$/, 'Arena'],
+  [/^\/b\/[\w-]+\/level-up$/, 'LevelUp'],
+  [/^\/fight\/[\w-]+$/, 'Fight'],
   // Sin token: la pagina lo saca de la URL al abrirse (tokenOculto.ts).
-  /^\/claim(\/[\w-]+)?$/,
-  /^\/cuenta$/,
-  /^\/entrar(\/[\w-]+)?$/,
-  /^\/reclutar\/[\w-]+$/,
+  [/^\/claim(\/[\w-]+)?$/, 'Claim'],
+  [/^\/cuenta$/, 'Cuenta'],
+  [/^\/entrar(\/[\w-]+)?$/, 'Entrar'],
 ];
 
+/** El fichero de la pagina de esa ruta; `null` si va en el trozo principal o no existe. */
+export const paginaDe = (pathname: string): string | null =>
+  RUTAS.find(([r]) => r.test(pathname))?.[1] ?? null;
+
+type Manifiesto = Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
+
+/**
+ * Las etiquetas `modulepreload` del trozo de la pagina de esa ruta y de lo que
+ * importa, sin lo que ya trae el trozo principal (eso lo enlaza Vite en el HTML).
+ */
+export function precargas(manifiesto: Manifiesto, pathname: string): string[] {
+  const pagina = paginaDe(pathname);
+  if (pagina === null) return [];
+  const yaEstan = new Set<string>();
+  const marcar = (clave: string): void => {
+    if (yaEstan.has(clave)) return;
+    yaEstan.add(clave);
+    for (const i of manifiesto[clave]?.imports ?? []) marcar(i);
+  };
+  for (const [clave, trozo] of Object.entries(manifiesto))
+    if (trozo.isEntry === true) marcar(clave);
+  const fuera: string[] = [];
+  const visitar = (clave: string): void => {
+    if (yaEstan.has(clave) || manifiesto[clave] === undefined) return;
+    yaEstan.add(clave);
+    fuera.push(manifiesto[clave].file);
+    for (const i of manifiesto[clave].imports ?? []) visitar(i);
+  };
+  visitar(`src/pages/${pagina}.tsx`);
+  return fuera.map((f) => `<link rel="modulepreload" crossorigin href="/${escape(f)}" />`);
+}
+
 /** Si la web sabe pintar esa ruta. `web.test.ts` lo cruza con las de `main.tsx`. */
-export const esRutaDelFrontend = (pathname: string): boolean => RUTAS.some((r) => r.test(pathname));
+export const esRutaDelFrontend = (pathname: string): boolean =>
+  RUTAS.some(([r]) => r.test(pathname));
 
 const DESCRIPTION_POR_DEFECTO =
   'Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte.';
@@ -163,7 +201,25 @@ async function metaFor(pathname: string): Promise<Meta> {
   return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: true };
 }
 
-function inject(template: string, meta: Meta, url: string, base: string): string {
+/**
+ * Datos que viajan dentro del HTML para ahorrar un viaje al arrancar: sin ellos la web
+ * pide /api/me despues de bajar el JS, y hasta tenerlo no sabe que portada pintar.
+ * Va en un bloque JSON, que no se ejecuta (la CSP no deja scripts en linea), con `<`
+ * escapado para que un nombre con `</script>` no lo cierre.
+ */
+export function datosIniciales(me: unknown): string {
+  const json = JSON.stringify({ me }).replace(/</g, '\\u003c');
+  return `<script type="application/json" id="datos-iniciales">${json}</script>`;
+}
+
+function inject(
+  template: string,
+  meta: Meta,
+  url: string,
+  base: string,
+  datos: string | null,
+  extra: string[] = [],
+): string {
   const title = escape(meta.title === SITE ? SITE : `${meta.title} · ${SITE}`);
   const description = escape(meta.description);
   const alt = escape(meta.image?.alt ?? ALT_POR_DEFECTO);
@@ -181,10 +237,17 @@ function inject(template: string, meta: Meta, url: string, base: string): string
     `<meta property="og:image:alt" content="${alt}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:image:alt" content="${alt}" />`,
-  ].join('\n    ');
+  ];
+  tags.push(...extra);
+  if (datos !== null) tags.push(datos);
 
   // El <title> del build se sustituye; el resto se anade antes de cerrar la cabecera.
-  return template.replace(/<title>.*?<\/title>/s, '').replace('</head>', `  ${tags}\n  </head>`);
+  return (
+    template
+      .replace(/<title>.*?<\/title>/s, '')
+      // Con funcion: en un texto, `$'` o `$&` (que caben en un nombre) copiarian trozos del HTML.
+      .replace('</head>', () => `  ${tags.join('\n    ')}\n  </head>`)
+  );
 }
 
 /**
@@ -215,6 +278,10 @@ export async function registerWeb(
     },
   });
   const template = readFileSync(join(dist, 'index.html'), 'utf8');
+  const rutaManifiesto = join(dist, '.vite', 'manifest.json');
+  const manifiesto: Manifiesto = existsSync(rutaManifiesto)
+    ? (JSON.parse(readFileSync(rutaManifiesto, 'utf8')) as Manifiesto)
+    : {};
 
   app.setNotFoundHandler(async (request, reply) => {
     if (request.url.startsWith('/api/')) {
@@ -226,18 +293,32 @@ export async function registerWeb(
     // debe mentir: una ruta inventada es un 404 para buscadores y monitores.
     const conocida = esRutaDelFrontend(pathname);
     const meta = await metaFor(pathname);
+    // Solo en paginas de verdad: un 404 no arranca nada que necesite saber quien eres.
+    // Si falla, la pagina sale igual y la web pide /api/me como siempre.
+    const datos = conocida
+      ? await meDeLaPeticion(request).then(datosIniciales, (error: unknown) => {
+          request.log.warn({ err: error }, 'sin datos iniciales en el HTML');
+          return null;
+        })
+      : null;
     return (
       reply
         .code(conocida && meta.found ? 200 : 404)
         .type('text/html')
-        // El HTML cambia por ruta (titulo y descripcion del peleon) y acompana a
-        // la cookie del guardian: se revalida siempre. Con una llave en la ruta,
-        // ni eso: no se guarda en ningun sitio.
-        .header(
-          'Cache-Control',
-          /^\/(claim|entrar)\//.test(pathname) ? 'no-store' : 'no-cache, private',
+        // Lleva dentro los datos de quien lo pide (`datosIniciales`), correo incluido, y
+        // a veces una llave en la ruta: no se guarda en ningun sitio. Con `no-cache` el
+        // navegador podia ensenarlo al volver atras despues de salir de la cuenta.
+        .header('Cache-Control', 'no-store')
+        .send(
+          inject(
+            template,
+            meta,
+            `${base}${pathname}`,
+            base,
+            datos,
+            conocida ? precargas(manifiesto, pathname) : [],
+          ),
         )
-        .send(inject(template, meta, `${base}${pathname}`, base))
     );
   });
 

@@ -7,9 +7,11 @@
 - `src/fightLines.ts` es puro y no depende de React: convierte el log en lineas de
   texto. La Fase 4 reutiliza ese mismo recorrido para la linea de tiempo de PixiJS.
 - **Página nueva = ruta en dos sitios.** Cada `<Route>` de `src/main.tsx` necesita su patrón en `RUTAS`
-  (`apps/server/src/web.ts`). Sin él la página se pinta igual, pero el servidor responde 404 y la dan por
-  rota las vistas previas, los buscadores y los monitores (le pasó a `/glosario`). `web.test.ts` cruza
-  las dos listas y falla si falta una; las rutas `/dev/` quedan fuera a propósito.
+  (`apps/server/src/web.ts`), con el fichero de su página. Sin él la página se pinta igual, pero el servidor
+  responde 404 y la dan por rota las vistas previas, los buscadores y los monitores (le pasó a `/glosario`).
+  `web.test.ts` cruza las dos listas y falla si falta una; las rutas `/dev/` quedan fuera a propósito.
+- **Cada página, menos la portada, va en su trozo con `paginaAparte`** (`src/pagina.tsx`), no con `lazy` a
+  secas: entrando directo, `lazy` pasa por la pantalla de espera y la página tarda unos 300 ms más.
 - Estilos: un `styles.css` y ya. Sin framework de CSS.
 - **Diseño con `/impeccable`.** Su proyecto es `apps/web`: desde la raíz, pásale `--target` con un archivo de
   ahí (`impeccable context --target apps/web/src/pages/Fight.tsx`), o preguntará qué app usar. Lee el

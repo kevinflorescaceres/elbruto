@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router';
 import { EVENTO_PENDIENTES, leerPendientes, type EnlacePendiente } from './enlacesPendientes.js';
 import { api } from './api.js';
 
-export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me });
+/**
+ * Fresco 5 s: el que llega dentro del HTML (main.tsx) no se vuelve a pedir al montar
+ * la pagina. Lo que cambia /me (crear, entrar, salir) lo invalida igual.
+ */
+export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: 5_000 });
 
 /**
  * Un luchador es mio si esta en /me. Es la unica forma de saberlo en el cliente.

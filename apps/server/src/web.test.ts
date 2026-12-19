@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { esRutaDelFrontend, registerWeb } from './web.js';
+import { datosIniciales, esRutaDelFrontend, paginaDe, precargas, registerWeb } from './web.js';
 
 // Un build de mentira: lo justo para ver como sirve los ficheros estaticos.
 const dist = mkdtempSync(join(tmpdir(), 'camorra-dist-'));
@@ -55,12 +55,11 @@ it('lo que lleva hash no se vuelve a pedir; lo demas, si', async () => {
   expect(og.headers['cache-control']).not.toContain('immutable');
 });
 
-it('las paginas con una llave en la ruta no se guardan en ninguna cache', async () => {
-  for (const ruta of ['/claim/secreto', '/entrar/secreto']) {
+it('las paginas no se guardan en ninguna cache: llevan dentro los datos de quien las pide', async () => {
+  for (const ruta of ['/', '/b/nadie', '/claim/secreto', '/entrar/secreto']) {
     const res = await app.inject({ url: ruta });
     expect(res.headers['cache-control'], ruta).toBe('no-store');
   }
-  expect((await app.inject({ url: '/' })).headers['cache-control']).toBe('no-cache, private');
 });
 
 it('las paginas que pinta el frontend responden 200, y lo inventado 404', async () => {
@@ -85,5 +84,49 @@ it('conoce cada pagina que declara el router de la web', () => {
   expect(rutas.length).toBeGreaterThan(5);
   for (const ruta of rutas) {
     expect(esRutaDelFrontend(ruta.replace(/:\w+/g, 'x-1')), ruta).toBe(true);
+  }
+});
+
+it('los datos del HTML no se pueden cerrar desde un nombre', () => {
+  // Un peleon puede llamarse como quiera: si su nombre cerrara el bloque, lo que
+  // siguiera seria HTML de la pagina.
+  const bloque = datosIniciales({ brutes: [{ name: '</script><img src=x onerror=alert(1)>' }] });
+  expect(bloque.match(/<\/script>/g)).toHaveLength(1);
+  expect(bloque.endsWith('</script>')).toBe(true);
+  const json = /<script[^>]*>(.*)<\/script>$/s.exec(bloque)?.[1] ?? '';
+  expect(JSON.parse(json)).toEqual({
+    me: { brutes: [{ name: '</script><img src=x onerror=alert(1)>' }] },
+  });
+});
+
+it('anuncia el trozo de la pagina de la ruta, sin repetir lo del trozo principal', () => {
+  const manifiesto = {
+    'index.html': { file: 'assets/index-a.js', isEntry: true, imports: ['_comun.js'] },
+    '_comun.js': { file: 'assets/comun-b.js' },
+    '_ficha.js': { file: 'assets/ficha-dep-c.js', imports: ['_comun.js'] },
+    'src/pages/Brute.tsx': { file: 'assets/Brute-d.js', imports: ['_ficha.js', '_comun.js'] },
+  };
+  expect(precargas(manifiesto, '/b/el-tila')).toEqual([
+    '<link rel="modulepreload" crossorigin href="/assets/Brute-d.js" />',
+    '<link rel="modulepreload" crossorigin href="/assets/ficha-dep-c.js" />',
+  ]);
+  // La portada va en el trozo principal: nada que anunciar.
+  expect(precargas(manifiesto, '/')).toEqual([]);
+});
+
+it('anuncia el trozo que de verdad pinta cada ruta', () => {
+  // Si no coinciden, la pagina se ve igual pero entrar directo a ella espera un viaje mas.
+  const main = readFileSync(resolve(import.meta.dirname, '../../web/src/main.tsx'), 'utf8');
+  const trozo = new Map(
+    [
+      ...main.matchAll(/const (\w+) = paginaAparte\(\s*\(\) => import\('\.\/pages\/(\w+)\.js'\)/g),
+    ].map((m) => [m[1], m[2]]),
+  );
+  const rutas = [...main.matchAll(/<Route path="([^"*]+)" element=\{<(\w+) \/>\}/g)].filter(
+    ([, ruta]) => !ruta?.startsWith('/dev/'),
+  );
+  expect(trozo.size).toBeGreaterThan(10);
+  for (const [, ruta = '', componente = ''] of rutas) {
+    expect(paginaDe(ruta.replace(/:\w+/g, 'x-1')), ruta).toBe(trozo.get(componente) ?? null);
   }
 });
