@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { Esqueleto, Hueco } from '../Esqueleto.js';
 import { api } from '../api.js';
 import { useMe } from '../hooks.js';
 import { SelloRacha } from '../SelloRacha.js';
@@ -24,8 +25,21 @@ export function RankingPage() {
 
   if (ranking.isPending)
     return (
-      <Pagina>
-        <p className="apagado">Cargando…</p>
+      <Pagina
+        esperando
+        volver={volver}
+        cabecera={{
+          titulo: 'Los más temidos',
+          bajada: (
+            <>
+              <Hueco ancho="min(17rem, 90%)" />
+              <br />
+              <Hueco ancho="min(12rem, 70%)" />
+            </>
+          ),
+        }}
+      >
+        <Esqueleto forma="ranking" />
       </Pagina>
     );
 

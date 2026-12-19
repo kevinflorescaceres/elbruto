@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
+import { Esqueleto, Hueco } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
-import { Boton, Pagina } from '../ui.js';
+import { Boton, Pagina, useVolverAPortada } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { NadieAqui } from '../Escenario.js';
@@ -25,6 +26,7 @@ const FightPlayer = lazy(() => cargarPlayer().then((m) => ({ default: m.FightPla
 
 export function FightPage() {
   const { id = '' } = useParams();
+  const volver = useVolverAPortada();
   const fight = useQuery({ queryKey: ['fight', id], queryFn: () => api.fight(id) });
   // El reproductor se pide a la vez que el combate, no despues: `lazy` no lo
   // pediria hasta pintarlo, y eso es cuando ya han llegado los datos. En un
@@ -35,15 +37,29 @@ export function FightPage() {
 
   if (fight.isPending)
     return (
-      <Pagina sinAvisos>
-        <p className="apagado">Cargando…</p>
+      <Pagina
+        sinAvisos
+        pegada
+        esperando
+        volver={volver}
+        cabecera={{
+          titulo: (
+            <>
+              <span className="solo-lector">Combate</span>
+              <Hueco ancho="min(16rem, 80%)" />
+            </>
+          ),
+          compacta: true,
+        }}
+      >
+        <Esqueleto forma="combate" />
       </Pagina>
     );
   if (fight.error) {
     // Solo un 404 dice que no existe. Un corte de red o un fallo del servidor no
     // significa eso, y decirlo mandaba a casa a quien solo tenia que reintentar.
     const noExiste = fight.error instanceof ApiError && fight.error.status === 404;
-    const volver = (
+    const salidas = (
       <div className="fila">
         {!noExiste && (
           <Boton tipo="principal" onClick={() => void fight.refetch()}>
@@ -58,11 +74,11 @@ export function FightPage() {
     return (
       <Pagina sinAvisos>
         {noExiste ? (
-          <NadieAqui titulo="Ese combate no existe">{volver}</NadieAqui>
+          <NadieAqui titulo="Ese combate no existe">{salidas}</NadieAqui>
         ) : (
           <>
             <h1>No se ha podido cargar el combate</h1>
-            {volver}
+            {salidas}
           </>
         )}
       </Pagina>

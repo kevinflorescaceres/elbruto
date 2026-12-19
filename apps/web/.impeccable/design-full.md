@@ -396,6 +396,14 @@ Piezas de madera y papel que se pulsan.
 El rótulo de madera con letra de oro: el título de cada pantalla (a tamaño display, en la franja de
 madera) y, en pequeño, los nombres en el escenario, el podio del ranking y el nivel al subir.
 
+### Esperas
+
+- **La forma de la página, sin datos** (`Esqueleto.tsx`): huecos del color del texto al 18 %, dentro de las
+  clases de la página de verdad, para que nada salte al llegar. Nada de «Cargando…» suelto ni de ruedas.
+- Lo que ya se sabe se pinta de verdad (título, vuelta). Sin adornos propios: una espera no es una escena.
+- Sale a los 300 ms y late despacio; con «reducir movimiento», quieta. El lector oye «Cargando…».
+- Antes de la app, `index.html` pinta la barra con la marca sobre el papel. Si cambia la barra, cambia ahí.
+
 ### El marcador y el escenario
 
 El combate vive sobre papel hundido, con la barra de vida en verde de vida. Los textos del lienzo usan

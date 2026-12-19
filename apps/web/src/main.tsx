@@ -24,6 +24,7 @@ import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import './styles.css';
 import { meInicial } from './api.js';
+import { Esqueleto } from './Esqueleto.js';
 import { paginaAparte, type PaginaAparte } from './pagina.js';
 import { z } from 'zod';
 
@@ -139,8 +140,8 @@ function Adelantar() {
 /** Mientras baja el trozo. Sin avisos: los abre la pagina de verdad, no esta que se va. */
 function Esperando() {
   return (
-    <Pagina sinAvisos>
-      <p className="apagado">Cargando…</p>
+    <Pagina sinAvisos esperando>
+      <Esqueleto forma="lista" />
     </Pagina>
   );
 }
@@ -220,7 +221,7 @@ const pintar = (): void =>
     </StrictMode>,
   );
 
-// Con el trozo en la mano, la primera pagina se pinta sin pasar por el «Cargando…». Si no
+// Con el trozo en la mano, la primera pagina se pinta sin pasar por la espera. Si no
 // baja, se pinta igual: lo volvera a intentar y, si no puede, saldra el error.
 const entrada = paginaDeEntrada();
 if (entrada === null) pintar();

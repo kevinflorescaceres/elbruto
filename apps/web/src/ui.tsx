@@ -3,7 +3,16 @@
  * dejen de resolver cada hueco con un `style={{}}` suelto: todo lo visual sale
  * de los tokens y de aqui.
  */
-import { useCallback, useEffect, useId, useReducer, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
@@ -217,6 +226,28 @@ export interface Cabecera {
   compacta?: boolean;
 }
 
+/**
+ * Donde estaba el foco cuando una pagina de espera dio paso a la de verdad. Si son dos
+ * arboles distintos, sin esto caia a <body> y el teclado volvia al principio.
+ */
+let focoTrasEspera: string | null = null;
+
+function apuntarFoco(): void {
+  const activo = document.activeElement;
+  if (activo === null || activo === document.body) return;
+  const href = activo instanceof HTMLAnchorElement ? activo.getAttribute('href') : null;
+  focoTrasEspera = href === null ? '#contenido' : `a[href="${CSS.escape(href)}"]`;
+}
+
+function devolverFoco(): void {
+  const selector = focoTrasEspera;
+  focoTrasEspera = null;
+  if (selector === null || document.activeElement !== document.body) return;
+  const destino =
+    document.querySelector<HTMLElement>(selector) ?? document.getElementById('contenido');
+  destino?.focus();
+}
+
 /** Barra superior de madera y contenedor. Envuelve cada pantalla. */
 export function Pagina({
   children,
@@ -226,6 +257,7 @@ export function Pagina({
   pegada,
   sinAvisos,
   ancha,
+  esperando,
   pestana,
   pie,
 }: {
@@ -247,7 +279,11 @@ export function Pagina({
   sinAvisos?: boolean;
   /** Mas ancho que el texto corrido: la ficha, con su escenario al lado de los datos. */
   ancha?: boolean;
+  /** Pagina de espera (Esqueleto.tsx): al irse, deja el foco a la siguiente. */
+  esperando?: boolean;
 }) {
+  useLayoutEffect(() => (esperando === true ? apuntarFoco : undefined), [esperando]);
+  useEffect(devolverFoco, []);
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
   const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : (pestana ?? null);

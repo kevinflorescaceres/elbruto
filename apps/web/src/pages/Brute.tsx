@@ -34,6 +34,7 @@ import {
 } from '../ui.js';
 import { cuando, RachaCortada, Resultado } from '../historial.js';
 import { RachasFicha } from '../RachasFicha.js';
+import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
 import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { ReclutasDe } from '../Reclutas.js';
@@ -291,8 +292,8 @@ export function BrutePage() {
 
   if (brute.isPending)
     return (
-      <Pagina>
-        <p className="apagado">Cargando…</p>
+      <Pagina ancha esperando volver={volver}>
+        <Esqueleto forma="ficha" />
       </Pagina>
     );
   if (brute.error)

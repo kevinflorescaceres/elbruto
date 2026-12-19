@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { CrearAqui } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
+import { Esqueleto } from '../Esqueleto.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
 import { useMe, usePendientes } from '../hooks.js';
 import { Modal } from '../Modal.js';
@@ -19,8 +20,8 @@ export function MisPeleonesPage() {
 
   if (me.isPending)
     return (
-      <Pagina cabecera={cabecera}>
-        <p className="apagado">Cargando…</p>
+      <Pagina esperando cabecera={cabecera}>
+        <Esqueleto forma="lista" />
       </Pagina>
     );
 
