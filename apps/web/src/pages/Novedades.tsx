@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Pagina, useVolverAPortada } from '../ui.js';
 import { Opinar } from '../Opinar.js';
-import { NOVEDADES, formatearFecha, marcarVista } from '../novedades.js';
+import { NOVEDADES, formatearFecha } from '../novedades.js';
+import { marcarVista } from '../novedadesVista.js';
 import { CuerpoNovedad } from '../NovedadesModal.js';
 
 /** Lo que cambio, de lo mas nuevo a lo mas viejo. Verla apaga el punto de la barra. */

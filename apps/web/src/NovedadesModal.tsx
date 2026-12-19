@@ -1,6 +1,6 @@
 /**
  * Al entrar, las novedades que este navegador no ha visto (`novedadesSinVer`).
- * Vive en `Pagina`: lo apagan el combate y /novedades con `sinAvisos`, y el
+ * Lo baja `NovedadesAlEntrar`, que vive en `Pagina`: lo apagan el combate y /novedades con `sinAvisos`, y el
  * jugador desde /opciones. Cerrarlo de cualquier forma las da por vistas.
  */
 import { useEffect, useState, type ReactNode } from 'react';
@@ -8,13 +8,11 @@ import { Link } from 'react-router';
 import {
   ETIQUETA,
   formatearFecha,
-  leerVista,
-  marcarVista,
   novedadesSinVer,
   type Novedad,
   type PuntoNovedad,
 } from './novedades.js';
-import { leerOpciones } from './opciones.js';
+import { leerVista, marcarVista } from './novedadesVista.js';
 import { Modal, useCerrarModal } from './Modal.js';
 
 /** Una vez por carga de la app como mucho: cada pagina monta su `Pagina`. */
@@ -88,7 +86,7 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
   const [abierto, setAbierto] = useState(false);
 
   useEffect(() => {
-    if (yaMostrado || entradas.length === 0 || !leerOpciones().novedadesAlEntrar) return;
+    if (yaMostrado || entradas.length === 0) return;
     yaMostrado = true;
     setAbierto(true);
   }, [entradas]);

@@ -1,7 +1,7 @@
 /**
  * Al entrar, las peleas 1v1 que otros jugadores empezaron contra mis peleones
  * desde la ultima vez (`GET /api/avisos/peleas`). Va antes que las novedades:
- * `Pagina` no monta `NovedadesModal` hasta que este termina, y termina siempre
+ * `Pagina` no monta `NovedadesAlEntrar` hasta que este termina, y termina siempre
  * (cerrado, sin peleas, apagado en /opciones o sin red) para no atascar la fila.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';

@@ -20,8 +20,8 @@ import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
 import { Modal } from './Modal.js';
 import { IconoMenu } from './iconos.js';
-import { estrenarVista, hayNovedad, leerVista } from './novedades.js';
-import { NovedadesModal } from './NovedadesModal.js';
+import { estrenarVista, hayNovedad, leerVista } from './novedadesVista.js';
+import { NovedadesAlEntrar } from './NovedadesAlEntrar.js';
 import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
 import { resincronizarPush } from './push.js';
 
@@ -322,7 +322,7 @@ export function Pagina({
     <>
       {/* Sigue montado al terminar, para que el modal se vaya animado; sin aviso no pinta nada. */}
       {sinAvisos !== true && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
-      {sinAvisos !== true && avisoListo && <NovedadesModal alCerrar={repintar} />}
+      {sinAvisos !== true && avisoListo && <NovedadesAlEntrar alCerrar={repintar} />}
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
