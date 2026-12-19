@@ -2037,25 +2037,43 @@ details.novedad-categoria[open] summary {
   min-height: var(--toque);
 }
 
-/* La leyenda de las cifras: el enlace bajo ellas abre un modal. */
+/* La leyenda de las cifras: un boton con su «?» bajo ellas abre un modal. */
 .que-hace-abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
   min-height: var(--toque);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--apagado);
+  color: var(--tinta);
   font: inherit;
   font-size: var(--t-apoyo);
-  text-decoration: underline;
-  text-decoration-color: var(--linea);
-  text-underline-offset: 3px;
+  font-weight: 600;
   cursor: pointer;
 }
 
+.que-hace-abrir::before {
+  content: '?' / '';
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  font-family: var(--letra-titulo);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Sin el rojo de los botones: subraya, como un enlace. */
 @media (hover: hover) {
-  .que-hace-abrir:hover {
+  .que-hace-abrir:hover:not(:disabled) {
+    background: none;
     color: var(--tinta);
-    text-decoration-color: currentcolor;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
@@ -5502,50 +5520,51 @@ button.ficha-con strong {
   color: var(--apagado);
 }
 
-/* Al pie, pegados: el probador con el peleon y la cartela de lo tocado. */
+/*
+ * Al pie, pegados y en una sola caja: el probador con el peleon y la cartela de lo
+ * tocado. El probador encuadra de cerca (la mitad central del escenario, al doble):
+ * el peleon llena su hueco y la caja mide lo que el texto, no mas.
+ */
 .armeria-pie {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  display: flex;
-  gap: var(--e-3);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   margin-top: var(--e-4);
-  padding-top: var(--e-2);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  overflow: hidden;
   background: var(--papel-claro);
+  box-shadow: 0 -6px 14px -8px rgb(36 31 28 / 45%);
 }
 
-/* Mas alto que el escenario: recorta los lados y el peleon sale mas grande. */
 .armeria-probador {
   position: relative;
-  flex: none;
-  width: 80px;
-  aspect-ratio: 3 / 4;
-  align-self: flex-start;
-  box-shadow: var(--sombra-pieza);
+  width: 88px;
+  aspect-ratio: 1;
+  border: 0;
+  border-right: var(--borde) solid var(--tinta);
+  border-radius: 0;
 }
 
 .armeria-probador .escena-lienzo {
   position: absolute;
-  inset: 0;
-  aspect-ratio: auto;
-}
-
-.armeria-probador .escena-lienzo canvas {
-  position: absolute;
-  inset: 0;
-  object-fit: cover;
-  object-position: 50% 80%;
+  top: -41.67%;
+  left: -50%;
+  width: 200%;
 }
 
 .armeria-pie .cartela {
-  flex: 1;
-  min-width: 0;
+  align-content: center;
   min-height: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 @media (min-width: 48rem) {
   .armeria-probador {
-    width: 128px;
+    width: 112px;
   }
 }
 
@@ -5620,7 +5639,12 @@ button.ficha-con strong {
   }
 }
 
-/* En las paginas anchas (la ficha) el pie va al ancho del contenido, no al del texto. */
+/* En las paginas anchas (la ficha) la barra de arriba y el pie van al ancho del
+   contenido, no al del texto. */
+body:has(main.ancha) .barra-superior {
+  padding-inline: max(var(--e-4), calc((100% - 72rem) / 2));
+}
+
 body:has(main.ancha) .pie {
   width: calc(100% - 2 * var(--e-4));
   max-width: 72rem;
@@ -5730,6 +5754,10 @@ body:has(main.ancha) .pie {
   line-height: 1.1;
   text-align: center;
   text-wrap: balance;
+  /* Una palabra larga («Levantamuertos») no cabe en un naipe angosto: se parte con
+     guion, y si el navegador no sabe, se corta igual antes de salirse. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 /* La baraja, un poco desordenada sobre la mesa. */
