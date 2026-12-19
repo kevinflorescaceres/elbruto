@@ -2037,18 +2037,34 @@ details.novedad-categoria[open] summary {
   min-height: var(--toque);
 }
 
-/* La leyenda de las cifras, plegada bajo ellas. */
-.que-hace summary {
-  cursor: pointer;
+/* La leyenda de las cifras: el enlace bajo ellas abre un modal. */
+.que-hace-abrir {
+  min-height: var(--toque);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--apagado);
+  font: inherit;
   font-size: var(--t-apoyo);
-  /* El area tactil, no solo la linea de texto: 44 px de alto (sin flex, que quita
-     el triangulo de plegar). */
-  padding-block: calc((var(--toque) - 1lh) / 2);
+  text-decoration: underline;
+  text-decoration-color: var(--linea);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .que-hace-abrir:hover {
+    color: var(--tinta);
+    text-decoration-color: currentcolor;
+  }
+}
+
+.que-hace {
+  width: min(560px, calc(100% - 2 * var(--e-4)));
 }
 
 .que-hace dl {
-  margin: var(--e-2) 0 0;
+  margin: 0;
   display: grid;
   gap: var(--e-2);
 }
@@ -5250,8 +5266,8 @@ main.ancha,
   color: var(--tiza-suave);
 }
 
-.ficha-cifras .que-hace {
-  margin-top: var(--e-2);
+.ficha-cifras .que-hace-abrir {
+  margin-top: var(--e-1);
 }
 
 .ficha-xp-cab {

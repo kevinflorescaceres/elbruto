@@ -9,6 +9,7 @@ import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
+import { Modal } from './Modal.js';
 import { IconoMenu } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedades.js';
 import { NovedadesModal } from './NovedadesModal.js';
@@ -448,19 +449,38 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
   };
 
 /** La leyenda de las cifras, plegada: quien ya lo sabe no tiene por que leerla. */
+/**
+ * La leyenda de las cifras, en un modal (una hoja en el movil): desplegada en la
+ * pagina empujaba hacia abajo todo lo de debajo.
+ */
 export function QueHaceCadaCifra() {
+  const [abierto, setAbierto] = useState(false);
   return (
-    <details className="que-hace">
-      <summary>¿Qué hace cada cifra?</summary>
-      <dl>
-        {ESTADISTICAS.map(([etiqueta, campo]) => (
-          <div key={campo}>
-            <dt>{etiqueta}</dt>
-            <dd>{QUE_HACE[campo].largo}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+    <>
+      <button
+        type="button"
+        className="que-hace-abrir"
+        aria-haspopup="dialog"
+        onClick={() => setAbierto(true)}
+      >
+        ¿Qué hace cada cifra?
+      </button>
+      <Modal
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo="Qué hace cada cifra"
+        className="modal-hoja que-hace"
+      >
+        <dl>
+          {ESTADISTICAS.map(([etiqueta, campo]) => (
+            <div key={campo}>
+              <dt>{etiqueta}</dt>
+              <dd>{QUE_HACE[campo].largo}</dd>
+            </div>
+          ))}
+        </dl>
+      </Modal>
+    </>
   );
 }
 
