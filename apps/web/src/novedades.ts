@@ -48,6 +48,33 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-20',
+    puntos: [
+      {
+        tipo: 'arreglo',
+        sujeto: 'Ficha',
+        texto:
+          'en pantallas de 450 a 770 píxeles de ancho, como un móvil en horizontal, el peleón ya no pierde la cabeza en su escenario.',
+      },
+      {
+        tipo: 'arreglo',
+        sujeto: 'Armería',
+        texto:
+          'tu peleón se ve entero al probar una pieza, y si te falta lo dice junto a su nombre. En algunos Android, la barra de pelear ya no deja un hueco vacío debajo.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Carga',
+        texto: 'con una conexión lenta, la portada y «Mis peleones» aparecen antes.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Esperas',
+        texto: 'mientras llega una página se ve ya su forma, sin que todo salte al cargar.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-19',
     puntos: [
       {
@@ -73,22 +100,6 @@ export const NOVEDADES: readonly Novedad[] = [
         sujeto: 'La calle',
         texto:
           '«A pelear» te muestra a quién le toca, y uno más si hace falta. La lista entera está en «Mis peleones».',
-      },
-      {
-        tipo: 'arreglo',
-        sujeto: 'Armería',
-        texto:
-          'tu peleón se ve entero al probar una pieza, y si te falta lo dice junto a su nombre. En algunos Android, la barra de pelear ya no deja un hueco vacío debajo.',
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Carga',
-        texto: 'con una conexión lenta, la portada y «Mis peleones» aparecen antes.',
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Esperas',
-        texto: 'mientras llega una página se ve ya su forma, sin que todo salte al cargar.',
       },
     ],
   },
