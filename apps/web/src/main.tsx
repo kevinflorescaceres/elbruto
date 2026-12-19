@@ -1,25 +1,17 @@
-import { lazy, StrictMode } from 'react';
+import { isValidElement, lazy, StrictMode, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import {
+  BrowserRouter,
+  createRoutesFromElements,
+  Link,
+  matchRoutes,
+  Route,
+  useRoutes,
+} from 'react-router';
 import { Pagina } from './ui.js';
 import { NadieAqui } from './Escenario.js';
 import { Home } from './pages/Home.js';
-import { BrutePage } from './pages/Brute.js';
-import { ArenaPage } from './pages/Arena.js';
-import { LevelUpPage } from './pages/LevelUp.js';
-import { FightPage } from './pages/Fight.js';
-import { ClaimPage } from './pages/Claim.js';
-import { CuentaPage } from './pages/Cuenta.js';
-import { EntrarPage } from './pages/Entrar.js';
-import { LegalPage } from './pages/Legal.js';
-import { RankingPage } from './pages/Ranking.js';
-import { NovedadesPage } from './pages/Novedades.js';
-import { GlosarioPage } from './pages/Glosario.js';
-import { DuosPage } from './pages/Duos.js';
-import { MisPeleonesPage } from './pages/MisPeleones.js';
-import { DuoFightPage } from './pages/DuoFight.js';
-import { OpcionesPage } from './pages/Opciones.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 // Las letras se sirven desde aqui, sin pedirlas a Google: solo los cinco pesos que se
 // usan (ARTE-Y-TOKENS.md §2.2). SIL OFL, anotada en CREDITS.md.
@@ -31,6 +23,8 @@ import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import './styles.css';
+import { meInicial } from './api.js';
+import { paginaAparte, type PaginaAparte } from './pagina.js';
 import { z } from 'zod';
 
 // Zod 4 compila los esquemas con new Function si puede. La CSP no lo permite
@@ -42,6 +36,114 @@ z.config({ jitless: true });
 const DevCombatePage = import.meta.env.DEV
   ? lazy(() => import('./pages/DevCombate.js').then((m) => ({ default: m.DevCombatePage })))
   : null;
+
+/*
+ * Cada pagina en su trozo, salvo la portada: es por donde entra casi todo el mundo y
+ * no puede esperar a otro viaje. El resto se baja al ir a ella, o antes (`adelantar`).
+ * El servidor anuncia en el HTML el trozo de la ruta: pagina nueva, entrada en `RUTAS`
+ * (apps/server/src/web.ts).
+ */
+const BrutePage = paginaAparte(
+  () => import('./pages/Brute.js'),
+  (m) => m.BrutePage,
+);
+const ArenaPage = paginaAparte(
+  () => import('./pages/Arena.js'),
+  (m) => m.ArenaPage,
+);
+const LevelUpPage = paginaAparte(
+  () => import('./pages/LevelUp.js'),
+  (m) => m.LevelUpPage,
+);
+const FightPage = paginaAparte(
+  () => import('./pages/Fight.js'),
+  (m) => m.FightPage,
+);
+const ClaimPage = paginaAparte(
+  () => import('./pages/Claim.js'),
+  (m) => m.ClaimPage,
+);
+const CuentaPage = paginaAparte(
+  () => import('./pages/Cuenta.js'),
+  (m) => m.CuentaPage,
+);
+const EntrarPage = paginaAparte(
+  () => import('./pages/Entrar.js'),
+  (m) => m.EntrarPage,
+);
+const LegalPage = paginaAparte(
+  () => import('./pages/Legal.js'),
+  (m) => m.LegalPage,
+);
+const RankingPage = paginaAparte(
+  () => import('./pages/Ranking.js'),
+  (m) => m.RankingPage,
+);
+const NovedadesPage = paginaAparte(
+  () => import('./pages/Novedades.js'),
+  (m) => m.NovedadesPage,
+);
+const GlosarioPage = paginaAparte(
+  () => import('./pages/Glosario.js'),
+  (m) => m.GlosarioPage,
+);
+const DuosPage = paginaAparte(
+  () => import('./pages/Duos.js'),
+  (m) => m.DuosPage,
+);
+const MisPeleonesPage = paginaAparte(
+  () => import('./pages/MisPeleones.js'),
+  (m) => m.MisPeleonesPage,
+);
+const DuoFightPage = paginaAparte(
+  () => import('./pages/DuoFight.js'),
+  (m) => m.DuoFightPage,
+);
+const OpcionesPage = paginaAparte(
+  () => import('./pages/Opciones.js'),
+  (m) => m.OpcionesPage,
+);
+
+/**
+ * Un rato despues de cargar, con el navegador libre, baja lo que se suele abrir
+ * despues (la ficha, la arena, el combate y la subida): ir a ellas no espera a la red.
+ * Antes no: le quitaria sitio a lo que pide la pagina que se esta abriendo.
+ */
+function adelantar(): () => void {
+  const bajar = (): void => {
+    for (const pagina of [BrutePage, ArenaPage, FightPage, LevelUpPage]) {
+      // Si falla, ya se intentara al ir a la pagina.
+      pagina.adelantar().catch(() => undefined);
+    }
+  };
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tras = (): void => {
+    reloj = setTimeout(() => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(bajar, { timeout: 4000 });
+      else bajar();
+    }, 2500);
+  };
+  if (document.readyState === 'complete') tras();
+  else window.addEventListener('load', tras, { once: true });
+  return () => {
+    window.removeEventListener('load', tras);
+    clearTimeout(reloj);
+  };
+}
+
+function Adelantar() {
+  useEffect(adelantar, []);
+  return null;
+}
+
+/** Mientras baja el trozo. Sin avisos: los abre la pagina de verdad, no esta que se va. */
+function Esperando() {
+  return (
+    <Pagina sinAvisos>
+      <p className="apagado">Cargando…</p>
+    </Pagina>
+  );
+}
 
 // Un 403 o un 404 no se arreglan repitiendo la peticion.
 const queryClient = new QueryClient({
@@ -61,38 +163,65 @@ function NotFound() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/b/:slug" element={<BrutePage />} />
-            <Route path="/b/:slug/arena" element={<ArenaPage />} />
-            <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
-            <Route path="/fight/:id" element={<FightPage />} />
-            <Route path="/claim/:token" element={<ClaimPage />} />
-            <Route path="/claim" element={<ClaimPage />} />
-            <Route path="/cuenta" element={<CuentaPage />} />
-            <Route path="/entrar/:token" element={<EntrarPage />} />
-            <Route path="/entrar" element={<EntrarPage />} />
-            <Route path="/reclutar/:slug" element={<Home />} />
-            <Route path="/mis-peleones" element={<MisPeleonesPage />} />
-            <Route path="/ranking" element={<RankingPage />} />
-            <Route path="/2v2" element={<DuosPage />} />
-            <Route path="/2v2/:id" element={<DuoFightPage />} />
-            <Route path="/novedades" element={<NovedadesPage />} />
-            <Route path="/glosario" element={<GlosarioPage />} />
-            <Route path="/legal" element={<LegalPage />} />
-            <Route path="/opciones" element={<OpcionesPage />} />
-            {DevCombatePage !== null && (
-              <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />
-            )}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </QueryClientProvider>
-    </ErrorBoundary>
-  </StrictMode>,
+const rutas = createRoutesFromElements(
+  <>
+    <Route path="/" element={<Home />} />
+    <Route path="/b/:slug" element={<BrutePage />} />
+    <Route path="/b/:slug/arena" element={<ArenaPage />} />
+    <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
+    <Route path="/fight/:id" element={<FightPage />} />
+    <Route path="/claim/:token" element={<ClaimPage />} />
+    <Route path="/claim" element={<ClaimPage />} />
+    <Route path="/cuenta" element={<CuentaPage />} />
+    <Route path="/entrar/:token" element={<EntrarPage />} />
+    <Route path="/entrar" element={<EntrarPage />} />
+    <Route path="/reclutar/:slug" element={<Home />} />
+    <Route path="/mis-peleones" element={<MisPeleonesPage />} />
+    <Route path="/ranking" element={<RankingPage />} />
+    <Route path="/2v2" element={<DuosPage />} />
+    <Route path="/2v2/:id" element={<DuoFightPage />} />
+    <Route path="/novedades" element={<NovedadesPage />} />
+    <Route path="/glosario" element={<GlosarioPage />} />
+    <Route path="/legal" element={<LegalPage />} />
+    <Route path="/opciones" element={<OpcionesPage />} />
+    {DevCombatePage !== null && <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />}
+    <Route path="*" element={<NotFound />} />
+  </>,
 );
+
+function Rutas() {
+  return useRoutes(rutas);
+}
+
+/** La pagina de la direccion con la que se entra, si va en su propio trozo. */
+function paginaDeEntrada(): PaginaAparte | null {
+  const elemento = matchRoutes(rutas, window.location.pathname)?.at(-1)?.route.element;
+  if (!isValidElement(elemento) || typeof elemento.type !== 'function') return null;
+  return 'preparar' in elemento.type ? (elemento.type as PaginaAparte) : null;
+}
+
+// Quien eres viene dentro del HTML: la primera pagina no espera a /api/me.
+const me = meInicial();
+if (me !== null) queryClient.setQueryData(['me'], me);
+
+const pintar = (): void =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <Adelantar />
+            <Suspense fallback={<Esperando />}>
+              <Rutas />
+            </Suspense>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+
+// Con el trozo en la mano, la primera pagina se pinta sin pasar por el «Cargando…». Si no
+// baja, se pinta igual: lo volvera a intentar y, si no puede, saldra el error.
+const entrada = paginaDeEntrada();
+if (entrada === null) pintar();
+else void entrada.preparar().then(pintar, pintar);

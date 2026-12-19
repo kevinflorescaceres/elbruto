@@ -42,8 +42,40 @@ function comprimir(): Plugin {
   };
 }
 
+/**
+ * Precarga las letras de la primera pantalla. Sin esto el navegador solo las descubre al
+ * pintar un texto que las usa, despues de bajar el HTML, el CSS y el JS. Solo la de los
+ * titulos y la del texto corrido, en latino: cada una de mas le quita red al CSS.
+ */
+const LETRAS_DE_ENTRADA = /(alegreya-latin-800|alegreya-sans-latin-400)-normal-[\w-]+\.woff2$/;
+
+function precargarLetras(): Plugin {
+  return {
+    name: 'camorra-precargar-letras',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, contexto) {
+        const letras = Object.keys(contexto.bundle ?? {}).filter((f) => LETRAS_DE_ENTRADA.test(f));
+        // Si cambian de nombre, que falle el build y no que se pierda la precarga sin ruido.
+        if (letras.length !== 2) throw new Error(`Letras de entrada: ${letras.join(', ')}`);
+        return letras.map((f) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+          injectTo: 'head',
+        }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), comprimir()],
+  plugins: [react(), comprimir(), precargarLetras()],
+  build: {
+    // El servidor lo lee para anunciar en el HTML el trozo de cada pagina (web.ts,
+    // `precargas`): sin eso, entrar directo a una ficha espera un viaje mas.
+    manifest: true,
+  },
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:3000' },

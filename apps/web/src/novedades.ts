@@ -80,6 +80,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'tu peleón se ve entero al probar una pieza, y si te falta lo dice junto a su nombre. En algunos Android, la barra de pelear ya no deja un hueco vacío debajo.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Carga',
+        texto: 'con una conexión lenta, la portada y «Mis peleones» aparecen antes.',
+      },
     ],
   },
   {

@@ -65,6 +65,15 @@ test('con muchos se ven por tandas, y todas las tarjetas miden lo mismo', async 
 
   // Un estado de cada: con mejora, con un record largo y sin peleas. El primero ya tiene el
   // boton bloqueado, por el enlace sin guardar.
+  // /me llega dentro del HTML: sin ese bloque, la web lo pide y la respuesta se puede cambiar.
+  await page.route(
+    (url) => url.pathname === '/',
+    async (ruta) => {
+      const respuesta = await ruta.fetch();
+      const html = (await respuesta.text()).replace('id="datos-iniciales"', '');
+      await ruta.fulfill({ response: respuesta, body: html });
+    },
+  );
   await page.route('**/api/me', async (ruta) => {
     const respuesta = await ruta.fetch();
     const me = (await respuesta.json()) as { brutes: object[] };
