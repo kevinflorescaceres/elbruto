@@ -54,7 +54,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Ficha',
         texto:
-          'en el ordenador, el peleón se queda quieto con su acción mientras bajas, y las rachas y las peleas se recorren en su propia zona, bajo él. A la derecha, lo que tiene. La barra de arriba también se queda a mano al bajar en el ordenador.',
+          'se ordena de nuevo. A un lado, el peleón en su escenario y debajo sus peleas; al otro, su nombre, sus cifras a tiza en una pizarra y sus rachas: la racha en curso y las cuentas pendientes, todo a palotes en otra pizarra, en bronce, plata u oro según lo lejos que llegue. Las armas, mañas y bichos se abren en la armería, a un toque. En la ficha de otro hay un solo «Desafiar», y eliges con cuál de los tuyos. En el móvil el botón de pelear va pegado abajo, y en el ordenador la barra de arriba se queda a mano al bajar.',
       },
       {
         tipo: 'cambio',

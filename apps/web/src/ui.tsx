@@ -225,8 +225,14 @@ export function Pagina({
   pegada,
   sinAvisos,
   ancha,
+  pestana,
+  pie,
 }: {
   children: ReactNode;
+  /** Algo discreto de esta pagina que va en el pie, junto a sus enlaces (denunciar). */
+  pie?: ReactNode;
+  /** El titulo de la pestana cuando la pagina pinta su propio h1, sin cabecera. */
+  pestana?: string;
   volver?: { a: string; texto: string };
   /**
    * En vez de `volver`, donde esta la pagina, de lo general a lo particular y sin ella
@@ -243,7 +249,7 @@ export function Pagina({
 }) {
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
-  const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : null;
+  const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : (pestana ?? null);
   useEffect(() => {
     document.title = titulo === null ? 'Camorra' : `${titulo} · Camorra`;
   }, [titulo]);
@@ -334,6 +340,7 @@ export function Pagina({
       <footer className="pie">
         <NavLink to="/opciones">Opciones</NavLink>
         <NavLink to="/legal">Condiciones y privacidad</NavLink>
+        {pie !== undefined && pie !== false && <div className="pie-extra">{pie}</div>}
       </footer>
     </>
   );
@@ -522,11 +529,22 @@ export function TarjetaBoton({
 }
 
 /** Barra de progreso: experiencia o vida. */
-export function Barra({ de, entre, etiqueta }: { de: number; entre: number; etiqueta?: string }) {
+export function Barra({
+  de,
+  entre,
+  etiqueta,
+  sinCabecera,
+}: {
+  de: number;
+  entre: number;
+  etiqueta?: string;
+  /** La etiqueta solo para el lector: el rotulo visible lo pone quien la usa. */
+  sinCabecera?: boolean;
+}) {
   const parte = entre > 0 ? Math.max(0, Math.min(1, de / entre)) : 0;
   return (
     <div>
-      {etiqueta !== undefined && (
+      {etiqueta !== undefined && sinCabecera !== true && (
         <div className="barra-cabecera apagado">
           <span>{etiqueta}</span>
           <span className="barra-cifras">

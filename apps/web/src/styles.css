@@ -20,6 +20,10 @@
   --pierde: #7a3a3a;
   /* Del lienzo del combate: ahora la barra de vida del marcador va en HTML. */
   --vida: #5f7245;
+  /* La pizarra de la ficha (estilo tiza): cifras a tiza sobre verde oscuro, con marco. */
+  --pizarra: #2f3a33;
+  --pizarra-marco: #3b4840;
+  --tiza: #f1ead8;
 
   --borde: 2px;
   --radio: 3px;
@@ -2498,10 +2502,6 @@ details.novedad-categoria[open] summary {
   }
 }
 
-.denuncia {
-  margin-top: var(--e-8);
-}
-
 .enlace-recluta {
   margin-top: var(--e-2);
 }
@@ -2835,34 +2835,6 @@ details.novedad-categoria[open] summary {
   /* El retrato centrado: a la izquierda dejaba un hueco muerto a su lado. */
   .ficha .ficha-cuerpo {
     justify-content: center;
-  }
-
-  /*
-   * La accion del dia, pegada al pie mientras se baja por la ficha; al llegar a
-   * su sitio se queda en el. Compacta: la frase y el boton en una linea. Flota a un
-   * pelo del borde, como la hoja de la cartela (mismo aire, misma sombra).
-   */
-  .ficha-accion {
-    position: sticky;
-    bottom: calc(var(--e-2) + env(safe-area-inset-bottom));
-    z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--e-2) var(--e-3);
-    padding: var(--e-3);
-    box-shadow: 0 6px 18px -4px rgb(36 31 28 / 50%);
-  }
-
-  .ficha-accion > p {
-    flex: 1 1 12rem;
-    margin: 0;
-  }
-
-  .ficha-accion.quieta {
-    position: static;
-    box-shadow: none;
   }
 }
 
@@ -5103,10 +5075,11 @@ dialog {
   margin: var(--e-3) 0 0;
 }
 
-/* --- Ficha: el escenario que acompana y la coleccion ---
- * A la izquierda, el peleon en escena (pegado al bajar, en escritorio); a la derecha,
- * sus cifras y todo lo que se puede tener, con lo que falta en hueco. Tocar una pieza
- * se la ensena hacer en el escenario y la explica en la cartela de debajo.
+/* --- Ficha ---
+ * Arriba, quien es: el escenario a la izquierda y, a su lado, nombre, accion del dia,
+ * cifras en una pizarra, experiencia y el boton de la armeria (un modal con pestanas:
+ * lo que tiene y lo que le falta) y las rachas; a la izquierda, bajo el escenario, las
+ * peleas. En el movil, todo en una columna y la accion del dia en una barra pegada al pie.
  */
 
 main.ancha,
@@ -5114,31 +5087,31 @@ main.ancha,
   max-width: 72rem;
 }
 
-.ficha-dos {
-  display: grid;
-  gap: var(--e-4);
-}
-
-.ficha-tramo {
+/*
+ * Un solo orden para toda la ficha: cada apartado lleva el mismo rotulo, fuera de su
+ * caja, y la misma separacion. Las cajas dicen que es cada cosa: pizarra para los
+ * numeros del peleon, papel con canto para lo que se pulsa.
+ */
+.ficha-a {
   display: grid;
   gap: var(--e-6);
 }
 
-.ficha-col-datos {
-  display: grid;
-  gap: var(--e-8);
-  align-content: start;
-  min-width: 0;
+/* En el movil las dos columnas se deshacen: todo en una, y las peleas al final. */
+.ficha-col {
+  display: contents;
 }
 
-.ficha-bloque {
-  display: grid;
-  gap: var(--e-4);
+.ficha-peleas {
+  order: 1;
 }
 
-.escena-pegada {
-  display: grid;
-  gap: var(--e-3);
+.ficha-recluta-sec {
+  order: 2;
+}
+
+.ficha-titulo {
+  margin-top: calc(var(--e-3) - var(--e-6));
 }
 
 .escena {
@@ -5169,35 +5142,376 @@ main.ancha,
   width: auto;
 }
 
+/* El escenario llena su hueco recortando cielo y suelo: el lienzo, absoluto. */
+.ficha-escena {
+  position: relative;
+  height: min(270px, 42svh);
+}
+
+.ficha-escena .escena-lienzo {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+}
+
+.ficha-escena .escena-lienzo canvas {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: 50% 80%;
+}
+
+.ficha-ident {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-1) var(--e-3);
+}
+
+.ficha-ident h1 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.ficha-bajada {
+  margin: 0;
+  font-size: var(--t-apoyo);
+  color: var(--apagado);
+}
+
+/* El rotulo de un apartado de la cabecera: chico, en versalitas, que manden las cifras. */
+.rotulo {
+  margin: 0 0 var(--e-2);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--apagado);
+}
+
+/*
+ * La pizarra de la taberna (estilo tiza): cifras grandes a tiza sobre verde oscuro, con
+ * lo que se ha ganado en oro. Para las cifras y las rachas de la ficha.
+ */
+.pizarra {
+  --tiza-suave: rgb(241 234 216 / 78%);
+  --tiza-raya: rgb(241 234 216 / 35%);
+
+  border: var(--borde) solid var(--tinta);
+  border-radius: 6px;
+  background: var(--pizarra);
+  color: var(--tiza);
+  box-shadow:
+    inset 0 0 0 3px var(--pizarra-marco),
+    var(--sombra-pieza);
+}
+
+.pizarra-cifras {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: var(--e-3) 0 var(--e-2);
+}
+
+/* La cifra arriba y su nombre debajo, alineados por abajo aunque la Vida sea mas alta. */
+.pizarra-cifras .estadistica {
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  padding: 0 var(--e-1);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.pizarra-cifras .estadistica + .estadistica {
+  border-left: 1px dashed var(--tiza-raya);
+}
+
+.pizarra-cifras .estadistica strong {
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--tiza);
+}
+
+.pizarra-cifras .estadistica:first-child strong {
+  font-size: 34px;
+  color: var(--oro);
+}
+
+.pizarra-cifras .estadistica .apagado {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tiza-suave);
+}
+
+.ficha-cifras .que-hace {
+  margin-top: var(--e-2);
+}
+
+.ficha-xp-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-3);
+  margin-bottom: var(--e-2);
+}
+
+.ficha-xp-cab .rotulo {
+  margin: 0;
+}
+
+.ficha-xp-cab span {
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--apagado);
+}
+
+.ficha-xp .rotulo,
+.ficha-xp-cab .rotulo {
+  margin: 0;
+}
+
+.ficha-xp .barra {
+  height: 12px;
+}
+
+/* La armeria, un solo boton con las cuentas: lo de dentro se abre en un modal. */
+.ficha-armeria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'cifras ver';
+  align-items: center;
+  gap: 2px var(--e-4);
+  width: 100%;
+  min-height: var(--toque);
+  padding: var(--e-2) var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  box-shadow: var(--sombra-pieza);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.ficha-armeria-cifras {
+  grid-area: cifras;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-3);
+  font-size: var(--t-meta);
+  color: var(--apagado);
+}
+
+.ficha-armeria-cifras b {
+  font-family: var(--letra-titulo);
+  font-size: 17px;
+  color: var(--tinta);
+}
+
+.ficha-armeria-ver {
+  grid-area: ver;
+  font-size: var(--t-apoyo);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--acento);
+}
+
+@media (hover: hover) {
+  .ficha-armeria:hover {
+    background: var(--papel-claro);
+    color: var(--tinta);
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-pieza-alta);
+  }
+}
+
+.ficha-armeria:active {
+  transform: translateY(2px);
+  box-shadow: var(--sombra-pieza-pulsada);
+  transition-duration: 60ms;
+}
+
+/* La accion del dia: pelear (tu peleon) o desafiar (uno ajeno). */
+.ficha-accion > p {
+  margin: 0;
+}
+
+/* «con Fulano ▾»: con quien se desafia, y se cambia ahi mismo. */
+.ficha-con {
+  margin: 0;
+  padding: var(--e-1) 0;
+  border: 0;
+  background: none;
+  color: var(--apagado);
+  font: inherit;
+  font-size: var(--t-apoyo);
+  text-align: inherit;
+}
+
+button.ficha-con {
+  min-height: var(--toque);
+  cursor: pointer;
+}
+
+.ficha-con strong {
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+button.ficha-con strong {
+  border-bottom: 2px dotted var(--apagado);
+}
+
+@media (hover: hover) {
+  button.ficha-con:hover {
+    background: none;
+    color: var(--tinta);
+  }
+}
+
+.ficha-con-aviso {
+  font-size: var(--t-meta);
+  color: var(--apagado);
+}
+
+/* Elegir con quien desafiar: una fila por peleon, con su nivel y sus peleas de hoy. */
+.elegir-peleon {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.elegir-peleon-opcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-1) var(--e-3);
+  min-height: var(--toque);
+  padding: var(--e-2) var(--e-3);
+  border: var(--borde) solid var(--papel-hondo);
+  border-radius: var(--radio);
+  background: var(--papel);
+  cursor: pointer;
+}
+
+.elegir-peleon-opcion:has(input:checked) {
+  border-color: var(--tinta);
+}
+
+.elegir-peleon-opcion input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--acento);
+}
+
+.elegir-peleon-nombre {
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-cuerpo);
+  overflow-wrap: anywhere;
+}
+
+.elegir-peleon-dato {
+  margin-left: auto;
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  color: var(--apagado);
+}
+
+/* La armeria: pestanas, la cuadricula y, pegada abajo, la cartela de lo elegido. */
+.armeria-modal {
+  width: min(760px, calc(100% - 2 * var(--e-4)));
+}
+
+.pestanas {
+  display: flex;
+  gap: var(--e-1);
+  margin-bottom: var(--e-4);
+  border-bottom: var(--borde) solid var(--tinta);
+}
+
+.pestana {
+  min-height: var(--toque);
+  margin-bottom: calc(-1 * var(--borde));
+  padding: var(--e-1) var(--e-3);
+  border: var(--borde) solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radio) var(--radio) 0 0;
+  background: none;
+  color: var(--apagado);
+  font: inherit;
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-cuerpo);
+  cursor: pointer;
+}
+
+.pestana[aria-selected='true'] {
+  border-color: var(--tinta);
+  background: var(--papel-claro);
+  color: var(--tinta);
+}
+
+@media (hover: hover) {
+  .pestana:hover {
+    background: var(--papel);
+    color: var(--tinta);
+  }
+
+  .pestana[aria-selected='true']:hover {
+    background: var(--papel-claro);
+  }
+}
+
+.pestana-cuenta {
+  font-family: var(--letra-cuerpo);
+  font-weight: 400;
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--apagado);
+}
+
+.armeria-modal .cartela {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  min-height: 0;
+  margin-top: var(--e-4);
+  box-shadow: 0 -6px 14px -8px rgb(36 31 28 / 45%);
+}
+
+.armeria-modal .cartela-vacia {
+  box-shadow: none;
+}
+
+.armeria-modal .equipo-glosario {
+  margin: var(--e-4) 0 0;
+}
+
 .cartela {
   display: grid;
   gap: var(--e-1);
   align-content: start;
-  min-height: 5.5rem;
   margin: 0;
   padding: var(--e-3) var(--e-4);
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel-claro);
-}
-
-/* La equis solo existe en la hoja del movil; en escritorio la cartela no se cierra. */
-.cartela-cerrar {
-  display: none;
-}
-
-.cartela-cerrar path {
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-/* En el movil la cartela es una hoja abajo: sube desde el borde. */
-@keyframes cartela-hoja {
-  from {
-    transform: translateY(100%);
-  }
 }
 
 .cartela-vacia {
@@ -5230,26 +5544,43 @@ main.ancha,
   white-space: nowrap;
 }
 
-.coleccion {
-  display: grid;
-  gap: var(--e-3);
+/* Denunciar, discreto: en el pie, como un enlace mas, a la derecha. */
+.pie-extra {
+  margin-left: auto;
 }
 
-.coleccion-titulo {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--e-3);
-  margin: 0;
-  font-size: var(--t-h2);
-}
-
-.coleccion-cuenta {
+.pie .denunciar {
+  min-height: var(--toque);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--apagado);
   font-family: var(--letra-cuerpo);
   font-weight: 400;
   font-size: var(--t-apoyo);
-  font-variant-numeric: tabular-nums;
-  color: var(--apagado);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .pie .denunciar:hover {
+    background: none;
+    color: var(--tinta);
+  }
+}
+
+/* En las paginas anchas (la ficha) el pie va al ancho del contenido, no al del texto. */
+body:has(main.ancha) .pie {
+  width: calc(100% - 2 * var(--e-4));
+  max-width: 72rem;
+  padding-inline: 0;
+}
+
+/* En la armeria la cartela ya dice que hace cada pieza: la burbuja sobra, y se cortaba
+   contra el borde del modal. Sigue sirviendo de descripcion al lector de pantalla. */
+.armeria-modal .pista {
+  display: none;
 }
 
 .armero,
@@ -5440,83 +5771,63 @@ main.ancha,
 
 @media (max-width: 47.99rem) {
   /*
-   * En el movil lo que se queda arriba es la barra, no el escenario: pegado, con la
-   * cartela abierta se comia mas de media pantalla de un telefono chico y dejaba la
-   * coleccion en una rendija. El escenario va suelto, en su sitio.
+   * La accion del dia, en una barra pegada al pie: lo que se viene a hacer cada dia
+   * queda siempre a mano. Sin peleas ni mejora (quieta) no se pega: robaba sitio para
+   * un boton apagado.
    */
-  .escena-pegada {
-    display: grid;
-    gap: var(--e-2);
-  }
-
-  /* En un telefono chico, el escenario no pasa de un tercio del alto: recortado
-     por arriba y por abajo, el peleon entero en medio. */
-  .escena-lienzo {
-    position: relative;
-    width: 100%;
-    max-height: 30svh;
-    aspect-ratio: 600 / 440;
-  }
-
-  /* Absoluto: el 100 % de alto no se resuelve contra un alto sacado del aspect-ratio,
-     y el lienzo se salia por abajo en vez de recortarse con object-fit. */
-  .escena-lienzo canvas {
-    position: absolute;
-    inset: 0;
-    object-fit: cover;
-    object-position: 50% 55%;
-  }
-
-  .cartela {
-    min-height: 0;
-    padding: var(--e-2) var(--e-3);
-  }
-
-  /*
-   * Lo elegido sale en una hoja abajo, sobre «Buscar pelea»: se lee sin perder de
-   * vista la coleccion, y la equis (o tocar fuera) la quita. Lo de arriba de la
-   * pagina no se mueve al abrirla.
-   */
-  .cartela.abierta {
+  .ficha-accion:not(.quieta) {
     position: fixed;
-    /* Al ancho de la tarjeta de pelear (el margen de la pagina), que ocupa su sitio. */
-    inset-inline: var(--e-4);
-    bottom: calc(var(--e-2) + env(safe-area-inset-bottom));
+    inset: auto 0 0;
     z-index: 5;
-    max-height: 50svh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--e-3) var(--e-2) var(--e-3) var(--e-4);
-    box-shadow: 0 6px 18px -4px rgb(36 31 28 / 50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--e-1) var(--e-3);
+    padding: var(--e-2) var(--e-4) calc(var(--e-2) + env(safe-area-inset-bottom));
+    border-top: var(--borde) solid var(--tinta);
+    background: var(--papel);
+    box-shadow: 0 -6px 14px -8px rgb(36 31 28 / 45%);
   }
 
-  .cartela-cerrar {
-    position: absolute;
-    top: var(--e-1);
-    right: var(--e-1);
-    display: grid;
+  /* Que la barra no tape lo ultimo de la pagina. */
+  body:has(.ficha-accion:not(.quieta)) {
+    padding-bottom: 5rem;
   }
 
-  .cartela.abierta .cartela-nombre {
-    padding-right: var(--toque);
+  .ficha-accion:not(.quieta) > p {
+    flex: 1 1 8rem;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .cartela.abierta {
-      animation: cartela-hoja var(--duracion, 0.2s) ease-out;
-    }
+  /* Desafiar: con quien a la izquierda, el boton a la derecha y los avisos encima. */
+  .ficha-desafio .ficha-con {
+    order: -1;
+    flex: 1 1 auto;
   }
 
-  /* La tarjeta de pelear pegada al pie es mas alta que una hoja corta y asomaba
-     por encima, recortada: mientras la hoja esta abierta, se aparta. */
-  .ficha-dos:has(.cartela.abierta) .ficha-accion:not(.quieta) {
-    visibility: hidden;
+  .ficha-desafio .error,
+  .ficha-desafio .ficha-con-aviso {
+    order: -2;
+    flex-basis: 100%;
   }
 
-  /* Que el foco de teclado no caiga bajo la hoja (o la tarjeta de pelear, que es
-     mas baja): todo lo que se enfoca en la coleccion, tambien sus enlaces. */
-  .ficha-coleccion :is(a, button, summary) {
-    scroll-margin-bottom: 10rem;
+  /* Las hojas (armeria, con quien desafiar) suben desde el pie. */
+  .modal.modal-hoja {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 88dvh;
+    margin: 0;
+    border-width: var(--borde) 0 0;
+    border-radius: var(--radio) var(--radio) 0 0;
+  }
+
+  .armeria-modal .modal-cuerpo {
+    padding-inline: var(--e-4);
+  }
+
+  .pestana {
+    flex: 1 1 0;
+    padding-inline: var(--e-2);
   }
 
   .cartela-nombre {
@@ -5526,312 +5837,235 @@ main.ancha,
   .cartela-resumen {
     font-size: var(--t-meta);
   }
-}
 
-@media (max-width: 47.99rem) and (max-height: 30rem) {
-  /* Telefono apaisado: no hay alto para pegar nada arriba, ni la barra. Suelto, el
-     escenario entero y estrecho en vez de una franja recortada. */
-  :root {
-    --alto-barra: 0px;
+  .rachas-ahora .palotes-grupo {
+    height: 38px;
   }
 
-  .barra-superior {
-    position: relative;
-  }
-
-  .escena-pegada {
-    position: static;
-    box-shadow: none;
-  }
-
-  .escena {
-    width: 100%;
-    max-width: calc(85svh * 600 / 440);
-    margin-inline: auto;
-  }
-
-  .escena-lienzo {
-    max-height: none;
+  .rachas-pizarra {
+    padding-inline: var(--e-4);
   }
 }
 
 @media (min-width: 48rem) {
-  /* Dos columnas: a la izquierda el peleon (escenario, cartela y accion) y, debajo,
-     rachas y peleas; a la derecha, lo que tiene y lo demas. */
-  .ficha-dos {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: var(--e-8);
+  /*
+   * Dos columnas que no se miden una a otra: el peleon y sus peleas a la izquierda;
+   * nombre, accion y numeros a la derecha. Ninguna fila compartida que alinear.
+   */
+  .ficha-a {
+    grid-template-columns: clamp(18rem, 46%, 560px) minmax(0, 1fr);
+    gap: var(--e-6) var(--e-8);
     align-items: start;
   }
 
-  /*
-   * La columna del peleon se queda quieta toda la ficha y del alto de la ventana:
-   * arriba el escenario y la accion; debajo, rachas y peleas con su propio
-   * desplazamiento. El reparto lo hace flex: la zona se queda con lo que sobre (al
-   * menos 8rem, unas cuatro filas) y, si no sobra, encoge el escenario, que se recorta
-   * por arriba y por abajo (cielo y suelo) como en el movil.
-   */
-  .ficha-izq {
-    container-type: inline-size;
-    position: sticky;
-    top: calc(var(--alto-barra) + var(--e-4));
+  .ficha-a > :not(.ficha-col) {
+    grid-column: 1 / -1;
+  }
+
+  .ficha-col {
+    display: grid;
+    gap: var(--e-6);
+    align-content: start;
+    min-width: 0;
+  }
+
+  /* Con su propia proporcion: nada de al lado la estira. */
+  .ficha-escena {
+    height: auto;
+    aspect-ratio: 6 / 5;
+  }
+
+  .ficha-escena .escena-lienzo canvas {
+    object-position: 50% 75%;
+  }
+
+  .ficha-ident h1 {
+    font-size: var(--t-h1);
+  }
+
+  .ficha-bajada {
+    margin-top: var(--e-1);
+  }
+
+  .ficha-titulo {
     display: flex;
-    flex-direction: column;
-    gap: var(--e-4);
-    max-height: calc(100svh - var(--alto-barra) - 2 * var(--e-4));
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--e-6);
+    margin-top: 0;
   }
 
-  /* El envoltorio no cuenta (contents): escenario, cartela y accion son hijos directos
-     de la columna, y solo el escenario encoge. */
-  .ficha-izq > .escena-pegada {
-    display: contents;
-  }
-
-  .ficha-izq > .escena-pegada > * {
+  .ficha-pelear {
     flex: none;
+    max-width: 16rem;
   }
 
-  .ficha-izq > .escena-pegada > .escena-marco {
-    position: relative;
+  .pizarra-cifras .estadistica strong {
+    font-size: 34px;
+  }
+
+  .pizarra-cifras .estadistica:first-child strong {
+    font-size: 42px;
+  }
+
+  .pizarra-cifras .estadistica .apagado {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Pelear, compacto: el boton y, debajo, cuantas quedan. */
+  .ficha-accion {
     display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: var(--e-1);
+    font-size: var(--t-meta);
+    text-align: center;
+  }
+
+  .ficha-accion.ficha-desafio,
+  .ficha-accion.ficha-crear {
     flex-direction: column;
-    flex: 0 1 auto;
-    /* El lienzo no baja de 2,5:1: mas apaisado, el recorte se comia la cabeza y los
-       pies. `cqi` es el ancho de la columna (contenedor). */
-    min-height: 40cqi;
   }
 
-  .escena-marco > .escena {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    max-width: none;
+  .ficha-accion .boton {
+    font-size: 18px;
   }
 
-  /*
-   * Lo elegido flota sobre el pie del escenario, como un letrero: no ocupa sitio en la
-   * columna (ocupandolo, la zona de peleas se quedaba sin nada). Sin nada elegido no
-   * se ve; la region viva sigue montada para el lector de pantalla.
-   */
-  .escena-marco > .cartela {
-    position: absolute;
-    inset: auto var(--e-3) var(--e-3);
-    z-index: 2;
-    min-height: 0;
-    max-height: 70%;
-    overflow-y: auto;
-    box-shadow: 0 6px 18px -4px rgb(36 31 28 / 50%);
-  }
-
-  .escena-marco > .cartela-vacia {
-    display: none;
-  }
-
-  .escena > .escena-lienzo {
-    position: relative;
-    flex: 1 1 auto;
-    width: 100%;
-    min-height: 0;
-  }
-
-  .escena-lienzo canvas {
-    position: absolute;
-    inset: 0;
-    object-fit: cover;
-    object-position: 50% 55%;
-  }
-
-  .ficha-coleccion {
-    grid-column: 2;
-  }
-
-  .ficha-desliza {
-    flex: 1 1 0;
-    min-height: 8rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--e-2) var(--e-2) var(--e-6);
-    border-top: 2px solid var(--linea);
-    scrollbar-gutter: stable;
-    /* El borde de abajo se desvanece: dice que la zona sigue, tambien con barras
-       de desplazamiento que no se ven (macOS). La mascara solo mira la opacidad. */
-    mask-image: linear-gradient(to bottom, black calc(100% - var(--e-6)), transparent);
-  }
-
-  /* La region ya se ve recorrida por el desvanecido: con el foco, el anillo va por
-     dentro y sin mascara, que lo recortaba entero. */
-  .ficha-desliza:focus-visible {
-    outline-offset: -3px;
-    mask-image: none;
-  }
-
-  /* Las tarjetas de accion, compactas: el titulo en su linea, y la frase y los botones
-     en otra. Cada fila que ahorran es escenario. */
-  .ficha-izq .ficha-accion,
-  .ficha-izq .ficha-desafio > .tarjeta {
-    margin: 0;
-  }
-
-  .ficha-izq .ficha-desafio > .tarjeta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--e-2) var(--e-3);
+  .ficha-armeria {
     padding: var(--e-3) var(--e-4);
   }
 
-  .ficha-desafio > .tarjeta > h3 {
-    flex-basis: 100%;
-    margin: 0;
+  .ficha-armeria-cifras {
+    gap: 0 var(--e-6);
   }
 
-  .ficha-desafio > .tarjeta > p {
-    flex: 1 1 12rem;
-    margin: 0;
+  .ficha-armeria-cifras b {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-armeria {
+    transition: none;
   }
 
-  .ficha-desafio > .tarjeta > .fila {
-    margin: 0;
+  .ficha-armeria:hover,
+  .ficha-armeria:active {
+    transform: none;
   }
 }
 
 /*
- * Escritorio bajo: no caben con sus minimos el escenario (2,5:1), la accion y la zona
- * (8rem). Nada quieto; la columna se recorre entera y el escenario, a lo sumo media
- * ventana, deja la accion en la primera pantalla. Cortes: ver el CSS de abajo.
- */
-@media (min-width: 48rem) and (max-height: 32.99rem) {
-  .ficha-izq {
-    position: static;
-    max-height: none;
-  }
-
-  .ficha-izq .ficha-desliza {
-    flex: none;
-    overflow: visible;
-    min-height: 0;
-    border-top: 0;
-    padding: 0;
-    mask-image: none;
-  }
-
-  .ficha-izq .escena-lienzo {
-    max-height: 50svh;
-  }
-}
-
-@media (min-width: 48rem) and (max-height: 40.99rem) {
-  .ficha-izq:has(.ficha-accion, .ficha-desafio > *) {
-    position: static;
-    max-height: none;
-  }
-
-  .ficha-izq:has(.ficha-accion, .ficha-desafio > *) .ficha-desliza {
-    flex: none;
-    overflow: visible;
-    min-height: 0;
-    border-top: 0;
-    padding: 0;
-    mask-image: none;
-  }
-
-  .ficha-izq:has(.ficha-accion, .ficha-desafio > *) .escena-lienzo {
-    max-height: 50svh;
-  }
-}
-
-/*
- * Las rachas de la ficha, a palotes como en la pared de la taberna. Lo ganado va en
- * una tablilla de madera clavada, con los palotes de oro (The Cartel Rule); lo que
- * falta para la mejor marca, en sombra. Las cuentas con otros peleones, en tinta.
- * No se pulsa nada: sin canto ni sombra de pieza.
+ * Las rachas de la ficha: la racha en curso en la pizarra, y las cuentas con otros
+ * peleones, todo a palotes en la misma pizarra, como en la pared de la taberna.
  */
 .rachas-ficha {
   display: grid;
-  gap: var(--e-3);
 }
 
-.tablilla {
-  position: relative;
+/* Una sola pizarra: la racha arriba y, tras una raya de tiza, las cuentas. */
+.rachas-pizarra {
   display: grid;
-  gap: var(--e-3);
-  margin: 0;
   padding: var(--e-4) var(--e-5);
-  list-style: none;
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--madera);
-  color: var(--oro);
 }
 
-/* Los dos clavos de arriba. */
-.tablilla::before,
-.tablilla::after {
-  content: '';
-  position: absolute;
-  top: var(--e-2);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--oro) 45%, var(--tinta));
+.rachas-tramo + .rachas-tramo {
+  margin-top: var(--e-4);
+  padding-top: var(--e-4);
+  border-top: 1px dashed var(--tiza-raya);
 }
 
-.tablilla::before {
-  left: var(--e-2);
-}
-
-.tablilla::after {
-  right: var(--e-2);
-}
-
-.tablilla-fila {
+.rachas-ahora {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'que cifra' 'palotes cifra';
-  align-items: center;
+  gap: var(--e-2);
+}
+
+/* La racha a palotes, en grande: cada uno toma el metal del escalon que alcanza (3, 5
+   y 10). Los de antes del bronce, a tiza apagada: que el metal sea lo que brille. */
+.rachas-ahora .palotes {
   gap: var(--e-1) var(--e-3);
+  color: var(--tiza-suave);
 }
 
-.tablilla-fila + .tablilla-fila {
-  padding-top: var(--e-3);
-  border-top: 1px solid color-mix(in srgb, var(--oro) 25%, var(--madera));
+.rachas-ahora .palotes-grupo {
+  height: 46px;
 }
 
-.tablilla-que {
-  grid-area: que;
-  font-size: var(--t-meta);
+.rachas-ahora .palote {
+  stroke-width: 2.4;
+}
+
+.rachas-pizarra .palote[data-metal='bronce'] {
+  stroke: var(--bronce);
+}
+
+.rachas-pizarra .palote[data-metal='plata'] {
+  stroke: var(--plata);
+}
+
+.rachas-pizarra .palote[data-metal='oro'] {
+  stroke: var(--oro);
+}
+
+.rachas-que {
+  margin: 0;
+  font-family: var(--letra-titulo);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--oro) 80%, var(--papel-claro));
+  font-size: 21px;
+  line-height: 1.2;
 }
 
-.tablilla-cifra {
-  grid-area: cifra;
+.rachas-que strong {
+  font-weight: 800;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  color: var(--metal, var(--tiza));
+}
+
+.rachas-metal {
+  color: var(--metal);
+}
+
+.rachas-falta {
+  display: block;
+  font-family: var(--letra-cuerpo);
+  font-weight: 400;
+  font-size: var(--t-meta);
+  color: var(--tiza-suave);
+}
+
+.rachas-marcas {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-8);
+  margin: var(--e-4) 0 0;
+}
+
+.rachas-marcas:first-child {
+  margin-top: 0;
+}
+
+.rachas-marcas div {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
   align-items: baseline;
   gap: var(--e-2);
+}
+
+.rachas-marcas dd {
+  margin: 0;
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
-.tablilla-cifra strong {
-  font-family: var(--letra-titulo);
-  font-size: var(--t-h2);
-  line-height: 1;
-}
-
-.tablilla-mejor {
+.rachas-marcas dt {
   font-size: var(--t-meta);
-  color: color-mix(in srgb, var(--oro) 70%, var(--madera));
-}
-
-.tablilla .palotes {
-  grid-area: palotes;
-}
-
-.tablilla .palotes-grupo {
-  height: 34px;
+  color: var(--tiza-suave);
 }
 
 .palotes {
@@ -5860,68 +6094,37 @@ main.ancha,
   stroke-dasharray: 0.16 0.08;
 }
 
-.rachas-mala {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-2) var(--e-3);
-  margin: 0;
-  color: var(--apagado);
-}
-
 .cuentas-titulo {
-  margin: var(--e-3) 0 0;
-  font-size: var(--t-h3);
-  font-style: italic;
+  margin: 0 0 var(--e-3);
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tiza-suave);
 }
 
 .cuentas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   align-items: start;
-  gap: var(--e-4);
+  gap: var(--e-4) var(--e-6);
 }
 
-/* Cada cuenta, una hoja con su placa clavada arriba, algo torcida. */
-.cuenta {
-  padding: 0 var(--e-4) var(--e-3);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-}
-
-.cuenta-domina {
-  border-color: var(--madera);
-  background: var(--papel-claro);
-  color: var(--madera);
-}
-
-.cuenta-bestia {
-  background: color-mix(in srgb, var(--tinta) 7%, var(--papel));
-  color: var(--tinta);
-}
-
-.cuenta-placa {
-  display: inline-block;
-  margin: calc(-1 * var(--e-3)) 0 var(--e-2);
-  padding: var(--e-1) var(--e-3);
-  border-radius: var(--radio);
-  font-family: var(--letra-cuerpo);
-  font-size: var(--t-meta);
+/* Los titulos, todos a tiza; el oro, solo en los palotes de lo ganado. */
+.cuenta-titulo {
+  margin: 0 0 var(--e-2);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-cuerpo);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
-.cuenta-domina .cuenta-placa {
-  background: var(--madera);
+.cuenta-domina .palotes {
   color: var(--oro);
-  transform: rotate(-1.5deg);
 }
 
-.cuenta-bestia .cuenta-placa {
-  background: var(--tinta);
-  color: var(--papel-claro);
-  transform: rotate(1.5deg);
+.cuenta-bestia .palotes {
+  color: var(--tiza-suave);
 }
 
 .cuenta ul {
@@ -5944,7 +6147,18 @@ main.ancha,
   overflow-wrap: anywhere;
   font-family: var(--letra-titulo);
   font-weight: 700;
-  color: inherit;
+  color: var(--tiza);
+  text-decoration-color: var(--tiza-raya);
+}
+
+@media (hover: hover) {
+  .cuenta a:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+.pizarra a:focus-visible {
+  outline-color: var(--tiza);
 }
 
 .cuenta-veces {
@@ -5953,14 +6167,16 @@ main.ancha,
   gap: var(--e-2);
   font-size: var(--t-meta);
   font-variant-numeric: tabular-nums;
+  color: var(--tiza-suave);
 }
 
 .cuenta-veces strong {
   font-size: var(--t-apoyo);
+  color: var(--tiza);
 }
 
 .cuenta-veces .palotes-grupo {
-  height: 18px;
+  height: 20px;
 }
 
 /* La primera vez que asoma, se rayan uno detras de otro. */
@@ -6040,26 +6256,17 @@ main.ancha,
   }
 }
 
-/*
- * El metal de la racha de victorias: los palotes, la cifra y el nombre del escalon
- * pasan del oro de la tablilla a bronce (3), plata (5) u oro (10).
- */
-.tablilla-fila[data-metal='bronce'] {
+/* El metal de la racha de victorias: la cifra y el escalon pasan del oro a bronce (3), plata (5) u oro (10). */
+.rachas-pizarra[data-metal='bronce'] {
   --metal: var(--bronce);
 }
 
-.tablilla-fila[data-metal='plata'] {
+.rachas-pizarra[data-metal='plata'] {
   --metal: var(--plata);
 }
 
-.tablilla-fila[data-metal='oro'] {
+.rachas-pizarra[data-metal='oro'] {
   --metal: var(--oro);
-}
-
-.tablilla-fila[data-metal] .palotes,
-.tablilla-fila[data-metal] .tablilla-cifra strong,
-.tablilla-metal {
-  color: var(--metal);
 }
 
 /* --- Portada de quien ya juega: lo de hoy (PortadaDiaria.tsx) --- */
