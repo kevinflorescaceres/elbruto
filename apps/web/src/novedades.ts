@@ -48,31 +48,31 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
-    fecha: '2026-12-18',
+    fecha: '2026-12-19',
     puntos: [
       {
         tipo: 'cambio',
         sujeto: 'Ficha',
         texto:
-          'se ordena de nuevo. A un lado, el peleón en su escenario y debajo sus peleas; al otro, su nombre, sus cifras a tiza en una pizarra y sus rachas: la racha en curso y las cuentas pendientes, todo a palotes en otra pizarra, en bronce, plata u oro según lo lejos que llegue. Las armas, mañas y bichos se abren en la armería, a un toque, y al tocar una tu peleón la prueba allí mismo. «¿Qué hace cada cifra?» se abre aparte, sin mover la página. En la ficha de otro hay un solo «Desafiar», y eliges con cuál de los tuyos. En el móvil el botón de pelear va pegado abajo, y en el ordenador la barra de arriba se queda a mano al bajar.',
+          'se ordena de nuevo: a un lado el peleón y sus peleas; al otro, sus cifras y sus rachas a tiza, en palotes de bronce, plata u oro. Armas, mañas y bichos van en la armería, donde tu peleón prueba lo que tocas. En la ficha de otro hay un solo «Desafiar», y eliges con cuál de los tuyos.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Ficha en el móvil',
+        texto:
+          'el botón de pelear va pegado abajo, la barra de arriba se queda a mano y lo que dice cada pieza sale en una hoja abajo, sin taparte la pantalla.',
       },
       {
         tipo: 'cambio',
         sujeto: 'Mis peleones',
         texto:
-          'cada peleón se ve ahora de cerca, con sus victorias y derrotas en grande y las peleas que le quedan hoy justo encima del botón. En el móvil hay que bajar menos para llegar al último, y si tienes muchos, ves los seis primeros y los demás a un toque.',
+          'cada peleón se ve de cerca, con sus victorias, derrotas y peleas que le quedan hoy en grande. Si tienes muchos, ves seis y los demás a un toque.',
       },
       {
         tipo: 'cambio',
         sujeto: 'La calle',
         texto:
-          '«A pelear» te enseña a quién le toca y, si hay otro con algo que hacer, uno más. La lista entera ya no se repite debajo: está en «Mis peleones», con el botón para crear otro.',
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Ficha',
-        texto:
-          'en el móvil, la barra de arriba se queda a mano al bajar, y lo que dice un arma, una maña o un bicho sale en una hoja abajo (se cierra con la equis) en vez de pegarte media pantalla arriba.',
+          '«A pelear» te muestra a quién le toca, y uno más si hace falta. La lista entera está en «Mis peleones».',
       },
     ],
   },
