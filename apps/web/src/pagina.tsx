@@ -10,7 +10,7 @@ export type PaginaAparte = ComponentType & {
 
 /**
  * Una pagina en su trozo. Como `lazy`, pero si el trozo ya esta se pinta directamente:
- * `lazy` pasa siempre por el «Cargando…», y React no lo quita hasta 300 ms despues de
+ * `lazy` pasa siempre por la pantalla de espera, y React no lo quita hasta 300 ms despues de
  * ensenarlo. Entrando directo a una ficha, ese rato se sumaba a la espera de los datos.
  */
 export function paginaAparte<M>(

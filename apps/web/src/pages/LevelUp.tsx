@@ -16,6 +16,7 @@ import { Bicho } from '../art/Bicho.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
 import type { ArmaVista } from '../art/parts.js';
+import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
 import { describeSkill, describeWeapon } from '../skillText.js';
 
@@ -143,8 +144,8 @@ export function LevelUpPage() {
   }
   if (pending.isPending)
     return (
-      <Pagina>
-        <p className="apagado">Cargando…</p>
+      <Pagina esperando>
+        <Esqueleto forma="lista" />
       </Pagina>
     );
 

@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import type { DuoReplay } from '@camorra/shared';
+import { Esqueleto, Hueco } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
 import { Boton, Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
@@ -32,8 +33,22 @@ export function DuoFightPage() {
 
   if (duo.isPending)
     return (
-      <Pagina sinAvisos>
-        <p className="apagado">Cargando…</p>
+      <Pagina
+        sinAvisos
+        pegada
+        esperando
+        volver={{ a: '/2v2', texto: '2v2' }}
+        cabecera={{
+          titulo: (
+            <>
+              <span className="solo-lector">Combate</span>
+              <Hueco ancho="min(16rem, 80%)" />
+            </>
+          ),
+          compacta: true,
+        }}
+      >
+        <Esqueleto forma="combate" />
       </Pagina>
     );
   if (duo.error) {

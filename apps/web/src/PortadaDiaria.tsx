@@ -2,6 +2,7 @@
  * La portada de quien ya juega, de arriba abajo: quien gana hoy, a quien le toca
  * pelear, las peleas de hoy que ver y lo que invita a volver manana.
  */
+import { ListaVacia } from './Esqueleto.js';
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -90,7 +91,7 @@ function RankingDelDia({
       <div className="hoy-cabecera">
         <div>
           <h2 id="hoy-ranking">Los que más pegan hoy</h2>
-          {hoy !== undefined && hoy.ranking.length > 0 && (
+          {(hoy === undefined ? !error : hoy.ranking.length > 0) && (
             <p className="apagado hoy-nota">Solo salen los que han ganado alguna.</p>
           )}
         </div>
@@ -105,7 +106,12 @@ function RankingDelDia({
             <Boton onClick={reintentar}>Reintentar</Boton>
           </div>
         ) : (
-          <p className="apagado">Cargando…</p>
+          <>
+            <p className="solo-lector" role="status">
+              Cargando…
+            </p>
+            <ListaVacia filas={5} />
+          </>
         )
       ) : hoy.ranking.length === 0 ? (
         <p className="apagado">Nadie ha ganado todavía hoy. Estrena el día.</p>

@@ -12,7 +12,20 @@
     <title>Camorra</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Lo que se ve mientras baja el JS: la barra de verdad (ui.tsx) y la pagina en blanco.
+         React lo sustituye al montar. Nace oculto y lo muestra styles.css: Firefox puede
+         pintar antes de que llegue el CSS, y se veia sin estilos. -->
+    <div id="root">
+      <div class="arranque" hidden>
+        <header class="barra-superior">
+          <span class="marca-con-sello">
+            <a href="/" class="marca">Camorra</a>
+            <span class="sello-beta">Beta</span>
+          </span>
+        </header>
+        <p class="solo-lector" role="status">Cargando…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -67,6 +67,8 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
   await mia.getByRole('button', { name: /^Pelear contra / }).click();
   await expect(mia).toHaveURL(/\/fight\//);
   const primera = mia.url();
+  // Mientras llega el combate, el titulo es uno provisional.
+  await expect(mia.getByRole('heading', { level: 1 })).toContainText(' contra ');
   const titulo = await mia.getByRole('heading', { level: 1 }).innerText();
 
   const fin = mia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });

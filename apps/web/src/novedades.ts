@@ -85,6 +85,11 @@ export const NOVEDADES: readonly Novedad[] = [
         sujeto: 'Carga',
         texto: 'con una conexión lenta, la portada y «Mis peleones» aparecen antes.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Esperas',
+        texto: 'mientras llega una página se ve ya su forma, sin que todo salte al cargar.',
+      },
     ],
   },
   {

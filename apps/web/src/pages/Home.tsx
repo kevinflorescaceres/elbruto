@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { createBrute, getSkill } from '@camorra/engine';
 import type { BruteProfile } from '@camorra/shared';
+import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
 import { Boton, BuscarPelea, Estadistica, EstadisticasEnCombate, Pagina, Tarjeta } from '../ui.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
@@ -409,8 +410,8 @@ export function Home() {
   // quien vuelve veria un instante la de bienvenida.
   if (me.isPending) {
     return (
-      <Pagina>
-        <p className="apagado">Cargando…</p>
+      <Pagina esperando>
+        <Esqueleto forma="lista" />
       </Pagina>
     );
   }
