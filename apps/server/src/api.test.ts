@@ -281,51 +281,42 @@ describe('ciclo completo', () => {
     expect(normal.body.opponents.some((o: any) => o.isBot)).toBe(false);
   });
 
-  it('la arena reserva el ultimo hueco a un gigante', async () => {
+  it('los gigantes solo salen en su pestana', async () => {
     const mine = await newFighter('pequeno');
     for (let i = 0; i < 8; i++) await crearBot(`bot-llano-${i}`, 1);
-    const gigante = await crearBot('bot-gigante', 3);
+    const gigantes = [await crearBot('bot-gigante-3', 3), await crearBot('bot-gigante-4', 4)];
+    await crearBot('bot-inalcanzable', 5);
 
-    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    for (const solo of ['', '?solo=bots']) {
+      const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents${solo}`);
+      expect(res.body.opponents).toHaveLength(6);
+      expect(res.body.opponents.every((o: any) => o.level <= 2)).toBe(true);
+    }
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=gigantes`);
     expect(res.status).toBe(200);
-    expect(res.body.opponents).toHaveLength(6);
-    expect(res.body.opponents[5].slug).toBe(gigante);
-    expect(res.body.opponents.slice(0, 5).every((o: any) => o.level <= 2)).toBe(true);
+    expect(res.body.opponents.map((o: any) => o.slug).sort()).toEqual(gigantes);
   });
 
-  it('el hueco gigante prefiere gente', async () => {
+  it('los gigantes ponen delante a la gente y no repiten en otra tanda', async () => {
     const mine = await newFighter('chico');
-    await crearBot('bot-gigante', 3);
+    for (let i = 0; i < 8; i++) await crearBot(`bot-gigante-${i}`, 3);
     const humano = await newFighter('gigantona');
     await prisma.brute.update({ where: { slug: humano.slug }, data: { level: 3 } });
 
-    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
-    expect(res.body.opponents.at(-1).slug).toBe(humano.slug);
+    const url = `/api/brutes/${mine.slug}/opponents?solo=gigantes`;
+    const primera = await mine.browser.call('GET', url);
+    const vistos: string[] = primera.body.opponents.map((o: any) => o.slug);
+    expect(vistos).toHaveLength(6);
+    expect(vistos[0]).toBe(humano.slug);
+
+    const otra = await mine.browser.call('GET', `${url}&excluir=${vistos.join(',')}`);
+    const nuevos: string[] = otra.body.opponents.map((o: any) => o.slug);
+    expect(nuevos).toHaveLength(3);
+    expect(nuevos.filter((s) => vistos.includes(s))).toEqual([]);
   });
 
-  it('sin gigantes la arena son seis normales', async () => {
-    const mine = await newFighter('llano');
-    for (let i = 0; i < 8; i++) await crearBot(`bot-llano-${i}`, 1);
-
-    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
-    expect(res.body.opponents).toHaveLength(6);
-    expect(res.body.opponents.some((o: any) => o.level >= 3)).toBe(false);
-  });
-
-  it('solo=bots tambien trae su gigante', async () => {
-    const mine = await newFighter('entrena');
-    for (let i = 0; i < 6; i++) await crearBot(`bot-llano-${i}`, 1);
-    const gigante = await crearBot('bot-gigante', 4);
-    const humano = await newFighter('humana');
-    await prisma.brute.update({ where: { slug: humano.slug }, data: { level: 3 } });
-
-    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents?solo=bots`);
-    expect(res.body.opponents).toHaveLength(6);
-    expect(res.body.opponents.at(-1).slug).toBe(gigante);
-    expect(res.body.opponents.every((o: any) => o.isBot)).toBe(true);
-  });
-
-  it('otra tanda no repite a nadie ni trae gigante', async () => {
+  it('otra tanda no repite a nadie', async () => {
     const mine = await newFighter('curioso');
     for (let i = 0; i < 14; i++) await crearBot(`bot-llano-${i}`, 1);
     await crearBot('bot-gigante', 3);

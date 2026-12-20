@@ -48,6 +48,29 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-21',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Pestaña de gigantes',
+        texto:
+          'los que te sacan 2 o 3 niveles tienen su sitio en «Elige rival». Ya no salen entre los rivales de tu nivel ni entre los bots.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Elegir rival en el móvil',
+        texto:
+          'cada rival se ve en grande y deslizas para pasar al siguiente. El botón de abajo pelea contra el que tienes delante.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Elige rival',
+        texto:
+          'junto a tus cifras salen tu cara y tu nivel, y el «?» del título explica qué es cada tipo de pelea.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-20',
     puntos: [
       {

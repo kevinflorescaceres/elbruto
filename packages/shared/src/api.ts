@@ -253,11 +253,14 @@ export const ARENA_RIVALES = 6;
 /** Tope de rivales ya vistos que se pueden excluir: unas veinte tandas. */
 export const EXCLUIR_MAX = 120;
 /**
- * `?solo=bots`: la pestana de bots de la arena. Sin parametro, la lista de siempre.
- * `?excluir=a,b,c`: slugs ya vistos; pide otra tanda sin repetirlos y sin gigante.
+ * `?solo=bots` y `?solo=gigantes`: las otras dos pestanas de la arena. Sin parametro,
+ * gente de tu nivel, con bots de relleno.
+ * `?excluir=a,b,c`: slugs ya vistos; pide otra tanda sin repetirlos.
  */
+const soloSchema = z.enum(['bots', 'gigantes']);
+export type SoloRivales = z.infer<typeof soloSchema>;
 export const opponentsQuery = z.object({
-  solo: z.literal('bots').optional(),
+  solo: soloSchema.optional(),
   excluir: z
     .string()
     .optional()

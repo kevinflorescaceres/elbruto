@@ -5,9 +5,11 @@ primary_target: "src/pages/Arena.tsx"
 related_targets: []
 ---
 
-**Modo: Operate.** Una decisión rápida y sin vuelta atrás.
+**Modo: Operate.** Una decisión rápida: elegir no gasta nada, pelear sí.
 
 - **Quién y cuándo:** el dueño, justo después de pulsar «Buscar pelea» en su ficha. Solo el dueño entra; a cualquier otro se le dice «Aquí no pintas nada» y se le devuelve a la ficha.
-- **Tarea:** elegir un rival entre gente de nivel parecido («Elige y ya no hay vuelta atrás»). Cada rival es una tarjeta que se pulsa entera, con retrato y datos para comparar de un vistazo; al elegir uno, aparece abajo la confirmación fija «Pelear contra X».
+- **Tarea:** elegir un rival entre gente de nivel parecido. Sin aviso de que es definitivo: lo único que no se deshace es el botón, que nombra al rival. Cada rival es una tarjeta que se pulsa entera, con retrato y datos para comparar de un vistazo; al elegir uno, aparece abajo la confirmación fija «Pelear contra X».
+- **Tres pestañas:** Rivales (de tu nivel), Bots y Gigantes (+2 o +3). El gigante no sale en las otras dos: en el carrusel había que pasar por toda la tanda para llegar a él.
+- **En el móvil:** un carrusel de uno en uno, con el siguiente asomando. El centrado es el elegido, también al entrar; deslizar elige y «Pelear contra X», siempre a la vista, confirma. La última tarjeta es «Mostrar más». Qué es cada pestaña lo cuenta el «?» junto al título, en un modal. Mientras buscan, tarjetas con silueta de la misma medida y el botón apagado («Buscando…»); «+N niveles» y racha, en las esquinas izquierda y derecha de la tarjeta (en escritorio, las dos a la derecha: a la izquierda está el peleón), para que todas midan lo mismo. Tus cifras van debajo, para que el rival quepa entero sobre la barra. En escritorio sigue la rejilla, sin nadie elegido de entrada.
 - **Éxito:** elegir en segundos y pasar al combate. La elección queda marcada (la tarjeta se hunde) antes de confirmar.
-- **Estados:** buscando rivales, peleando (la confirmación se desactiva) y error al buscar.
+- **Estados:** buscando rivales, deslizando y peleando (la confirmación se desactiva) y error al buscar.

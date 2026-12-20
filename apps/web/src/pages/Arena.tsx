@@ -1,26 +1,100 @@
-import { useState } from 'react';
-import { esGigante } from '@camorra/engine';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA } from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ARENA_RIVALES, EXCLUIR_MAX } from '@camorra/shared';
+import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
 import { SelloRacha } from '../SelloRacha.js';
 import { Link, useParams } from 'react-router';
-import { armaVisible, Fighter } from '../art/Fighter.js';
+import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute, usePelear } from '../hooks.js';
+import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
+import { Modal } from '../Modal.js';
+import { useCarrusel } from '../useCarrusel.js';
 import { api, ApiError } from '../api.js';
+
+interface Pestana {
+  solo: SoloRivales | undefined;
+  texto: string;
+  /** Que es, en la ayuda de la cabecera. */
+  ayuda: string;
+  nadie: string;
+  noHayMas: string;
+}
+
+const PESTANAS: readonly [Pestana, ...Pestana[]] = [
+  {
+    solo: undefined,
+    texto: 'Rivales',
+    ayuda:
+      'De tu nivel, uno más o uno menos. Salen primero los peleones de otros jugadores y, si faltan, se completa con bots.',
+    nadie: 'Nadie de tu nivel por aquí.',
+    noHayMas: 'No hay nadie más de tu nivel.',
+  },
+  {
+    solo: 'bots',
+    texto: 'Bots',
+    ayuda:
+      'También de tu nivel, pero los pone el juego: no hay nadie detrás. Sirven para entrenar.',
+    nadie: 'No hay bots de tu nivel.',
+    noHayMas: 'No hay más bots de tu nivel.',
+  },
+  {
+    solo: 'gigantes',
+    texto: 'Gigantes',
+    ayuda: `Te sacan ${GIGANTE_DESDE} o ${NIVELES_ARRIBA} niveles, así que vas en desventaja. Pueden ser de otros jugadores o bots.`,
+    nadie: 'No hay gigantes para tu nivel.',
+    noHayMas: 'No hay más gigantes para tu nivel.',
+  },
+];
+
+/** El «?» junto al titulo: en una bajada, cada pestana movia la pagina o quedaba suelta. */
+function AyudaPeleas() {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="ayuda-abrir"
+        aria-label="Qué es cada tipo de pelea"
+        aria-haspopup="dialog"
+        onClick={() => setAbierto(true)}
+      />
+      <Modal
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo="Tipos de pelea"
+        className="modal-hoja que-hace"
+      >
+        <dl>
+          {PESTANAS.map((p) => (
+            <div key={p.texto}>
+              <dt>{p.texto}</dt>
+              <dd>{p.ayuda}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          Todas gastan una pelea del día y dan la misma experiencia: 2 puntos si ganas y 1 si
+          pierdes.
+        </p>
+      </Modal>
+    </>
+  );
+}
 
 export function ArenaPage() {
   const { slug = '' } = useParams();
   const yo = useBrute(slug);
-  // Tocar una tarjeta la elige; pelear es otro gesto (Confirmar).
-  const [elegido, setElegido] = useState<string | null>(null);
-  // La lista de siempre o solo bots, para entrenar. Pelear con un bot cuenta igual.
-  const [soloBots, setSoloBots] = useState(false);
+  // Tocar una tarjeta la elige; pelear es otro gesto (Confirmar). En el movil no se
+  // usa: alli el elegido es el que esta centrado en el carrusel.
+  const [tocado, setTocado] = useState<string | null>(null);
+  // Pelear con un bot o con un gigante cuenta igual.
+  const [pestana, setPestana] = useState(PESTANAS[0]);
   // Cada pagina es una tanda al azar; "Mostrar mas" pide otra excluyendo a los
-  // ya vistos. Una tanda corta quiere decir que no queda nadie mas de tu nivel.
+  // ya vistos. Una tanda corta quiere decir que no queda nadie mas.
   const opponents = useInfiniteQuery({
-    queryKey: ['opponents', slug, soloBots],
-    queryFn: ({ pageParam }) => api.opponents(slug, soloBots, pageParam),
+    queryKey: ['opponents', slug, pestana.texto],
+    queryFn: ({ pageParam }) => api.opponents(slug, pestana.solo, pageParam),
     initialPageParam: [] as string[],
     getNextPageParam: (ultima, _paginas, vistos) => {
       if (ultima.opponents.length < ARENA_RIVALES) return undefined;
@@ -30,10 +104,36 @@ export function ArenaPage() {
     // Cada visita a la arena debe traer una tanda nueva.
     staleTime: 0,
     gcTime: 0,
+    // Al volver la red traeria otra gente, y el boton pasaria a otro rival sin avisar.
+    refetchOnReconnect: false,
   });
   const rivales = opponents.data?.pages.flatMap((p) => p.opponents) ?? [];
 
   const fight = usePelear(slug);
+
+  // Tras la ultima tanda, pedir otra o decir que no queda nadie.
+  const hayFinal = opponents.hasNextPage || (opponents.data?.pages.length ?? 0) > 1;
+  const carrusel = useCarrusel(rivales.length + (hayFinal ? 1 : 0));
+  const { centrar, enfocar } = carrusel;
+  const elegido = carrusel.activo
+    ? rivales[carrusel.indice]
+    : rivales.find((r) => r.slug === tocado);
+
+  // Otra tanda: se queda en el primero de los nuevos. Sin esto el navegador sigue a la
+  // tarjeta de «Mostrar mas», que se ha ido al final, y se los salta.
+  const antes = useRef(0);
+  useLayoutEffect(() => {
+    if (antes.current > 0 && rivales.length > antes.current) {
+      if (carrusel.activo) centrar(antes.current, true);
+      // «Mostrar mas» se apaga mientras carga y pierde el foco: sigue en el primero nuevo.
+      if (document.activeElement === document.body) enfocar(antes.current);
+    }
+    antes.current = rivales.length;
+  }, [carrusel.activo, centrar, enfocar, rivales.length]);
+
+  // En el carrusel solo entra en el Tab lo que esta centrado, y las flechas pasan de uno a
+  // otro: con todas en el Tab, llegar al boton de pelear cambiaba de rival por el camino.
+  const enTab = (i: number) => (carrusel.activo && carrusel.indice !== i ? -1 : undefined);
 
   // Solo un 403 quiere decir que no es tuyo; un 404, un limite o la red caida son otra cosa.
   if (opponents.error) {
@@ -61,47 +161,82 @@ export function ArenaPage() {
     );
   }
 
+  const tusCifras = yo.isPending ? (
+    <EsperaCifras />
+  ) : (
+    yo.data !== undefined && (
+      <TusCifras
+        brute={yo.data}
+        cara={<CabezaRetrato appearance={yo.data.appearance} slug={yo.data.slug} size={36} />}
+      />
+    )
+  );
+
   return (
     <Pagina
       volver={{ a: `/b/${slug}`, texto: 'Volver a la ficha' }}
-      cabecera={{
-        titulo: 'Elige rival',
-        bajada: soloBots
-          ? 'Bots de tu nivel y, si hay, uno gigante, para entrenar. Cuenta como cualquier pelea.'
-          : 'Gente de tu nivel y, si hay, un gigante. Elige y ya no hay vuelta atrás.',
-      }}
+      cabecera={{ titulo: 'Elige rival', junto: <AyudaPeleas /> }}
     >
       <div className="pestanas" role="group" aria-label="Contra quién pelear">
-        {[
-          { bots: false, texto: 'Rivales' },
-          { bots: true, texto: 'Bots' },
-        ].map((p) => (
+        {PESTANAS.map((p) => (
           <button
             key={p.texto}
             type="button"
             className="boton"
-            aria-pressed={soloBots === p.bots}
+            aria-pressed={pestana === p}
             onClick={() => {
-              setSoloBots(p.bots);
-              setElegido(null);
+              setPestana(p);
+              setTocado(null);
             }}
           >
             {p.texto}
           </button>
         ))}
+        {carrusel.activo && rivales.length > 1 && elegido !== undefined && (
+          <span className="apagado rivales-cuenta">
+            {carrusel.indice + 1} de {rivales.length}
+          </span>
+        )}
       </div>
-      {opponents.isPending && <p className="apagado">Buscando…</p>}
-      {opponents.data !== undefined && rivales.length === 0 && (
-        <p className="apagado">Nadie de tu nivel por aquí.</p>
+      {opponents.isPending && (
+        <p className="solo-lector" role="status">
+          Buscando rivales…
+        </p>
       )}
-      {yo.data !== undefined && <TusCifras brute={yo.data} />}
-      <div className="rejilla">
-        {rivales.map((rival) => (
+      {opponents.data !== undefined && rivales.length === 0 && (
+        <p className="apagado">{pestana.nadie}</p>
+      )}
+      {/* En el movil van bajo el carrusel: encima dejaban al rival tapado por la barra. */}
+      {!carrusel.activo && tusCifras}
+      <div
+        // Otra pestana, otra caja: las tarjetas de espera guardarian el scroll de la anterior.
+        key={pestana.texto}
+        ref={carrusel.ref}
+        aria-busy={opponents.isPending}
+        className="rejilla rivales"
+        role="group"
+        aria-label={pestana.texto}
+        onKeyDown={(e) => {
+          const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!carrusel.activo || paso === 0) return;
+          e.preventDefault();
+          enfocar(carrusel.indice + paso);
+        }}
+        // Con el teclado, la tarjeta enfocada pasa al centro y queda elegida.
+        onFocus={(e) => {
+          if (!carrusel.activo || !e.target.matches(':focus-visible')) return;
+          centrar([...e.currentTarget.children].findIndex((h) => h.contains(e.target)));
+        }}
+      >
+        {opponents.isPending &&
+          Array.from({ length: ARENA_RIVALES }, (_, i) => <EsperaRival key={i} />)}
+        {rivales.map((rival, i) => (
           <TarjetaBoton
             key={rival.slug}
+            tabIndex={enTab(i)}
             disabled={fight.isPending}
-            seleccionada={elegido === rival.slug}
-            onClick={() => setElegido(rival.slug)}
+            seleccionada={elegido?.slug === rival.slug}
+            onClick={() => (carrusel.activo ? centrar(i) : setTocado(rival.slug))}
           >
             <div className="ficha-mini">
               <Fighter
@@ -112,12 +247,6 @@ export function ArenaPage() {
               />
               <div className="rival-datos">
                 <strong className="rival-nombre">{rival.name}</strong>
-                <SelloRacha racha={rival.racha} />
-                {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
-                  <span className="marca-gigante">
-                    Gigante · +{rival.level - yo.data.level} niveles
-                  </span>
-                )}
                 <span className="apagado">
                   Nivel {rival.level} · {rival.maxHp} de vida
                 </span>
@@ -128,36 +257,61 @@ export function ArenaPage() {
                   {cuenta(rival.pets.length, 'bicho', 'bichos')}
                 </span>
               </div>
+              {/* En la esquina: bajo el nombre hacian mas alta la tarjeta de quien los lleva. */}
+              <div className="rival-sellos">
+                <SelloRacha racha={rival.racha} />
+                {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
+                  <span className="marca-gigante">+{rival.level - yo.data.level} niveles</span>
+                )}
+              </div>
             </div>
           </TarjetaBoton>
         ))}
+        {hayFinal && (
+          <div className="mas-rivales">
+            {opponents.hasNextPage ? (
+              <Boton
+                tabIndex={enTab(rivales.length)}
+                disabled={opponents.isFetchingNextPage}
+                onClick={() => void opponents.fetchNextPage()}
+              >
+                {opponents.isFetchingNextPage ? 'Buscando…' : 'Mostrar más'}
+              </Boton>
+            ) : (
+              <p className="apagado">{pestana.noHayMas}</p>
+            )}
+          </div>
+        )}
       </div>
-      {opponents.hasNextPage && (
-        <div className="mas-rivales">
-          <Boton
-            disabled={opponents.isFetchingNextPage}
-            onClick={() => void opponents.fetchNextPage()}
-          >
-            {opponents.isFetchingNextPage ? 'Buscando…' : 'Mostrar más'}
-          </Boton>
-        </div>
-      )}
-      {!opponents.hasNextPage && (opponents.data?.pages.length ?? 0) > 1 && (
-        <p className="apagado mas-rivales">
-          {soloBots ? 'No hay más bots de tu nivel.' : 'No hay nadie más de tu nivel.'}
+      {carrusel.activo && (
+        <p className="solo-lector" role="status">
+          {elegido !== undefined && `${elegido.name}, ${carrusel.indice + 1} de ${rivales.length}`}
         </p>
       )}
+      {carrusel.activo && <div className="rivales-debajo">{tusCifras}</div>}
       {/* Junto al boton que lo provoca: arriba quedaba fuera de la vista. */}
       {fight.error && (
         <p className="error" role="alert">
           {fight.error instanceof ApiError ? fight.error.message : 'No se ha podido pelear'}
         </p>
       )}
-      {elegido !== null && (
-        <Confirmar disabled={fight.isPending} onClick={() => fight.mutate(elegido)}>
+      {/* En el movil siempre a la vista, y apagada mientras se desliza: el nombre del
+          boton es el de quien estaba, no el de quien esta pasando. */}
+      {(elegido !== undefined ||
+        (carrusel.activo && (opponents.isPending || rivales.length > 0))) && (
+        <Confirmar
+          disabled={fight.isPending || carrusel.moviendo || elegido === undefined}
+          onClick={() => {
+            if (elegido !== undefined) fight.mutate(elegido.slug);
+          }}
+        >
           {fight.isPending
             ? 'Peleando…'
-            : `Pelear contra ${rivales.find((r) => r.slug === elegido)?.name ?? ''}`}
+            : opponents.isPending
+              ? 'Buscando…'
+              : elegido === undefined
+                ? 'Elige rival'
+                : `Pelear contra ${elegido.name}`}
         </Confirmar>
       )}
     </Pagina>

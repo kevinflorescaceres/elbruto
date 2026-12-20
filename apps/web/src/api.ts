@@ -35,6 +35,7 @@ import {
   hoySchema,
   rivalDelDiaSchema,
   startFightResponse,
+  type SoloRivales,
 } from '@camorra/shared';
 
 /**
@@ -129,9 +130,9 @@ export const api = {
       `/brutes/${slug}/fights${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`,
     ),
   /** `excluir`: los ya vistos, para pedir otra tanda sin repetirlos. */
-  opponents: (slug: string, soloBots = false, excluir: string[] = []) => {
+  opponents: (slug: string, solo?: SoloRivales, excluir: string[] = []) => {
     const query = new URLSearchParams();
-    if (soloBots) query.set('solo', 'bots');
+    if (solo !== undefined) query.set('solo', solo);
     if (excluir.length > 0) query.set('excluir', excluir.join(','));
     const qs = query.toString();
     return call(opponentsSchema, `/brutes/${slug}/opponents${qs === '' ? '' : `?${qs}`}`);
