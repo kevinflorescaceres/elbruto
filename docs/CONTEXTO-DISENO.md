@@ -427,7 +427,7 @@ Objetivos de sensación (`combate.md` §3), todos en rango:
 | `/`                 | `pages/Home.tsx`    | Crear peleón con vista previa de la cara; quien ya juega ve sus peleones |
 | `/reclutar/:slug`   | `pages/Home.tsx`    | La portada, con el maestro en el escenario                             |
 | `/b/:slug`          | `pages/Brute.tsx`   | Ficha: retrato, cifras, equipo, acciones, reclutamiento, historial    |
-| `/b/:slug/arena`    | `pages/Arena.tsx`   | Seis rivales en tarjetas                                               |
+| `/b/:slug/arena`    | `pages/Arena.tsx`   | Seis rivales: modal sobre la ficha en escritorio, carrusel en el móvil |
 | `/b/:slug/level-up` | `pages/LevelUp.tsx` | El peleón en escena con el cartel del nivel, y dos caminos            |
 | `/fight/:id`        | `pages/Fight.tsx`   | Reproductor PixiJS, log de texto plegado, compartir                    |
 | `/claim/:token`     | `pages/Claim.tsx`   | Recuperar peleón; solo estados                                         |

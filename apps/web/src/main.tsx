@@ -45,10 +45,6 @@ const BrutePage = paginaAparte(
   () => import('./pages/Brute.js'),
   (m) => m.BrutePage,
 );
-const ArenaPage = paginaAparte(
-  () => import('./pages/Arena.js'),
-  (m) => m.ArenaPage,
-);
 const LevelUpPage = paginaAparte(
   () => import('./pages/LevelUp.js'),
   (m) => m.LevelUpPage,
@@ -104,12 +100,12 @@ const OpcionesPage = paginaAparte(
 
 /**
  * Un rato despues de cargar, con el navegador libre, baja lo que se suele abrir
- * despues (la ficha, la arena, el combate y la subida): ir a ellas no espera a la red.
+ * despues (la ficha con la arena, el combate y la subida): ir a ellas no espera a la red.
  * Antes no: le quitaria sitio a lo que pide la pagina que se esta abriendo.
  */
 function adelantar(): () => void {
   const bajar = (): void => {
-    for (const pagina of [BrutePage, ArenaPage, FightPage, LevelUpPage]) {
+    for (const pagina of [BrutePage, FightPage, LevelUpPage]) {
       // Si falla, ya se intentara al ir a la pagina.
       pagina.adelantar().catch(() => undefined);
     }
@@ -165,7 +161,8 @@ const rutas = createRoutesFromElements(
   <>
     <Route path="/" element={<Home />} />
     <Route path="/b/:slug" element={<BrutePage />} />
-    <Route path="/b/:slug/arena" element={<ArenaPage />} />
+    {/* La misma pagina: en escritorio la arena es un modal sobre la ficha. */}
+    <Route path="/b/:slug/arena" element={<BrutePage />} />
     <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
     <Route path="/fight/:id" element={<FightPage />} />
     <Route path="/claim/:token" element={<ClaimPage />} />

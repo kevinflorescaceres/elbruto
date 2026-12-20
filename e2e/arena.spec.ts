@@ -240,3 +240,59 @@ test('en el móvil, con el carrusel apagado en Opciones, sale la lista y se elig
     page.getByRole('button', { name: `Pelear contra ${nombre}`, exact: true }),
   ).toBeEnabled();
 });
+
+test('en escritorio la arena es un modal sobre la ficha, y cerrarlo no ensucia el historial', async ({
+  browser,
+}) => {
+  const page = await enLaArena(browser, 1280, 800);
+  const modal = page.getByRole('dialog', { name: 'Elige rival' });
+  const buscar = page.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' });
+  await expect(modal).toBeVisible();
+  await expect(page.locator('.ficha-escena')).toBeVisible();
+
+  // Venia de la portada: cerrar deja en la ficha, y «atras» vuelve a la portada.
+  await modal.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page).toHaveURL(/\/b\/[\w-]+$/);
+  await expect(modal).toBeHidden();
+  const ficha = page.url();
+
+  // Desde la ficha: ni se vuelve a montar ni se pierde el foco. La marca vive en su nodo.
+  await page.locator('.ficha-a').evaluate((n) => n.setAttribute('data-misma', ''));
+  await buscar.click();
+  await expect(modal).toBeVisible();
+  await page.goBack();
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(ficha);
+  await buscar.click();
+  await expect(modal).toBeVisible();
+  // La ayuda va encima: Esc cierra solo la de arriba.
+  await modal.getByRole('button', { name: 'Qué es cada tipo de pelea' }).click();
+  const ayuda = page.getByRole('dialog', { name: 'Tipos de pelea' });
+  await expect(ayuda).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ayuda).toBeHidden();
+  await expect(modal).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(ficha);
+  await expect(buscar).toBeFocused();
+  await expect(page.locator('.ficha-a[data-misma]')).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+
+  // Con el enlace directo, cerrar lleva a la ficha.
+  await page.goto(`${ficha}/arena`);
+  await expect(modal).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(ficha);
+});
+
+test('la arena de otro se explica en el modal, sobre su ficha', async ({ browser }) => {
+  const page = await enLaArena(browser, 1280, 800);
+  const url = page.url();
+  const otro = await (await browser.newContext()).newPage();
+  await otro.goto(url);
+  await expect(otro.getByRole('dialog', { name: 'Aquí no pintas nada' })).toBeVisible();
+  await otro.keyboard.press('Escape');
+  await expect(otro).toHaveURL(url.replace(/\/arena$/, ''));
+});

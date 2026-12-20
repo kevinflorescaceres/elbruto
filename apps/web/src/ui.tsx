@@ -644,6 +644,7 @@ export function Barra({
 export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) {
   const pendientes = usePendientes();
   const me = useMe();
+  const { pathname } = useLocation();
   if (candadoActivo(slug, pendientes, me.data?.account)) {
     return (
       <span className="buscar-bloqueado">
@@ -662,7 +663,12 @@ export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) 
     );
   }
   return (
-    <Link to={`/b/${slug}/arena`} className="boton principal">
+    <Link
+      to={`/b/${slug}/arena`}
+      // Para que cerrar el modal deshaga el paso en vez de sumar otro (Brute.tsx).
+      state={{ desdeFicha: pathname === `/b/${slug}` }}
+      className="boton principal"
+    >
       Buscar pelea
     </Link>
   );

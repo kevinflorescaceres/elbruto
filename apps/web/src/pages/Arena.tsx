@@ -1,9 +1,15 @@
+/**
+ * Elegir rival. La misma direccion (`/b/:slug/arena`) se ve de dos formas, y lo decide
+ * `BrutePage`: en el movil, una pagina con su carrusel (o la lista, si se apago en
+ * Opciones); en escritorio, un modal ancho sobre la ficha. Las piezas son las mismas;
+ * cambia quien las envuelve.
+ */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA } from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
 import { SelloRacha } from '../SelloRacha.js';
-import { Link, useParams } from 'react-router';
+import { Link } from 'react-router';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute, usePelear } from '../hooks.js';
@@ -84,9 +90,10 @@ function AyudaPeleas() {
   );
 }
 
-export function ArenaPage() {
-  const { slug = '' } = useParams();
-  const yo = useBrute(slug);
+type Yo = ReturnType<typeof useBrute>;
+
+/** `vez`: cada apertura del modal trae su tanda, sin ensenar antes la de la anterior. */
+function useArena(slug: string, yo: Yo, vez: number) {
   // Tocar una tarjeta la elige; pelear es otro gesto (Confirmar). En el movil no se
   // usa: alli el elegido es el que esta centrado en el carrusel.
   const [tocado, setTocado] = useState<string | null>(null);
@@ -95,7 +102,7 @@ export function ArenaPage() {
   // Cada pagina es una tanda al azar; "Mostrar mas" pide otra excluyendo a los
   // ya vistos. Una tanda corta quiere decir que no queda nadie mas.
   const opponents = useInfiniteQuery({
-    queryKey: ['opponents', slug, pestana.texto],
+    queryKey: ['opponents', slug, pestana.texto, vez],
     queryFn: ({ pageParam }) => api.opponents(slug, pestana.solo, pageParam),
     initialPageParam: [] as string[],
     getNextPageParam: (ultima, _paginas, vistos) => {
@@ -135,73 +142,111 @@ export function ArenaPage() {
     antes.current = rivales.length;
   }, [carrusel.activo, centrar, enfocar, rivales.length]);
 
+  const elegirPestana = (p: Pestana) => {
+    setPestana(p);
+    setTocado(null);
+  };
+
+  return {
+    slug,
+    yo,
+    carruselRivales,
+    opponents,
+    rivales,
+    fight,
+    hayFinal,
+    carrusel,
+    elegido,
+    tocar: setTocado,
+    pestana,
+    elegirPestana,
+  };
+}
+
+type Arena = ReturnType<typeof useArena>;
+
+/** Por que no hay rivales, para el titulo y el texto; `null` si no ha fallado. */
+function falloDe({ opponents }: Arena): { titulo: string; texto: string } | null {
+  if (!opponents.error) return null;
+  // Solo un 403 quiere decir que no es tuyo; un 404, un limite o la red caida son otra cosa.
+  const estado = opponents.error instanceof ApiError ? opponents.error.status : 0;
+  if (estado === 403)
+    return {
+      titulo: 'Aquí no pintas nada',
+      texto: 'Solo el dueño de un peleón puede buscarle pelea.',
+    };
+  if (estado === 404)
+    return {
+      titulo: 'Ese peleón no existe',
+      texto: 'Puede que el enlace esté mal copiado o que lo hayan retirado.',
+    };
+  if (estado === 429)
+    return {
+      titulo: 'Demasiadas vueltas',
+      texto: 'Has buscado rivales muchas veces seguidas. Espera un momento y vuelve a entrar.',
+    };
+  return {
+    titulo: 'No se han podido traer los rivales',
+    texto: 'Revisa la conexión y vuelve a probar.',
+  };
+}
+
+function MisCifras({ yo }: { yo: Yo }) {
+  if (yo.isPending) return <EsperaCifras />;
+  if (yo.data === undefined) return null;
+  return (
+    <TusCifras
+      brute={yo.data}
+      cara={<CabezaRetrato appearance={yo.data.appearance} slug={yo.data.slug} size={36} />}
+    />
+  );
+}
+
+function Filtro({ arena }: { arena: Arena }) {
+  const { pestana, elegirPestana, carrusel, rivales, elegido } = arena;
+  return (
+    <div className="pestanas" role="group" aria-label="Contra quién pelear">
+      {PESTANAS.map((p) => (
+        <button
+          key={p.texto}
+          type="button"
+          className="boton"
+          aria-pressed={pestana === p}
+          onClick={() => elegirPestana(p)}
+        >
+          {p.texto}
+        </button>
+      ))}
+      {carrusel.activo && rivales.length > 1 && elegido !== undefined && (
+        <span className="apagado rivales-cuenta">
+          {carrusel.indice + 1} de {rivales.length}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Rivales({ arena }: { arena: Arena }) {
+  const {
+    yo,
+    carruselRivales,
+    opponents,
+    rivales,
+    fight,
+    hayFinal,
+    carrusel,
+    elegido,
+    tocar,
+    pestana,
+  } = arena;
+  const { centrar, enfocar } = carrusel;
+
   // En el carrusel solo entra en el Tab lo que esta centrado, y las flechas pasan de uno a
   // otro: con todas en el Tab, llegar al boton de pelear cambiaba de rival por el camino.
   const enTab = (i: number) => (carrusel.activo && carrusel.indice !== i ? -1 : undefined);
 
-  // Solo un 403 quiere decir que no es tuyo; un 404, un limite o la red caida son otra cosa.
-  if (opponents.error) {
-    const estado = opponents.error instanceof ApiError ? opponents.error.status : 0;
-    const [titulo, texto] =
-      estado === 403
-        ? ['Aquí no pintas nada', 'Solo el dueño de un peleón puede buscarle pelea.']
-        : estado === 404
-          ? [
-              'Ese peleón no existe',
-              'Puede que el enlace esté mal copiado o que lo hayan retirado.',
-            ]
-          : estado === 429
-            ? [
-                'Demasiadas vueltas',
-                'Has buscado rivales muchas veces seguidas. Espera un momento y vuelve a entrar.',
-              ]
-            : ['No se han podido traer los rivales', 'Revisa la conexión y vuelve a probar.'];
-    return (
-      <Pagina>
-        <h1>{titulo}</h1>
-        <p className="apagado">{texto}</p>
-        <Link to={`/b/${slug}`}>Volver a la ficha</Link>
-      </Pagina>
-    );
-  }
-
-  const tusCifras = yo.isPending ? (
-    <EsperaCifras />
-  ) : (
-    yo.data !== undefined && (
-      <TusCifras
-        brute={yo.data}
-        cara={<CabezaRetrato appearance={yo.data.appearance} slug={yo.data.slug} size={36} />}
-      />
-    )
-  );
-
   return (
-    <Pagina
-      volver={{ a: `/b/${slug}`, texto: 'Volver a la ficha' }}
-      cabecera={{ titulo: 'Elige rival', junto: <AyudaPeleas /> }}
-    >
-      <div className="pestanas" role="group" aria-label="Contra quién pelear">
-        {PESTANAS.map((p) => (
-          <button
-            key={p.texto}
-            type="button"
-            className="boton"
-            aria-pressed={pestana === p}
-            onClick={() => {
-              setPestana(p);
-              setTocado(null);
-            }}
-          >
-            {p.texto}
-          </button>
-        ))}
-        {carrusel.activo && rivales.length > 1 && elegido !== undefined && (
-          <span className="apagado rivales-cuenta">
-            {carrusel.indice + 1} de {rivales.length}
-          </span>
-        )}
-      </div>
+    <>
       {opponents.isPending && (
         <p className="solo-lector" role="status">
           Buscando rivales…
@@ -210,9 +255,6 @@ export function ArenaPage() {
       {opponents.data !== undefined && rivales.length === 0 && (
         <p className="apagado">{pestana.nadie}</p>
       )}
-      {/* En el movil van bajo el carrusel: encima dejaban al rival tapado por la barra. */}
-      {/* En el carrusel no: cada tarjeta ya pone tus cifras junto a las del rival. */}
-      {!carrusel.activo && tusCifras}
       <div
         // Otra pestana, otra caja: las tarjetas de espera guardarian el scroll de la anterior.
         key={pestana.texto}
@@ -261,7 +303,7 @@ export function ArenaPage() {
               tabIndex={enTab(i)}
               disabled={fight.isPending}
               seleccionada={elegido?.slug === rival.slug}
-              onClick={() => setTocado(rival.slug)}
+              onClick={() => tocar(rival.slug)}
             >
               <div className="ficha-mini">
                 <Fighter
@@ -314,14 +356,55 @@ export function ArenaPage() {
           {elegido !== undefined && `${elegido.name}, ${carrusel.indice + 1} de ${rivales.length}`}
         </p>
       )}
+    </>
+  );
+}
+
+function ErrorAlPelear({ fight }: { fight: Arena['fight'] }) {
+  if (!fight.error) return null;
+  return (
+    <p className="error" role="alert">
+      {fight.error instanceof ApiError ? fight.error.message : 'No se ha podido pelear'}
+    </p>
+  );
+}
+
+/** Lo que dice el boton de pelear. */
+function textoDePelear({ fight, opponents, elegido }: Arena): string {
+  if (fight.isPending) return 'Peleando…';
+  if (opponents.isPending) return 'Buscando…';
+  return elegido === undefined ? 'Elige rival' : `Pelear contra ${elegido.name}`;
+}
+
+/** En el movil: la pagina entera, con el carrusel y la barra de pelear al pie. */
+export function ArenaPagina({ slug, yo }: { slug: string; yo: Yo }) {
+  const arena = useArena(slug, yo, 0);
+  const { opponents, rivales, fight, carrusel, elegido } = arena;
+  const fallo = falloDe(arena);
+
+  if (fallo !== null) {
+    return (
+      <Pagina>
+        <h1>{fallo.titulo}</h1>
+        <p className="apagado">{fallo.texto}</p>
+        <Link to={`/b/${slug}`}>Volver a la ficha</Link>
+      </Pagina>
+    );
+  }
+
+  return (
+    <Pagina
+      volver={{ a: `/b/${slug}`, texto: 'Volver a la ficha' }}
+      cabecera={{ titulo: 'Elige rival', junto: <AyudaPeleas /> }}
+    >
+      <Filtro arena={arena} />
+      {/* En el carrusel no: cada tarjeta ya pone tus cifras junto a las del rival. */}
+      {!carrusel.activo && <MisCifras yo={yo} />}
+      <Rivales arena={arena} />
       {/* Junto al boton que lo provoca: arriba quedaba fuera de la vista. */}
-      {fight.error && (
-        <p className="error" role="alert">
-          {fight.error instanceof ApiError ? fight.error.message : 'No se ha podido pelear'}
-        </p>
-      )}
-      {/* En el movil siempre a la vista, y apagada mientras se desliza: el nombre del
-          boton es el de quien estaba, no el de quien esta pasando. */}
+      <ErrorAlPelear fight={fight} />
+      {/* Con el carrusel siempre a la vista, y apagada mientras se desliza: el nombre del
+          boton es el de quien estaba, no el de quien esta pasando. Con la lista, al tocar. */}
       {(elegido !== undefined ||
         (carrusel.activo && (opponents.isPending || rivales.length > 0))) && (
         <Confirmar
@@ -330,15 +413,68 @@ export function ArenaPage() {
             if (elegido !== undefined) fight.mutate(elegido.slug);
           }}
         >
-          {fight.isPending
-            ? 'Peleando…'
-            : opponents.isPending
-              ? 'Buscando…'
-              : elegido === undefined
-                ? 'Elige rival'
-                : `Pelear contra ${elegido.name}`}
+          {textoDePelear(arena)}
         </Confirmar>
       )}
     </Pagina>
+  );
+}
+
+/**
+ * En escritorio: sobre la ficha. Tus cifras van en el pie, junto al boton, para comparar
+ * sin perderlas al bajar por la lista. `vez` es tambien su `key`: se monta de nuevo en
+ * cada apertura y sigue montado al cerrar, para irse animado.
+ */
+export function ArenaModal({
+  slug,
+  yo,
+  vez,
+  abierto,
+  alCerrar,
+}: {
+  slug: string;
+  yo: Yo;
+  vez: number;
+  abierto: boolean;
+  alCerrar: () => void;
+}) {
+  const arena = useArena(slug, yo, vez);
+  const { fight, elegido } = arena;
+  const fallo = falloDe(arena);
+
+  if (fallo !== null) {
+    return (
+      <Modal abierto={abierto} alCerrar={alCerrar} titulo={fallo.titulo}>
+        <p className="apagado">{fallo.texto}</p>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      alCerrar={alCerrar}
+      titulo="Elige rival"
+      junto={<AyudaPeleas />}
+      className="arena-modal"
+      pie={
+        <>
+          <ErrorAlPelear fight={fight} />
+          <MisCifras yo={yo} />
+          <Boton
+            tipo="principal"
+            disabled={fight.isPending || elegido === undefined}
+            onClick={() => {
+              if (elegido !== undefined) fight.mutate(elegido.slug);
+            }}
+          >
+            {textoDePelear(arena)}
+          </Boton>
+        </>
+      }
+    >
+      <Filtro arena={arena} />
+      <Rivales arena={arena} />
+    </Modal>
   );
 }

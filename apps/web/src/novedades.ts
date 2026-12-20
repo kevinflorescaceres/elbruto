@@ -68,6 +68,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'junto a tus cifras salen tu cara y tu nivel, y el «?» del título explica qué es cada tipo de pelea.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Buscar pelea en el ordenador',
+        texto:
+          'los rivales se abren en una ventana sobre la ficha, sin salir de ella. Tus cifras quedan abajo, junto al botón de pelear, para comparar.',
+      },
     ],
   },
   {
