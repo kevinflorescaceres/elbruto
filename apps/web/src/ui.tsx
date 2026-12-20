@@ -218,6 +218,8 @@ function Navegacion({ novedad }: { novedad: boolean }) {
  */
 export interface Cabecera {
   titulo: ReactNode;
+  /** Junto al titulo pero fuera del h1: un boton de ayuda. */
+  junto?: ReactNode;
   /** Una frase debajo, en papel. */
   bajada?: ReactNode;
   /** Lo que va al lado o debajo del titulo: el escenario de la portada, cifras... */
@@ -352,7 +354,14 @@ export function Pagina({
             <div className="cabecera-dentro">
               <div className="cabecera-texto">
                 {enlaceVolver}
-                <h1>{cabecera.titulo}</h1>
+                {cabecera.junto === undefined ? (
+                  <h1>{cabecera.titulo}</h1>
+                ) : (
+                  <div className="cabecera-titulo-fila">
+                    <h1>{cabecera.titulo}</h1>
+                    {cabecera.junto}
+                  </div>
+                )}
                 {cabecera.bajada !== undefined && (
                   <p className="cabecera-bajada">{cabecera.bajada}</p>
                 )}
@@ -397,6 +406,8 @@ export function Tarjeta({
 }
 
 interface BotonProps {
+  /** -1 en lo que se recorre con flechas, como el carrusel de la arena. */
+  tabIndex?: number | undefined;
   children: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
@@ -410,6 +421,7 @@ export function Boton({
   disabled,
   tipo = 'secundario',
   type = 'button',
+  tabIndex,
 }: BotonProps) {
   return (
     <button
@@ -417,6 +429,7 @@ export function Boton({
       className={tipo === 'principal' ? 'boton principal' : 'boton'}
       onClick={onClick}
       disabled={disabled}
+      tabIndex={tabIndex}
     >
       {children}
     </button>
@@ -553,8 +566,11 @@ export function TarjetaBoton({
   alPasar,
   seleccionada,
   bloqueada,
+  tabIndex,
 }: {
   children: ReactNode;
+  /** -1 en lo que se recorre con flechas, como el carrusel de la arena. */
+  tabIndex?: number | undefined;
   disabled?: boolean;
   /**
    * No se puede elegir, pero sigue en el orden del Tab para leer por que
@@ -570,6 +586,7 @@ export function TarjetaBoton({
   return (
     <button
       className="tarjeta tarjeta-boton"
+      tabIndex={tabIndex}
       disabled={disabled}
       aria-disabled={bloqueada || undefined}
       aria-pressed={seleccionada}
@@ -649,23 +666,42 @@ export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) 
 
 /**
  * Tus cifras, en una linea, donde se decide algo que depende de ellas: la arena y
- * la subida de nivel. Antes habia que acordarse de la ficha.
+ * la subida de nivel. Antes habia que acordarse de la ficha. Con `cara`, tambien el
+ * nivel: en la subida sobran los dos, los ensena el escenario de arriba. La cara viene de
+ * fuera para no meter el arte en este modulo, que cargan todas las paginas.
  */
 export function TusCifras({
   brute,
+  cara,
 }: {
-  brute: { name: string; maxHp: number; pets: readonly string[] } & Record<Campo, number>;
+  brute: {
+    name: string;
+    level: number;
+    maxHp: number;
+    pets: readonly string[];
+  } & Record<Campo, number>;
+  cara?: ReactNode;
 }) {
   return (
-    <p className="tus-cifras">
-      <strong>{brute.name}</strong>
-      <span>Vida {brute.maxHp}</span>
-      {ESTADISTICAS.map(([etiqueta, campo]) => (
-        <span key={campo}>
-          {etiqueta} {cifraEnCombate(brute, campo)}
-        </span>
-      ))}
-    </p>
+    <div className="tus-cifras">
+      {cara}
+      <div className="tus-cifras-datos">
+        <p className="tus-cifras-quien">
+          <strong>{brute.name}</strong>
+          {cara !== undefined && <span>Nivel {brute.level}</span>}
+        </p>
+        <p className="tus-cifras-numeros">
+          <span>
+            Vida <b>{brute.maxHp}</b>
+          </span>
+          {ESTADISTICAS.map(([etiqueta, campo]) => (
+            <span key={campo}>
+              {etiqueta} <b>{cifraEnCombate(brute, campo)}</b>
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
   );
 }
 

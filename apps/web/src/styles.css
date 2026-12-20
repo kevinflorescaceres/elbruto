@@ -258,6 +258,38 @@ time {
   text-shadow: 0 2px 8px rgb(0 0 0 / 45%);
 }
 
+.cabecera-titulo-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+}
+
+/* Solo el «?» (el nombre va en aria-label), con 44 px de toque que no engordan el cartel. */
+.ayuda-abrir {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  margin-block: -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--oro);
+}
+
+.ayuda-abrir:focus-visible {
+  outline-color: var(--oro);
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .ayuda-abrir:hover:not(:disabled) {
+    background: none;
+    color: var(--papel-claro);
+  }
+}
+
 .cabecera-bajada {
   margin: var(--e-3) 0 0;
   max-width: 36ch;
@@ -870,6 +902,7 @@ time {
 }
 
 .rival-nombre {
+  overflow-wrap: anywhere;
   font-size: var(--t-entrada);
   line-height: 1.2;
   margin-bottom: var(--e-1);
@@ -879,9 +912,21 @@ time {
  * El rival que va dos o tres niveles por delante. Es un riesgo que se elige, no
  * algo ganado: tinta, no oro (The Cartel Rule), y sin verde ni rojo.
  */
+/* Racha y gigante, en la esquina de arriba de la tarjeta. */
+.rival-sellos {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--e-1);
+  margin-left: auto;
+}
+
+.rival-sellos > .sello-racha {
+  margin: 0;
+}
+
 .marca-gigante {
-  align-self: flex-start;
-  margin-bottom: var(--e-1);
   padding: 0 var(--e-1);
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
@@ -893,11 +938,16 @@ time {
   line-height: 1.3;
 }
 
-/* "Mostrar mas" bajo la rejilla de la arena, y su aviso cuando no queda nadie. */
+/* "Mostrar mas" al final de los rivales, y su aviso cuando no queda nadie. */
 .mas-rivales {
+  grid-column: 1 / -1;
   display: flex;
   justify-content: center;
-  margin: var(--e-4) 0 0;
+  margin: var(--e-1) 0 0;
+}
+
+.mas-rivales p {
+  margin: 0;
 }
 
 .campo-crece {
@@ -905,22 +955,62 @@ time {
   min-width: 0;
 }
 
-/* Tus cifras, en una linea compacta encima de una eleccion. */
+/* Tus cifras junto a una eleccion. Sin caja: no se pulsa, y competia con las tarjetas.
+   En una linea si hay ancho; si no, las cifras bajo el nombre. */
 .tus-cifras {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-1) var(--e-3);
+  align-items: center;
+  gap: var(--e-2);
   margin: 0 0 var(--e-4);
-  padding: var(--e-2) var(--e-3);
-  background: var(--papel-hondo);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio);
-  font-size: var(--t-apoyo);
+  font-size: var(--t-meta);
+  line-height: 1.3;
+}
+
+.tus-cifras > svg {
+  flex: none;
+}
+
+.tus-cifras-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--e-4);
+  min-width: 0;
+}
+
+.tus-cifras-quien,
+.tus-cifras-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--e-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.tus-cifras-quien strong {
+  min-width: 0;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-cuerpo);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.tus-cifras-quien span {
+  font-weight: 700;
+}
+
+.tus-cifras-numeros {
+  color: var(--apagado);
   font-variant-numeric: tabular-nums;
 }
 
-.tus-cifras strong {
-  font-family: var(--letra-titulo);
+.tus-cifras-numeros span {
+  white-space: nowrap;
+}
+
+.tus-cifras-numeros b {
+  color: var(--tinta);
 }
 
 /* Elegida y sin confirmar: borde de acento y fondo hondo, que se vea cual. */
@@ -957,6 +1047,8 @@ time {
 .confirmar .boton {
   width: 100%;
   max-width: 24rem;
+  /* Un nombre largo sin espacios se salia del boton. */
+  overflow-wrap: anywhere;
 }
 
 /* "Buscar pelea" apagado con su porque al lado: sin el, parece roto. */
@@ -983,6 +1075,168 @@ time {
 /* En la rejilla separa el gap: el margen de la tarjeta se sumaba y lo doblaba. */
 .rejilla > .tarjeta {
   margin-bottom: 0;
+}
+
+/*
+ * Los rivales de la arena en el movil: uno grande, centrado, y asoma el siguiente. Se
+ * desliza con el scroll del navegador; useCarrusel.ts (mismo corte) dice quien ha quedado.
+ */
+@media (max-width: 47.99rem) {
+  .rivales {
+    display: flex;
+    /* De borde a borde de la pantalla, por encima del margen de `main`. */
+    margin-inline: calc(var(--e-4) * -1);
+    /* Arriba y abajo, sitio para el canto y el foco: el scroll recorta los dos ejes. */
+    padding: var(--e-2) 8%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rivales::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rivales > * {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .rivales .ficha-mini {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .rivales .ficha-mini > svg {
+    max-width: 100%;
+    height: clamp(92px, calc(42svh - 140px), 220px);
+  }
+
+  .rivales .rival-datos {
+    align-items: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .rivales > .tarjeta {
+    position: relative;
+  }
+
+  /* Gigante a la izquierda y racha a la derecha, con el peleon en medio. */
+  .rivales .rival-sellos {
+    position: absolute;
+    top: var(--e-3);
+    inset-inline: var(--e-3);
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .rivales .rival-sellos > .sello-racha {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .rivales .mas-rivales {
+    align-items: center;
+    margin: 0;
+    border: var(--borde) dashed var(--linea);
+    border-radius: var(--radio);
+  }
+
+  /* En la fila de las pestanas, a la derecha: bajo el carrusel lo tapaba la barra. */
+  /* Tres pestanas y la cuenta en una linea, tambien a 360. */
+  main:has(.rivales) .pestanas .boton {
+    padding-inline: var(--e-3);
+  }
+
+  .rivales-cuenta {
+    align-self: center;
+    margin-left: auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rivales-debajo {
+    margin-top: var(--e-2);
+  }
+}
+
+/* Moviles bajos: el cartel y la tarjeta se aprietan para que el rival
+   quepa entero sobre la barra de pelear. */
+@media (max-width: 47.99rem) and (max-height: 43rem) {
+  .cabecera:has(+ main .rivales) .cabecera-dentro {
+    padding-block: var(--e-3);
+  }
+
+  .cabecera + main:has(.rivales) {
+    padding-top: var(--e-4);
+  }
+
+  .rivales > .tarjeta {
+    padding-block: var(--e-3);
+  }
+
+  .rivales .ficha-mini > svg {
+    height: clamp(76px, calc(42svh - 148px), 220px);
+  }
+}
+
+/* En horizontal no hay alto para la columna: el retrato al lado, como en la rejilla, y
+   volver y el titulo en una linea. */
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  .cabecera:has(+ main .rivales) .cabecera-dentro {
+    padding-block: var(--e-2);
+  }
+
+  .cabecera:has(+ main .rivales) .cabecera-texto {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cabecera:has(+ main .rivales) h1 {
+    font-size: var(--t-entrada);
+  }
+
+  .cabecera:has(+ main .rivales) .volver {
+    margin: 0;
+  }
+
+  .cabecera + main:has(.rivales) {
+    padding-top: var(--e-2);
+  }
+
+  main:has(.rivales) .pestanas {
+    margin-bottom: 0;
+  }
+
+  .rivales > .tarjeta {
+    padding-block: var(--e-2);
+  }
+
+  .rivales .ficha-mini {
+    flex-direction: row;
+    justify-content: center;
+    text-align: left;
+  }
+
+  .rivales .ficha-mini > svg {
+    height: 92px;
+  }
+
+  .rivales .rival-datos {
+    align-items: flex-start;
+  }
+
+  main:has(.rivales) .confirmar {
+    padding-block: var(--e-1);
+  }
 }
 
 .fila {
@@ -2053,6 +2307,7 @@ details.novedad-categoria[open] summary {
   cursor: pointer;
 }
 
+.ayuda-abrir::before,
 .que-hace-abrir::before {
   content: '?' / '';
   display: grid;
@@ -2065,6 +2320,13 @@ details.novedad-categoria[open] summary {
   font-size: 14px;
   font-weight: 800;
   line-height: 1;
+}
+
+/* Junto al titulo acompana, no compite: un poco menor que en la ficha. */
+.ayuda-abrir::before {
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
 }
 
 /* Sin el rojo de los botones: subraya, como un enlace. */
@@ -2668,12 +2930,6 @@ details.novedad-categoria[open] summary {
 
 .sello-racha[data-escalon='3'] {
   background: var(--oro);
-}
-
-/* En la arena, bajo el nombre como la marca de gigante. */
-.rival-datos > .sello-racha {
-  align-self: flex-start;
-  margin: 0 0 var(--e-1);
 }
 
 /*
@@ -6531,6 +6787,24 @@ body:has(main.ancha) .pie {
   vertical-align: middle;
 }
 
+/* La silueta de quien aun no ha llegado, en la arena. */
+.rival-espera svg,
+.cifras-espera svg {
+  flex: none;
+  fill: color-mix(in srgb, var(--tinta) 18%, transparent);
+}
+
+/* El interlineado de los botones, que es lo que son las tarjetas de verdad. */
+.rival-espera {
+  border-color: var(--linea);
+  line-height: normal;
+}
+
+/* Mientras buscan no hay nada que deslizar. */
+.rivales[aria-busy='true'] {
+  overflow-x: hidden;
+}
+
 .esq-fila {
   box-sizing: border-box;
   min-height: 51px;
@@ -6598,12 +6872,16 @@ body:has(main.ancha) .pie {
 }
 
 /* A los 300 ms: una espera corta no parpadea. La que sigue a otra sale ya. */
-.esqueleto:not(.seguida) {
+.esqueleto:not(.seguida),
+.rival-espera,
+.cifras-espera {
   animation: esq-asoma 0s 0.3s both;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .esq-hueco {
+  .esq-hueco,
+  .rival-espera svg,
+  .cifras-espera svg {
     animation: esq-late 1.6s ease-in-out infinite;
   }
 }

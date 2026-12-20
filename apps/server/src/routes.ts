@@ -458,36 +458,27 @@ export function registerRoutes(
     // por nivel, cambiar a un salto por offset aleatorio.
     // Primero la gente, luego bots para rellenar: el juego es pelear con otros
     // jugadores y los bots estan para que nunca falte rival. Con `solo=bots`,
-    // solo bots: es la pestana para entrenar.
-    const buscar = (desde: number, hasta: number, limite: number) =>
+    // solo bots: es la pestana para entrenar. Los gigantes van en la suya, un riesgo que
+    // se elige: ni llenan la arena ni hay que pasar por todos para llegar a uno.
+    const [desde, hasta] =
+      solo === 'gigantes'
+        ? [row.level + GIGANTE_DESDE, row.level + NIVELES_ARRIBA]
+        : [row.level - NIVELES_ABAJO, row.level + GIGANTE_DESDE - 1];
+    const opponents =
       solo === 'bots'
-        ? prisma.$queryRaw<{ id: string }[]>`
+        ? await prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND "isBot" = true
         AND slug <> ALL(${excluir}::text[])
-      ORDER BY random() LIMIT ${limite}`
-        : prisma.$queryRaw<{ id: string }[]>`
+      ORDER BY random() LIMIT ${ARENA_RIVALES}`
+        : await prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND id <> ${row.id}
         AND ("keeperId" IS NULL OR "keeperId" <> ${row.keeperId ?? ''})
         AND slug <> ALL(${excluir}::text[])
-      ORDER BY "isBot" ASC, random() LIMIT ${limite}`;
-
-    // El ultimo hueco es para un gigante, si lo hay: un riesgo que se elige, no
-    // algo que llene la arena. Sin gigante, seis rivales de tu nivel. Las tandas
-    // de "Mostrar mas" (con `excluir`) no traen gigante: uno por visita basta.
-    const otraTanda = excluir.length > 0;
-    const gigante = otraTanda
-      ? []
-      : await buscar(row.level + GIGANTE_DESDE, row.level + NIVELES_ARRIBA, 1);
-    const normales = await buscar(
-      row.level - NIVELES_ABAJO,
-      row.level + GIGANTE_DESDE - 1,
-      ARENA_RIVALES - gigante.length,
-    );
-    const opponents = [...normales, ...gigante];
+      ORDER BY "isBot" ASC, random() LIMIT ${ARENA_RIVALES}`;
 
     const rows = await prisma.brute.findMany({
       where: { id: { in: opponents.map((o) => o.id) } },

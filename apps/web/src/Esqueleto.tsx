@@ -64,6 +64,55 @@ function FormaFicha() {
   );
 }
 
+/** Una tarjeta de la arena sin rival: la silueta y sus cuatro lineas, con sus medidas. */
+export function EsperaRival() {
+  return (
+    <div className="tarjeta rival-espera" aria-hidden="true">
+      <div className="ficha-mini">
+        {/* El mismo encuadre que Fighter: toma su alto en cada pantalla. */}
+        <svg viewBox="-58 -128 116 136" height={92}>
+          <path d="M-14-113h28q7 0 7 7v24q0 7-7 7h-28q-7 0-7-7v-24q0-7 7-7ZM-22-72h44q6 0 6 6v28q0 4-4 4h-6v4h-36v-4h-6q-4 0-4-4v-28q0-6 6-6ZM-18-27h16v25h-16ZM2-27h16v25h-16Z" />
+        </svg>
+        <div className="rival-datos">
+          <strong className="rival-nombre">
+            <Hueco ancho="7rem" />
+          </strong>
+          <span className="apagado">
+            <Hueco ancho="8rem" />
+          </span>
+          <span className="apagado">
+            <Hueco ancho="9rem" />
+          </span>
+          <span className="apagado">
+            <Hueco ancho="10rem" />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** La franja de tus cifras (TusCifras, con cara) antes de llegar. */
+export function EsperaCifras() {
+  return (
+    <div className="tus-cifras cifras-espera" aria-hidden="true">
+      <svg viewBox="0 0 36 36" width={36} height={36}>
+        <circle cx="18" cy="18" r="14" />
+      </svg>
+      <div className="tus-cifras-datos">
+        <p className="tus-cifras-quien">
+          <strong>
+            <Hueco ancho="8rem" />
+          </strong>
+        </p>
+        <p className="tus-cifras-numeros">
+          <Hueco ancho="14rem" />
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Las filas del ranking, sin nombres. */
 export function ListaVacia({ filas, cabecera }: { filas: number; cabecera?: boolean }) {
   return (
