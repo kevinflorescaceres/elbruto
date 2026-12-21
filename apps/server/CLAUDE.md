@@ -11,6 +11,10 @@ tabla `Feedback` y avisa al movil por ntfy si existe `NTFY_URL` (secreto, leido 
 `~/.config/camorra/ntfy-url`; el tema de ntfy.sh lo lee cualquiera que lo sepa). Sin la
 variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-feedback`.
 
+**Tasas de victoria:** `pnpm admin tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]` cuenta cuánto ganan
+los jugadores según el nivel del rival (de los snapshots de cada pelea), por grupos y por atacante. Solo lee
+(transacción READ ONLY). En producción: `kamal app exec --reuse "pnpm admin tasas-victoria --desde ..."`.
+
 **Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de
 `~/.config/camorra/resend-api-key`; `MAIL_FROM` en `deploy.yml`, y su dominio debe estar verificado en Resend).
 Sin la clave, en produccion pedir un enlace responde 503; entrar con contrasena va igual. Detalle en `plan.md` §4.

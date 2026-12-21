@@ -7,13 +7,15 @@
  *   pnpm admin delete <slug>
  *   pnpm admin botificar <slug> [<slug> ...]
  *   pnpm admin recalcular-rachas
+ *   pnpm admin tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]   (solo lee)
  */
-import { createBrute } from '@camorra/engine';
+import { createBrute, ENGINE_VERSION } from '@camorra/engine';
 import { appearanceSchema } from '@camorra/shared';
 import { botificar } from './botificar.js';
 import { asJson, prisma } from './db.js';
 import { checkName } from './names.js';
 import { recalcularRachas } from './rachas.js';
+import { tasasVictoria } from './tasasVictoria.js';
 import { paraTerminal as t } from './terminal.js';
 
 const [command, ...args] = process.argv.slice(2);
@@ -107,12 +109,54 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'tasas-victoria': {
+      const opcion = (nombre: string) => {
+        const i = args.indexOf(`--${nombre}`);
+        return i === -1 ? undefined : args[i + 1];
+      };
+      const numero = (nombre: string) => {
+        const valor = opcion(nombre);
+        return valor === undefined ? undefined : Number(valor);
+      };
+      const filtro = { motor: numero('motor'), desde: opcion('desde'), minPeleas: numero('min') };
+      const tasas = await tasasVictoria(filtro);
+      const { total } = tasas;
+      console.log(
+        `motor ${filtro.motor ?? ENGINE_VERSION}${filtro.desde ? ` desde ${filtro.desde}` : ''}: ` +
+          `${total.peleas} peleas de ${total.atacantes} atacantes, gana ${total.gana ?? '-'} %`,
+      );
+      console.log('\n== por diferencia de nivel (rival menos atacante)');
+      tabla(tasas.porDiferencia);
+      console.log('\n== por grupo, segun cuanto ganan contra su nivel (8+ peleas a su nivel)');
+      tabla(tasas.porGrupo);
+      console.log(`\n== por atacante (${filtro.minPeleas ?? 15}+ peleas), los que mas van al -1 primero`);
+      tabla(tasas.porAtacante);
+      break;
+    }
+
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]',
       );
       process.exitCode = 1;
   }
+}
+
+/** Filas como columnas alineadas; un nulo (sin peleas en esa casilla) sale como «-». */
+function tabla(filas: readonly object[]): void {
+  if (filas.length === 0) {
+    console.log('(nada)');
+    return;
+  }
+  const columnas = Object.keys(filas[0]!);
+  const celdas = filas.map((f) =>
+    columnas.map((c) => String((f as Record<string, unknown>)[c] ?? '-')),
+  );
+  const anchos = columnas.map((c, i) => Math.max(c.length, ...celdas.map((fila) => fila[i]!.length)));
+  const linea = (valores: string[]) =>
+    valores.map((v, i) => (i === 0 ? v.padEnd(anchos[i]!) : v.padStart(anchos[i]!))).join('  ');
+  console.log(linea(columnas));
+  for (const fila of celdas) console.log(linea(fila));
 }
 
 await main();
