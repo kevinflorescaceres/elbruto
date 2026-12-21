@@ -161,7 +161,7 @@ test('con un nombre largo la barra sigue en una fila', async ({ page }) => {
   await crear(page, '/', `Maximiliano Wgrande${aleatorio()}`);
   for (const width of [768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    const marca = await page.locator('.marca-con-sello').boundingBox();
+    const marca = await page.locator('.barra-superior .marca-con-sello').boundingBox();
     const opina = await page.locator('.opinar-barra').boundingBox();
     const centro = (c: typeof marca): number => (c === null ? NaN : c.y + c.height / 2);
     expect(Math.abs(centro(marca) - centro(opina)), `a ${width} px`).toBeLessThan(4);
@@ -191,8 +191,8 @@ test('lo de menos prioridad va en «Más», y al fondo del menu en el movil', as
   await expect(mas).toBeHidden();
   const enlaces = await nav.getByRole('link').allInnerTexts();
   expect(enlaces.slice(-3).map((t) => t.split('\n')[0]?.replace(/ \(.*/, '').trim())).toEqual([
-    '2v2',
     'Glosario',
     'Novedades',
+    'Opciones',
   ]);
 });

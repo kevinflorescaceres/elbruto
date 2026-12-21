@@ -74,10 +74,17 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
   const fin = mia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });
   const revancha = fin.getByRole('button', { name: 'Revancha' });
   await mia.getByRole('button', { name: 'Ir al final' }).click();
-  await revancha.click();
-  await expect(mia).not.toHaveURL(primera);
-  await expect(mia).toHaveURL(/\/fight\//);
-  await expect(mia.getByRole('heading', { level: 1 })).toHaveText(titulo);
+  await expect(fin).toBeVisible();
+  // Quien gana no pide revancha: el boton sale apagado. Quien pierde la juega.
+  if ((await mia.getByRole('dialog', { name: 'Ganaste' }).count()) > 0) {
+    await expect(revancha).toBeDisabled();
+    await expect(revancha).toHaveAttribute('title', /heridas/);
+  } else {
+    await revancha.click();
+    await expect(mia).not.toHaveURL(primera);
+    await expect(mia).toHaveURL(/\/fight\//);
+    await expect(mia.getByRole('heading', { level: 1 })).toHaveText(titulo);
+  }
 
   // Sin la sesion, el resultado sigue en el historial, pero el peleon ya no es suyo.
   await mio.clearCookies();
@@ -222,7 +229,7 @@ test('el punto de novedades se apaga al verlas y no vuelve', async ({ page }) =>
   await mas.click();
   await expect(page.locator('.punto-novedad:visible')).toHaveCount(1);
   await page
-    .getByRole('navigation')
+    .getByRole('navigation', { name: 'Principal' })
     .getByRole('link', { name: /Novedades/ })
     .click();
   await expect(page.getByRole('heading', { name: 'Novedades' })).toBeVisible();

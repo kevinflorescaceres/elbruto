@@ -15,6 +15,7 @@ import { Modal } from '../Modal.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
+import { peleonDeHoy } from '../portada.js';
 import { TarjetaPeleon } from '../TarjetaPeleon.js';
 import {
   cuantosSeVen,
@@ -410,7 +411,7 @@ export function Home() {
   // quien vuelve veria un instante la de bienvenida.
   if (me.isPending) {
     return (
-      <Pagina esperando>
+      <Pagina esperando portada>
         <Esqueleto forma="lista" />
       </Pagina>
     );
@@ -460,7 +461,7 @@ export function Home() {
           };
 
   return (
-    <Pagina cabecera={cabecera}>
+    <Pagina cabecera={cabecera} portada>
       {/* Antes que la tarjeta del recien creado: al cerrarse devuelve el foco al boton
           que lo abrio, y despues la tarjeta se lo lleva a su titulo. */}
       {(creado !== null || veterano) && (
@@ -487,9 +488,11 @@ export function Home() {
             hoy={hoy.data}
             error={hoy.isError}
             reintentar={() => void hoy.refetch()}
+            crearOtro={crearOtro}
           />
-          {/* Con varios, la lista y «Crear otro» estan en «Mis peleones». */}
-          {misPeleones.length === 1 && (
+          {/* Con varios, la lista y «Crear otro» estan en «Mis peleones». Sin peleas, ya lo
+              ofrece «Mañana, más». */}
+          {misPeleones.length === 1 && peleonDeHoy(misPeleones)?.tipo !== 'esperar' && (
             <section className="portada-seccion" aria-labelledby="otro-peleon-titulo">
               <div className="titulo-con-accion">
                 <h2 id="otro-peleon-titulo">¿Otro peleón?</h2>

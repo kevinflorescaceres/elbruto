@@ -2171,28 +2171,109 @@ th {
   outline: none;
 }
 
-/* El pie de cada pagina: lo que se consulta, no lo que se juega. */
+/*
+ * El pie, solo en la portada: la madera de la barra de arriba cierra la pagina. La marca
+ * a la izquierda; lo que se consulta, en columnas con su rotulo en oro; la letra chica
+ * debajo, tras una raya.
+ */
 .pie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--e-5);
-  max-width: 52rem;
-  margin: 0 auto;
-  padding: var(--e-4) var(--e-4) var(--e-8);
-  border-top: 1px solid var(--linea);
+  margin-top: var(--e-12);
+  padding: var(--e-8) max(var(--e-4), calc((100% - 52rem) / 2)) var(--e-6);
+  background: var(--madera);
+  border-top: var(--borde) solid var(--tinta);
+  color: var(--papel);
   font-size: var(--t-apoyo);
-  color: var(--apagado);
 }
 
+.pie-dentro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: var(--e-8);
+}
+
+.pie-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-3);
+}
+
+.pie-marca .marca {
+  color: var(--oro);
+  font-family: var(--letra-titulo);
+}
+
+.pie-marca p {
+  margin: 0;
+  max-width: 24ch;
+}
+
+.pie-columnas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-6);
+}
+
+.pie-columnas h2 {
+  margin: 0 0 var(--e-2);
+  color: var(--oro);
+  font-size: var(--t-meta);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.pie-columnas ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Mas juntos que la barra: son listas para consultar, con 32 px siguen pasando de los 24 de WCAG. */
 .pie a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--toque);
+  min-height: 32px;
+  color: var(--papel);
+  text-decoration: none;
 }
 
-/* Con la barra de confirmar pegada al pie, el pie no queda debajo de ella. */
-main:has(.confirmar) + .pie,
-#contenido:has(.confirmar) + .pie {
+@media (hover: hover) {
+  .pie a:hover {
+    color: var(--oro);
+    text-decoration: underline;
+  }
+}
+
+.pie a[aria-current='page'] {
+  text-decoration: underline;
+}
+
+.pie :focus-visible {
+  outline-color: var(--oro);
+}
+
+.pie-letra-chica {
+  margin: var(--e-6) 0 0;
+  padding-top: var(--e-4);
+  border-top: 1px solid rgb(228 192 122 / 30%);
+  color: rgb(237 227 208 / 75%);
+  font-size: var(--t-meta);
+}
+
+@media (max-width: 40rem) {
+  .pie-dentro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e-6);
+  }
+
+  .pie-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Con la barra de confirmar pegada abajo, el pie no queda debajo de ella. */
+main:has(.confirmar) ~ .pie,
+#contenido:has(.confirmar) ~ .pie {
   padding-bottom: var(--e-16);
 }
 
@@ -4388,6 +4469,34 @@ a.boton {
   border-top: 1px solid var(--linea);
 }
 
+/* «A pelear» de la portada: buscar arriba y al azar debajo, del mismo ancho; luego el error. */
+.peleon-acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--e-2);
+}
+
+.peleon-acciones .peleon-error {
+  margin: 0;
+  text-align: right;
+}
+
+/* Sin peleas en ninguno: la invitacion a hacerse otro, bajo las tarjetas. */
+.hoy-otro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  margin-top: var(--e-4);
+}
+
+.hoy-otro p {
+  flex: 1 1 22rem;
+  margin: 0;
+}
+
 .peleones-mas {
   display: flex;
   justify-content: center;
@@ -6442,12 +6551,19 @@ button.ficha-con strong {
   white-space: nowrap;
 }
 
-/* Denunciar, discreto: en el pie, como un enlace mas, a la derecha. */
-.pie-extra {
-  margin-left: auto;
+/* Denunciar, discreto: al final de la pagina, bajo una raya, a la derecha. */
+.pie-suelto {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--e-4) var(--e-4) var(--e-8);
+  border-top: 1px solid var(--linea);
+  font-size: var(--t-apoyo);
+  color: var(--apagado);
 }
 
-.pie .denunciar {
+.pie-suelto .denunciar {
   min-height: var(--toque);
   padding: 0;
   border: 0;
@@ -6462,7 +6578,7 @@ button.ficha-con strong {
 }
 
 @media (hover: hover) {
-  .pie .denunciar:hover {
+  .pie-suelto .denunciar:hover {
     background: none;
     color: var(--tinta);
   }
@@ -6474,7 +6590,7 @@ body:has(main.ancha) .barra-superior {
   padding-inline: max(var(--e-4), calc((100% - 72rem) / 2));
 }
 
-body:has(main.ancha) .pie {
+body:has(main.ancha) .pie-suelto {
   width: calc(100% - 2 * var(--e-4));
   max-width: 72rem;
   padding-inline: 0;

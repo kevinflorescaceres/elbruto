@@ -311,7 +311,7 @@ export function FinCombate({
     } else if (b.fightsLeftToday > 0) {
       accion = (
         <div className="fin-botones">
-          <Revancha mio={b} rival={rival} />
+          <Revancha mio={b} rival={rival} gano={gano === true} />
           <BuscarPelea slug={b.slug} quedan={b.fightsLeftToday} />
         </div>
       );
@@ -320,6 +320,12 @@ export function FinCombate({
           ? 'Te queda 1 pelea hoy.'
           : `Te quedan ${b.fightsLeftToday} peleas hoy.`;
     } else {
+      // Sin peleas, lo que queda por hacer esta en los otros peleones.
+      accion = (
+        <Link to="/mis-peleones" className="boton principal">
+          Ir a mis peleones
+        </Link>
+      );
       agotado = (
         <>
           Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
