@@ -20,7 +20,7 @@ crear rivalidades entre peleones concretos y para informar al elegir rival.
 
 - Contar el 2v2: no toca `wins`/`losses` y queda fuera.
 - Crear una racha de días seguidos peleando o un «cortarrachas» como tipo de racha.
-- Dar XP extra por ganar a un gigante.
+- Dar XP extra por ganar a un gigante. _(Se hizo aparte el 2026-12-21: `xpPorPelea` da la XP según el nivel del rival.)_
 
 ## Anti-objetivos
 

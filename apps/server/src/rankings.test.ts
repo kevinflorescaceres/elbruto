@@ -58,9 +58,10 @@ describe('GET /api/rankings', () => {
   });
 
   it('cuenta solo los ataques, una victoria por rival, y los bots valen de rival', async () => {
-    const yo = await crear('yo', FUERTE);
-    const rival = await crear('rival', FLOJO);
-    const bot = await crear('bot', { ...FLOJO, isBot: true, keeperId: null });
+    // A nivel 8 tres victorias no suben de nivel: la mejora pendiente bloquearia.
+    const yo = await crear('yo', { ...FUERTE, level: 8 });
+    const rival = await crear('rival', { ...FLOJO, level: 8 });
+    const bot = await crear('bot', { ...FLOJO, level: 8, isBot: true, keeperId: null });
     await pelear(yo, rival.slug);
     await pelear(yo, rival.slug);
     await pelear(yo, bot.slug);

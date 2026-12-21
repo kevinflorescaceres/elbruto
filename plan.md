@@ -143,7 +143,7 @@ Fight
 
 ### Progresión
 
-- Victoria: +2 XP. Derrota: +1 XP. Solo gana XP quien ataca; el récord se apunta a los dos.
+- XP según el nivel del rival (`xpPorPelea`). Victoria: +2 contra uno de nivel −1, +3 contra el mismo, +4 contra +1 y +5 contra gigantes (+2 y +3). Derrota: +2, o +1 contra uno de nivel −1. Solo gana XP quien ataca; el récord se apunta a los dos. _(Hasta el 2026-12-23 era +2 al ganar y +1 al perder, y atacar al de −1, que se gana un 63-75 %, rendía más que nada: los jugadores lo hacían a propósito.)_
 - Rival del día (de tu nivel o +1; si no hay, cualquiera de tu rango): la primera pelea del día contra él no gasta
   pelea del día y perderla da +1 XP de más (`xpExtraRivalDelDia`). Si el peleón sube de nivel antes de usarla, le toca otro rival. Es la ayuda de quien pierde mucho, que no depende de a quién ataca (2026-12-21).
 - XP para subir, por tramos: `5N` hasta el nivel 4, `2N + 10` del 5 al 9 y `2N + 9` desde el 10. Una pelea sube como mucho un nivel; el sobrante queda para la siguiente. _(Ajustado el 2026-11-28: con `level * 5` el nivel 21 pedía unos 117 días de juego; ahora unos 67.)_

@@ -1188,6 +1188,14 @@ time {
     font-size: var(--t-meta);
   }
 
+  /* Lo que da ganarle, entre los sellos: la tarjeta grande no tiene sitio para otra linea. */
+  .rival-xp {
+    color: var(--tinta);
+    font-size: var(--t-meta);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .rival-grande-sellos {
     grid-area: sellos;
     display: flex;

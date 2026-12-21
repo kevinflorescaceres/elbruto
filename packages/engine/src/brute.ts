@@ -113,6 +113,19 @@ export function xpExtraRivalDelDia(gano: boolean, rivalDelDia: boolean): number 
   return rivalDelDia && !gano ? 1 : 0;
 }
 
+/**
+ * XP de quien ataca. Ganar da 3 contra uno de tu nivel, uno mas por cada nivel que
+ * te saque el rival y uno menos si va por detras: 2 contra -1, 4 contra +1 y 5 contra
+ * los gigantes (+2 y +3). Perder da 2, y 1 contra uno de menos nivel. Con 2 y 1 fijos,
+ * atacar al de -1 rendia mas que a nadie y los jugadores lo hacian a proposito; ahora
+ * ganarle da lo mismo que perder contra uno de tu nivel.
+ */
+export function xpPorPelea(miNivel: number, nivelRival: number, gano: boolean): number {
+  const diferencia = nivelRival - miNivel;
+  if (!gano) return diferencia < 0 ? 1 : 2;
+  return Math.min(5, Math.max(2, 3 + diferencia));
+}
+
 function rollStats(rng: Rng): Record<Stat, number> {
   const stats: Record<Stat, number> = {
     endurance: MIN_STAT,

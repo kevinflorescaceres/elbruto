@@ -58,6 +58,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Experiencia según el rival',
+        texto:
+          'ganarle a uno de tu nivel da 3; a uno que te saca un nivel, 4; a un gigante, 5; y a uno que va un nivel por detrás, 2. Perder da 2, o 1 si el rival es de menos nivel. Cada rival muestra cuánto da ganarle.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Rival del día',
         texto:
           'si tu peleón sube de nivel antes de usar su pelea gratis, le toca otro rival, a la altura de su nuevo nivel.',

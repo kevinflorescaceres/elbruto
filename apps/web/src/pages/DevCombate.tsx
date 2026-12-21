@@ -171,7 +171,7 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
     return {
       slug: mio.slug,
       won: gana,
-      xpGained: gana ? 2 : 1 + extra,
+      xpGained: gana ? 3 : 2 + extra,
       xpExtra: extra,
       leveledUp: sube,
     };
