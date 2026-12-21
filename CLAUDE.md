@@ -119,6 +119,9 @@ que se carga al trabajar ahí con Read/Edit; desde la shell, léelo. Opiniones d
 juega el ciclo completo en Chromium. Es lo mismo que se despliega, no una version de
 mentira. Necesita `pnpm exec playwright install chromium` la primera vez.
 
+**Si falla en CI, no relanzarlo** (`gh run rerun`): pedirle a Kevin el detalle del job fallido y
+diagnosticar con eso.
+
 ## Sesiones largas
 
 Medido el 2026-12-14: una sesion empieza en ~39 k de contexto, pero un «sigue con la fase X» llega a

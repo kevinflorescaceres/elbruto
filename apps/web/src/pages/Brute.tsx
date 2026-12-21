@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
+  armasQueLleva,
   getPet,
   getSkill,
   getWeapon,
@@ -42,6 +43,7 @@ import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { Modal, useCerrarModal } from '../Modal.js';
+import { CuantasLleva, FalloAlGuardar, LlevarArma, useManejo } from '../manejo.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
@@ -285,6 +287,8 @@ export function BrutePage() {
   }, [enfocarPelea, peleas.length]);
   const volver = useVolverAPortada();
   const [armeria, setArmeria] = useState(false);
+  // Se pide al abrir la armeria: en la ficha no se ve.
+  const manejo = useManejo(slug, mine && armeria);
   const [pestana, setPestana] = useState<Pestana>('arma');
   const pestanas = useRef<(HTMLButtonElement | null)[]>([]);
   const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
@@ -313,9 +317,18 @@ export function BrutePage() {
   // Para que «Volver» del glosario traiga de vuelta a esta ficha.
   const desde: DesdeFicha = { ficha: b.slug, nombre: b.name };
   const enMano = armaVisible(b.weapons)?.id ?? 'punos';
+  // En la armeria del dueno, el muneco va con lo que lleva de verdad al combate.
+  const enElProbador =
+    armaVisible(
+      mine && manejo.manejo !== undefined
+        ? armasQueLleva({ weapons: b.weapons, manejo: manejo.manejo })
+        : b.weapons,
+    )?.id ?? 'punos';
   const bichosDistintos = new Set(b.pets).size;
 
   const tocar = (s: Seleccion) => {
+    // El fallo al guardar es de la pieza de antes.
+    manejo.olvidarFallo();
     setSeleccion(s);
     if (!s.tiene || s.tipo === 'bicho') return;
     const g: Gesto = { tipo: s.tipo, id: s.id };
@@ -329,6 +342,7 @@ export function BrutePage() {
   const cambiarPestana = (p: Pestana) => {
     setPestana(p);
     setSeleccion(null);
+    manejo.olvidarFallo();
   };
   // Las pestanas, con flechas (patron de pestanas de la ARIA): una sola parada de tabulador.
   const flechas = (e: KeyboardEvent, i: number) => {
@@ -406,46 +420,51 @@ export function BrutePage() {
   );
 
   const armas = (
-    <ul className="armero">
-      <li>
-        <button
-          type="button"
-          className="pieza-armero tiene"
-          aria-pressed={elegido('arma', 'punos')}
-          aria-describedby="pista-arma-punos"
-          onClick={() => tocar({ tipo: 'arma', id: 'punos', tiene: true })}
-        >
-          <span className="pieza-dibujo">
-            <Arma id="punos" escala={ESCALA_ARMERO} />
-          </span>
-          <span className="pieza-nombre">Puños</span>
-        </button>
-        <Pista id="pista-arma-punos" texto={describeWeapon(getWeapon('punos'))} />
-      </li>
-      {WEAPONS.map((w) => {
-        const tiene = b.weapons.includes(w.id);
-        return (
-          <li key={w.id}>
-            <button
-              type="button"
-              className={tiene ? 'pieza-armero tiene' : 'pieza-armero falta'}
-              aria-pressed={elegido('arma', w.id)}
-              aria-describedby={`pista-arma-${w.id}`}
-              onClick={() => tocar({ tipo: 'arma', id: w.id, tiene })}
-            >
-              <span className="pieza-dibujo">
-                <Arma id={w.id} escala={ESCALA_ARMERO} />
-              </span>
-              <span className="pieza-nombre">
-                {w.name}
-                {!tiene && <span className="solo-lector"> (no la tiene)</span>}
-              </span>
-            </button>
-            <Pista id={`pista-arma-${w.id}`} texto={describeWeapon(w)} />
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {mine && <CuantasLleva weapons={b.weapons} {...manejo} />}
+      <ul className="armero">
+        <li>
+          <button
+            type="button"
+            className="pieza-armero tiene"
+            aria-pressed={elegido('arma', 'punos')}
+            aria-describedby="pista-arma-punos"
+            onClick={() => tocar({ tipo: 'arma', id: 'punos', tiene: true })}
+          >
+            <span className="pieza-dibujo">
+              <Arma id="punos" escala={ESCALA_ARMERO} />
+            </span>
+            <span className="pieza-nombre">Puños</span>
+          </button>
+          <Pista id="pista-arma-punos" texto={describeWeapon(getWeapon('punos'))} />
+        </li>
+        {WEAPONS.map((w) => {
+          const tiene = b.weapons.includes(w.id);
+          const enCasa = mine && tiene && (manejo.manejo?.enCasa.includes(w.id) ?? false);
+          return (
+            <li key={w.id}>
+              <button
+                type="button"
+                className={`pieza-armero ${tiene ? 'tiene' : 'falta'}${enCasa ? ' en-casa' : ''}`}
+                aria-pressed={elegido('arma', w.id)}
+                aria-describedby={`pista-arma-${w.id}`}
+                onClick={() => tocar({ tipo: 'arma', id: w.id, tiene })}
+              >
+                <span className="pieza-dibujo">
+                  <Arma id={w.id} escala={ESCALA_ARMERO} />
+                </span>
+                <span className="pieza-nombre">
+                  {w.name}
+                  {!tiene && <span className="solo-lector"> (no la tiene)</span>}
+                  {enCasa && <span className="pieza-en-casa">En casa</span>}
+                </span>
+              </button>
+              <Pista id={`pista-arma-${w.id}`} texto={describeWeapon(w)} />
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 
   const manas = (
@@ -520,6 +539,7 @@ export function BrutePage() {
       abierto={armeria}
       alCerrar={() => {
         setArmeria(false);
+        manejo.olvidarFallo();
         setSeleccion(null);
         setGesto(null);
       }}
@@ -571,7 +591,7 @@ export function BrutePage() {
                 appearance={b.appearance}
                 slug={b.slug}
                 name={b.name}
-                arma={enMano}
+                arma={enElProbador}
                 pets={b.pets}
                 gesto={gesto}
                 bichoEnPie={bichoEnPie}
@@ -581,13 +601,14 @@ export function BrutePage() {
             </Suspense>
           )}
         </div>
-        <Cartela seleccion={seleccion} desde={desde} mio={mine} />
+        <div className="armeria-elegido">
+          <Cartela seleccion={seleccion} desde={desde} mio={mine} />
+          {mine && seleccion?.tipo === 'arma' && seleccion.tiene && seleccion.id !== 'punos' && (
+            <LlevarArma id={seleccion.id} {...manejo} />
+          )}
+          {mine && <FalloAlGuardar {...manejo} />}
+        </div>
       </div>
-      <p className="equipo-glosario">
-        <Link to="/glosario" state={desde}>
-          Todas las armas, mañas y bichos, con sus cifras
-        </Link>
-      </p>
     </Modal>
   );
 

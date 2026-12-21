@@ -17,6 +17,7 @@ import {
   GIGANTE_DESDE,
   NIVELES_ABAJO,
   NIVELES_ARRIBA,
+  normalizarManejo,
   outfitPending,
   puedeAtacar,
   rollLevelUpOptions,
@@ -31,6 +32,7 @@ import {
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  manejoSchema,
   reclutasSchema,
   type Reclutas,
   opponentsQuery,
@@ -721,6 +723,24 @@ export function registerRoutes(
       });
       return { brute: rowToProfile(saved) };
     });
+  });
+
+  // --- Manejo de armas: solo lo ve y lo cambia su dueno ---
+
+  app.get('/api/brutes/:slug/manejo', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    const brute = toEngineBrute(await loadOwnBrute(request, slug));
+    return normalizarManejo(brute, brute.manejo ?? manejoSchema.parse({}));
+  });
+
+  app.post('/api/brutes/:slug/manejo', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    const pedido = manejoSchema.parse(request.body);
+    const row = await loadOwnBrute(request, slug);
+    const manejo = normalizarManejo(row, pedido);
+    // Solo su columna: una pelea a la vez escribe las demas.
+    await prisma.brute.update({ where: { id: row.id }, data: { manejo: asJson(manejo) } });
+    return manejo;
   });
 
   // --- Moderacion (PLAN.md §11) ---

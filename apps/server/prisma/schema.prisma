@@ -104,6 +104,8 @@ model Brute {
   weapons    String[]
   skills     String[]
   pets       String[]
+  /// Lo que su dueno decide sobre las armas (`ManejoArmas`). Nulo: se lleva todo.
+  manejo     Json?
   /// Derivada del nombre y congelada: el arte futuro no debe cambiar luchadores ya creados.
   appearance Json
 

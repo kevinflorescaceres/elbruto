@@ -2,7 +2,7 @@
  * Simulacion de combate. Pura y determinista: misma entrada, mismo log (PLAN.md §2).
  * El cliente solo reproduce el log; aqui se decide todo.
  */
-import { maxHpFor } from './brute.js';
+import { armasQueLleva, maxHpFor } from './brute.js';
 import { FISTS, getPet, getSkill, getWeapon, SKILLS, soloSeLanza } from './catalog.js';
 import { chance, clamp, mulberry32, randInt, weightedPick, type Rng } from './prng.js';
 import type {
@@ -197,7 +197,7 @@ function buildFighter(brute: Brute, side: Side, id: string): Combatant {
 
   // Entra con un arma en la mano: empezar a punos desperdiciaba turnos. Cual,
   // se decide despues, cuando se conoce al rival (ver `equipBest`).
-  const weapons = brute.weapons.map(getWeapon);
+  const weapons = armasQueLleva(brute).map(getWeapon);
   const municion: Record<string, number> = {};
   for (const w of weapons) if (w.stock !== null) municion[w.id] = w.stock;
 

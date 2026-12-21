@@ -1275,6 +1275,61 @@ describe('atuendos', () => {
   });
 });
 
+describe('manejo de armas', () => {
+  async function armado(prefix: string) {
+    const f = await newFighter(prefix);
+    await prisma.brute.update({
+      where: { slug: f.slug },
+      data: { weapons: ['chaira', 'verduguillo'] },
+    });
+    return f;
+  }
+  const armasDe = (log: { type: string; id?: string; weapon?: string }[], id: string) =>
+    log.filter((e) => e.id === id && e.weapon !== undefined).map((e) => e.weapon);
+
+  it('por defecto se lleva todo, y lo que se deja en casa queda guardado', async () => {
+    const f = await armado('manejo');
+    const url = `/api/brutes/${f.slug}/manejo`;
+    expect((await f.browser.call('GET', url)).body).toEqual({ enCasa: [] });
+
+    const res = await f.browser.call('POST', url, { enCasa: ['verduguillo', 'tranca'] });
+    expect(res.status).toBe(200);
+    // La Tranca no es suya: se descarta.
+    expect(res.body).toEqual({ enCasa: ['verduguillo'] });
+    expect((await f.browser.call('GET', url)).body).toEqual({ enCasa: ['verduguillo'] });
+  });
+
+  it('solo lo ve y lo cambia su dueno, y la ficha publica no lo cuenta', async () => {
+    const f = await armado('privado');
+    const url = `/api/brutes/${f.slug}/manejo`;
+    await f.browser.call('POST', url, { enCasa: ['chaira'] });
+    const otro = new Browser(app);
+    expect((await otro.call('GET', url)).status).toBe(403);
+    expect((await otro.call('POST', url, { enCasa: [] })).status).toBe(403);
+
+    const ficha = await otro.call('GET', `/api/brutes/${f.slug}`);
+    expect(ficha.body.weapons).toEqual(['chaira', 'verduguillo']);
+    expect(ficha.body).not.toHaveProperty('manejo');
+  });
+
+  it('la pelea lo respeta al atacar y al defender', async () => {
+    const a = await armado('ataca');
+    const b = await armado('defiende');
+    await a.browser.call('POST', `/api/brutes/${a.slug}/manejo`, { enCasa: ['verduguillo'] });
+    await b.browser.call('POST', `/api/brutes/${b.slug}/manejo`, {
+      enCasa: ['chaira', 'verduguillo'],
+    });
+    const pelea = await a.browser.call('POST', `/api/brutes/${a.slug}/fights`, {
+      opponentSlug: b.slug,
+    });
+    expect(pelea.status).toBe(200);
+    const { body } = await a.browser.call('GET', `/api/fights/${pelea.body.fightId}`);
+    expect(armasDe(body.log, 'A')).not.toContain('verduguillo');
+    expect(new Set(armasDe(body.log, 'B'))).toEqual(new Set(['punos']));
+    expect(body.snapshotB).not.toHaveProperty('manejo');
+  });
+});
+
 describe('rachas', () => {
   const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
 

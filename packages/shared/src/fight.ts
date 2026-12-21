@@ -75,6 +75,11 @@ export const appearanceSchema = z.object({
   gender: z.enum(['male', 'female']).optional(),
 });
 
+/** Lo que el dueno decide sobre sus armas. Con valores por defecto: lo guardado sigue valiendo si crece. */
+export const manejoSchema = z.object({
+  enCasa: z.array(z.string().max(40)).max(100).default([]),
+});
+
 export const bruteSchema = z.object({
   name: z.string(),
   slug: z.string(),
@@ -88,6 +93,7 @@ export const bruteSchema = z.object({
   skills: z.array(z.string()),
   pets: z.array(z.string()),
   appearance: appearanceSchema,
+  manejo: manejoSchema.optional(),
 });
 
 export const fightResultSchema = z.object({

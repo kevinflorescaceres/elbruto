@@ -5,6 +5,7 @@ import { combatStats, maxHpFor, outfitPending, xpForLevel, type Brute } from '@c
 import {
   appearanceSchema,
   FIGHTS_PER_DAY,
+  manejoSchema,
   type BruteProfile,
   type DetalleRachas,
 } from '@camorra/shared';
@@ -85,6 +86,8 @@ export function toEngineBrute(row: BruteRow): Brute {
     skills: row.skills,
     pets: row.pets,
     appearance: appearanceSchema.parse(row.appearance),
+    // En los bots, en los de antes y en los snapshots viejos no hay: se lleva todo.
+    ...(row.manejo == null ? {} : { manejo: manejoSchema.parse(row.manejo) }),
   };
 }
 

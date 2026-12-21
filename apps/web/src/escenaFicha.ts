@@ -162,6 +162,8 @@ export type Gesto = { tipo: 'arma'; id: string } | { tipo: 'mana'; id: string };
 
 export interface EscenaFicha {
   hacer(gesto: Gesto): void;
+  /** Cambia lo que lleva en la mano, sin gesto. */
+  empunar(id: string): void;
   /** El bicho elegido se levanta en guardia; los demas, y el al soltarlo, se echan. */
   enfocarBicho(indice: number | null): void;
   destruir(): void;
@@ -545,8 +547,15 @@ export function montarEscenaFicha(
 
   programar();
 
+  function empunar(id: string): void {
+    if (id === arma) return;
+    arma = id;
+    if (view.rig !== null) setWeapon(view.rig, weaponOf(arma));
+  }
+
   return {
     hacer,
+    empunar,
     enfocarBicho,
     destruir() {
       siguiente?.kill();

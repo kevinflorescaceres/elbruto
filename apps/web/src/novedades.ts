@@ -57,6 +57,12 @@ export const NOVEDADES: readonly Novedad[] = [
           'la portada te propone hasta tres rivales, a un toque: el gratis de hoy, uno que te debe la revancha y uno que va por delante en la tabla. Si tienes varios peleones, eliges arriba con cuál sales. Al acabar una pelea salen también en la ventana del final, para seguir sin volver a la portada.',
       },
       {
+        tipo: 'nuevo',
+        sujeto: 'Armas en casa',
+        texto:
+          'en la armería de tu peleón eliges qué armas lleva al combate. Toca una tuya y quítale la marca de «Llevar al combate» para dejarla en casa; sin ninguna, pelea a puños. Vale cuando ataca, cuando lo atacan y en el 2v2, y solo lo ves tú.',
+      },
+      {
         tipo: 'cambio',
         sujeto: 'Portada',
         texto:
