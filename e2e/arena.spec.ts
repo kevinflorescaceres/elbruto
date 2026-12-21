@@ -48,14 +48,27 @@ test('en el móvil, deslizar elige rival y solo el botón pelea', async ({ brows
   await expect(tarjetas.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(tarjetas.nth(0)).toHaveAttribute('aria-pressed', 'false');
 
-  // Con el teclado: las flechas cambian de rival y el Tab siguiente es el boton de pelear.
+  // Con el teclado: las flechas cambian de rival, y tras el equipo de ese rival (si lleva)
+  // viene el boton de pelear.
   await tarjetas.nth(1).focus();
   await page.keyboard.press('ArrowRight');
   await expect(tarjetas.nth(2)).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: '3 de ' })).toHaveText(
     new RegExp(`^${nombres[2]}, `),
   );
-  await page.keyboard.press('Tab');
+  for (
+    let i = 0;
+    i < 4 && !(await confirmar(2).evaluate((b) => b === document.activeElement));
+    i++
+  ) {
+    await page.keyboard.press('Tab');
+    const enEquipo = await page.evaluate(
+      () =>
+        document.activeElement?.closest('.rival-ficha') ===
+        document.querySelectorAll('.rivales .rival-ficha')[2],
+    );
+    if (!enEquipo) break;
+  }
   await expect(confirmar(2)).toBeFocused();
 
   expect(peleas).toEqual([]);
@@ -88,7 +101,7 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
       // mas armas y manas de las que caben (salen tres y «y N más»).
       racha: 7,
       level: 4,
-      puestoHoy: 12,
+      puestoHoy: 7,
       rachaContigo: -3,
       weapons: ['chaira', 'puntilla', 'jifero', 'porra', 'verduguillo'],
       skills: ['cuero-curtido', 'callo-viejo', 'pies-ligeros', 'brazo-de-fragua'],
@@ -99,25 +112,45 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await page.reload();
   const tarjetas = page.locator('.rivales .tarjeta-boton');
   await expect(tarjetas).toHaveCount(6);
-  await expect(tarjetas.first().locator('.marca-gigante')).toBeVisible();
-  await expect(tarjetas.first().locator('.sello-racha')).toBeVisible();
-  const primera = tarjetas.first();
-  await expect(primera.locator('.rival-puesto')).toHaveText('12.º del día');
-  await expect(primera.locator('.rival-equipo').first()).toContainText('Armas: ');
-  await expect(primera.locator('.rival-equipo').first()).toContainText('y 2 más');
-  await expect(primera.locator('.rival-cifras')).toContainText('tú ');
+  const primera = page.locator('.rivales .rival-ficha').first();
+  await expect(primera.locator('.marca-gigante')).toBeVisible();
+  await expect(primera.locator('.sello-racha')).toBeVisible();
+  await expect(primera.locator('.rival-puesto')).toHaveText('7.º del día');
+  await expect(primera.locator('.rival-puesto')).toHaveAttribute('data-rango', 'top');
+  await expect(primera.locator('.rival-nivel')).toHaveText('Nivel 4');
+  await expect(primera.locator('.rival-duelo')).toContainText('Vida');
   await expect(primera.locator('.rival-historial')).toHaveText('Te ha ganado las últimas 3');
   // El lector oye primero a quien elige; los sellos y el resto vienen despues.
-  await expect(primera).toHaveAccessibleName(/^Tanda1 1 Matasiete Bravo/);
-  // Solo la etiqueta («Armas:») en negrita: el resto del boton hereda el 700.
-  await expect(primera.locator('.rival-equipo').first()).toHaveCSS('font-weight', '400');
+  await expect(tarjetas.first()).toHaveAccessibleName(/^Tanda1 1 Matasiete Bravo/);
   await page.screenshot({ path: 'test-results/arena-tarjeta-360.png' });
+
+  // El equipo, en popovers: armas dibujadas, mañas en oro, y se cierra con Escape.
+  await primera.getByRole('button', { name: '5 armas', exact: true }).click();
+  const armas = page.getByRole('dialog', { name: 'Armas de Tanda1 1 Matasiete Bravo' });
+  await expect(armas.locator('li svg')).toHaveCount(5);
+  await page.screenshot({ path: 'test-results/arena-pop-armas.png' });
+  await page.keyboard.press('Escape');
+  await expect(armas).toBeHidden();
+  await primera.getByRole('button', { name: '4 mañas', exact: true }).click();
+  const manas = page.getByRole('dialog', { name: 'Mañas de Tanda1 1 Matasiete Bravo' });
+  await expect(manas.locator('li').first()).toHaveCSS('color', 'rgb(228, 192, 122)');
+  await page.screenshot({ path: 'test-results/arena-pop-manas.png' });
+  await manas.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(manas).toBeHidden();
+  await primera.getByRole('button', { name: '2 bichos', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Bichos de Tanda1 1 Matasiete Bravo' }).locator('li svg'),
+  ).toHaveCount(2);
+  await page.screenshot({ path: 'test-results/arena-pop-bichos.png' });
+  await page.keyboard.press('Escape');
+
   for (const [width, height] of [
     [667, 375],
     [390, 844],
     [360, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
+    await page.screenshot({ path: `test-results/arena-tarjeta-${width}x${height}.png` });
     const abajo = await tarjetas.first().evaluate((t) => t.getBoundingClientRect().bottom);
     const barra = await page.locator('.confirmar').evaluate((b) => b.getBoundingClientRect().top);
     expect.soft(abajo, `${width}x${height}`).toBeLessThanOrEqual(barra);
@@ -157,7 +190,7 @@ test('mientras buscan rival, la página ya ocupa su sitio, y el «?» explica la
   // Medidas de la caja y no de la pantalla: la elegida baja 2 px sobre su canto.
   const caja = () =>
     page
-      .locator('.rivales > .tarjeta')
+      .locator('.rivales > *')
       .first()
       .evaluate((t: HTMLElement) => [t.offsetTop, t.offsetLeft, t.offsetHeight]);
   const antes = await caja();

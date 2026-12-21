@@ -1,86 +1,256 @@
 import { esGigante, getPet, getSkill, getWeapon } from '@camorra/engine';
 import type { BruteProfile, RivalArena } from '@camorra/shared';
+import { type CSSProperties, type ReactNode, useId } from 'react';
+import { Arma } from './art/Arma.js';
+import { Bicho } from './art/Bicho.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
-import { nombresCortos, textoHistorial, textoPuesto } from './rivalDetalle.js';
+import { textoHistorial } from './rivalDetalle.js';
 import { SelloRacha } from './SelloRacha.js';
-import { cifraEnCombate, ESTADISTICAS, record } from './ui.js';
+import { cifraEnCombate, cuenta, ESTADISTICAS, record } from './ui.js';
+
+const ESCALA_ARMA = 1.2;
+const ESCALA_BICHO = 0.32;
+
+/** El id del contenido de la tarjeta: el boton que la cubre toma de ahi su nombre. */
+export const idTarjetaRival = (slug: string) => `rival-${slug}`;
 
 /**
- * El rival grande del carrusel de la arena: a la izquierda quien es hoy (racha, gigante,
- * puesto), a la derecha lo que hace falta para decidir (cifras junto a las tuyas, equipo
- * e historial entre los dos).
+ * El rival grande del carrusel de la arena. El boton que lo elige va debajo y cubre la
+ * tarjeta entera (`boton`): dentro de un boton no caben los botones del equipo, que
+ * abren su popover. Encima, quien es (racha, gigante, puesto), el peleon, lo que lleva y
+ * sus cifras frente a las tuyas.
  */
-export function TarjetaRival({ rival, yo }: { rival: RivalArena; yo: BruteProfile | undefined }) {
+export function TarjetaRival({
+  rival,
+  yo,
+  boton,
+  enTab,
+}: {
+  rival: RivalArena;
+  yo: BruteProfile | undefined;
+  boton: ReactNode;
+  /** -1 si no es la centrada: como su boton, el equipo no entra en el orden del Tab. */
+  enTab?: number | undefined;
+}) {
   const gigante = yo !== undefined && esGigante(yo.level, rival.level);
-  const puesto = textoPuesto(rival.puestoHoy);
-  const historial = textoHistorial(rival.rachaContigo);
-  const equipo = [
-    ['Armas', rival.weapons.map((id) => getWeapon(id).name)],
-    ['Mañas', rival.skills.map((id) => getSkill(id).name)],
-    ['Bichos', rival.pets.map((id) => getPet(id).name)],
-  ] as const;
+  const puesto = rival.puestoHoy;
+  const racha = rival.rachaContigo ?? 0;
+  const historial = textoHistorial(racha);
 
   return (
-    <div className="rival-grande">
-      {/* Arriba y a todo el ancho: cabe en una linea, y es lo primero que oye el lector. */}
-      <strong className="rival-nombre">{rival.name}</strong>
-      <div className="rival-grande-izq">
-        <Fighter
-          appearance={rival.appearance}
-          slug={rival.slug}
-          weapon={armaVisible(rival.weapons)}
-          height={92}
-        />
+    <div className="rival-ficha">
+      {boton}
+      <div className="rival-grande" id={idTarjetaRival(rival.slug)}>
+        <div className="rival-cabeza">
+          <strong className="rival-nombre">{rival.name}</strong>
+          <span className="rival-nivel">Nivel {rival.level}</span>
+        </div>
+        <span className="rival-record">{record(rival.wins, rival.losses)}</span>
         <div className="rival-grande-sellos">
-          <SelloRacha racha={rival.racha} />
           {gigante && <span className="marca-gigante">+{rival.level - yo.level} niveles</span>}
-          {puesto !== null && <span className="rival-puesto">{puesto}</span>}
-        </div>
-      </div>
-      {/* Dos grupos: uno sobre otro en vertical; lado a lado en apaisado, donde falta alto. */}
-      <div className="rival-grande-der">
-        <div className="rival-grande-grupo">
-          {/* En dos lineas fijas: partida por el ancho, el alto cambiaba de un movil a otro. */}
-          <span className="apagado">
-            Nivel {rival.level} · {rival.maxHp} de vida
-          </span>
-          <span className="apagado">{record(rival.wins, rival.losses)}</span>
-          <dl className="rival-cifras">
-            {ESTADISTICAS.map(([etiqueta, campo]) => {
-              const suya = cifraEnCombate(rival, campo);
-              const tuya = yo === undefined ? undefined : cifraEnCombate(yo, campo);
-              const marca =
-                tuya === undefined || suya === tuya ? '' : suya > tuya ? 'mas' : 'menos';
-              return (
-                // La flecha es solo visual: el lector ya oye «Fuerza 14 tú 11».
-                <div key={campo} data-marca={marca === '' ? undefined : marca}>
-                  <dt>{etiqueta}</dt>
-                  <dd>
-                    <b>{suya}</b>
-                    {marca !== '' && (
-                      <span className="rival-cifra-marca" aria-hidden="true">
-                        {marca === 'mas' ? '▲' : '▼'}
-                      </span>
-                    )}
-                    {tuya !== undefined && <span className="apagado"> tú {tuya}</span>}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-        <div className="rival-grande-grupo">
-          {equipo.map(
-            ([titulo, nombres]) =>
-              nombres.length > 0 && (
-                <span key={titulo} className="rival-equipo">
-                  <b>{titulo}:</b> {nombresCortos(nombres)}
-                </span>
-              ),
+          <SelloRacha racha={rival.racha} />
+          {puesto !== null && (
+            <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
+              <b>{puesto}.º</b> <small>del día</small>
+            </span>
           )}
-          {historial !== null && <span className="rival-historial">{historial}</span>}
         </div>
+        <div className="rival-figura">
+          <Fighter
+            appearance={rival.appearance}
+            slug={rival.slug}
+            weapon={armaVisible(rival.weapons)}
+            height={136}
+          />
+        </div>
+        <EquipoRival rival={rival} enTab={enTab} />
+        <DueloCifras rival={rival} yo={yo} />
+        {/* La linea queda aunque no haya historial: todas las tarjetas miden lo mismo. */}
+        <span
+          className="rival-historial"
+          data-lado={racha > 0 ? 'gana' : racha < 0 ? 'pierde' : undefined}
+        >
+          {racha !== 0 && (
+            // Una marca por pelea de la racha, como en un marcador; mas de 5 no caben.
+            <span className="rival-historial-marcas" aria-hidden="true">
+              {Array.from({ length: Math.min(Math.abs(racha), 5) }, (_, i) => (
+                <i key={i} />
+              ))}
+            </span>
+          )}
+          {historial}
+        </span>
       </div>
+    </div>
+  );
+}
+
+/** Del 1 al 3, el metal de su medalla; del 4 al 10, el cartel del top 10; luego, nada. */
+function rangoPuesto(puesto: number): string | undefined {
+  if (puesto === 1) return 'oro';
+  if (puesto === 2) return 'plata';
+  if (puesto === 3) return 'bronce';
+  return puesto <= 10 ? 'top' : undefined;
+}
+
+type Fila = [etiqueta: string, suya: number, tuya: number | undefined];
+
+/** Sus cifras frente a las tuyas, en barras enfrentadas: el rival en acento, tu en bronce. */
+function DueloCifras({ rival, yo }: { rival: RivalArena; yo: BruteProfile | undefined }) {
+  const filas: Fila[] = [
+    ['Vida', rival.maxHp, yo?.maxHp],
+    ...ESTADISTICAS.map(([etiqueta, campo]): Fila => [
+      etiqueta,
+      cifraEnCombate(rival, campo),
+      yo === undefined ? undefined : cifraEnCombate(yo, campo),
+    ]),
+  ];
+  return (
+    <div className="rival-duelo">
+      <div className="rival-duelo-fila rival-duelo-cabecera" aria-hidden="true">
+        <span className="rival-duelo-suya">Rival</span>
+        <span className="rival-duelo-tuya">Tú</span>
+      </div>
+      {filas.map(([etiqueta, suya, tuya]) => {
+        const tope = Math.max(suya, tuya ?? 0, 1);
+        const manda =
+          tuya === undefined || suya === tuya ? undefined : suya > tuya ? 'suya' : 'tuya';
+        return (
+          // Se oye «Fuerza 14 tú 11»: la etiqueta va primero en el DOM y al centro en pantalla.
+          <div key={etiqueta} className="rival-duelo-fila" data-manda={manda}>
+            <span className="rival-duelo-etiqueta">{etiqueta}</span>
+            <span className="rival-duelo-suya" style={{ '--p': suya / tope } as CSSProperties}>
+              <b>{suya}</b>
+              <Pista />
+            </span>
+            <span
+              className="rival-duelo-tuya"
+              style={{ '--p': (tuya ?? 0) / tope } as CSSProperties}
+            >
+              {tuya !== undefined && (
+                <>
+                  <span className="solo-lector"> tú </span>
+                  <Pista />
+                  <b>{tuya}</b>
+                </>
+              )}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const Pista = () => (
+  <span className="rival-duelo-pista" aria-hidden="true">
+    <span />
+  </span>
+);
+
+/** «2 armas», «1 maña», «0 bichos»: cada una abre su popover con lo que lleva. */
+function EquipoRival({ rival, enTab }: { rival: RivalArena; enTab: number | undefined }) {
+  const base = useId();
+  const piezas = (dibujos: { clave: string; dibujo: ReactNode; nombre: string }[]) => (
+    <ul className="rival-pop-lista-piezas">
+      {dibujos.map((p) => (
+        <li key={p.clave}>
+          <span className="pieza-dibujo">{p.dibujo}</span>
+          <span className="pieza-nombre">{p.nombre}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  const grupos = [
+    {
+      clave: 'armas',
+      titulo: 'Armas',
+      cuantas: rival.weapons.length,
+      texto: cuenta(rival.weapons.length, 'arma', 'armas'),
+      lista: piezas(
+        rival.weapons.map((id) => ({
+          clave: id,
+          dibujo: <Arma id={id} escala={ESCALA_ARMA} />,
+          nombre: getWeapon(id).name,
+        })),
+      ),
+    },
+    {
+      clave: 'manas',
+      titulo: 'Mañas',
+      cuantas: rival.skills.length,
+      texto: cuenta(rival.skills.length, 'maña', 'mañas'),
+      lista: (
+        <ul className="rival-pop-lista-manas">
+          {rival.skills.map((id) => (
+            <li key={id}>{getSkill(id).name}</li>
+          ))}
+        </ul>
+      ),
+    },
+    {
+      clave: 'bichos',
+      titulo: 'Bichos',
+      cuantas: rival.pets.length,
+      texto: cuenta(rival.pets.length, 'bicho', 'bichos'),
+      // Puede llevar dos del mismo: el indice los distingue.
+      lista: piezas(
+        rival.pets.map((id, i) => ({
+          clave: `${id}-${i}`,
+          dibujo: <Bicho id={id} escala={ESCALA_BICHO} />,
+          nombre: getPet(id).name,
+        })),
+      ),
+    },
+  ];
+
+  return (
+    <div className="rival-equipo">
+      {grupos.map((g) => {
+        if (g.cuantas === 0) {
+          return (
+            <span key={g.clave} className="rival-equipo-boton rival-equipo-vacio">
+              {g.texto}
+            </span>
+          );
+        }
+        const id = `${base}-${g.clave}`;
+        return (
+          <span key={g.clave} className="rival-equipo-grupo">
+            <button
+              type="button"
+              className="rival-equipo-boton"
+              tabIndex={enTab}
+              popoverTarget={id}
+            >
+              {g.texto}
+            </button>
+            <div
+              id={id}
+              popover="auto"
+              role="dialog"
+              aria-labelledby={`${id}-titulo`}
+              className="rival-pop"
+            >
+              <div className="rival-pop-cabeza">
+                <h2 id={`${id}-titulo`}>
+                  {g.titulo} de {rival.name}
+                </h2>
+                <button
+                  type="button"
+                  className="rival-pop-cerrar"
+                  popoverTarget={id}
+                  popoverTargetAction="hide"
+                  aria-label="Cerrar"
+                >
+                  ×
+                </button>
+              </div>
+              {g.lista}
+            </div>
+          </span>
+        );
+      })}
     </div>
   );
 }

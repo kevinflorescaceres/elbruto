@@ -11,7 +11,7 @@ import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
 import { Modal } from '../Modal.js';
 import { useCarrusel } from '../useCarrusel.js';
 import { leerOpciones } from '../opciones.js';
-import { TarjetaRival } from '../TarjetaRival.js';
+import { idTarjetaRival, TarjetaRival } from '../TarjetaRival.js';
 import { api, ApiError } from '../api.js';
 
 interface Pestana {
@@ -238,17 +238,31 @@ export function ArenaPage() {
           Array.from({ length: ARENA_RIVALES }, (_, i) => (
             <EsperaRival key={i} grande={carrusel.activo} />
           ))}
-        {rivales.map((rival, i) => (
-          <TarjetaBoton
-            key={rival.slug}
-            tabIndex={enTab(i)}
-            disabled={fight.isPending}
-            seleccionada={elegido?.slug === rival.slug}
-            onClick={() => (carrusel.activo ? centrar(i) : setTocado(rival.slug))}
-          >
-            {carrusel.activo ? (
-              <TarjetaRival rival={rival} yo={yo.data} />
-            ) : (
+        {rivales.map((rival, i) =>
+          carrusel.activo ? (
+            <TarjetaRival
+              key={rival.slug}
+              rival={rival}
+              yo={yo.data}
+              enTab={enTab(i)}
+              boton={
+                <TarjetaBoton
+                  tabIndex={enTab(i)}
+                  disabled={fight.isPending}
+                  seleccionada={elegido?.slug === rival.slug}
+                  etiquetadaPor={idTarjetaRival(rival.slug)}
+                  onClick={() => centrar(i)}
+                />
+              }
+            />
+          ) : (
+            <TarjetaBoton
+              key={rival.slug}
+              tabIndex={enTab(i)}
+              disabled={fight.isPending}
+              seleccionada={elegido?.slug === rival.slug}
+              onClick={() => setTocado(rival.slug)}
+            >
               <div className="ficha-mini">
                 <Fighter
                   appearance={rival.appearance}
@@ -276,9 +290,9 @@ export function ArenaPage() {
                   )}
                 </div>
               </div>
-            )}
-          </TarjetaBoton>
-        ))}
+            </TarjetaBoton>
+          ),
+        )}
         {hayFinal && (
           <div className="mas-rivales">
             {opponents.hasNextPage ? (

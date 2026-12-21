@@ -75,49 +75,48 @@ function SiluetaRival() {
 
 /**
  * Una tarjeta de la arena sin rival: la silueta y sus lineas, con sus medidas. `grande`, la
- * del carrusel (TarjetaRival.tsx): nombre, dos lineas, las cuatro cifras y una de equipo,
- * lo que lleva un rival de los primeros niveles.
+ * del carrusel (TarjetaRival.tsx), con sus mismas piezas: la cabecera, el peleon entre los
+ * sellos y el equipo, las seis filas de cifras y la linea del historial.
  */
 export function EsperaRival({ grande = false }: { grande?: boolean }) {
   if (grande) {
     return (
-      <div className="tarjeta rival-espera" aria-hidden="true">
+      <div className="rival-ficha rival-espera" aria-hidden="true">
+        {/* En lugar del boton que cubre la tarjeta de verdad: pone el borde. */}
+        <div className="tarjeta rival-ficha-fondo" />
         <div className="rival-grande">
-          <strong className="rival-nombre">
-            <Hueco ancho="7rem" />
-          </strong>
-          <div className="rival-grande-izq">
+          <div className="rival-cabeza">
+            <strong className="rival-nombre">
+              <Hueco ancho="7rem" />
+            </strong>
+            <span className="rival-nivel">
+              <Hueco ancho="3.5rem" />
+            </span>
+          </div>
+          <span className="rival-record">
+            <Hueco ancho="9rem" />
+          </span>
+          <div className="rival-grande-sellos" />
+          <div className="rival-figura">
             <SiluetaRival />
-            <div className="rival-grande-sellos" />
           </div>
-          <div className="rival-grande-der">
-            <div className="rival-grande-grupo">
-              <span className="apagado">
-                <Hueco ancho="8rem" />
+          <div className="rival-equipo">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="rival-equipo-boton rival-equipo-vacio">
+                <Hueco ancho="3.5rem" />
               </span>
-              <span className="apagado">
-                <Hueco ancho="9rem" />
-              </span>
-              {/* La misma rejilla que las cifras de verdad: cuatro filas del mismo alto. */}
-              <dl className="rival-cifras">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i}>
-                    <dt>
-                      <Hueco ancho="4rem" />
-                    </dt>
-                    <dd>
-                      <Hueco ancho="3rem" />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <div className="rival-grande-grupo">
-              <span className="rival-equipo">
-                <Hueco ancho="9rem" />
-              </span>
-            </div>
+            ))}
           </div>
+          <div className="rival-duelo">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="rival-duelo-fila">
+                <span className="rival-duelo-etiqueta">
+                  <Hueco ancho="3rem" />
+                </span>
+              </div>
+            ))}
+          </div>
+          <span className="rival-historial" />
         </div>
       </div>
     );

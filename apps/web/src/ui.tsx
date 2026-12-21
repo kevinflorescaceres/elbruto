@@ -567,8 +567,11 @@ export function TarjetaBoton({
   seleccionada,
   bloqueada,
   tabIndex,
+  etiquetadaPor,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
+  /** El id de lo que la nombra, si su contenido va fuera (la tarjeta grande de la arena). */
+  etiquetadaPor?: string;
   /** -1 en lo que se recorre con flechas, como el carrusel de la arena. */
   tabIndex?: number | undefined;
   disabled?: boolean;
@@ -590,6 +593,7 @@ export function TarjetaBoton({
       disabled={disabled}
       aria-disabled={bloqueada || undefined}
       aria-pressed={seleccionada}
+      aria-labelledby={etiquetadaPor}
       onClick={bloqueada ? undefined : onClick}
       onPointerEnter={() => alPasar?.(true)}
       onPointerLeave={() => alPasar?.(false)}
