@@ -64,15 +64,68 @@ function FormaFicha() {
   );
 }
 
-/** Una tarjeta de la arena sin rival: la silueta y sus cuatro lineas, con sus medidas. */
-export function EsperaRival() {
+function SiluetaRival() {
+  return (
+    // El mismo encuadre que Fighter: toma su alto en cada pantalla.
+    <svg viewBox="-58 -128 116 136" height={92}>
+      <path d="M-14-113h28q7 0 7 7v24q0 7-7 7h-28q-7 0-7-7v-24q0-7 7-7ZM-22-72h44q6 0 6 6v28q0 4-4 4h-6v4h-36v-4h-6q-4 0-4-4v-28q0-6 6-6ZM-18-27h16v25h-16ZM2-27h16v25h-16Z" />
+    </svg>
+  );
+}
+
+/**
+ * Una tarjeta de la arena sin rival: la silueta y sus lineas, con sus medidas. `grande`, la
+ * del carrusel (TarjetaRival.tsx): nombre, dos lineas, las cuatro cifras y una de equipo,
+ * lo que lleva un rival de los primeros niveles.
+ */
+export function EsperaRival({ grande = false }: { grande?: boolean }) {
+  if (grande) {
+    return (
+      <div className="tarjeta rival-espera" aria-hidden="true">
+        <div className="rival-grande">
+          <strong className="rival-nombre">
+            <Hueco ancho="7rem" />
+          </strong>
+          <div className="rival-grande-izq">
+            <SiluetaRival />
+            <div className="rival-grande-sellos" />
+          </div>
+          <div className="rival-grande-der">
+            <div className="rival-grande-grupo">
+              <span className="apagado">
+                <Hueco ancho="8rem" />
+              </span>
+              <span className="apagado">
+                <Hueco ancho="9rem" />
+              </span>
+              {/* La misma rejilla que las cifras de verdad: cuatro filas del mismo alto. */}
+              <dl className="rival-cifras">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i}>
+                    <dt>
+                      <Hueco ancho="4rem" />
+                    </dt>
+                    <dd>
+                      <Hueco ancho="3rem" />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="rival-grande-grupo">
+              <span className="rival-equipo">
+                <Hueco ancho="9rem" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="tarjeta rival-espera" aria-hidden="true">
       <div className="ficha-mini">
-        {/* El mismo encuadre que Fighter: toma su alto en cada pantalla. */}
-        <svg viewBox="-58 -128 116 136" height={92}>
-          <path d="M-14-113h28q7 0 7 7v24q0 7-7 7h-28q-7 0-7-7v-24q0-7 7-7ZM-22-72h44q6 0 6 6v28q0 4-4 4h-6v4h-36v-4h-6q-4 0-4-4v-28q0-6 6-6ZM-18-27h16v25h-16ZM2-27h16v25h-16Z" />
-        </svg>
+        <SiluetaRival />
         <div className="rival-datos">
           <strong className="rival-nombre">
             <Hueco ancho="7rem" />

@@ -10,6 +10,8 @@ import { useBrute, usePelear } from '../hooks.js';
 import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
 import { Modal } from '../Modal.js';
 import { useCarrusel } from '../useCarrusel.js';
+import { leerOpciones } from '../opciones.js';
+import { TarjetaRival } from '../TarjetaRival.js';
 import { api, ApiError } from '../api.js';
 
 interface Pestana {
@@ -113,7 +115,9 @@ export function ArenaPage() {
 
   // Tras la ultima tanda, pedir otra o decir que no queda nadie.
   const hayFinal = opponents.hasNextPage || (opponents.data?.pages.length ?? 0) > 1;
-  const carrusel = useCarrusel(rivales.length + (hayFinal ? 1 : 0));
+  // Se lee al abrir la arena: la opcion se cambia en otra pantalla.
+  const [{ carruselRivales }] = useState(leerOpciones);
+  const carrusel = useCarrusel(rivales.length + (hayFinal ? 1 : 0), carruselRivales);
   const { centrar, enfocar } = carrusel;
   const elegido = carrusel.activo
     ? rivales[carrusel.indice]
@@ -207,13 +211,15 @@ export function ArenaPage() {
         <p className="apagado">{pestana.nadie}</p>
       )}
       {/* En el movil van bajo el carrusel: encima dejaban al rival tapado por la barra. */}
+      {/* En el carrusel no: cada tarjeta ya pone tus cifras junto a las del rival. */}
       {!carrusel.activo && tusCifras}
       <div
         // Otra pestana, otra caja: las tarjetas de espera guardarian el scroll de la anterior.
         key={pestana.texto}
         ref={carrusel.ref}
         aria-busy={opponents.isPending}
-        className="rejilla rivales"
+        // Sin `rivales`, ninguna regla del carrusel aplica: la lista de siempre, tambien en el movil.
+        className={carruselRivales ? 'rejilla rivales' : 'rejilla'}
         role="group"
         aria-label={pestana.texto}
         onKeyDown={(e) => {
@@ -229,7 +235,9 @@ export function ArenaPage() {
         }}
       >
         {opponents.isPending &&
-          Array.from({ length: ARENA_RIVALES }, (_, i) => <EsperaRival key={i} />)}
+          Array.from({ length: ARENA_RIVALES }, (_, i) => (
+            <EsperaRival key={i} grande={carrusel.activo} />
+          ))}
         {rivales.map((rival, i) => (
           <TarjetaBoton
             key={rival.slug}
@@ -238,33 +246,37 @@ export function ArenaPage() {
             seleccionada={elegido?.slug === rival.slug}
             onClick={() => (carrusel.activo ? centrar(i) : setTocado(rival.slug))}
           >
-            <div className="ficha-mini">
-              <Fighter
-                appearance={rival.appearance}
-                slug={rival.slug}
-                weapon={armaVisible(rival.weapons)}
-                height={92}
-              />
-              <div className="rival-datos">
-                <strong className="rival-nombre">{rival.name}</strong>
-                <span className="apagado">
-                  Nivel {rival.level} · {rival.maxHp} de vida
-                </span>
-                <span className="apagado">{record(rival.wins, rival.losses)}</span>
-                <span className="apagado">
-                  {cuenta(rival.weapons.length, 'arma', 'armas')} ·{' '}
-                  {cuenta(rival.skills.length, 'maña', 'mañas')} ·{' '}
-                  {cuenta(rival.pets.length, 'bicho', 'bichos')}
-                </span>
+            {carrusel.activo ? (
+              <TarjetaRival rival={rival} yo={yo.data} />
+            ) : (
+              <div className="ficha-mini">
+                <Fighter
+                  appearance={rival.appearance}
+                  slug={rival.slug}
+                  weapon={armaVisible(rival.weapons)}
+                  height={92}
+                />
+                <div className="rival-datos">
+                  <strong className="rival-nombre">{rival.name}</strong>
+                  <span className="apagado">
+                    Nivel {rival.level} · {rival.maxHp} de vida
+                  </span>
+                  <span className="apagado">{record(rival.wins, rival.losses)}</span>
+                  <span className="apagado">
+                    {cuenta(rival.weapons.length, 'arma', 'armas')} ·{' '}
+                    {cuenta(rival.skills.length, 'maña', 'mañas')} ·{' '}
+                    {cuenta(rival.pets.length, 'bicho', 'bichos')}
+                  </span>
+                </div>
+                {/* En la esquina: bajo el nombre hacian mas alta la tarjeta de quien los lleva. */}
+                <div className="rival-sellos">
+                  <SelloRacha racha={rival.racha} />
+                  {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
+                    <span className="marca-gigante">+{rival.level - yo.data.level} niveles</span>
+                  )}
+                </div>
               </div>
-              {/* En la esquina: bajo el nombre hacian mas alta la tarjeta de quien los lleva. */}
-              <div className="rival-sellos">
-                <SelloRacha racha={rival.racha} />
-                {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
-                  <span className="marca-gigante">+{rival.level - yo.data.level} niveles</span>
-                )}
-              </div>
-            </div>
+            )}
           </TarjetaBoton>
         ))}
         {hayFinal && (
@@ -288,7 +300,6 @@ export function ArenaPage() {
           {elegido !== undefined && `${elegido.name}, ${carrusel.indice + 1} de ${rivales.length}`}
         </p>
       )}
-      {carrusel.activo && <div className="rivales-debajo">{tusCifras}</div>}
       {/* Junto al boton que lo provoca: arriba quedaba fuera de la vista. */}
       {fight.error && (
         <p className="error" role="alert">

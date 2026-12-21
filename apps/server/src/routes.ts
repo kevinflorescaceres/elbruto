@@ -48,6 +48,7 @@ import {
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
+import { tablaDelDia } from './hoy.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
@@ -480,10 +481,17 @@ export function registerRoutes(
         AND slug <> ALL(${excluir}::text[])
       ORDER BY "isBot" ASC, random() LIMIT ${ARENA_RIVALES}`;
 
-    const rows = await prisma.brute.findMany({
-      where: { id: { in: opponents.map((o) => o.id) } },
-      include: bruteInclude,
-    });
+    const ids = opponents.map((o) => o.id);
+    // ponytail: la tabla del dia recorre todas las peleas de hoy en cada tanda; con mucho
+    // trafico, guardarla al terminar cada pelea (como las destacadas de hoy.ts).
+    const [rows, tabla, rachas] = await Promise.all([
+      prisma.brute.findMany({ where: { id: { in: ids } }, include: bruteInclude }),
+      tablaDelDia(),
+      prisma.rachaRival.findMany({ where: { desdeId: row.id, contraId: { in: ids } } }),
+    ]);
+    const puestoPorSlug = new Map(tabla.map((f) => [f.slug, f.rank]));
+    // Una racha a 0 no dice nada: se muestra igual que no haberse cruzado nunca.
+    const rachaPorId = new Map(rachas.filter((r) => r.racha !== 0).map((r) => [r.contraId, r.racha]));
     // findMany no conserva el orden del IN, y ese orden es el que pone delante
     // a los jugadores.
     const porId = new Map(rows.map((r) => [r.id, r]));
@@ -491,7 +499,11 @@ export function registerRoutes(
       opponents: opponents
         .map((o) => porId.get(o.id))
         .filter((r) => r !== undefined)
-        .map((row) => rowToProfile(row)),
+        .map((rival) => ({
+          ...rowToProfile(rival),
+          puestoHoy: puestoPorSlug.get(rival.slug) ?? null,
+          rachaContigo: rachaPorId.get(rival.id) ?? null,
+        })),
     };
   });
 

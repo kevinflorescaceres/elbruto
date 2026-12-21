@@ -20,23 +20,31 @@ const roto = {
 };
 
 describe('opciones', () => {
-  it('sin nada guardado, las de por defecto: novedades y peleas al entrar', () => {
-    const todas = { novedadesAlEntrar: true, peleasAlEntrar: true };
+  it('sin nada guardado, las de por defecto: novedades, peleas al entrar y carrusel', () => {
+    const todas = { novedadesAlEntrar: true, peleasAlEntrar: true, carruselRivales: true };
     expect(leerOpciones(memoria())).toEqual(todas);
     expect(OPCIONES_POR_DEFECTO).toEqual(todas);
   });
 
   it('guardar y leer', () => {
     const m = memoria();
-    guardarOpciones({ novedadesAlEntrar: false, peleasAlEntrar: false }, m);
-    expect(leerOpciones(m)).toEqual({ novedadesAlEntrar: false, peleasAlEntrar: false });
+    const apagadas = { novedadesAlEntrar: false, peleasAlEntrar: false, carruselRivales: false };
+    guardarOpciones(apagadas, m);
+    expect(leerOpciones(m)).toEqual(apagadas);
   });
 
   it('un valor guardado antes de peleasAlEntrar se conserva', () => {
     expect(leerOpciones(memoria('{"novedadesAlEntrar":false}'))).toEqual({
       novedadesAlEntrar: false,
       peleasAlEntrar: true,
+      carruselRivales: true,
     });
+  });
+
+  it('lo guardado antes de carruselRivales activa el carrusel', () => {
+    expect(
+      leerOpciones(memoria('{"novedadesAlEntrar":false,"peleasAlEntrar":false}')),
+    ).toEqual({ novedadesAlEntrar: false, peleasAlEntrar: false, carruselRivales: true });
   });
 
   it('JSON roto o de otra forma: las de por defecto', () => {

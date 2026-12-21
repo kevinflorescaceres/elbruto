@@ -1106,39 +1106,108 @@ time {
     scroll-snap-stop: always;
   }
 
-  .rivales .ficha-mini {
+  /* La tarjeta grande (TarjetaRival.tsx): quien es a la izquierda, que lleva a la derecha. */
+  .rival-grande {
+    display: grid;
+    grid-template-columns: clamp(5.5rem, 28vw, 8rem) minmax(0, 1fr);
+    gap: var(--e-1) var(--e-3);
+    align-items: start;
+    text-align: left;
+  }
+
+  .rival-grande > .rival-nombre {
+    grid-column: 1 / -1;
+  }
+
+  .rival-grande-izq {
+    display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
+    gap: var(--e-2);
+    min-width: 0;
   }
 
-  .rivales .ficha-mini > svg {
+  .rival-grande-izq > svg {
     max-width: 100%;
-    height: clamp(92px, calc(42svh - 140px), 220px);
+    height: clamp(92px, calc(42svh - 180px), 180px);
   }
 
-  .rivales .rival-datos {
+  /* Sitio para dos sellos (19 px cada uno) aunque no haya: en pantallas altas esta columna
+     manda en el alto, y la tarjeta no debe crecer al llegar los rivales (ni la espera, que no
+     tiene sellos, medir menos). El tercero (pestaña de gigantes) si la estira. */
+  .rival-grande-sellos {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    max-width: 100%;
+    gap: var(--e-1);
+    min-height: calc(2 * 19px + var(--e-1));
+  }
+
+  .rival-grande-sellos > .sello-racha {
+    margin: 0;
+  }
+
+  .rival-puesto {
+    font-size: var(--t-meta);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rival-grande-der,
+  .rival-grande-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 
-  .rivales > .tarjeta {
-    position: relative;
+  /* Sus cifras con las tuyas al lado. Sin verde ni rojo (The Ganó-Perdió Rule): la flecha y el peso. */
+  .rival-cifras {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    /* Filas de alto fijo: la espera (huecos, quiza aun sin la fuente web) mide lo mismo. */
+    grid-auto-rows: 1.35em;
+    column-gap: var(--e-2);
+    margin: var(--e-1) 0;
+    font-size: var(--t-meta);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Gigante a la izquierda y racha a la derecha, con el peleon en medio. */
-  .rivales .rival-sellos {
-    position: absolute;
-    top: var(--e-3);
-    inset-inline: var(--e-3);
-    flex-direction: row;
-    align-items: flex-start;
+  .rival-cifras > div {
+    display: contents;
   }
 
-  .rivales .rival-sellos > .sello-racha {
-    order: 1;
-    margin-left: auto;
+  .rival-cifras dt,
+  .rival-cifras dd {
+    margin: 0;
+  }
+
+  /* El «tú X» al tamano de la fila: con el de .apagado la alargaba y la espera no medía igual. */
+  .rival-cifras .apagado {
+    font-size: inherit;
+  }
+
+  .rival-cifras [data-marca='menos'] b {
+    font-weight: 400;
+  }
+
+  .rival-cifra-marca {
+    margin-left: 2px;
+    font-size: 0.75em;
+  }
+
+  /* Apretadas: con mucho equipo son las lineas que deciden si la tarjeta cabe en 360x640. */
+  .rival-equipo,
+  .rival-historial {
+    font-size: var(--t-meta);
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .rival-historial {
+    margin-top: var(--e-1);
+    font-style: italic;
   }
 
   .rivales .mas-rivales {
@@ -1160,10 +1229,6 @@ time {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-
-  .rivales-debajo {
-    margin-top: var(--e-2);
-  }
 }
 
 /* Moviles bajos: el cartel y la tarjeta se aprietan para que el rival
@@ -1181,8 +1246,8 @@ time {
     padding-block: var(--e-3);
   }
 
-  .rivales .ficha-mini > svg {
-    height: clamp(76px, calc(42svh - 148px), 220px);
+  .rival-grande-izq > svg {
+    height: clamp(76px, calc(42svh - 188px), 180px);
   }
 }
 
@@ -1217,21 +1282,46 @@ time {
   }
 
   .rivales > .tarjeta {
-    padding-block: var(--e-2);
+    padding-block: var(--e-1);
   }
 
-  .rivales .ficha-mini {
-    flex-direction: row;
-    justify-content: center;
-    text-align: left;
+  .rival-grande-izq > svg {
+    height: 56px;
   }
 
-  .rivales .ficha-mini > svg {
-    height: 92px;
+  .rival-grande-izq {
+    gap: var(--e-1);
   }
 
-  .rivales .rival-datos {
-    align-items: flex-start;
+  /* Interlineado justo: el alto de la columna de cifras manda en la tarjeta. */
+  .rival-grande-der,
+  .rival-grande-der .rival-equipo,
+  .rival-grande-der .rival-historial {
+    line-height: 1.2;
+  }
+
+  .rival-cifras {
+    margin: 0;
+  }
+
+  /* El nombre sobre las dos columnas de la derecha, no sobre la silueta: una fila menos. */
+  .rival-grande {
+    row-gap: 0;
+  }
+
+  .rival-grande > .rival-nombre {
+    grid-column: 2;
+  }
+
+  .rival-grande-izq {
+    grid-row: 1 / span 2;
+  }
+
+  /* Sin alto para una columna: quien es y que lleva, lado a lado. */
+  .rival-grande-der {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--e-3);
   }
 
   main:has(.rivales) .confirmar {

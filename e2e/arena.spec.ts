@@ -82,10 +82,17 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
     json.opponents = Array.from({ length: 6 }, (_, i) => ({
       ...molde,
       slug: `t${t}-${i}`,
-      name: `${gigantes ? 'Gigante' : `Tanda${t}`} ${i + 1}`,
-      // El caso mas alto: con sello de racha y marca de gigante.
+      // Nombre de 24 letras (NAME_MAX): el largo que parte la cabecera en dos lineas.
+      name: gigantes ? `Gigante ${i + 1}` : `Tanda${t} ${i + 1} Matasiete Bravo`,
+      // El caso mas alto: con sello de racha, marca de gigante, puesto, historial y
+      // mas armas y manas de las que caben (salen tres y «y N más»).
       racha: 7,
       level: 4,
+      puestoHoy: 12,
+      rachaContigo: -3,
+      weapons: ['chaira', 'puntilla', 'jifero', 'porra', 'verduguillo'],
+      skills: ['cuero-curtido', 'callo-viejo', 'pies-ligeros', 'brazo-de-fragua'],
+      pets: ['chucho', 'mastin'],
     }));
     await ruta.fulfill({ response: respuesta, json });
   });
@@ -94,6 +101,17 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await expect(tarjetas).toHaveCount(6);
   await expect(tarjetas.first().locator('.marca-gigante')).toBeVisible();
   await expect(tarjetas.first().locator('.sello-racha')).toBeVisible();
+  const primera = tarjetas.first();
+  await expect(primera.locator('.rival-puesto')).toHaveText('12.º del día');
+  await expect(primera.locator('.rival-equipo').first()).toContainText('Armas: ');
+  await expect(primera.locator('.rival-equipo').first()).toContainText('y 2 más');
+  await expect(primera.locator('.rival-cifras')).toContainText('tú ');
+  await expect(primera.locator('.rival-historial')).toHaveText('Te ha ganado las últimas 3');
+  // El lector oye primero a quien elige; los sellos y el resto vienen despues.
+  await expect(primera).toHaveAccessibleName(/^Tanda1 1 Matasiete Bravo/);
+  // Solo la etiqueta («Armas:») en negrita: el resto del boton hereda el 700.
+  await expect(primera.locator('.rival-equipo').first()).toHaveCSS('font-weight', '400');
+  await page.screenshot({ path: 'test-results/arena-tarjeta-360.png' });
   for (const [width, height] of [
     [667, 375],
     [390, 844],
@@ -110,7 +128,9 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await page.keyboard.press('Enter');
   await expect(tarjetas).toHaveCount(12);
   await expect(tarjetas.nth(6)).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Pelear contra Tanda2 1' })).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Pelear contra Tanda2 1 Matasiete Bravo' }),
+  ).toBeEnabled();
   await expect(page.locator('.rivales-cuenta')).toHaveText('7 de 12');
 
   // Otra pestana empieza por el primero, y las tres caben con la cuenta en una linea.
@@ -163,4 +183,27 @@ test('en escritorio sigue la rejilla, sin nadie elegido de entrada', async ({ br
   await expect(pelear).toHaveCount(0);
   await page.locator('.rivales .tarjeta-boton').nth(1).click();
   await expect(pelear).toBeEnabled();
+});
+
+test('en el móvil, con el carrusel apagado en Opciones, sale la lista y se elige tocando', async ({
+  browser,
+}) => {
+  const page = await enLaArena(browser, 412, 915);
+  const arena = page.url();
+  await page.goto('/opciones');
+  await page.getByRole('checkbox', { name: /Elegir rival deslizando tarjetas/ }).uncheck();
+  await page.goto(arena);
+
+  await expect(page.locator('.rejilla .tarjeta-boton').nth(2)).toBeAttached();
+  await expect(page.locator('.rivales')).toHaveCount(0);
+  await expect(page.locator('.rival-grande')).toHaveCount(0);
+  // La lista de siempre: varias a la vista y nadie elegido hasta tocar.
+  await expect(page.locator('.rejilla .tarjeta-boton').nth(1)).toBeInViewport();
+  const pelear = page.getByRole('button', { name: /^Pelear contra / });
+  await expect(pelear).toHaveCount(0);
+  const nombre = await page.locator('.rejilla .rival-nombre').nth(1).innerText();
+  await page.locator('.rejilla .tarjeta-boton').nth(1).click();
+  await expect(
+    page.getByRole('button', { name: `Pelear contra ${nombre}`, exact: true }),
+  ).toBeEnabled();
 });
