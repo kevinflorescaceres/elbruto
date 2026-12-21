@@ -3,7 +3,7 @@
  * regla; mientras se escribe, dice lo que falta. Puro y sin React, para poder
  * probarlo. El servidor sigue validando: esto solo avisa antes de enviar.
  */
-import { slugify } from '@camorra/engine';
+import { slugify, type Gender } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN } from '@camorra/shared';
 
 /** Lo que admite el nombre, sin la longitud: esa se cuenta aparte. */
@@ -53,4 +53,19 @@ export function ayudaNombre(name: string): AyudaNombre {
     tipo: 'info',
     valido: true,
   };
+}
+
+/**
+ * Lo que falta para poder crear, o null si ya esta todo. «Crear» no se apaga: al
+ * pulsarlo antes de tiempo se dice esto y el foco va al campo.
+ */
+export function faltaParaCrear(
+  name: string,
+  gender: Gender | null,
+): { campo: 'nombre' | 'sexo'; texto: string } | null {
+  if (name.length === 0) return { campo: 'nombre', texto: 'Ponle un nombre primero.' };
+  const ayuda = ayudaNombre(name);
+  if (!ayuda.valido) return { campo: 'nombre', texto: ayuda.texto };
+  if (gender === null) return { campo: 'sexo', texto: 'Elige si es hombre o mujer.' };
+  return null;
 }

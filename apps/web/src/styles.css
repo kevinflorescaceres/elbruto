@@ -3806,11 +3806,6 @@ details.novedad-categoria[open] summary {
 
 /* --- Portada --- */
 
-/* El titulo, la voz y la escena van en el cartel (Pagina); aqui queda el formulario. */
-.portada-form .tarjeta {
-  margin-bottom: 0;
-}
-
 /*
  * El mismo escenario que el combate en pequeno (Escenario.tsx): fondo hondo,
  * trazo de tinta y una franja de suelo donde se plantan.
@@ -3929,10 +3924,6 @@ details.novedad-categoria[open] summary {
   .escena-crear svg {
     height: 150px;
   }
-
-  .escena-crear.portada-escena {
-    width: 372px;
-  }
 }
 
 /* El formulario, en una columna: nombre, sexo, crear y la ayuda. */
@@ -3989,22 +3980,20 @@ details.novedad-categoria[open] summary {
   }
 }
 
-/* La portada en el escritorio: todo en una fila, con la ayuda debajo. */
-@media (min-width: 48rem) {
-  .crear.en-linea {
-    grid-template-columns: minmax(0, 1fr) 200px auto;
-    align-items: end;
-  }
+/* En una columna, el error va junto a su campo (`sitio` en FormularioCrear). */
+.ayuda:is(.tras-nombre, .tras-sexo) {
+  order: 1;
+  min-height: 0;
+}
 
-  .crear.en-linea > .boton {
-    min-width: 150px;
-    max-width: 280px;
-  }
+.crear:has(.tras-nombre) > :not(:first-child, .ayuda),
+.crear:has(.tras-sexo) > :is(.boton, .crear-error) {
+  order: 2;
+}
 
-  .crear.en-linea .ayuda,
-  .crear.en-linea .crear-error {
-    grid-column: 1 / -1;
-  }
+.sexo[aria-invalid='true'] {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
 }
 
 /* «Mis peleones» (o una frase, en su pagina) con «Crear otro» al lado. */
@@ -4023,6 +4012,11 @@ details.novedad-categoria[open] summary {
 .titulo-con-accion .boton {
   flex: none;
   min-height: var(--toque);
+}
+
+/* Una aclaracion, no un titulo: con el peso del texto y no el de la etiqueta. */
+.sexo-nota {
+  font-size: var(--t-apoyo);
 }
 
 /* Dos botones pegados, como un interruptor de dos posiciones. */
@@ -7529,5 +7523,431 @@ body:has(main.ancha) .pie-suelto {
 @keyframes esq-asoma {
   from {
     opacity: 0;
+  }
+}
+
+/* --- Portada de quien llega (HeroPortada.tsx, Llegada.tsx) --- */
+
+main.llegada {
+  max-width: none;
+  padding: 0;
+}
+
+/*
+ * La plaza a todo el ancho. `--h` es lo que mide de alto el lienzo de 1440 x 420, y `--foco`
+ * donde cae en pantalla el medio de la pelea (x 880 del lienzo).
+ */
+.hero {
+  --h: 290px;
+  --foco: 50%;
+  position: relative;
+  border-bottom: var(--borde) solid var(--tinta);
+}
+
+.hero-escena {
+  position: relative;
+  height: 222px;
+  overflow: hidden;
+}
+
+.hero-lienzo {
+  position: absolute;
+  bottom: -10px;
+  left: calc(var(--foco) - var(--h) * 1440 / 420 * 880 / 1440);
+  width: calc(var(--h) * 1440 / 420);
+  height: var(--h);
+}
+
+.hero-lienzo > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-sombra {
+  fill: var(--tinta);
+  opacity: 0.22;
+}
+
+.hero-silueta {
+  filter: brightness(0);
+  opacity: 0.3;
+}
+
+/* Los bloques, a plomo con la barra de arriba; el pie, tambien. */
+body:has(main.llegada) .pie {
+  margin-top: 0;
+  padding-inline: max(var(--e-4), calc((100% - 72rem) / 2));
+}
+
+.hero-nombre rect {
+  fill: var(--madera);
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+}
+
+.hero-nombre text {
+  fill: var(--oro);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+}
+
+/* Se mueve sin que nadie lo pida: siempre se puede parar. */
+.hero-pausa {
+  position: absolute;
+  top: var(--e-2);
+  right: var(--e-2);
+  width: var(--toque);
+  height: var(--toque);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.hero-pausa svg {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  fill: currentcolor;
+  background: var(--papel-claro);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+}
+
+/* El cartel pegado en la pared: el unico papel del hero. */
+.hero-cartel {
+  position: relative;
+  padding: var(--e-4) var(--e-4) var(--e-5);
+  background: var(--papel-claro);
+  border-top: var(--borde) solid var(--tinta);
+}
+
+.hero-cartel h1 {
+  margin: 0;
+  font-size: var(--t-cartel);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.hero-bajada {
+  margin: var(--e-2) 0 0;
+  font-size: var(--t-entrada);
+  line-height: 1.35;
+}
+
+.hero-nota,
+.hero-letra-chica {
+  margin: var(--e-1) 0 0;
+  font-size: var(--t-apoyo);
+  color: var(--tinta-suave);
+}
+
+.hero-cartel .crear {
+  margin-top: var(--e-3);
+}
+
+.hero-cartel .crear .ayuda {
+  min-height: 0;
+}
+
+.hero-letra-chica {
+  margin-top: var(--e-3);
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--linea);
+}
+
+@media (min-width: 40rem) {
+  .hero {
+    --h: 460px;
+  }
+
+  .hero-escena {
+    height: 350px;
+  }
+
+  .hero-cartel {
+    padding: var(--e-6) max(var(--e-4), calc((100% - 36rem) / 2));
+  }
+}
+
+/* En ancho, la plaza llena el hero y el cartel va encima, a la izquierda. */
+@media (min-width: 60rem) {
+  .hero {
+    --alto: clamp(640px, calc(100svh - 6.5rem), 800px);
+    /* Mas estrecho, peleones mas chicos y mas cielo: caben los dos junto al cartel. */
+    --h: max(min(var(--alto), 58vw), 36vw);
+    --foco: calc(50% + 15.5rem);
+    display: grid;
+    align-items: center;
+    min-height: var(--alto);
+  }
+
+  .hero-escena {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+
+  .hero-lienzo {
+    bottom: 0;
+  }
+
+  /* En unidades del lienzo: aqui se pinta mucho mas grande que en el movil. */
+  .hero-nombre {
+    transform: scale(0.66);
+  }
+
+  .hero-dentro {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(72rem + 2 * var(--e-4));
+    margin: 0 auto;
+    padding: var(--e-8) var(--e-4);
+    /* El hueco a la derecha deja pasar el raton hasta el boton de pausa. */
+    pointer-events: none;
+  }
+
+  .hero-cartel {
+    width: 27rem;
+    box-sizing: border-box;
+    padding: var(--e-6);
+    border: var(--borde) solid var(--tinta);
+    border-radius: var(--radio);
+    box-shadow: 0 14px 28px -14px rgb(36 31 28 / 55%);
+    pointer-events: auto;
+  }
+}
+
+.llegada-bloque {
+  box-sizing: border-box;
+  max-width: calc(72rem + 2 * var(--e-4));
+  margin: 0 auto;
+  padding: var(--e-12) var(--e-4);
+}
+
+.llegada h2 {
+  margin: 0 0 var(--e-5);
+  font-size: var(--t-h1);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.llegada-bloque a,
+.llegada-banda a {
+  font-weight: 700;
+}
+
+.pasos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+  display: grid;
+  gap: var(--e-10) var(--e-8);
+}
+
+.pasos h3 {
+  margin: var(--e-4) 0 var(--e-1);
+  font-size: var(--t-h2);
+  line-height: 1.15;
+}
+
+.pasos h3::before {
+  counter-increment: paso;
+  content: counter(paso) '. ';
+  color: var(--acento);
+}
+
+.pasos p {
+  margin: 0;
+  max-width: 44ch;
+}
+
+.paso-dibujo {
+  box-sizing: border-box;
+  height: 190px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  border-bottom: var(--borde) solid var(--tinta);
+}
+
+.paso-nombres {
+  justify-content: space-evenly;
+}
+
+.paso-nombres figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.paso-nombres figcaption {
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-meta);
+}
+
+.paso-mejora {
+  justify-content: flex-start;
+  gap: var(--e-10); /* el chuzo se sale de su dibujo */
+}
+
+.paso-mejora > svg {
+  flex: none;
+}
+
+.paso-opciones {
+  flex: 1;
+  align-self: center;
+  display: grid;
+  gap: var(--e-3);
+}
+
+.paso-opciones .tarjeta-boton {
+  line-height: 1.25;
+}
+
+.paso-opciones .tarjeta-boton .apagado {
+  font-size: var(--t-meta);
+}
+
+.llegada-banda {
+  background: var(--papel-hondo);
+  border-block: var(--borde) solid var(--tinta);
+}
+
+.banda-texto p {
+  margin: 0 0 var(--e-3);
+  max-width: 52ch;
+  font-size: var(--t-entrada);
+  line-height: 1.4;
+}
+
+.escaparate {
+  margin: var(--e-6) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: var(--e-8) var(--e-3);
+}
+
+.escaparate li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--e-2);
+  font-size: var(--t-apoyo);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.escaparate svg {
+  max-width: 100%;
+}
+
+.llegada-pareja {
+  display: grid;
+  gap: var(--e-12);
+}
+
+.llegada-hoy .rk-panel {
+  margin-bottom: var(--e-4);
+}
+
+.llegada-hoy[aria-busy='true'] .rk-panel {
+  min-height: 178px;
+}
+
+.llegada-preguntas {
+  max-width: 44rem;
+}
+
+.llegada-preguntas details {
+  border-top: var(--borde) solid var(--tinta);
+}
+
+.llegada-preguntas details:last-child {
+  border-bottom: var(--borde) solid var(--tinta);
+}
+
+.llegada-preguntas summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-entrada);
+  cursor: pointer;
+  list-style: none;
+}
+
+.llegada-preguntas summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Un angulo dibujado con dos bordes: gira al abrir. */
+.llegada-preguntas summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 var(--e-2) 4px var(--e-4);
+  border-right: 3px solid var(--acento);
+  border-bottom: 3px solid var(--acento);
+  transform: rotate(45deg);
+}
+
+.llegada-preguntas details[open] summary::after {
+  transform: translateY(4px) rotate(225deg);
+}
+
+.llegada-preguntas details p {
+  margin: 0 0 var(--e-4);
+  max-width: 60ch;
+}
+
+.llegada-cierre {
+  padding: var(--e-4) var(--e-4) var(--e-16);
+  text-align: center;
+}
+
+@media (min-width: 60rem) {
+  .llegada-bloque {
+    padding-block: var(--e-16);
+  }
+
+  .pasos {
+    grid-template-columns: 1fr 1fr 1.25fr;
+  }
+
+  .llegada-banda .llegada-bloque {
+    display: grid;
+    grid-template-columns: 19rem 1fr;
+    align-items: center;
+    gap: var(--e-12);
+  }
+
+  .escaparate {
+    margin: 0;
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .llegada-pareja {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: var(--e-16);
   }
 }

@@ -13,14 +13,14 @@ async function crearPeleon(
   await page.goto('/');
   await page.getByLabel('Nombre del peleón').fill(suyo);
   // Sin sexo elegido no se crea: ninguna opcion viene marcada de entrada.
-  await expect(page.getByRole('button', { name: 'Crear' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Crear' }).click();
   await expect(page.getByText('Elige si es hombre o mujer.')).toBeVisible();
-  // El cartel ensena las dos figuras hasta que se elige; despues, una va al centro con su nombre.
-  const escena = page.locator('.escena-crear');
-  await expect(escena.locator('.cartel')).toHaveText(['Hombre', 'Mujer']);
+  await expect(page.getByRole('radio', { name: 'Hombre' })).toBeFocused();
+  // La plaza ensena a los dos hasta que se elige; despues, el suyo entra a pelear.
+  const nombres = page.locator('.hero-nombre');
+  await expect(nombres).toHaveText(['Hombre', 'Mujer']);
   await page.getByRole('radio', { name: sexo }).click();
-  await expect(escena.locator('.elegida .cartel')).toHaveText(suyo);
-  await expect(escena.locator('.fuera')).toHaveCSS('opacity', '0');
+  await expect(nombres).toHaveText([suyo, 'Matías Puñetas']);
   await expect(page.getByRole('radio', { name: sexo })).toHaveAttribute('aria-checked', 'true');
   // Elegido el sexo, ya es un peleon concreto: la etiqueta concuerda.
   await expect(
@@ -52,6 +52,39 @@ async function estadoFicha(page: Page): Promise<'pelear' | 'mejorar'> {
     ? 'mejorar'
     : 'pelear';
 }
+
+test('«Crear» dice qué falta y no crea nada a medias', async ({ page }) => {
+  let creados = 0;
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/api/brutes')) creados++;
+  });
+  await page.goto('/');
+  const campo = page.getByLabel('Nombre del peleón');
+  const crear = page.getByRole('button', { name: 'Crear' });
+  await crear.click();
+  await expect(page.getByText('Ponle un nombre primero.')).toBeVisible();
+  await expect(campo).toBeFocused();
+  // Al cambiar algo el aviso se va, y no vuelve al borrar sin haber pulsado otra vez.
+  await campo.fill('Al');
+  await campo.fill('');
+  await expect(page.getByText('Ponle un nombre primero.')).toHaveCount(0);
+  await campo.fill("O'Brien");
+  await crear.click();
+  await expect(page.getByText(/no vale/)).toBeVisible();
+  await expect(campo).toBeFocused();
+  await campo.fill(nombre('Entero'));
+  await campo.press('Enter');
+  await expect(page.getByRole('radio', { name: 'Hombre' })).toBeFocused();
+  // La ayuda ya decia lo mismo antes de pulsar: el grupo lo lleva para el lector de pantalla.
+  const sexo = page.getByRole('radiogroup', { name: 'Sexo' });
+  await expect(sexo).toHaveAccessibleDescription(/Elige si es hombre o mujer\./);
+  await expect(sexo).toHaveAttribute('aria-invalid', 'true');
+  expect(creados).toBe(0);
+  await page.getByRole('radio', { name: 'Hombre' }).click();
+  await crear.dblclick();
+  await expect(page.getByText('Guarda este enlace')).toBeVisible();
+  expect(creados).toBe(1);
+});
 
 test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', async ({ browser }) => {
   const permisos = { permissions: ['clipboard-read', 'clipboard-write'] };

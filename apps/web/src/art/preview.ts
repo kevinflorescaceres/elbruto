@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engine';
 import { ESCENARIOS } from './escenarios.js';
+import { plazaSvg, rutas } from './plaza.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import {
   COLORES_MASCOTA,
@@ -567,24 +568,6 @@ for (const gender of [undefined, 'female'] as const) {
 // 6. Escenarios, a tamano real del lienzo, con los peleones donde se plantan
 // (540 y 900, pies en 357, a la escala del combate) y el emblema de su medalla.
 const peleonMuestra = figure('Chirlo de la Cava', REST, { category: 'pesada', reach: 2 });
-const rutas = (
-  piezas: readonly {
-    d: string;
-    color: string;
-    trazo?: { color: string; grosor: number };
-    alfa?: number;
-  }[],
-) =>
-  piezas
-    .map(
-      (pz) =>
-        `<path d="${pz.d}" fill="${pz.color}"${pz.alfa === undefined ? '' : ` opacity="${pz.alfa}"`}${
-          pz.trazo === undefined
-            ? ''
-            : ` stroke="${pz.trazo.color}" stroke-width="${pz.trazo.grosor}" stroke-linecap="round" stroke-linejoin="round"`
-        }/>`,
-    )
-    .join('');
 writeFileSync(
   `${salida}/escenarios.svg`,
   `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="${ESCENARIOS.length * 452}" viewBox="0 0 1440 ${ESCENARIOS.length * 452}">` +
@@ -669,6 +652,8 @@ const og = (): string => {
   </svg>`;
 };
 writeFileSync(`${salida}/og.svg`, og());
+// 7b. El fondo de la portada: se copia a mano a `src/art/plaza.svg` (plaza.test.ts avisa si difiere).
+writeFileSync(`${salida}/plaza.svg`, plazaSvg());
 
 // 8. Iconos de app, desde el favicon: un SVG por PNG de `public/`, con el mismo nombre.
 // Se rasterizan a mano a su `px` (art/iconos.ts), igual que og.svg.
