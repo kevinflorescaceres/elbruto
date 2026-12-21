@@ -1,6 +1,6 @@
 /**
  * Crear un peleon: la escena con quien saldria, el formulario y lo que hay que hacer
- * al crearlo. En la portada de quien llega va a la vista, con la escena en el cartel;
+ * al crearlo. En la portada de quien llega el formulario va en el hero (HeroPortada);
  * quien ya juega lo abre en un modal. Tambien lo usan la ficha ajena y los finales de
  * combate (quien llega por un enlace compartido y aun no tiene peleon).
  */
@@ -13,7 +13,7 @@ import { api, ApiError } from './api.js';
 import { Boton, Tarjeta } from './ui.js';
 import { armaVisible } from './art/Fighter.js';
 import { Escenario, type Figura } from './Escenario.js';
-import { ayudaNombre } from './nombre.js';
+import { ayudaNombre, faltaParaCrear } from './nombre.js';
 import { segun } from './genero.js';
 import { anadirPendiente, type EnlacePendiente } from './enlacesPendientes.js';
 
@@ -33,7 +33,7 @@ export function useCrearPeleon(
   const ayuda = ayudaNombre(name);
   const create = useMutation({
     mutationFn: () => {
-      // El boton no se deja pulsar sin sexo; esto es solo por si llega un Intro.
+      // El formulario ya lo pide antes de enviar; esto es solo para el tipo.
       if (gender === null) throw new Error('Falta elegir si es hombre o mujer');
       return api.createBrute(name, gender, masterSlug);
     },
@@ -80,7 +80,7 @@ export function useCrearPeleon(
 
 export type NuevoPeleon = ReturnType<typeof useCrearPeleon>;
 
-const SEXOS: { valor: Gender; texto: string }[] = [
+export const SEXOS: { valor: Gender; texto: string }[] = [
   { valor: 'male', texto: 'Hombre' },
   { valor: 'female', texto: 'Mujer' },
 ];
@@ -88,7 +88,7 @@ const SEXOS: { valor: Gender; texto: string }[] = [
 /** Quien hace de silueta mientras no hay nombre. */
 const NADIE = SEXOS.map(({ valor }) => createBrute('Nadie', valor));
 
-const figura = (brute: Brute | BruteProfile, nombre: string, sombra = false): Figura => ({
+const figura = (brute: Brute, nombre: string, sombra = false): Figura => ({
   appearance: brute.appearance,
   slug: brute.slug,
   weapon: armaVisible(brute.weapons),
@@ -104,49 +104,23 @@ const figura = (brute: Brute | BruteProfile, nombre: string, sombra = false): Fi
  *
  * Si alguien lo recluta, quien recluta se queda en su sitio y el nuevo sale al lado.
  */
-export function EscenaCrear({
-  nuevo: { name, gender, ayuda },
-  maestro,
-  muestra,
-  className = '',
-}: {
-  nuevo: NuevoPeleon;
-  maestro?: BruteProfile;
-  /** Quien sale antes de escribir. Sin esto, dos siluetas. */
-  muestra?: Brute[];
-  className?: string;
-}) {
+/** Quien saldria con ese nombre, de hombre y de mujer. Null mientras el nombre no vale. */
+export function useCandidatos({ name, ayuda }: NuevoPeleon): Brute[] | null {
   // Diferido: mientras se teclea rapido no se recalcula a cada letra.
   const diferido = useDeferredValue(ayuda.valido ? name.trim() : '');
-  const brutes = useMemo(
+  return useMemo(
     () => (diferido === '' ? null : SEXOS.map(({ valor }) => createBrute(diferido, valor))),
     [diferido],
   );
-  const i = SEXOS.findIndex((s) => s.valor === gender);
+}
 
-  let figuras: Figura[];
-  if (maestro !== undefined) {
-    const tu = (brutes ?? NADIE)[Math.max(i, 0)];
-    figuras = [figura(maestro, maestro.name)];
-    if (tu !== undefined)
-      figuras.push(figura(tu, brutes === null ? '¿Tú?' : diferido, brutes === null || i === -1));
-  } else if (brutes === null && muestra !== undefined) {
-    figuras = muestra.map((b) => figura(b, b.name));
-  } else {
-    figuras = (brutes ?? NADIE).map((b, j) =>
-      figura(b, brutes !== null && i === j ? diferido : (SEXOS[j]?.texto ?? ''), brutes === null),
-    );
-  }
-  // La muestra y quien recluta no se eligen: siguen los dos en su sitio.
-  const fija = maestro !== undefined || (brutes === null && muestra !== undefined);
-
-  return (
-    <Escenario
-      className={`escena-crear ${className}`}
-      figuras={figuras}
-      elegida={fija || i === -1 ? null : i}
-    />
+export function EscenaCrear({ nuevo }: { nuevo: NuevoPeleon }) {
+  const brutes = useCandidatos(nuevo);
+  const i = SEXOS.findIndex((s) => s.valor === nuevo.gender);
+  const figuras = (brutes ?? NADIE).map((b, j) =>
+    figura(b, brutes !== null && i === j ? b.name : (SEXOS[j]?.texto ?? ''), brutes === null),
   );
+  return <Escenario className="escena-crear" figuras={figuras} elegida={i === -1 ? null : i} />;
 }
 
 /**
@@ -157,10 +131,14 @@ export function EscenaCrear({
 function ElegirSexo({
   gender,
   setGender,
+  idError,
 }: {
   gender: Gender | null;
   setGender: (g: Gender) => void;
+  /** Se pulso «Crear» sin elegir: el id del texto que lo dice. */
+  idError?: string;
 }) {
+  const id = useId();
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
   const actual = SEXOS.findIndex((o) => o.valor === gender);
 
@@ -181,56 +159,95 @@ function ElegirSexo({
   };
 
   return (
-    <div className="sexo" role="radiogroup" aria-label="Sexo">
-      {SEXOS.map((opcion, i) => {
-        const marcada = opcion.valor === gender;
-        return (
-          <button
-            key={opcion.valor}
-            ref={(el) => {
-              botones.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={marcada}
-            tabIndex={marcada || (actual === -1 && i === 0) ? 0 : -1}
-            className="boton sexo-opcion"
-            onClick={() => setGender(opcion.valor)}
-            onKeyDown={(e) => alPulsarTecla(e, i)}
-          >
-            {/* La marca dice cual esta elegida sin depender del color. */}
-            <span className="sexo-marca" aria-hidden="true">
-              ✓
-            </span>
-            {opcion.texto}
-          </button>
-        );
-      })}
+    <div>
+      <div className="crear-rotulo">
+        <span id={id} className="sexo-nota">
+          Solo cambia el aspecto.
+        </span>
+      </div>
+      <div
+        className="sexo"
+        role="radiogroup"
+        aria-label="Sexo"
+        aria-describedby={idError === undefined ? id : `${id} ${idError}`}
+        aria-invalid={idError !== undefined}
+      >
+        {SEXOS.map((opcion, i) => {
+          const marcada = opcion.valor === gender;
+          return (
+            <button
+              key={opcion.valor}
+              ref={(el) => {
+                botones.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={marcada}
+              tabIndex={marcada || (actual === -1 && i === 0) ? 0 : -1}
+              className="boton sexo-opcion"
+              onClick={() => setGender(opcion.valor)}
+              onKeyDown={(e) => alPulsarTecla(e, i)}
+            >
+              {/* La marca dice cual esta elegida sin depender del color. */}
+              <span className="sexo-marca" aria-hidden="true">
+                ✓
+              </span>
+              {opcion.texto}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 export function FormularioCrear({
   nuevo: { name, escribir, gender, setGender, ayuda, create, proponer },
-  enLinea = false,
 }: {
   nuevo: NuevoPeleon;
-  /** En el escritorio, nombre, sexo y boton en una fila: la portada. */
-  enLinea?: boolean;
 }) {
   const id = useId();
-  const listo = ayuda.valido && gender !== null;
+  const falta = faltaParaCrear(name, gender);
+  /*
+   * Con que nombre y sexo se pulso «Crear» antes de tiempo. En cuanto cambia algo se
+   * olvida, y vuelve la ayuda de siempre.
+   */
+  const [intento, setIntento] = useState<string | null>(null);
+  const actual = `${gender ?? ''}:${name}`;
+  if (intento !== null && intento !== actual) setIntento(null);
+  const avisa = falta !== null && intento === actual;
   // Con el nombre bien, lo unico que falta es el sexo: la ayuda lo dice.
-  const textoAyuda = ayuda.valido && gender === null ? 'Elige si es hombre o mujer.' : ayuda.texto;
+  const textoAyuda =
+    falta !== null && (avisa || falta.campo === 'sexo') ? falta.texto : ayuda.texto;
+  const esError = avisa || ayuda.tipo === 'error';
+  // En una columna, el error sube junto a su campo: bajo «Crear» no se veia en un movil corto.
+  const sitio = !esError ? '' : falta?.campo === 'sexo' ? 'tras-sexo' : 'tras-nombre';
+  // Un doble toque llega antes de que `isPending` pinte el boton apagado.
+  const enviando = useRef(false);
   const error = create.error ?? proponer.error;
 
   return (
     <form
-      className={enLinea ? 'crear en-linea' : 'crear'}
+      aria-label="Crear peleón"
+      className="crear"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!listo || create.isPending) return;
-        create.mutate();
+        if (falta !== null) {
+          setIntento(actual);
+          e.currentTarget
+            .querySelector<HTMLElement>(
+              falta.campo === 'nombre' ? 'input' : '[role="radio"][tabindex="0"]',
+            )
+            ?.focus();
+          return;
+        }
+        if (enviando.current || create.isPending) return;
+        enviando.current = true;
+        create.mutate(undefined, {
+          onSettled: () => {
+            enviando.current = false;
+          },
+        });
       }}
     >
       <div>
@@ -257,7 +274,7 @@ export function FormularioCrear({
           placeholder="Chirlo de la Cava"
           maxLength={NAME_MAX}
           aria-describedby={`${id}-ayuda`}
-          aria-invalid={ayuda.tipo === 'error'}
+          aria-invalid={ayuda.tipo === 'error' || (avisa && falta.campo === 'nombre')}
           autoCapitalize="words"
           autoCorrect="off"
           autoComplete="off"
@@ -265,14 +282,18 @@ export function FormularioCrear({
           enterKeyHint="go"
         />
       </div>
-      <ElegirSexo gender={gender} setGender={setGender} />
-      <Boton type="submit" tipo="principal" disabled={!listo || create.isPending}>
-        {create.isPending ? 'Creando…' : listo ? `Crear a ${name.trim()}` : 'Crear'}
+      <ElegirSexo
+        gender={gender}
+        setGender={setGender}
+        idError={avisa && falta.campo === 'sexo' ? `${id}-ayuda` : undefined}
+      />
+      <Boton type="submit" tipo="principal" disabled={create.isPending}>
+        {create.isPending ? 'Creando…' : falta === null ? `Crear a ${name.trim()}` : 'Crear'}
       </Boton>
-      {/* Dice por que el boton no se deja pulsar, en vez de dejarlo apagado sin mas. */}
+      {/* La regla antes de escribir, lo que falta mientras, y el error si se pulsa «Crear» sin ello. */}
       <p
         id={`${id}-ayuda`}
-        className={ayuda.tipo === 'error' ? 'ayuda error' : 'ayuda apagado'}
+        className={esError ? `ayuda error ${sitio}` : 'ayuda apagado'}
         aria-live="polite"
       >
         {textoAyuda}

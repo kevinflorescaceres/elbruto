@@ -275,6 +275,7 @@ export function Pagina({
   pegada,
   sinAvisos,
   ancha,
+  llegada,
   esperando,
   pestana,
   pie,
@@ -300,6 +301,8 @@ export function Pagina({
   sinAvisos?: boolean;
   /** Mas ancho que el texto corrido: la ficha, con su escenario al lado de los datos. */
   ancha?: boolean;
+  /** La portada de quien llega: <main> a sangre, cada bloque pone su ancho. */
+  llegada?: boolean;
   /** Pagina de espera (Esqueleto.tsx): al irse, deja el foco a la siguiente. */
   esperando?: boolean;
 }) {
@@ -396,7 +399,11 @@ export function Pagina({
         )}
         <main
           className={
-            [pegada === true ? 'pegada' : '', ancha === true ? 'ancha' : '']
+            [
+              pegada === true ? 'pegada' : '',
+              ancha === true ? 'ancha' : '',
+              llegada === true ? 'llegada' : '',
+            ]
               .filter(Boolean)
               .join(' ') || undefined
           }

@@ -82,6 +82,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Portada',
+        texto:
+          'quien llega ve una pelea en marcha en la Plaza de la Fuente, y el suyo entra a pegarse al ponerle nombre. Debajo, cómo va el juego, lo que te puede tocar, quién gana hoy y las dudas de siempre.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Revancha',
         texto: 'solo la pide quien pierde: si ganas la pelea, el botón sale apagado.',
       },

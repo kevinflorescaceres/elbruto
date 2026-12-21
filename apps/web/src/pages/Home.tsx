@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
-import { createBrute, getSkill } from '@camorra/engine';
+import { getSkill } from '@camorra/engine';
 import type { BruteProfile } from '@camorra/shared';
 import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
@@ -11,6 +11,8 @@ import { useMe, usePendientes } from '../hooks.js';
 import { segun } from '../genero.js';
 import { EscenaCrear, FormularioCrear, useCrearPeleon } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
+import { HeroPortada } from '../HeroPortada.js';
+import { Llegada } from '../Llegada.js';
 import { Modal } from '../Modal.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
@@ -29,14 +31,6 @@ import {
   ordenarPeleones,
   sentido,
 } from '../ordenPeleones.js';
-
-/*
- * Dos peleones de muestra, sacados del motor igual que cualquier otro: la cara
- * sale del nombre. Elegidos porque los dos empiezan con arma y se distinguen
- * bien. No existen en la base; si alguien crea uno con ese nombre y ese sexo, sera este.
- * Una luchadora y un hombre: la portada ya dice que se puede elegir.
- */
-const MUESTRA = [createBrute('Rosca la Brava', 'female'), createBrute('Matías Puñetas', 'male')];
 
 /**
  * Lo primero que se ve al crear: el peleon en grande y el siguiente paso. Antes
@@ -417,70 +411,84 @@ export function Home() {
     );
   }
 
-  // Quien llega por primera vez ve el cartel grande con la escena; quien ya
-  // juega, el de sus peleones. Recien creado, la tarjeta del nuevo manda.
+  const modalCrear = (
+    <Modal
+      abierto={creando}
+      alCerrar={() => setCreando(false)}
+      titulo={segun(nuevo.gender ?? undefined, 'Otro peleón', 'Otra peleona')}
+      foco="campo"
+    >
+      <EscenaCrear nuevo={nuevo} />
+      <FormularioCrear nuevo={nuevo} />
+    </Modal>
+  );
+
+  // Quien llega: el hero con la pelea y el formulario, y debajo de que va esto.
+  if (creado === null && !veterano) {
+    const maestroValido = reclutamiento.tipo === 'valido' ? reclutamiento.maestro : undefined;
+    return (
+      <Pagina ancha llegada portada>
+        <HeroPortada
+          // Si te recluta alguien, el cartel habla de el: es por quien has venido.
+          titulo={
+            maestroValido === undefined
+              ? 'Pon un nombre y tendrás un peleón.'
+              : `Te recluta ${maestroValido.name}`
+          }
+          bajada={
+            maestroValido === undefined
+              ? 'Lo demás lo deciden él y la mala suerte.'
+              : `Crea tu peleón y ${maestroValido.name} se lleva una pelea diaria más. Tú empiezas igual que todos: eso no te quita nada.`
+          }
+          aviso={aviso}
+          nuevo={nuevo}
+          maestro={maestroValido}
+          cargando={reclutamiento.tipo === 'cargando'}
+        />
+        {/* Tiene enlaces por guardar o peleones, pero viene por el enlace de otro. */}
+        {(enlaces.length > 0 || misPeleones.length > 0) && (
+          <div className="llegada-bloque">
+            {enlaces}
+            {misPeleones.length > 0 && <MisPeleones brutes={misPeleones} principal={false} />}
+          </div>
+        )}
+        <Llegada
+          conRanking={maestroValido === undefined}
+          alCrear={() => {
+            const campo = document.querySelector<HTMLInputElement>('.hero-cartel input');
+            campo?.scrollIntoView({ block: 'center' });
+            campo?.focus({ preventScroll: true });
+          }}
+        />
+      </Pagina>
+    );
+  }
+
+  // Quien ya juega. Recien creado, la tarjeta del nuevo manda.
   const cabecera =
     creado !== null
       ? undefined
-      : veterano
-        ? {
-            titulo: 'Hoy en la calle',
-            bajada:
-              hoy.data === undefined || hoy.data.participantes === 0
-                ? 'Cada día, una tabla nueva. Gana más que nadie antes de medianoche.'
-                : hoy.data.participantes === 1
-                  ? 'Hoy ha peleado un peleón. Gana más que nadie antes de medianoche.'
-                  : `Hoy han peleado ${hoy.data.participantes} peleones. Gana más que nadie antes de medianoche.`,
-          }
-        : {
-            // Si te recluta alguien, la cabecera habla de el: es por quien has venido.
-            titulo:
-              reclutamiento.tipo === 'valido'
-                ? `Te recluta ${reclutamiento.maestro.name}`
-                : 'Pon un nombre y tendrás un peleón.',
-            bajada: (
-              <>
-                {reclutamiento.tipo === 'valido'
-                  ? `Crea tu peleón y ${reclutamiento.maestro.name} se lleva una pelea diaria más. Tú empiezas igual que todos: eso no te quita nada.`
-                  : 'Lo demás lo deciden él y la mala suerte.'}
-                <span className="cabecera-nota">
-                  Cada día, unas cuantas peleas. Cada nivel, una mejora a elegir entre dos.
-                </span>
-              </>
-            ),
-            // Al escribir, el cartel ensena a quien sale: los de muestra dejan su sitio.
-            // Si te recluta alguien, se queda y el tuyo sale a su lado.
-            extra: (
-              <EscenaCrear
-                className="portada-escena"
-                nuevo={nuevo}
-                muestra={MUESTRA}
-                maestro={reclutamiento.tipo === 'valido' ? reclutamiento.maestro : undefined}
-              />
-            ),
-          };
+      : {
+          titulo: 'Hoy en la calle',
+          bajada:
+            hoy.data === undefined || hoy.data.participantes === 0
+              ? 'Cada día, una tabla nueva. Gana más que nadie antes de medianoche.'
+              : hoy.data.participantes === 1
+                ? 'Hoy ha peleado un peleón. Gana más que nadie antes de medianoche.'
+                : `Hoy han peleado ${hoy.data.participantes} peleones. Gana más que nadie antes de medianoche.`,
+        };
 
   return (
     <Pagina cabecera={cabecera} portada>
       {/* Antes que la tarjeta del recien creado: al cerrarse devuelve el foco al boton
           que lo abrio, y despues la tarjeta se lo lleva a su titulo. */}
-      {(creado !== null || veterano) && (
-        <Modal
-          abierto={creando}
-          alCerrar={() => setCreando(false)}
-          titulo={segun(nuevo.gender ?? undefined, 'Otro peleón', 'Otra peleona')}
-          foco="campo"
-        >
-          <EscenaCrear nuevo={nuevo} />
-          <FormularioCrear nuevo={nuevo} />
-        </Modal>
-      )}
+      {modalCrear}
       {creado !== null ? (
         <>
           <RecienCreado brute={creado} otro={() => setCreando(true)} />
           {enlaces}
         </>
-      ) : veterano ? (
+      ) : (
         <>
           <PortadaDiaria
             brutes={misPeleones}
@@ -503,24 +511,7 @@ export function Home() {
           )}
           {enlaces}
         </>
-      ) : (
-        <>
-          <div className="portada-form">
-            <Tarjeta>
-              {aviso !== null && <p className="apagado recluta-texto">{aviso}</p>}
-              <FormularioCrear nuevo={nuevo} enLinea />
-            </Tarjeta>
-          </div>
-          {enlaces}
-          {/* Tiene peleones pero viene por el enlace de otro: abajo, por si acaso. */}
-          {misPeleones.length > 0 && <MisPeleones brutes={misPeleones} principal={false} />}
-        </>
       )}
-
-      {/* Los enlaces del pie (glosario, condiciones) van ya en el pie de cada pagina. */}
-      <p className="apagado portada-pie">
-        Juego inspirado en los combates automáticos por turnos. Todo el contenido es original.
-      </p>
     </Pagina>
   );
 }

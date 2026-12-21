@@ -2,7 +2,12 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, type Brute as BruteRow } from '@prisma/client';
 import { combatStats, maxHpFor, outfitPending, xpForLevel, type Brute } from '@camorra/engine';
-import { appearanceSchema, type BruteProfile, type DetalleRachas } from '@camorra/shared';
+import {
+  appearanceSchema,
+  FIGHTS_PER_DAY,
+  type BruteProfile,
+  type DetalleRachas,
+} from '@camorra/shared';
 
 const connectionString =
   process.env.DATABASE_URL ?? 'postgresql://camorra:camorra@localhost:5432/camorra';
@@ -15,8 +20,6 @@ export function gameDay(now: Date = new Date()): string {
     timeZone: process.env.GAME_TIMEZONE ?? 'America/Santiago',
   }).format(now);
 }
-
-export const FIGHTS_PER_DAY = 6;
 
 /**
  * Cada pupilo reclutado da al maestro una pelea diaria mas, hasta este tope

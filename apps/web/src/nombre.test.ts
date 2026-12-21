@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NAME_MIN } from '@camorra/shared';
-import { ayudaNombre } from './nombre.js';
+import { ayudaNombre, faltaParaCrear } from './nombre.js';
 
 describe('ayudaNombre', () => {
   it('explica la regla antes de escribir, sin dejar crear', () => {
@@ -27,5 +27,21 @@ describe('ayudaNombre', () => {
   it('deja crear un nombre corto corriente, con tildes', () => {
     expect(ayudaNombre('Ana').valido).toBe(true);
     expect(ayudaNombre('Íñigo Ruiz').valido).toBe(true);
+  });
+});
+
+describe('faltaParaCrear', () => {
+  it('dice que falta para crear, empezando por el nombre', () => {
+    expect(faltaParaCrear('', null)).toEqual({
+      campo: 'nombre',
+      texto: 'Ponle un nombre primero.',
+    });
+    expect(faltaParaCrear('Al', 'male')).toEqual({ campo: 'nombre', texto: 'Te falta 1 letra.' });
+    expect(faltaParaCrear("O'Brien", 'male')?.texto).toMatch(/^«'» no vale/);
+    expect(faltaParaCrear('Chirlo', null)).toEqual({
+      campo: 'sexo',
+      texto: 'Elige si es hombre o mujer.',
+    });
+    expect(faltaParaCrear('Chirlo', 'female')).toBeNull();
   });
 });

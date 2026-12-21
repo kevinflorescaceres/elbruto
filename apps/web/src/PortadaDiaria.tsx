@@ -43,7 +43,7 @@ function TextoDestacada({ d }: { d: Destacada }) {
   );
 }
 
-function Destacadas({ destacadas }: { destacadas: Destacada[] }) {
+export function Destacadas({ destacadas }: { destacadas: Destacada[] }) {
   if (destacadas.length === 0) return null;
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-para-ver">
