@@ -4,9 +4,14 @@
  * Ninguna de las dos rutas crea guardian; sin cookie no hay nada que avisar.
  */
 import type { FastifyInstance } from 'fastify';
-import { peleasVistasBody, type AvisoPeleas } from '@camorra/shared';
-import { rachaCortada } from '@camorra/engine';
-import { prisma } from './db.js';
+import {
+  appearanceSchema,
+  avisoPeleasQuery,
+  peleasVistasBody,
+  type AvisoPeleas,
+} from '@camorra/shared';
+import { puedeAtacar, rachaCortada } from '@camorra/engine';
+import { inicioDelDia, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 
 /** Las filas del modal son compactas: caben 10 sin que se haga largo. */
@@ -18,6 +23,7 @@ const VACIO: AvisoPeleas = { peleas: [], total: 0, hasta: null };
 
 export function registerAvisos(app: FastifyInstance): void {
   app.get('/api/avisos/peleas', async (request): Promise<AvisoPeleas> => {
+    const { hoy, desde: ensenadas } = avisoPeleasQuery.parse(request.query);
     const keeperId = await currentKeeperId(request);
     if (keeperId === null) return VACIO;
 
@@ -25,7 +31,12 @@ export function registerAvisos(app: FastifyInstance): void {
       where: { id: keeperId },
       select: { peleasVistasHasta: true },
     });
-    const desde = keeper?.peleasVistasHasta ?? new Date(Date.now() - VENTANA_PRIMERA_VEZ_MS);
+    const tope = Date.now() - VENTANA_PRIMERA_VEZ_MS;
+    const cortes = [keeper?.peleasVistasHasta?.getTime() ?? tope];
+    // En la portada no se van al verlas: si no, desaparecian al recargar o al volver de una.
+    if (hoy !== undefined) cortes.push(inicioDelDia().getTime());
+    if (ensenadas !== undefined) cortes.push(Math.max(tope, new Date(ensenadas).getTime()));
+    const desde = new Date(Math.min(...cortes));
     const where = {
       createdAt: { gt: desde },
       bruteB: { keeperId },
@@ -43,13 +54,39 @@ export function registerAvisos(app: FastifyInstance): void {
       }),
     ]);
 
+    // Las que ya le devolvieron: victorias de los mios atacando a esos mismos rivales.
+    const vueltas =
+      fights.length === 0
+        ? []
+        : await prisma.fight.findMany({
+            where: {
+              createdAt: { gt: desde },
+              bruteAId: { in: fights.map((f) => f.bruteBId) },
+              bruteBId: { in: fights.map((f) => f.bruteAId) },
+            },
+            select: { bruteAId: true, bruteBId: true, winnerId: true, createdAt: true },
+          });
+
     return {
       peleas: fights.map((fight) => ({
         id: fight.id,
         createdAt: fight.createdAt.toISOString(),
         mio: { name: fight.bruteB.name, slug: fight.bruteB.slug },
-        rival: { name: fight.bruteA.name, slug: fight.bruteA.slug, level: fight.bruteA.level },
+        rival: {
+          name: fight.bruteA.name,
+          slug: fight.bruteA.slug,
+          level: fight.bruteA.level,
+          appearance: appearanceSchema.parse(fight.bruteA.appearance),
+        },
         gane: fight.winnerId === fight.bruteBId,
+        atacable: puedeAtacar(fight.bruteB.level, fight.bruteA.level),
+        cobrada: vueltas.some(
+          (v) =>
+            v.bruteAId === fight.bruteBId &&
+            v.bruteBId === fight.bruteAId &&
+            v.winnerId === v.bruteAId &&
+            v.createdAt > fight.createdAt,
+        ),
         rachaCortada: rachaCortada(fight.winnerId === fight.bruteBId, fight.rachaAntesB),
       })),
       total,

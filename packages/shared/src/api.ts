@@ -224,13 +224,30 @@ export const fightListSchema = z.object({
 });
 
 // --- GET /api/avisos/peleas ---
+/**
+ * Para la portada: `?hoy=1` suma a las no vistas todas las recibidas hoy, y `desde`, las
+ * que este navegador ya estaba ensenando, para que no se vayan a media lectura.
+ */
+export const avisoPeleasQuery = z.object({
+  hoy: z.literal('1').optional(),
+  desde: z.iso.datetime().optional(),
+});
 /** Una pelea 1v1 que otro jugador empezo contra uno de mis peleones. */
 export const peleaRecibidaSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
   mio: z.object({ name: z.string(), slug: z.string() }),
-  rival: z.object({ name: z.string(), slug: z.string(), level: z.number().int() }),
+  rival: z.object({
+    name: z.string(),
+    slug: z.string(),
+    level: z.number().int(),
+    appearance: appearanceSchema,
+  }),
   gane: z.boolean(),
+  /** El mio puede atacarle por nivel, con los niveles de ahora: cabe la revancha. */
+  atacable: z.boolean(),
+  /** El mio ya le ha ganado despues, atacandole el: no hay revancha pendiente. */
+  cobrada: z.boolean(),
   /** La racha de victorias que el defensor traia y esta derrota le cortó. */
   rachaCortada: z.number().int().positive().nullable(),
 });
@@ -357,8 +374,9 @@ const filaHoySchema = z.object({
   level: z.number().int().positive(),
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
-  /** Hoy le ha ganado a su rival del dia. */
+  /** Hoy le ha ganado a su rival del dia. Ya no se pinta: lo exigen las pestanas con la web anterior. */
   vencioRival: z.boolean(),
+  appearance: appearanceSchema,
 });
 
 const ladoDestacadaSchema = z.object({
@@ -385,6 +403,12 @@ export const hoySchema = z.object({
   /** Los peleones de quien pregunta que han peleado hoy, con su puesto. */
   mios: z.array(filaHoySchema),
   destacadas: z.array(destacadaSchema),
+  /** El dia entero en numeros; los peleones van en `participantes`. */
+  cifras: z.object({
+    peleas: z.number().int().nonnegative(),
+    batacazos: z.number().int().nonnegative(),
+    rachasCortadas: z.number().int().nonnegative(),
+  }),
   /** Cuando se cierra el dia (y vuelven las peleas). */
   cierraA: z.iso.datetime(),
 });

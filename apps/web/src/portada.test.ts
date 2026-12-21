@@ -4,7 +4,10 @@ import {
   otroDeHoy,
   peleonDeHoy,
   razonDeHoy,
-  textoDias,
+  cifrasDeHoy,
+  esperaDeRenovar,
+  textoPodio,
+  textoRacha,
   victoriasParaPodio,
   type FilaHoy,
 } from './portada.js';
@@ -82,6 +85,7 @@ describe('otroDeHoy', () => {
 
 const f = (slug: string, rank: number, wins: number, losses = 0): FilaHoy => ({
   vencioRival: false,
+  appearance: { gender: 'male' } as FilaHoy['appearance'],
   slug,
   rank,
   wins,
@@ -126,68 +130,90 @@ describe('razonDeHoy', () => {
       appearance: { gender: 'female' },
       ...extra,
     } as Partial<BruteProfile>);
-  const fila = f('rosa', 4, 1);
 
-  it('si ya va en la tabla, dice su puesto', () => {
-    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, [fila], 1)).toBe(
-      'Rosa va 4.º hoy. Cada victoria la sube en la tabla.',
-    );
-  });
-
-  it('sin pelear hoy, con uno solo o con varios', () => {
-    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, [], 1)).toBe(
-      'Rosa todavía no ha peleado hoy. Con una victoria, ella también sale en la tabla.',
-    );
-    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, [], 3)).toMatch(
-      /^Rosa es quien más peleas tiene por delante\./,
-    );
+  it('si puede pelear no dice nada: la tarjeta ya lo cuenta', () => {
+    expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, 1)).toBeNull();
   });
 
   it('mejora y espera', () => {
-    expect(razonDeHoy({ tipo: 'mejora', brute: ella() }, [], 1)).toMatch(/elige su mejora/);
-    expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, [], 1)).toBe(
+    expect(razonDeHoy({ tipo: 'mejora', brute: ella() }, 1)).toMatch(/elige su mejora/);
+    expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, 1)).toBe(
       'A medianoche tu peleona recupera sus peleas y la tabla empieza de cero.',
     );
-    expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, [], 1, true)).toBe(
-      'A Rosa le queda una pelea que no gasta: la de su rival del día, abajo en «Tu día».',
-    );
+    expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, 1, true)).toBeNull();
     expect(
       razonDeHoy(
         {
           tipo: 'esperar',
           brute: p('x', { appearance: { gender: 'male' } } as Partial<BruteProfile>),
         },
-        [],
         2,
       ),
     ).toMatch(/^A medianoche tus peleones/);
   });
 });
 
-describe('textoDias', () => {
-  it('sin racha invita a empezarla', () => {
-    expect(textoDias({ seguidos: 0, mejor: 0, jugoHoy: false })).toBe(
-      'Pelea hoy y empieza una racha de días seguidos.',
-    );
+describe('textoRacha', () => {
+  it.each([
+    [0, 0, false, 'Pelea hoy y empieza una racha.'],
+    [0, 6, false, 'Pelea hoy y empieza una racha.'],
+    [1, 1, false, '1 día. Pelea hoy y van 2.'],
+    [4, 9, false, '4 días seguidos. Pelea hoy y van 5.'],
+    [1, 1, true, '1 día. Vuelve mañana y van 2.'],
+    [4, 9, true, '4 días seguidos. Récord: 9.'],
+    [5, 5, true, '5 días seguidos, tu récord.'],
+  ])('%i seguidos, mejor %i, hoy %s', (seguidos, mejor, jugoHoy, texto) => {
+    expect(textoRacha({ seguidos, mejor, jugoHoy })).toBe(texto);
+  });
+});
+
+describe('textoPodio', () => {
+  it('lo que falta, o nada si ya esta o no ha peleado', () => {
+    expect(textoPodio(3)).toBe('a 3 victorias del podio');
+    expect(textoPodio(1)).toBe('a una victoria del podio');
+    expect(textoPodio(0)).toBeNull();
+    expect(textoPodio(null)).toBeNull();
+  });
+});
+
+describe('cifrasDeHoy', () => {
+  const cifras = (
+    participantes: number,
+    peleas: number,
+    batacazos: number,
+    rachasCortadas: number,
+  ) => cifrasDeHoy({ participantes, cifras: { peleas, batacazos, rachasCortadas } });
+
+  it('las cuatro; las dos que se pueden ver enlazan', () => {
+    expect(cifras(23, 87, 2, 1)).toEqual([
+      { valor: 23, texto: 'peleones en la calle', enlaza: false },
+      { valor: 87, texto: 'peleas', enlaza: false },
+      { valor: 2, texto: 'batacazos', enlaza: true },
+      { valor: 1, texto: 'racha cortada', enlaza: true },
+    ]);
   });
 
-  it('con la racha de ayer viva, pide pelear hoy', () => {
-    expect(textoDias({ seguidos: 4, mejor: 4, jugoHoy: false })).toBe(
-      'Llevas 4 días seguidos peleando. Pelea hoy para no perder la racha.',
-    );
-    expect(textoDias({ seguidos: 1, mejor: 1, jugoHoy: false })).toMatch(/^Ayer peleaste\./);
+  it('en singular, y sin las que estan a cero', () => {
+    expect(cifras(1, 1, 1, 0).map((c) => c.texto)).toEqual([
+      'peleón en la calle',
+      'pelea',
+      'batacazo',
+    ]);
+    expect(cifras(0, 0, 0, 0)).toEqual([]);
+  });
+});
+
+describe('esperaDeRenovar', () => {
+  it('la primera vez, un segundo despues del cierre', () => {
+    expect(esperaDeRenovar(60_000, 0, 0)).toBe(61_000);
   });
 
-  it('hoy ya cuenta', () => {
-    expect(textoDias({ seguidos: 5, mejor: 5, jugoHoy: true })).toBe(
-      'Hoy ya cuenta: llevas 5 días seguidos peleando.',
-    );
-    expect(textoDias({ seguidos: 1, mejor: 1, jugoHoy: true })).toMatch(/^Hoy empieza tu racha/);
+  it('si el servidor sigue en el dia de antes, insiste cada vez mas espaciado', () => {
+    expect([1, 2, 3].map((n) => esperaDeRenovar(0, 1000, n))).toEqual([5000, 10_000, 20_000]);
+    expect(esperaDeRenovar(0, 1000, 40)).toBe(300_000);
   });
 
-  it('recuerda la mejor si era mas larga', () => {
-    expect(textoDias({ seguidos: 2, mejor: 9, jugoHoy: true })).toMatch(
-      /Tu mejor racha: 9 días\.$/,
-    );
+  it('con el reloj adelantado al entrar, tambien insiste', () => {
+    expect(esperaDeRenovar(0, 3_600_000, 0)).toBe(5000);
   });
 });

@@ -3,6 +3,7 @@
  * lleva el boton y cuanto le falta para el podio de hoy.
  */
 import type { BruteProfile, Hoy, Me } from '@camorra/shared';
+import { segun } from './genero.js';
 
 export type Turno =
   | { tipo: 'pelear'; brute: BruteProfile }
@@ -14,7 +15,7 @@ export type Turno =
  * delante y, a igualdad, mas nivel); si ninguno, el que tiene una mejora por
  * elegir, que es lo que le desbloquea. Si no, el primero, a esperar al dia siguiente.
  * `preferido` es el que ya va en la tabla de hoy: si puede pelear, va el, para que
- * el boton y «Tu dia» hablen del mismo peleon.
+ * el boton y la tabla hablen del mismo peleon.
  */
 export function peleonDeHoy(brutes: BruteProfile[], preferido?: string): Turno | null {
   const primero = brutes[0];
@@ -65,50 +66,61 @@ export function victoriasParaPodio(hoy: Pick<Hoy, 'ranking' | 'mios'>): number |
   return Math.max(1, mio.losses < tercero.losses ? empatar : empatar + 1);
 }
 
-/**
- * Por que el boton lleva a este peleon, en una frase bajo el titulo: sin ella la
- * tarjeta parecia una ficha suelta entre la tabla y las peleas para ver.
- */
-export function razonDeHoy(
-  turno: Turno,
-  mios: FilaHoy[],
-  cuantos: number,
-  quedaGratis = false,
-): string {
+/** Bajo el titulo de «A pelear», solo cuando no se puede pelear sin mas: que hacer o cuando. */
+export function razonDeHoy(turno: Turno, cuantos: number, quedaGratis = false): string | null {
   const { brute } = turno;
-  const [el, lo, peleon] =
-    brute.appearance.gender === 'female' ? ['ella', 'la', 'peleona'] : ['él', 'lo', 'peleón'];
+  // Puede pelear: la tarjeta ya lo dice todo.
+  if (turno.tipo === 'pelear') return null;
   if (turno.tipo === 'mejora') {
     return `${brute.name} ha subido de nivel: elige su mejora y vuelve a la calle.`;
   }
-  if (turno.tipo === 'esperar') {
-    // La tarjeta ya dice que no le quedan: aqui, lo que pasa despues. La pelea gratis
-    // contra su rival del dia no cuenta, y esta abajo: si queda, se avisa aqui.
-    if (quedaGratis) {
-      return `A ${brute.name} le queda una pelea que no gasta: la de su rival del día, abajo en «Tu día».`;
-    }
-    return cuantos > 1
-      ? 'A medianoche tus peleones recuperan sus peleas y la tabla empieza de cero.'
-      : `A medianoche tu ${peleon} recupera sus peleas y la tabla empieza de cero.`;
-  }
-  const fila = mios.find((f) => f.slug === brute.slug);
-  if (fila !== undefined) {
-    return `${brute.name} va ${fila.rank}.º hoy. Cada victoria ${lo} sube en la tabla.`;
-  }
+  // La gratis del rival del dia: ya la anuncia el titulo.
+  if (quedaGratis) return null;
   return cuantos > 1
-    ? `${brute.name} es quien más peleas tiene por delante. Sus victorias cuentan para la tabla de hoy.`
-    : `${brute.name} todavía no ha peleado hoy. Con una victoria, ${el} también sale en la tabla.`;
+    ? 'A medianoche tus peleones recuperan sus peleas y la tabla empieza de cero.'
+    : `A medianoche tu ${segun(brute.appearance.gender, 'peleón', 'peleona')} recupera sus peleas y la tabla empieza de cero.`;
 }
 
-/** La racha de dias seguidos peleando, dicha en una frase. */
-export function textoDias(dias: Me['dias']): string {
-  const { seguidos, mejor, jugoHoy } = dias;
-  const record = mejor > seguidos ? ` Tu mejor racha: ${mejor} días.` : '';
-  if (seguidos === 0) return `Pelea hoy y empieza una racha de días seguidos.${record}`;
-  if (!jugoHoy) {
-    const llevas = seguidos === 1 ? 'Ayer peleaste' : `Llevas ${seguidos} días seguidos peleando`;
-    return `${llevas}. Pelea hoy para no perder la racha.${record}`;
-  }
-  if (seguidos === 1) return `Hoy empieza tu racha: vuelve mañana y van dos días.${record}`;
-  return `Hoy ya cuenta: llevas ${seguidos} días seguidos peleando.${record}`;
+/** La racha de dias seguidos peleando, al lado de «A pelear». */
+export function textoRacha({ seguidos, mejor, jugoHoy }: Me['dias']): string {
+  if (seguidos === 0) return 'Pelea hoy y empieza una racha.';
+  const llevas = seguidos === 1 ? '1 día' : `${seguidos} días seguidos`;
+  if (!jugoHoy) return `${llevas}. Pelea hoy y van ${seguidos + 1}.`;
+  if (mejor > seguidos) return `${llevas}. Récord: ${mejor}.`;
+  return seguidos === 1 ? `${llevas}. Vuelve mañana y van 2.` : `${llevas}, tu récord.`;
+}
+
+/** Lo que le falta al mejor de los mios para el podio, o nada si ya esta. */
+export function textoPodio(faltan: number | null): string | null {
+  if (faltan === null || faltan === 0) return null;
+  return faltan === 1 ? 'a una victoria del podio' : `a ${faltan} victorias del podio`;
+}
+
+/** Las cifras del dia, sin las que estan a cero. Enlazan las que se pueden ver en «Para ver». */
+export function cifrasDeHoy({
+  participantes,
+  cifras,
+}: Pick<Hoy, 'participantes' | 'cifras'>): { valor: number; texto: string; enlaza: boolean }[] {
+  const cifra = (valor: number, uno: string, varios: string, enlaza = false) => ({
+    valor,
+    texto: valor === 1 ? uno : varios,
+    enlaza,
+  });
+  return [
+    cifra(participantes, 'peleón en la calle', 'peleones en la calle'),
+    cifra(cifras.peleas, 'pelea', 'peleas'),
+    cifra(cifras.batacazos, 'batacazo', 'batacazos', true),
+    cifra(cifras.rachasCortadas, 'racha cortada', 'rachas cortadas', true),
+  ].filter((c) => c.valor > 0);
+}
+
+/**
+ * Cuanto esperar para pedir la tabla nueva. Al cierre, con un segundo de margen; si el
+ * servidor aun no ha cambiado de dia (el reloj de aqui va adelantado) o fallo, se insiste
+ * cada vez mas espaciado, hasta cinco minutos.
+ */
+export function esperaDeRenovar(cierre: number, ahora: number, intento: number): number {
+  const hastaElCierre = cierre - ahora + 1000;
+  if (intento === 0 && hastaElCierre > 0) return hastaElCierre;
+  return Math.min(5 * 60_000, 5000 * 2 ** (Math.max(intento, 1) - 1));
 }

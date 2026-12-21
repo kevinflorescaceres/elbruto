@@ -9,6 +9,7 @@ import { Boton, BuscarPelea, Estadistica, EstadisticasEnCombate, Pagina, Tarjeta
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { useMe, usePendientes } from '../hooks.js';
 import { segun } from '../genero.js';
+import { CuentaAtras } from '../CuentaAtras.js';
 import { EscenaCrear, FormularioCrear, useCrearPeleon } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { HeroPortada } from '../HeroPortada.js';
@@ -16,6 +17,7 @@ import { Llegada } from '../Llegada.js';
 import { Modal } from '../Modal.js';
 import { describeSkill } from '../skillText.js';
 import { quitarPendiente } from '../enlacesPendientes.js';
+import { ataquesDesde } from '../recibidas.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
 import { peleonDeHoy } from '../portada.js';
 import { TarjetaPeleon } from '../TarjetaPeleon.js';
@@ -384,6 +386,15 @@ export function Home() {
   const veterano = misPeleones.length > 0 && reclutamiento.tipo === 'ninguno';
   // Lo de hoy: la tabla del dia, el cierre y las peleas que ver. Solo para quien ya juega.
   const hoy = useQuery({ queryKey: ['hoy'], queryFn: api.hoy, enabled: veterano });
+  // Quien ataco a los mios. A la vez que `me`, sin esperar a saber que portada toca: la
+  // seccion va la primera y al llegar tarde empujaria la pagina. Sin refrescar al volver
+  // a la pestana: ya estan vistas y las de otro dia se irian a media lectura.
+  const ataques = useQuery({
+    queryKey: ['avisos', 'portada'],
+    queryFn: () => api.avisoPeleasDeHoy(ataquesDesde()),
+    enabled: masterSlug === undefined,
+    refetchOnWindowFocus: false,
+  });
 
   const aviso =
     reclutamiento.tipo === 'cargando'
@@ -405,7 +416,7 @@ export function Home() {
   // quien vuelve veria un instante la de bienvenida.
   if (me.isPending) {
     return (
-      <Pagina esperando portada>
+      <Pagina esperando portada sinAvisos>
         <Esqueleto forma="lista" />
       </Pagina>
     );
@@ -470,16 +481,14 @@ export function Home() {
       ? undefined
       : {
           titulo: 'Hoy en la calle',
-          bajada:
-            hoy.data === undefined || hoy.data.participantes === 0
-              ? 'Cada día, una tabla nueva. Gana más que nadie antes de medianoche.'
-              : hoy.data.participantes === 1
-                ? 'Hoy ha peleado un peleón. Gana más que nadie antes de medianoche.'
-                : `Hoy han peleado ${hoy.data.participantes} peleones. Gana más que nadie antes de medianoche.`,
+          // Sin la tabla no hay cierre que contar.
+          ...(hoy.isError && hoy.data === undefined
+            ? {}
+            : { extra: <CuentaAtras hasta={hoy.data?.cierraA} /> }),
         };
 
   return (
-    <Pagina cabecera={cabecera} portada>
+    <Pagina cabecera={cabecera} portada avisoDentro={creado === null}>
       {/* Antes que la tarjeta del recien creado: al cerrarse devuelve el foco al boton
           que lo abrio, y despues la tarjeta se lo lleva a su titulo. */}
       {modalCrear}
@@ -494,6 +503,7 @@ export function Home() {
             brutes={misPeleones}
             dias={me.data?.dias ?? { seguidos: 0, mejor: 0, jugoHoy: false }}
             hoy={hoy.data}
+            aviso={ataques.data}
             error={hoy.isError}
             reintentar={() => void hoy.refetch()}
             crearOtro={crearOtro}

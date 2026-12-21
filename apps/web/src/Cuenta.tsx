@@ -1,5 +1,27 @@
 import { useEffect, useState } from 'react';
 
+/** Lo que falta para un instante, con dos cifras cada parte. Pasado, todo a cero. */
+export function partesDeCuenta(hasta: number, ahora: number): { h: string; m: string; s: string } {
+  const segundos = Math.max(0, Math.floor((hasta - ahora) / 1000));
+  const dos = (n: number): string => String(n).padStart(2, '0');
+  return {
+    h: dos(Math.floor(segundos / 3600)),
+    m: dos(Math.floor((segundos % 3600) / 60)),
+    s: dos(segundos % 60),
+  };
+}
+
+/** La hora de ahora, cada segundo. */
+export function useAhora(): number {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    // Un tick por segundo basta: lo que se enseña son minutos salvo al final.
+    const id = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return ahora;
+}
+
 /** Lo que falta para un instante, en palabras. */
 function faltan(hasta: number, ahora: number): string {
   const segundos = Math.max(0, Math.floor((hasta - ahora) / 1000));
@@ -17,13 +39,7 @@ function faltan(hasta: number, ahora: number): string {
  */
 export function Cuenta({ hasta }: { hasta: string }) {
   const objetivo = new Date(hasta).getTime();
-  const [ahora, setAhora] = useState(() => Date.now());
-
-  useEffect(() => {
-    // Un tick por segundo basta: lo que se enseña son minutos salvo al final.
-    const id = setInterval(() => setAhora(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const ahora = useAhora();
 
   if (Number.isNaN(objetivo)) return null;
   if (objetivo <= ahora) return <>ya mismo</>;

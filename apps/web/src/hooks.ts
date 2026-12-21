@@ -76,8 +76,8 @@ export function usePelear(slug: string) {
         },
       });
       await Promise.all(
-        [['brute', slug], ['fights', slug], ['me'], ['hoy']].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+        [['brute', slug], ['fights', slug], ['rival', slug], ['avisos'], ['me'], ['hoy']].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
         ),
       );
     },

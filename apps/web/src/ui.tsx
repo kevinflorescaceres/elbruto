@@ -274,6 +274,7 @@ export function Pagina({
   cabecera,
   pegada,
   sinAvisos,
+  avisoDentro,
   ancha,
   llegada,
   esperando,
@@ -299,6 +300,8 @@ export function Pagina({
   pegada?: boolean;
   /** Sin los avisos al entrar (peleas recibidas y novedades): el combate y la propia /novedades. */
   sinAvisos?: boolean;
+  /** La pagina ensena ella las peleas recibidas (la portada): sin su modal, y las novedades no esperan. */
+  avisoDentro?: boolean;
   /** Mas ancho que el texto corrido: la ficha, con su escenario al lado de los datos. */
   ancha?: boolean;
   /** La portada de quien llega: <main> a sangre, cada bloque pone su ancho. */
@@ -348,8 +351,10 @@ export function Pagina({
   return (
     <>
       {/* Sigue montado al terminar, para que el modal se vaya animado; sin aviso no pinta nada. */}
-      {conAvisos && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
-      {conAvisos && avisoListo && <NovedadesAlEntrar alCerrar={repintar} />}
+      {conAvisos && avisoDentro !== true && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
+      {conAvisos && (avisoListo || avisoDentro === true) && (
+        <NovedadesAlEntrar alCerrar={repintar} />
+      )}
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
@@ -503,6 +508,8 @@ interface BotonProps {
   type?: 'button' | 'submit';
   /** La burbuja al pasar el raton: por que esta apagado, por ejemplo. */
   title?: string | undefined;
+  /** El nombre accesible, si el texto solo no dice de quien es. Empieza por el texto visible. */
+  nombre?: string | undefined;
 }
 
 export function Boton({
@@ -513,11 +520,13 @@ export function Boton({
   type = 'button',
   tabIndex,
   title,
+  nombre,
 }: BotonProps) {
   return (
     <button
       type={type}
       title={title}
+      aria-label={nombre}
       className={tipo === 'principal' ? 'boton principal' : 'boton'}
       onClick={onClick}
       disabled={disabled}

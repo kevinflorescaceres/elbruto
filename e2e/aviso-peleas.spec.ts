@@ -69,7 +69,7 @@ test('al entrar salen las peleas recibidas, y despues las novedades', async ({ b
   await atacar(suyo, el.slug, yo.slug);
 
   const pagina = await mio.newPage();
-  await pagina.goto('/');
+  await pagina.goto('/ranking');
   await expect(aviso(pagina)).toBeVisible();
   await expect(aviso(pagina).getByText(`${yo.name} contra ${el.name}`)).toBeVisible();
   // Las novedades esperan su turno: nunca dos ventanas a la vez.
@@ -90,6 +90,43 @@ test('al entrar salen las peleas recibidas, y despues las novedades', async ({ b
   await suyo.close();
 });
 
+test('en la portada van en su seccion, sin ventana, y no se van al recargar', async ({
+  browser,
+}) => {
+  const mio = await browser.newContext();
+  const suyo = await browser.newContext();
+  const yo = await jugador(mio, 'Atacado');
+  const el = await jugador(suyo, 'Atacante');
+  await atacar(suyo, el.slug, yo.slug);
+  // Perdida, salga lo que salga: la revancha solo se ofrece si perdiste.
+  const pelea = await prisma.fight.findFirstOrThrow({ where: { bruteB: { slug: yo.slug } } });
+  await prisma.fight.update({ where: { id: pelea.id }, data: { winnerId: pelea.bruteAId } });
+
+  const pagina = await mio.newPage();
+  const seccion = pagina.getByRole('region', { name: 'Mientras no estabas' });
+  const vistas = pagina.waitForResponse('**/api/avisos/peleas/vistas');
+  await pagina.goto('/');
+  await expect(seccion).toContainText(`${el.name} atacó a ${yo.name}`);
+  await expect(seccion).toContainText('Perdiste');
+  await expect(aviso(pagina)).toHaveCount(0);
+  await vistas;
+
+  await pagina.reload();
+  await expect(seccion).toBeVisible();
+
+  const pedido = pagina.waitForResponse('**/api/avisos/peleas');
+  await pagina.goto('/ranking');
+  expect((await (await pedido).json()).total).toBe(0);
+  await expect(aviso(pagina)).toHaveCount(0);
+
+  await pagina.goto('/');
+  await seccion.getByRole('button', { name: `Revancha de ${yo.name} contra ${el.name}` }).click();
+  await expect(pagina).toHaveURL(/\/fight\//);
+
+  await mio.close();
+  await suyo.close();
+});
+
 test('un enlace del aviso no se come las novedades', async ({ browser }) => {
   const mio = await browser.newContext(SIN_OPCIONES);
   const suyo = await browser.newContext();
@@ -98,7 +135,7 @@ test('un enlace del aviso no se come las novedades', async ({ browser }) => {
   await atacar(suyo, el.slug, yo.slug);
 
   const pagina = await mio.newPage();
-  await pagina.goto('/');
+  await pagina.goto('/ranking');
   await aviso(pagina).getByRole('link', { name: 'Opciones' }).click();
   await expect(pagina).toHaveURL(/\/opciones$/);
   await expect(aviso(pagina)).toHaveCount(0);
@@ -117,7 +154,7 @@ test('«No volver a mostrar» lo apaga y Opciones lo reactiva', async ({ browser
   await atacar(suyo, el.slug, yo.slug);
 
   const pagina = await mio.newPage();
-  await pagina.goto('/');
+  await pagina.goto('/ranking');
   await aviso(pagina).getByLabel('No volver a mostrar').check();
   await aviso(pagina).getByRole('button', { name: 'Entendido' }).click();
   await novedades(pagina).getByRole('button', { name: 'Entendido' }).click();
@@ -131,7 +168,7 @@ test('«No volver a mostrar» lo apaga y Opciones lo reactiva', async ({ browser
   const opcion = pagina.getByLabel(/Avisarme de las peleas/);
   await expect(opcion).not.toBeChecked();
   await opcion.check();
-  await pagina.goto('/');
+  await pagina.goto('/ranking');
   await expect(aviso(pagina)).toBeVisible();
   await expect(aviso(pagina).locator('.historial li')).toHaveCount(1);
 

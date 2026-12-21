@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elegirDestacadas, type PeleaDelDia } from './destacadas.js';
+import { contarDestacables, elegirDestacadas, type PeleaDelDia } from './destacadas.js';
 
 let n = 0;
 function pelea(o: {
@@ -22,6 +22,19 @@ function pelea(o: {
     rachaAntesB: o.rachaB ?? 0,
   };
 }
+
+describe('contarDestacables', () => {
+  it('cuenta batacazos y rachas cortadas, no las peleas entre bots', () => {
+    const peleas = [
+      pelea({ nivelA: 3, nivelB: 6, ganoA: true, rachaB: 5 }),
+      pelea({ nivelA: 3, nivelB: 6, ganoA: true }),
+      pelea({ nivelA: 4, nivelB: 4, ganoA: true, rachaB: 3 }),
+      pelea({ nivelA: 2, nivelB: 5, ganoA: true, bots: true }),
+      pelea({ nivelA: 4, nivelB: 4, ganoA: true }),
+    ];
+    expect(contarDestacables(peleas)).toEqual({ batacazos: 2, rachasCortadas: 2 });
+  });
+});
 
 describe('elegirDestacadas', () => {
   it('sin nada raro no destaca nada', () => {

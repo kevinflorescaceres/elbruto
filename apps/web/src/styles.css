@@ -52,6 +52,7 @@
   --t-h3: 21px;
   --t-h2: 25px;
   --t-h1: 34px;
+  --t-cifra: 44px; /* cifras a tiza en una pizarra: la cuenta atras y el dia en numeros */
   --t-cartel: clamp(34px, 26px + 2.6vw, 56px); /* titulo de portada y de momentos */
 
   --letra-titulo: Alegreya, Georgia, serif;
@@ -7366,10 +7367,6 @@ body:has(main.ancha) .pie-suelto {
   margin-bottom: 0;
 }
 
-.hoy-cabecera .hoy-nota {
-  margin: var(--e-1) 0 0;
-}
-
 /* Los enlaces de al lado de un titulo: pequenos, pero con 24 px de alto para el dedo (WCAG 2.5.8). */
 .hoy-enlace {
   display: inline-flex;
@@ -7423,32 +7420,349 @@ body:has(main.ancha) .pie-suelto {
   color: var(--tinta-suave);
 }
 
-.hoy-tu-dia {
-  margin-bottom: 0;
-}
-
-.hoy-tu-dia p {
-  margin: 0;
-}
-
-.hoy-tu-dia p + p {
-  margin-top: var(--e-2);
-}
-
-/* La marca de la tabla del dia: le gano a su rival del dia. */
-.sello-rival {
+/* La cara de un peleon en una fila: solo la cabeza, recortada por abajo. */
+.cara {
+  flex: none;
+  display: block;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--radio);
   background: var(--papel-hondo);
 }
 
-.hoy-rival {
+.cara > svg {
+  width: 100%;
+  height: auto;
+}
+
+/* Lo que falta para el cierre: lo unico que lleva el cartel junto al titulo. */
+.cuenta-atras {
+  padding: var(--e-3) var(--e-6);
+  text-align: center;
+}
+
+.cuenta-atras p {
+  margin: 0;
+}
+
+.cuenta-atras-titulo {
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+}
+
+.cuenta-atras-cifras {
+  display: flex;
+  justify-content: center;
+  gap: var(--e-2);
+}
+
+.cuenta-atras-cifras span {
+  display: grid;
+  min-width: 2.4ch;
+  font-size: var(--t-meta);
+  color: var(--tiza-suave);
+}
+
+.cuenta-atras-cifras b,
+.cuenta-atras-cifras i,
+.hoy-numeros b {
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  font-size: var(--t-cifra);
+  font-style: normal;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.05;
+  color: var(--tiza);
+}
+
+.cuenta-atras-cifras i {
+  color: var(--tiza-suave);
+}
+
+@media (min-width: 48rem) {
+  .cabecera.con-extra:has(.cuenta-atras) .cabecera-dentro {
+    align-items: center;
+  }
+}
+
+/* Mientras no estabas: quien ataco, como acabo y la revancha al lado. */
+.ataques {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+}
+
+.ataque {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2);
+}
+
+.ataque + .ataque {
+  border-top: var(--borde) solid var(--papel-hondo);
+}
+
+.ataque .cara {
+  align-self: flex-start;
+  width: 56px;
+  height: 56px;
+}
+
+.ataque .boton {
+  flex: none;
+}
+
+.ataque-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ataque-texto p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ataque-texto p > a:first-child {
+  font-weight: 700;
+  color: inherit;
+}
+
+.ataque-texto .ataque-detalle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--e-2) var(--e-3);
-  margin-top: var(--e-3);
-  padding-top: var(--e-3);
-  border-top: 1px solid var(--linea);
+  gap: var(--e-1) var(--e-3);
+  margin-top: var(--e-1);
+  font-size: var(--t-apoyo);
+}
+
+.ataque-detalle .resultado {
+  min-width: 0;
+}
+
+/* Enlaces sueltos en una fila: 24 px de alto para el dedo (WCAG 2.5.8). */
+.ataque-texto a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* La racha de dias, a palotes, al lado del titulo de «A pelear». */
+.racha-dias {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin: 0;
+  font-size: var(--t-apoyo);
+}
+
+.racha-dias .palotes {
+  color: var(--acento);
+}
+
+.hoy-todos {
+  margin-top: var(--e-2);
+}
+
+/* El rival del dia: cinta, cara y boton. La madera y el oro, solo si la pelea es gratis. */
+.rival-dia {
+  margin-top: var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  overflow: hidden;
+}
+
+.rival-dia + .hoy-peleones {
+  margin-top: var(--e-4);
+}
+
+.rival-dia-cinta {
+  margin: 0;
+  padding: var(--e-1) var(--e-3);
+  border-bottom: var(--borde) solid var(--tinta);
+  background: var(--papel-hondo);
+  font-size: var(--t-cuerpo);
+}
+
+.rival-dia-cinta.gratis {
+  background: var(--madera);
+  color: var(--oro);
+}
+
+.rival-dia-cuerpo {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--e-3);
+  padding: 0 var(--e-3) var(--e-3);
+}
+
+.rival-dia-busto {
+  align-self: end;
+  padding-top: var(--e-2);
+}
+
+.rival-dia-busto > svg {
+  width: 100%;
+  height: auto;
+}
+
+.rival-dia-texto {
+  padding-block: var(--e-3);
+}
+
+.rival-dia-texto p {
+  margin: 0;
+}
+
+.rival-dia-texto p + p {
+  margin-top: var(--e-1);
+}
+
+.rival-dia-nombre {
+  display: block;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  font-weight: 800;
+  line-height: 1.15;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.rival-dia-cuerpo .boton {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 48rem) {
+  .rival-dia-cuerpo {
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+    gap: 0 var(--e-4);
+    padding: 0 var(--e-4);
+  }
+
+  .rival-dia-cuerpo .boton {
+    grid-column: 3;
+    min-width: 12rem;
+  }
+}
+
+/* La tabla del dia, con caras. En el movil el nombre baja a otra linea antes que cortarse. */
+.rk-fila.con-cara {
+  grid-template-columns: 28px 36px minmax(0, 1fr) auto;
+  gap: var(--e-2);
+}
+
+.rk-fila.mia .cara {
+  background: var(--papel-claro);
+}
+
+/* En el escritorio el nivel y el record van en su columna (`.rk-marcador`). */
+@media (min-width: 48rem) {
+  .rk-fila.con-cara {
+    grid-template-columns: 34px 36px minmax(0, 1fr) 6rem 11.5rem;
+    column-gap: var(--e-3);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  /* La cuenta en una linea y el cartel mas bajo: que pelear quepa en la primera pantalla. */
+  .cabecera.con-extra:has(.cuenta-atras) .cabecera-dentro {
+    gap: var(--e-3);
+    padding-block: var(--e-4);
+  }
+
+  .cuenta-atras {
+    padding: var(--e-2) var(--e-4);
+  }
+
+  .cuenta-atras > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cuenta-atras-cifras {
+    gap: var(--e-1);
+  }
+
+  .cuenta-atras-cifras span {
+    /* Sin «h», «min» y «s»: los dos puntos ya lo dicen. */
+    font-size: 0;
+  }
+
+  .cuenta-atras-cifras b,
+  .cuenta-atras-cifras i {
+    font-size: var(--t-h1);
+  }
+
+  /* El texto a todo el ancho y la revancha debajo: al lado partia cada nombre. */
+  .ataque {
+    flex-wrap: wrap;
+  }
+
+  .ataque-texto {
+    flex-basis: calc(100% - 56px - var(--e-3));
+  }
+
+  .ataque .boton {
+    flex: 1 1 100%;
+  }
+
+  .con-cara .rk-nombre,
+  .con-cara .rk-nombre-texto {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--t-apoyo);
+    line-height: 1.2;
+  }
+}
+
+/* Hoy, en numeros: cuatro cifras a tiza, dos por fila en el movil. */
+.hoy-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-4) 0;
+  margin: 0;
+  padding: var(--e-4) var(--e-2);
+  list-style: none;
+  text-align: center;
+}
+
+.hoy-numeros li > a,
+.hoy-numeros li {
+  color: var(--tiza-suave);
+}
+
+.hoy-numeros li > a {
+  display: block;
+  text-decoration: none;
+}
+
+.hoy-numeros li > a span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hoy-numeros b {
+  display: block;
+}
+
+@media (min-width: 48rem) {
+  .hoy-numeros {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .hoy-numeros li + li {
+    border-left: 1px dashed var(--tiza-raya);
+  }
 }
 
 /*
