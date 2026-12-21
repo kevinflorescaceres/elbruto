@@ -76,7 +76,7 @@ test('quien ya juega crea otro en un modal, con un nombre propuesto', async ({ p
 
   // Con varios, desde su pagina, a la que lleva la portada. Al crearlo, la portada lo presenta.
   await page.goto('/');
-  await page.getByRole('link', { name: 'Ver mis 2 peleones' }).click();
+  await page.getByRole('link', { name: 'Ver los 2 peleones' }).click();
   await expect(page).toHaveURL(/\/mis-peleones$/);
   await page.getByRole('button', { name: 'Crear otro' }).click();
   await expect(modal.getByRole('textbox')).toBeFocused();

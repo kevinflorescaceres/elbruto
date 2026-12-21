@@ -283,14 +283,12 @@ export const EXCLUIR_MAX = 120;
  */
 const soloSchema = z.enum(['bots', 'gigantes']);
 export type SoloRivales = z.infer<typeof soloSchema>;
-export const opponentsQuery = z.object({
-  solo: soloSchema.optional(),
-  excluir: z
-    .string()
-    .optional()
-    .transform((s) => (s === undefined ? [] : s.split(',').filter((x) => x !== '')))
-    .pipe(z.array(z.string()).max(EXCLUIR_MAX)),
-});
+const excluirSchema = z
+  .string()
+  .optional()
+  .transform((s) => (s === undefined ? [] : s.split(',').filter((x) => x !== '')))
+  .pipe(z.array(z.string()).max(EXCLUIR_MAX));
+export const opponentsQuery = z.object({ solo: soloSchema.optional(), excluir: excluirSchema });
 
 // --- POST /api/brutes/:slug/fights ---
 export const startFightBody = z.object({ opponentSlug: z.string().min(1) });
@@ -355,15 +353,17 @@ export const rankingSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 
-// --- GET /api/brutes/:slug/rival-del-dia ---
-export const rivalDelDiaSchema = z.object({
-  /** Nulo si no hay nadie de su nivel a quien retar. */
-  rival: bruteProfileSchema.nullable(),
-  /** Ya le ha ganado hoy. */
-  vencido: z.boolean(),
-  /** Aun no ha usado la pelea gratis contra el de hoy: no gasta pelea del dia. */
-  gratis: z.boolean(),
+// --- GET /api/brutes/:slug/recomendadas ---
+/** `?excluir=a,b`: los que ya tienen su «Revancha» en la portada. La gratis sale igual. */
+export const recomendadasQuery = z.object({ excluir: excluirSchema });
+const recomendadaSchema = z.object({
+  /** gratis: su rival del dia. revancha: el ultimo que le gano. puesto: va por encima hoy. */
+  motivo: z.enum(['gratis', 'revancha', 'puesto']),
+  rival: bruteProfileSchema,
+  /** Su puesto en la tabla del dia, solo con el motivo `puesto`. */
+  puesto: z.number().int().positive().nullable(),
 });
+export const recomendadasSchema = z.object({ recomendadas: z.array(recomendadaSchema).max(3) });
 
 // --- GET /api/hoy ---
 /** Un peleon en la tabla del dia: victorias y derrotas solo de hoy. */
@@ -374,8 +374,8 @@ const filaHoySchema = z.object({
   level: z.number().int().positive(),
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
-  /** Hoy le ha ganado a su rival del dia. Ya no se pinta: lo exigen las pestanas con la web anterior. */
-  vencioRival: z.boolean(),
+  /** Siempre falso: solo lo exigen las pestanas con la web anterior. Quitar tras un despliegue. */
+  vencioRival: z.boolean().optional(),
   appearance: appearanceSchema,
 });
 
@@ -452,5 +452,6 @@ export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
-export type RivalDelDia = z.infer<typeof rivalDelDiaSchema>;
+export type Recomendada = z.infer<typeof recomendadaSchema>;
+export type Recomendadas = z.infer<typeof recomendadasSchema>;
 export type Destacada = z.infer<typeof destacadaSchema>;

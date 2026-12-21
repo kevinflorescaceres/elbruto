@@ -4487,7 +4487,7 @@ a.boton {
  * este. Los renglones son siempre los mismos, asi que todas miden lo mismo con
  * mejora o sin ella, con el nombre y el record que sean.
  */
-:is(.mis-peleones .lista-peleones, .hoy-peleones) {
+.mis-peleones .lista-peleones {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 
@@ -4651,21 +4651,20 @@ a.boton {
   }
 }
 
-/* «A pelear» con uno solo: a todo el ancho, con el boton al lado y no debajo. */
+/* «A pelear» sin recomendadas: a todo el ancho, con el boton al lado y no debajo. */
 @media (min-width: 48rem) {
-  .hoy-peleones .peleon-propio:only-child {
-    grid-column: 1 / -1;
+  .pelear-cuerpo:not(.con-retos) .peleon-propio {
     grid-template-columns: 152px minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: 168px;
   }
 
-  .hoy-peleones .peleon-propio:only-child .peleon-datos {
+  .pelear-cuerpo:not(.con-retos) .peleon-propio .peleon-datos {
     justify-content: center;
     gap: var(--e-4);
     margin-bottom: var(--margen);
   }
 
-  .hoy-peleones .peleon-propio:only-child .peleon-estado {
+  .pelear-cuerpo:not(.con-retos) .peleon-propio .peleon-estado {
     grid-area: 1 / 3;
     align-content: center;
     gap: var(--e-2);
@@ -7565,90 +7564,221 @@ body:has(main.ancha) .pie-suelto {
   color: var(--acento);
 }
 
-.hoy-todos {
-  margin-top: var(--e-2);
+/* Con cual se sale: en el movil, una fila que se desliza hasta los bordes de la pantalla. */
+.selector-peleon {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-2);
+  margin-bottom: var(--e-3);
 }
 
-/* El rival del dia: cinta, cara y boton. La madera y el oro, solo si la pelea es gratis. */
-.rival-dia {
-  margin-top: var(--e-4);
+.selector-peleon > fieldset {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Del alto de una opcion, y fuera de lo que se desliza: con muchos no se pierde al final. */
+.selector-peleon > .selector-todos {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  margin-top: 2px;
+  padding-inline: var(--e-3);
+  font-size: var(--t-apoyo);
+}
+
+.selector-fila {
+  display: flex;
+  gap: var(--e-2);
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.selector-fila::-webkit-scrollbar {
+  display: none;
+}
+
+.selector-opcion {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-width: 0;
+  max-width: 10.5rem;
+  min-height: var(--toque);
+  padding: var(--e-1) var(--e-3) var(--e-1) var(--e-1);
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.selector-opcion input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.selector-opcion:has(:checked) {
+  border-color: var(--tinta);
+  background: var(--papel-claro);
+  box-shadow: inset 0 -3px 0 var(--acento);
+}
+
+.selector-opcion:has(:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: -1px;
+}
+
+.selector-texto {
+  min-width: 0;
+  font-size: var(--t-meta);
+  line-height: 1.25;
+}
+
+.selector-texto > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selector-opcion.mejora .selector-texto > span {
+  color: var(--acento);
+  font-weight: 700;
+}
+
+/* Las recomendadas antes que la tarjeta; en el escritorio, a su lado. */
+.pelear-cuerpo {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.retos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  min-width: 0;
+}
+
+.retos > ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel-claro);
-  overflow: hidden;
 }
 
-.rival-dia + .hoy-peleones {
-  margin-top: var(--e-4);
+.reto {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.75rem;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-2);
 }
 
-.rival-dia-cinta {
-  margin: 0;
-  padding: var(--e-1) var(--e-3);
-  border-bottom: var(--borde) solid var(--tinta);
+/* La cara y el texto, un solo enlace a su ficha: se toca toda la fila menos el boton. */
+.reto-rival {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.reto + .reto {
+  border-top: var(--borde) solid var(--papel-hondo);
+}
+
+.reto .cara {
+  width: 56px;
+  height: 56px;
+}
+
+.reto .boton {
+  width: 100%;
+  padding-inline: var(--e-1);
+}
+
+.reto-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-2);
+  font-size: var(--t-apoyo);
+  line-height: 1.25;
+}
+
+.reto-texto > b {
+  flex-basis: 100%;
+  margin-top: var(--e-1);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reto-motivo {
+  padding: 0 var(--e-2);
+  border-radius: var(--radio);
   background: var(--papel-hondo);
-  font-size: var(--t-cuerpo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  line-height: 20px;
 }
 
-.rival-dia-cinta.gratis {
+.reto-nivel {
+  color: var(--tinta-suave);
+  font-size: var(--t-meta);
+}
+
+/* La madera y el oro, solo para la que no gasta pelea. */
+.reto-motivo.gratis {
   background: var(--madera);
   color: var(--oro);
 }
 
-.rival-dia-cuerpo {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  align-items: center;
-  gap: 0 var(--e-3);
-  padding: 0 var(--e-3) var(--e-3);
-}
-
-.rival-dia-busto {
-  align-self: end;
-  padding-top: var(--e-2);
-}
-
-.rival-dia-busto > svg {
-  width: 100%;
-  height: auto;
-}
-
-.rival-dia-texto {
-  padding-block: var(--e-3);
-}
-
-.rival-dia-texto p {
-  margin: 0;
-}
-
-.rival-dia-texto p + p {
-  margin-top: var(--e-1);
-}
-
-.rival-dia-nombre {
-  display: block;
-  font-family: var(--letra-titulo);
-  font-size: var(--t-h3);
-  font-weight: 800;
-  line-height: 1.15;
-  color: inherit;
-  overflow-wrap: anywhere;
-}
-
-.rival-dia-cuerpo .boton {
-  grid-column: 1 / -1;
-}
-
 @media (min-width: 48rem) {
-  .rival-dia-cuerpo {
-    grid-template-columns: 104px minmax(0, 1fr) auto;
-    gap: 0 var(--e-4);
-    padding: 0 var(--e-4);
+  .selector-fila {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 
-  .rival-dia-cuerpo .boton {
-    grid-column: 3;
-    min-width: 12rem;
+  .selector-opcion {
+    max-width: 12rem;
+  }
+
+  /* El elegido se queda aunque vaya despues; los demas, en «Ver los N». */
+  .selector-opcion:nth-child(n + 9):not(:has(:checked)) {
+    display: none;
+  }
+
+  .pelear-cuerpo.con-retos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Una sola ocupa el alto de la tarjeta de al lado: la cara crece con ella. */
+  .reto:only-child {
+    padding: var(--e-3);
+  }
+
+  .reto:only-child .cara {
+    width: 136px;
+    height: 136px;
   }
 }
 

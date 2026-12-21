@@ -51,6 +51,12 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-21',
     puntos: [
       {
+        tipo: 'nuevo',
+        sujeto: 'Peleas recomendadas',
+        texto:
+          'la portada te propone hasta tres rivales, a un toque: el gratis de hoy, uno que te debe la revancha y uno que va por delante en la tabla. Si tienes varios peleones, eliges arriba con cuál sales.',
+      },
+      {
         tipo: 'cambio',
         sujeto: 'Portada',
         texto:

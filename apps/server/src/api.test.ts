@@ -1626,13 +1626,90 @@ describe('dias seguidos peleando', () => {
   });
 });
 
-describe('rival del dia', () => {
+describe('recomendadas', () => {
   const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
+  type Luchador = { browser: Browser; slug: string };
+  interface Fila {
+    motivo: string;
+    puesto: number | null;
+    rival: { slug: string };
+  }
+
+  async function recomendadas(yo: Luchador, excluir = ''): Promise<[string, string, unknown][]> {
+    const res = await yo.browser.call(
+      'GET',
+      `/api/brutes/${yo.slug}/recomendadas?excluir=${excluir}`,
+    );
+    expect(res.status).toBe(200);
+    return (res.body.recomendadas as Fila[]).map((r) => [r.motivo, r.rival.slug, r.puesto]);
+  }
+  const gratisDe = async (yo: Luchador) =>
+    (await recomendadas(yo)).find(([motivo]) => motivo === 'gratis')?.[1];
+  const pelear = (yo: Luchador, contra: string) =>
+    yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, { opponentSlug: contra });
+
+  it('la gratis, la revancha y uno por encima en la tabla, sin los mios', async () => {
+    const yo = await newFighter('completo');
+    const gratis = await newFighter('gratis');
+    expect(await gratisDe(yo)).toBe(gratis.slug);
+    const otroMio = (
+      await yo.browser.call('POST', '/api/brutes', { name: unique('mio'), gender: 'male' })
+    ).body.brute.slug as string;
+    const duro = await newFighter('duro');
+    const lider = await newFighter('lider');
+    const saco = await newFighter('sacotres');
+    await prisma.brute.updateMany({
+      where: { slug: { in: [otroMio, duro.slug, lider.slug] } },
+      data: fuerte,
+    });
+    // duro me gana una; lider gana dos y mi otro peleon, tres: es el primero, pero es mio.
+    await pelear(duro, yo.slug);
+    for (let i = 0; i < 2; i++) await pelear(lider, saco.slug);
+    for (let i = 0; i < 3; i++) await pelear({ ...yo, slug: otroMio }, saco.slug);
+
+    expect(await recomendadas(yo)).toEqual([
+      ['gratis', gratis.slug, null],
+      ['revancha', duro.slug, null],
+      ['puesto', lider.slug, 2],
+    ]);
+    expect(await recomendadas(yo, duro.slug)).toEqual([
+      ['gratis', gratis.slug, null],
+      ['puesto', lider.slug, 2],
+    ]);
+  });
+
+  it('perder la gratis la convierte en revancha', async () => {
+    const yo = await newFighter('picado');
+    const rival = await newFighter('ganador');
+    await prisma.brute.update({ where: { slug: rival.slug }, data: fuerte });
+    expect(await recomendadas(yo)).toEqual([['gratis', rival.slug, null]]);
+    expect((await pelear(yo, rival.slug)).body.won).toBe(false);
+    expect(await recomendadas(yo)).toEqual([['revancha', rival.slug, null]]);
+  });
+
+  it('un rival que pasa a ser mio ya no se recomienda', async () => {
+    const yo = await newFighter('dueno2');
+    const rival = await newFighter('adoptado');
+    await prisma.brute.update({ where: { slug: rival.slug }, data: fuerte });
+    expect(await gratisDe(yo)).toBe(rival.slug);
+    await pelear(rival, yo.slug);
+    const { keeperId } = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { keeperId } });
+    expect(await recomendadas(yo)).toEqual([]);
+  });
+
+  it('con una mejora pendiente, ninguna', async () => {
+    const yo = await newFighter('mejorable');
+    await newFighter('vecino');
+    const { id } = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    await prisma.levelUpChoice.create({ data: { bruteId: id, level: 2, options: [] } });
+    expect(await recomendadas(yo)).toEqual([]);
+  });
 
   it('solo lo ve el dueno', async () => {
     const yo = await newFighter('dueno');
     const otro = new Browser(app);
-    expect((await otro.call('GET', `/api/brutes/${yo.slug}/rival-del-dia`)).status).toBe(403);
+    expect((await otro.call('GET', `/api/brutes/${yo.slug}/recomendadas`)).status).toBe(403);
   });
 
   it('elige gente de su nivel antes que bots, y no cambia en el dia', async () => {
@@ -1643,42 +1720,18 @@ describe('rival del dia', () => {
     const lejos = await newFighter('lejano');
     await prisma.brute.update({ where: { slug: lejos.slug }, data: { level: 9 } });
 
-    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
-    const res = await yo.browser.call('GET', url);
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ rival: { slug: rival.slug }, vencido: false });
+    expect(await gratisDe(yo)).toBe(rival.slug);
 
     // Aparece otro candidato: el elegido de hoy se queda.
     await newFighter('tardio');
-    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(rival.slug);
+    expect(await gratisDe(yo)).toBe(rival.slug);
   });
 
-  it('sin gente de su nivel, un bot; sin nadie, null', async () => {
+  it('sin gente de su nivel, un bot; sin nadie, nada', async () => {
     const yo = await newFighter('solitario');
-    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
-    expect((await yo.browser.call('GET', url)).body).toEqual({
-      rival: null,
-      vencido: false,
-      gratis: false,
-    });
+    expect(await recomendadas(yo)).toEqual([]);
     await crearBot('bot-unico', 2);
-    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe('bot-unico');
-  });
-
-  it('ganarle lo marca como vencido y sale en la tabla del dia', async () => {
-    const yo = await newFighter('vencedor');
-    const rival = await newFighter('vencido');
-    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
-    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
-    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(rival.slug);
-
-    const pelea = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
-      opponentSlug: rival.slug,
-    });
-    expect(pelea.body.won).toBe(true);
-    expect((await yo.browser.call('GET', url)).body.vencido).toBe(true);
-    const hoy = await yo.browser.call('GET', '/api/hoy');
-    expect(hoy.body.ranking[0]).toMatchObject({ slug: yo.slug, vencioRival: true });
+    expect(await gratisDe(yo)).toBe('bot-unico');
   });
 
   it('prefiere a los de su nivel o uno por delante; si no hay, cualquiera de su rango', async () => {
@@ -1688,27 +1741,20 @@ describe('rival del dia', () => {
     await prisma.brute.update({ where: { slug: debil.slug }, data: { level: 2 } });
     const gigante = await newFighter('gigante');
     await prisma.brute.update({ where: { slug: gigante.slug }, data: { level: 6 } });
-    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
     // Solo hay un -1 y un +3: sale uno de los dos, a falta de otro.
-    expect([debil.slug, gigante.slug]).toContain(
-      (await yo.browser.call('GET', url)).body.rival.slug,
-    );
+    expect([debil.slug, gigante.slug]).toContain(await gratisDe(yo));
 
     const otroDia = await newFighter('otrodia');
     await prisma.brute.update({ where: { slug: yo.slug }, data: { rivalDia: null } });
     await prisma.brute.update({ where: { slug: otroDia.slug }, data: { level: 4 } });
-    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(otroDia.slug);
+    expect(await gratisDe(yo)).toBe(otroDia.slug);
   });
 
   it('la primera pelea contra el no gasta pelea del dia y perderla da 2 de XP', async () => {
     const yo = await newFighter('sinpeleas');
     const rival = await newFighter('rivalduro');
     await prisma.brute.update({ where: { slug: rival.slug }, data: fuerte });
-    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
-    expect((await yo.browser.call('GET', url)).body).toMatchObject({
-      rival: { slug: rival.slug },
-      gratis: true,
-    });
+    expect(await gratisDe(yo)).toBe(rival.slug);
     // Sin peleas del dia: la del rival entra igual.
     const fila = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
     await prisma.brute.update({
@@ -1716,9 +1762,9 @@ describe('rival del dia', () => {
       data: { fightsToday: 6, lastFightDay: fila.rivalDia },
     });
 
-    const pelear = () =>
-      yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, { opponentSlug: rival.slug });
-    const pelea = await pelear();
+    // Sin peleas, es lo unico que se recomienda.
+    expect(await recomendadas(yo)).toEqual([['gratis', rival.slug, null]]);
+    const pelea = await pelear(yo, rival.slug);
     expect(pelea.status).toBe(200);
     expect(pelea.body).toMatchObject({ won: false, xpGained: 2, xpExtra: 1 });
     const guardada = await prisma.fight.findUniqueOrThrow({ where: { id: pelea.body.fightId } });
@@ -1728,18 +1774,16 @@ describe('rival del dia', () => {
     );
 
     // Una al dia: la segunda ya gasta, y no quedan.
-    expect((await yo.browser.call('GET', url)).body.gratis).toBe(false);
-    expect((await pelear()).status).toBe(429);
+    expect(await recomendadas(yo)).toEqual([]);
+    expect((await pelear(yo, rival.slug)).status).toBe(429);
   });
 
   it('la gratis como primera del dia deja todas las peleas del dia', async () => {
     const yo = await newFighter('madrugador');
     const rival = await newFighter('rivalfacil');
     await prisma.brute.update({ where: { slug: yo.slug }, data: { lastFightDay: '2000-01-01' } });
-    await yo.browser.call('GET', `/api/brutes/${yo.slug}/rival-del-dia`);
-    const pelea = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
-      opponentSlug: rival.slug,
-    });
+    expect(await gratisDe(yo)).toBe(rival.slug);
+    const pelea = await pelear(yo, rival.slug);
     expect(pelea.status).toBe(200);
     const perfil = (await new Browser(app).call('GET', `/api/brutes/${yo.slug}`)).body;
     expect(perfil.fightsLeftToday).toBe(6);
@@ -1748,11 +1792,10 @@ describe('rival del dia', () => {
   it('si el elegido se va de su rango, elige otro', async () => {
     const yo = await newFighter('fiel');
     const primero = await newFighter('sube');
-    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
-    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(primero.slug);
+    expect(await gratisDe(yo)).toBe(primero.slug);
     await prisma.brute.update({ where: { slug: primero.slug }, data: { level: 9 } });
     const segundo = await newFighter('queda');
-    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(segundo.slug);
+    expect(await gratisDe(yo)).toBe(segundo.slug);
   });
 });
 

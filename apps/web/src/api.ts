@@ -33,7 +33,7 @@ import {
   rankingSchema,
   reclutasSchema,
   hoySchema,
-  rivalDelDiaSchema,
+  recomendadasSchema,
   startFightResponse,
   type SoloRivales,
 } from '@camorra/shared';
@@ -114,8 +114,11 @@ export const api = {
   ranking: () => call(rankingSchema, '/ranking'),
   reclutas: () => call(reclutasSchema, '/reclutas'),
   hoy: () => call(hoySchema, '/hoy'),
-  rivalDelDia: (slug: string) =>
-    call(rivalDelDiaSchema, `/brutes/${encodeURIComponent(slug)}/rival-del-dia`),
+  recomendadas: (slug: string, excluir: string[]) =>
+    call(
+      recomendadasSchema,
+      `/brutes/${encodeURIComponent(slug)}/recomendadas?${new URLSearchParams({ excluir: excluir.join(',') })}`,
+    ),
   nombrePropuesto: () => call(nombrePropuestoSchema, '/nombres/propuesto'),
   createBrute: (name: string, gender: Gender, masterSlug?: string) =>
     call(createBruteResponse, '/brutes', post({ name, gender, masterSlug })),

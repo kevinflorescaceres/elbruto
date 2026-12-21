@@ -504,6 +504,7 @@ export function Home() {
             dias={me.data?.dias ?? { seguidos: 0, mejor: 0, jugoHoy: false }}
             hoy={hoy.data}
             aviso={ataques.data}
+            avisoListo={!ataques.isPending}
             error={hoy.isError}
             reintentar={() => void hoy.refetch()}
             crearOtro={crearOtro}

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { api, ApiError } from './api.js';
 import { candadoActivo } from './enlacesPendientes.js';
-import { useMe, usePelear, usePendientes } from './hooks.js';
+import { PELEAR, useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
 import { Boton } from './ui.js';
 
 /**
@@ -14,7 +14,9 @@ export function PeleaAlAzar({ slug, quedan }: { slug: string; quedan: number }) 
   const me = useMe();
   const pendientes = usePendientes();
   const pelear = usePelear(slug);
+  const peleando = usePeleando();
   const rival = useMutation({
+    mutationKey: PELEAR,
     mutationFn: async () => {
       const { opponents } = await api.opponents(slug);
       const elegido = opponents[Math.floor(Math.random() * opponents.length)];
@@ -28,7 +30,7 @@ export function PeleaAlAzar({ slug, quedan }: { slug: string; quedan: number }) 
   const error = rival.error ?? pelear.error;
   return (
     <>
-      <Boton disabled={ocupado} onClick={() => rival.mutate()}>
+      <Boton disabled={ocupado || peleando} onClick={() => rival.mutate()}>
         {ocupado ? 'Peleando…' : 'Pelea al azar'}
       </Boton>
       {error !== null && (

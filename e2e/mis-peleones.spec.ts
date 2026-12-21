@@ -85,13 +85,23 @@ test('con muchos se ven por tandas, y todas las tarjetas miden lo mismo', async 
     await ruta.fulfill({ response: respuesta, json: me });
   });
 
-  // En la portada, dos: a quien le toca pelear y el de la mejora. La lista, en su pagina.
+  // En la portada, el que toca y un selector: en el escritorio, ocho. La lista, en su pagina.
   await page.goto('/');
   const pelear = page.getByRole('region', { name: 'A pelear' });
-  await expect(pelear.locator('.peleon-propio')).toHaveCount(2);
-  await expect(pelear.getByRole('link', { name: 'Elegir mejora' })).toHaveCount(1);
-  await expect(page.locator('.peleon-propio')).toHaveCount(2);
-  await pelear.getByRole('link', { name: 'Ver mis 14 peleones' }).click();
+  await expect(page.locator('.peleon-propio')).toHaveCount(1);
+  const selector = pelear.getByRole('group', { name: 'Elige peleón' });
+  await expect(selector.getByRole('radio')).toHaveCount(8);
+  await selector.getByRole('radio', { name: /mejora lista/ }).check();
+  await expect(pelear.getByRole('link', { name: 'Elegir mejora' })).toBeVisible();
+  await expect(page.locator('.reto .boton')).toHaveCount(0);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const ancho = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(ancho, `la portada a ${width} px`).toBe(0);
+  }
+  await pelear.getByRole('link', { name: 'Ver los 14 peleones' }).click();
   await expect(page).toHaveURL(/\/mis-peleones$/);
 
   const mios = page.getByRole('region', { name: 'Mis peleones' });

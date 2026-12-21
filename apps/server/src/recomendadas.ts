@@ -1,0 +1,135 @@
+/**
+ * Los rivales que la portada recomienda a un peleon: el gratis de hoy, uno que le debe
+ * la revancha y uno que va por encima en la tabla. Quien sale lo decide el motor.
+ *
+ * El gratis es su rival del dia, elegido por el motor con una semilla del peleon y del
+ * dia. Se guarda al verse por primera vez para que no cambie aunque suban o bajen
+ * niveles; si se va de su rango, se elige otro. Se busca entre los de su nivel y los de
+ * uno por delante; si no hay, en todo su rango. La primera pelea del dia contra el no
+ * gasta pelea del dia y, si la pierde, da 1 de XP de mas (`xpExtraRivalDelDia`).
+ */
+import type { FastifyInstance } from 'fastify';
+import {
+  elegirRecomendadas,
+  elegirRivalDelDia,
+  encajaRivalDelDia,
+  NIVELES_ABAJO,
+  NIVELES_ARRIBA,
+  puedeAtacar,
+  RECOMENDADAS_PELEAS,
+} from '@camorra/engine';
+import { recomendadasQuery, type Recomendadas } from '@camorra/shared';
+import { fightsLeftToday, gameDay, gratisUsadaHoy, prisma, rowToProfile } from './db.js';
+import { tablaDelDia } from './hoy.js';
+import { bruteInclude, loadOwnBrute } from './routes.js';
+import { z } from 'zod';
+
+const slugParams = z.object({ slug: z.string().min(1) });
+
+/**
+ * Los slugs entre los que se elige: primero gente, luego bots, y en cada caso
+ * primero los de su nivel o uno por delante; si no hay, cualquiera que pueda atacar.
+ */
+async function candidatos(row: {
+  id: string;
+  level: number;
+  keeperId: string | null;
+}): Promise<string[]> {
+  const rango = { gte: row.level - NIVELES_ABAJO, lte: row.level + NIVELES_ARRIBA };
+  const gente = await prisma.brute.findMany({
+    where: {
+      level: rango,
+      isBot: false,
+      id: { not: row.id },
+      // Con NULL, un `not: keeperId` a secas descartaria a los que no tienen guardian.
+      OR: [{ keeperId: null }, { keeperId: { not: row.keeperId ?? '' } }],
+    },
+    select: { slug: true, level: true },
+  });
+  const bots = await prisma.brute.findMany({
+    where: { level: rango, isBot: true },
+    select: { slug: true, level: true },
+  });
+  const encajan = (lista: { slug: string; level: number }[]) =>
+    lista.filter((b) => encajaRivalDelDia(row.level, b.level));
+  for (const lista of [encajan(gente), encajan(bots), gente, bots]) {
+    if (lista.length > 0) return lista.map((b) => b.slug);
+  }
+  return [];
+}
+
+type Fila = Awaited<ReturnType<typeof loadOwnBrute>>;
+
+/** El rival del dia guardado o, si no vale, uno nuevo. Guardarlo es lo que hace gratis su pelea. */
+async function rivalDeHoy(row: Fila): Promise<string | null> {
+  const hoy = gameDay();
+  if (row.rivalDia === hoy && row.rivalDiaId !== null) {
+    const rival = await prisma.brute.findUnique({
+      where: { id: row.rivalDiaId },
+      select: { slug: true, level: true, keeperId: true },
+    });
+    // Pudo pasar a ser mio despues de elegirlo.
+    const vale = rival !== null && rival.keeperId !== row.keeperId;
+    if (vale && puedeAtacar(row.level, rival.level)) return rival.slug;
+  }
+  const elegido = elegirRivalDelDia(await candidatos(row), `${row.slug}|${hoy}`);
+  if (elegido === null) return null;
+  const rival = await prisma.brute.findUnique({ where: { slug: elegido }, select: { id: true } });
+  if (rival === null) return null;
+  await prisma.brute.update({
+    where: { id: row.id },
+    data: { rivalDiaId: rival.id, rivalDia: hoy },
+  });
+  return elegido;
+}
+
+export function registerRecomendadas(app: FastifyInstance): void {
+  app.get('/api/brutes/:slug/recomendadas', async (request): Promise<Recomendadas> => {
+    const { slug } = slugParams.parse(request.params);
+    const { excluir } = recomendadasQuery.parse(request.query);
+    const row = await loadOwnBrute(request, slug);
+    // Con una mejora por elegir no se puede pelear: ni se elige rival del dia.
+    if (row.levelUpChoice !== null) return { recomendadas: [] };
+
+    const lado = { select: { slug: true, level: true, keeperId: true } };
+    const [gratis, peleas, tabla] = await Promise.all([
+      gratisUsadaHoy(prisma, row.id).then((usada) => (usada ? null : rivalDeHoy(row))),
+      prisma.fight.findMany({
+        where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
+        select: { bruteAId: true, winnerId: true, bruteA: lado, bruteB: lado },
+        orderBy: { createdAt: 'desc' },
+        take: RECOMENDADAS_PELEAS,
+      }),
+      tablaDelDia(),
+    ]);
+    const elegidas = elegirRecomendadas({
+      slug: row.slug,
+      nivel: row.level,
+      quedanPeleas: fightsLeftToday(row, row._count.pupils) > 0,
+      mejoraPendiente: false,
+      gratis,
+      peleas: peleas.map((p) => {
+        const rival = p.bruteAId === row.id ? p.bruteB : p.bruteA;
+        return {
+          rival: rival.slug,
+          nivelRival: rival.level,
+          gano: p.winnerId === row.id,
+          propio: rival.keeperId === row.keeperId,
+        };
+      }),
+      tabla: tabla.map((f) => ({ ...f, propio: f.keeperId === row.keeperId })),
+      excluir,
+    });
+
+    const rivales = await prisma.brute.findMany({
+      where: { slug: { in: elegidas.map((e) => e.slug) } },
+      include: bruteInclude,
+    });
+    return {
+      recomendadas: elegidas.flatMap(({ slug: elegido, motivo, puesto }) => {
+        const rival = rivales.find((r) => r.slug === elegido);
+        return rival === undefined ? [] : [{ motivo, puesto, rival: rowToProfile(rival) }];
+      }),
+    };
+  });
+}

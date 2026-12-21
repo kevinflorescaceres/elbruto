@@ -2,13 +2,18 @@
  * Las decisiones de la portada de quien ya juega, sin React: a que peleon
  * lleva el boton y cuanto le falta para el podio de hoy.
  */
-import type { BruteProfile, Hoy, Me } from '@camorra/shared';
+import type { BruteProfile, Hoy, Me, Recomendada } from '@camorra/shared';
 import { segun } from './genero.js';
 
 export type Turno =
   | { tipo: 'pelear'; brute: BruteProfile }
   | { tipo: 'mejora'; brute: BruteProfile }
   | { tipo: 'esperar'; brute: BruteProfile };
+
+export function turnoDe(brute: BruteProfile): Turno {
+  if (brute.pendingLevelUp) return { tipo: 'mejora', brute };
+  return { tipo: brute.fightsLeftToday > 0 ? 'pelear' : 'esperar', brute };
+}
 
 /**
  * El peleon del boton unico. Primero el que puede pelear ya (mas peleas por
@@ -35,15 +40,43 @@ export function peleonDeHoy(brutes: BruteProfile[], preferido?: string): Turno |
 }
 
 /**
- * El segundo de «A pelear», si otro tiene algo que hacer. Primero el de una mejora
- * por elegir, que sin avisar se queda parado; si no, el siguiente que puede pelear.
+ * El peleon del que habla «A pelear». Manda el elegido a mano; si no, el ultimo que se
+ * vio (al volver de una pelea), salvo que el ya no pueda y otro si; si no, `peleonDeHoy`.
  */
-export function otroDeHoy(brutes: BruteProfile[], turno: Turno): BruteProfile | null {
-  const resto = brutes.filter((b) => b.slug !== turno.brute.slug);
-  const conMejora = resto.find((b) => b.pendingLevelUp);
-  if (conMejora !== undefined) return conMejora;
-  const siguiente = peleonDeHoy(resto);
-  return siguiente?.tipo === 'pelear' ? siguiente.brute : null;
+export function turnoElegido(
+  brutes: BruteProfile[],
+  elegido: string | null,
+  recordado: string | null,
+  preferido?: string,
+): Turno | null {
+  const aMano = brutes.find((b) => b.slug === elegido);
+  if (aMano !== undefined) return turnoDe(aMano);
+  const ultimo = brutes.find((b) => b.slug === recordado);
+  const deHoy = peleonDeHoy(brutes, preferido);
+  if (ultimo === undefined) return deHoy;
+  // Si nadie puede, se queda: igual le falta la gratis.
+  const suyo = turnoDe(ultimo);
+  return suyo.tipo === 'esperar' && deHoy?.tipo !== 'esperar' ? deHoy : suyo;
+}
+
+/** Bajo cada nombre del selector. */
+export function textoSelector(brute: BruteProfile): string {
+  if (brute.pendingLevelUp) return 'mejora lista';
+  const quedan = brute.fightsLeftToday;
+  if (quedan <= 0) return 'sin peleas';
+  return quedan === 1 ? '1 pelea' : `${quedan} peleas`;
+}
+
+/** `nadiePuede`: a ninguno de los mios le queda nada por hacer hoy. */
+export function tituloPelear(quedaGratis: boolean, nadiePuede: boolean): string {
+  if (!nadiePuede) return 'A pelear';
+  return quedaGratis ? 'Te queda una gratis' : 'Mañana, más';
+}
+
+/** Por que se recomienda ese rival. */
+export function textoMotivo({ motivo, puesto }: Pick<Recomendada, 'motivo' | 'puesto'>): string {
+  if (motivo === 'gratis') return 'Gratis hoy';
+  return motivo === 'revancha' ? 'Revancha' : `Va ${puesto}.º hoy`;
 }
 
 export const PODIO = 3;
@@ -66,14 +99,11 @@ export function victoriasParaPodio(hoy: Pick<Hoy, 'ranking' | 'mios'>): number |
   return Math.max(1, mio.losses < tercero.losses ? empatar : empatar + 1);
 }
 
-/** Bajo el titulo de «A pelear», solo cuando no se puede pelear sin mas: que hacer o cuando. */
+/** Bajo el titulo de «A pelear», solo cuando ya no quedan peleas: cuando vuelven. */
 export function razonDeHoy(turno: Turno, cuantos: number, quedaGratis = false): string | null {
   const { brute } = turno;
-  // Puede pelear: la tarjeta ya lo dice todo.
-  if (turno.tipo === 'pelear') return null;
-  if (turno.tipo === 'mejora') {
-    return `${brute.name} ha subido de nivel: elige su mejora y vuelve a la calle.`;
-  }
+  // Puede pelear o elegir mejora: la tarjeta ya lo dice todo.
+  if (turno.tipo !== 'esperar') return null;
   // La gratis del rival del dia: ya la anuncia el titulo.
   if (quedaGratis) return null;
   return cuantos > 1
