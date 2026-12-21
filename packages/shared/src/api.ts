@@ -247,7 +247,14 @@ export const avisoPeleasSchema = z.object({
 export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 
 // --- GET /api/brutes/:slug/opponents ---
-export const opponentsSchema = z.object({ opponents: z.array(bruteProfileSchema) });
+/** Un rival de la arena: su ficha y lo que hace falta para decidir si conviene. */
+export const rivalArenaSchema = bruteProfileSchema.extend({
+  /** Puesto en la tabla del dia. Nulo si es bot o no ha peleado hoy. */
+  puestoHoy: z.number().int().positive().nullable(),
+  /** Tu racha contra el: positiva si le vienes ganando, negativa si te gana. Nula sin historial. */
+  rachaContigo: z.number().int().nullable(),
+});
+export const opponentsSchema = z.object({ opponents: z.array(rivalArenaSchema) });
 /** Rivales por tanda en la arena, contando el hueco del gigante. */
 export const ARENA_RIVALES = 6;
 /** Tope de rivales ya vistos que se pueden excluir: unas veinte tandas. */
@@ -411,6 +418,7 @@ export type FeedbackBody = z.input<typeof feedbackBody>;
 
 export type DetalleRachas = z.infer<typeof detalleRachasSchema>;
 export type BruteProfile = z.infer<typeof bruteProfileSchema>;
+export type RivalArena = z.infer<typeof rivalArenaSchema>;
 export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;

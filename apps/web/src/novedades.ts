@@ -60,7 +60,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Elegir rival en el móvil',
         texto:
-          'cada rival se ve en grande y deslizas para pasar al siguiente. El botón de abajo pelea contra el que tienes delante.',
+          'cada rival se ve en grande, con su nivel, su racha y su puesto del día, su vida y sus cifras frente a las tuyas, y cómo te ha ido contra él. Sus armas, mañas y bichos se abren tocándolos. Deslizas para pasar al siguiente y el botón de abajo pelea contra el que tienes delante. Si prefieres la lista de siempre, se cambia en Opciones.',
       },
       {
         tipo: 'cambio',

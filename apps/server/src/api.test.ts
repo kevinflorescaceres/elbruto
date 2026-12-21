@@ -1682,3 +1682,55 @@ describe('rival del dia', () => {
     expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(segundo.slug);
   });
 });
+
+describe('arena: tarjeta del rival', () => {
+  const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
+
+  it('opponents trae el puesto de hoy de quien ha peleado hoy, y nulo para bots y para quien no', async () => {
+    const mine = await newFighter('mirador');
+    const ganador = await newFighter('ganahoy');
+    const perdedor = await newFighter('pierdehoy');
+    const quieto = await newFighter('quieto');
+    const bot = await crearBot('bot-puesto', 1);
+    await prisma.brute.update({ where: { slug: ganador.slug }, data: fuerte });
+    const pelea = await ganador.browser.call('POST', `/api/brutes/${ganador.slug}/fights`, {
+      opponentSlug: perdedor.slug,
+    });
+    expect(pelea.status).toBe(200);
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    expect(res.status).toBe(200);
+    const puesto = (slug: string) =>
+      res.body.opponents.find((o: any) => o.slug === slug)?.puestoHoy;
+    expect(puesto(ganador.slug)).toBe(1);
+    expect(puesto(perdedor.slug)).toBe(2);
+    expect(puesto(quieto.slug)).toBeNull();
+    // El bot puede no salir si la gente llena la tanda; si sale, sin puesto.
+    if (res.body.opponents.some((o: any) => o.slug === bot)) expect(puesto(bot)).toBeNull();
+  });
+
+  it('opponents trae la racha contra ti: positiva si le vienes ganando, nula sin historial', async () => {
+    const mine = await newFighter('historia');
+    const a = await newFighter('rachaa');
+    const b = await newFighter('rachab');
+    const c = await newFighter('rachac');
+    const id = async (slug: string) =>
+      (await prisma.brute.findUniqueOrThrow({ where: { slug } })).id;
+    const yo = await id(mine.slug);
+    await prisma.rachaRival.createMany({
+      data: [
+        { desdeId: yo, contraId: await id(a.slug), racha: 2 },
+        { desdeId: yo, contraId: await id(b.slug), racha: -1 },
+        // La del otro lado no cuenta: es la racha de c contra ti.
+        { desdeId: await id(c.slug), contraId: yo, racha: 4 },
+      ],
+    });
+
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/opponents`);
+    const racha = (slug: string) =>
+      res.body.opponents.find((o: any) => o.slug === slug)?.rachaContigo;
+    expect(racha(a.slug)).toBe(2);
+    expect(racha(b.slug)).toBe(-1);
+    expect(racha(c.slug)).toBeNull();
+  });
+});

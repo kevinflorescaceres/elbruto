@@ -1106,39 +1106,388 @@ time {
     scroll-snap-stop: always;
   }
 
-  .rivales .ficha-mini {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
+  /*
+   * La tarjeta grande (TarjetaRival.tsx). El boton que elige al rival la cubre entera por
+   * debajo (en la espera, su hueco): dentro de un boton no caben los del equipo. Encima va
+   * el contenido, que deja pasar los toques al boton salvo en el equipo.
+   */
+  .rival-ficha {
+    position: relative;
+    display: flex;
+    padding: calc(var(--e-4) + var(--borde));
   }
 
-  .rivales .ficha-mini > svg {
-    max-width: 100%;
-    height: clamp(92px, calc(42svh - 140px), 220px);
+  .rival-ficha > .tarjeta {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
   }
 
-  .rivales .rival-datos {
-    align-items: center;
-    max-width: 100%;
+  /* El contenido no viaja con el boton: si este se hundiera, se despegaria del fondo. */
+  .rivales .rival-ficha > .tarjeta-boton:is(*, :hover, :active) {
+    transform: none;
+  }
+
+  .rival-espera > .tarjeta {
+    border-color: var(--linea);
+  }
+
+  .rival-grande {
+    position: relative;
+    flex: 1;
+    display: grid;
+    /* Los sellos y el equipo a su ancho, sin partirse; el peleon, en lo que queda. */
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas:
+      'cabeza cabeza cabeza'
+      'record record record'
+      'sellos figura equipo'
+      'duelo duelo duelo'
+      'historial historial historial';
+    column-gap: var(--e-2);
+    align-items: start;
+    min-width: 0;
+    color: var(--tinta);
+    line-height: 1.3;
+    text-align: left;
+    pointer-events: none;
+  }
+
+  /* El nombre a la izquierda y el nivel a la derecha, en la misma linea. */
+  .rival-cabeza {
+    grid-area: cabeza;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--e-2);
+    min-width: 0;
+  }
+
+  .rival-cabeza .rival-nombre {
+    min-width: 0;
+    font-family: var(--letra-titulo);
+    font-size: var(--t-entrada);
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
 
-  .rivales > .tarjeta {
-    position: relative;
+  .rival-nivel {
+    flex: none;
+    font-family: var(--letra-titulo);
+    font-size: var(--t-apoyo);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Gigante a la izquierda y racha a la derecha, con el peleon en medio. */
-  .rivales .rival-sellos {
-    position: absolute;
-    top: var(--e-3);
-    inset-inline: var(--e-3);
-    flex-direction: row;
+  .rival-record {
+    grid-area: record;
+    margin-bottom: var(--e-2);
+    color: var(--apagado);
+    font-size: var(--t-meta);
+  }
+
+  .rival-grande-sellos {
+    grid-area: sellos;
+    display: flex;
+    flex-direction: column;
     align-items: flex-start;
+    gap: var(--e-1);
   }
 
-  .rivales .rival-sellos > .sello-racha {
-    order: 1;
-    margin-left: auto;
+  .rival-grande-sellos > * {
+    white-space: nowrap;
+  }
+
+  .rival-grande-sellos > .sello-racha {
+    margin: 0;
+  }
+
+  /* El puesto del dia como una ficha de marcador: la cifra grande y el "del dia" chico.
+     Del 1 al 3, con el metal de la medalla; del 4 al 10, en cartel; despues, en papel. */
+  .rival-puesto {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 0 var(--e-2);
+    border: var(--borde) solid var(--tinta);
+    border-radius: var(--radio);
+    background: var(--papel-claro);
+    box-shadow: 0 2px 0 var(--tinta);
+  }
+
+  .rival-puesto b {
+    font-family: var(--letra-titulo);
+    font-size: var(--t-entrada);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rival-puesto small {
+    font-size: var(--t-marca);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .rival-puesto[data-rango='oro'] {
+    background: var(--oro);
+  }
+
+  .rival-puesto[data-rango='plata'] {
+    background: var(--plata);
+  }
+
+  .rival-puesto[data-rango='bronce'] {
+    background: var(--bronce);
+  }
+
+  /* Del 4 al 10, el cartel: oro sobre madera, lo que se gana. */
+  .rival-puesto[data-rango='top'] {
+    background: var(--madera);
+    color: var(--oro);
+  }
+
+  .rival-figura {
+    grid-area: figura;
+    align-self: end;
+    justify-self: center;
+  }
+
+  .rival-figura svg {
+    display: block;
+    width: auto;
+    height: clamp(110px, calc(40svh - 150px), 170px);
+  }
+
+  /* «2 armas», «1 maña», «0 bichos»: del mismo ancho, pegados a la derecha. */
+  .rival-equipo {
+    grid-area: equipo;
+    justify-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--e-2);
+  }
+
+  .rival-equipo-grupo {
+    display: contents;
+  }
+
+  .rival-equipo-boton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--e-1);
+    box-sizing: border-box;
+    min-height: var(--pieza-chica);
+    padding: 0 var(--e-2);
+    border: var(--borde) solid var(--tinta);
+    border-radius: var(--radio);
+    background: var(--papel-claro);
+    box-shadow: var(--sombra-pieza);
+    color: var(--tinta);
+    font-family: var(--letra-titulo);
+    font-size: var(--t-meta);
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  button.rival-equipo-boton::after {
+    content: '›' / '';
+    font-size: 1.3em;
+    line-height: 1;
+  }
+
+  button.rival-equipo-boton:active {
+    transform: translateY(2px);
+    box-shadow: var(--sombra-pieza-pulsada);
+  }
+
+  .rival-equipo-vacio {
+    border-style: dashed;
+    border-color: var(--linea);
+    background: none;
+    box-shadow: none;
+    color: var(--apagado);
+    font-weight: 400;
+  }
+
+  /* Sus cifras frente a las tuyas: barras enfrentadas, la del que gana en tinta. */
+  .rival-duelo {
+    grid-area: duelo;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: var(--e-3);
+    font-size: var(--t-meta);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rival-duelo-fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--e-2);
+    height: 1.35em;
+  }
+
+  .rival-duelo-fila > * {
+    grid-row: 1;
+  }
+
+  .rival-duelo-etiqueta {
+    grid-column: 2;
+    color: var(--apagado);
+    text-align: center;
+  }
+
+  .rival-duelo-suya,
+  .rival-duelo-tuya {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    min-width: 0;
+  }
+
+  .rival-duelo-suya {
+    grid-column: 1;
+  }
+
+  .rival-duelo-tuya {
+    grid-column: 3;
+  }
+
+  .rival-duelo b {
+    min-width: 2ch;
+    font-weight: 400;
+  }
+
+  .rival-duelo-tuya b {
+    text-align: right;
+  }
+
+  /* Cada lado con su color, el mismo en la cabecera: el rival en acento (el de la tarjeta
+     elegida y el boton de pelear), tu en bronce. El que va por detras, desvaido. */
+  .rival-duelo-suya {
+    --lado: var(--acento);
+  }
+
+  .rival-duelo-tuya {
+    --lado: var(--bronce);
+  }
+
+  /* El bronce no da contraste de texto sobre el papel: tus cifras van en tinta. */
+  .rival-duelo .rival-duelo-tuya b {
+    color: var(--tinta);
+  }
+
+  .rival-duelo-pista {
+    display: flex;
+    flex: 1;
+    height: 10px;
+  }
+
+  .rival-duelo-suya .rival-duelo-pista {
+    justify-content: flex-end;
+  }
+
+  .rival-duelo-pista > span {
+    width: calc(var(--p) * 100%);
+    border-radius: 2px;
+    background: var(--lado);
+  }
+
+  .rival-duelo b {
+    color: var(--lado);
+  }
+
+  [data-manda='suya'] .rival-duelo-tuya .rival-duelo-pista > span,
+  [data-manda='tuya'] .rival-duelo-suya .rival-duelo-pista > span {
+    background: color-mix(in srgb, var(--lado) 35%, transparent);
+  }
+
+  [data-manda='suya'] .rival-duelo-suya b,
+  [data-manda='tuya'] .rival-duelo-tuya b {
+    font-weight: 700;
+  }
+
+  .rival-duelo-cabecera {
+    padding-bottom: 2px;
+    border-bottom: 1px solid color-mix(in srgb, var(--linea) 50%, transparent);
+    font-size: var(--t-marca);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rival-duelo-cabecera > span {
+    color: var(--lado);
+  }
+
+  .rival-duelo-cabecera .rival-duelo-tuya {
+    color: var(--tinta);
+  }
+
+  /* Una muestra del color de cada lado junto a su nombre. */
+  .rival-duelo-cabecera > span::before,
+  .rival-duelo-cabecera > span::after {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--lado);
+  }
+
+  .rival-duelo-cabecera .rival-duelo-suya::before,
+  .rival-duelo-cabecera .rival-duelo-tuya::after {
+    content: '';
+  }
+
+  .rival-duelo-cabecera .rival-duelo-tuya {
+    justify-content: flex-end;
+  }
+
+  /* Como te ha ido contra el: es un resultado, asi que lleva el verde o el rojo de
+     Gano/Perdio, con una marca por pelea de la racha. */
+  .rival-historial {
+    grid-area: historial;
+    display: inline-flex;
+    align-items: center;
+    justify-self: center;
+    gap: var(--e-2);
+    min-height: 1.3em;
+    margin-top: var(--e-2);
+    padding: 1px var(--e-2);
+    border-radius: var(--radio);
+    font-size: var(--t-meta);
+    font-weight: 700;
+  }
+
+  .rival-historial[data-lado='gana'] {
+    --resultado: var(--gana);
+  }
+
+  .rival-historial[data-lado='pierde'] {
+    --resultado: var(--pierde);
+  }
+
+  .rival-historial[data-lado] {
+    border: 1px solid var(--resultado);
+    background: color-mix(in srgb, var(--resultado) 12%, transparent);
+    color: var(--resultado);
+  }
+
+  .rival-historial-marcas {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .rival-historial-marcas > i {
+    width: 7px;
+    height: 11px;
+    border-radius: 1px;
+    background: var(--resultado);
   }
 
   .rivales .mas-rivales {
@@ -1160,10 +1509,95 @@ time {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+}
 
-  .rivales-debajo {
-    margin-top: var(--e-2);
-  }
+/* Lo que lleva el rival de la arena (TarjetaRival.tsx): un popover centrado. */
+.rival-pop {
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2 * var(--e-4)));
+  max-height: calc(100svh - 2 * var(--e-6));
+  overflow: auto;
+  padding: var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  box-shadow:
+    0 4px 0 var(--tinta),
+    0 16px 32px -12px rgb(36 31 28 / 50%);
+  color: var(--tinta);
+  line-height: 1.3;
+  text-align: left;
+  /* Va dentro del contenido de la tarjeta, que deja pasar los toques. */
+  pointer-events: auto;
+}
+
+.rival-pop::backdrop {
+  background: rgb(36 31 28 / 35%);
+}
+
+.rival-pop-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin-bottom: var(--e-3);
+}
+
+.rival-pop h2 {
+  margin: 0;
+  font-size: var(--t-entrada);
+  overflow-wrap: anywhere;
+}
+
+.rival-pop-cerrar {
+  flex: none;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+}
+
+/* Armas y bichos: dibujados, uno por columna. */
+.rival-pop-lista-piezas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rival-pop-lista-piezas li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: var(--e-1);
+  padding: var(--e-2);
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+}
+
+/* Las mañas, en oro sobre madera: se ganan subiendo de nivel (The Cartel Rule). */
+.rival-pop-lista-manas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rival-pop-lista-manas li {
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--radio);
+  background: var(--madera);
+  color: var(--oro);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-cuerpo);
+  font-weight: 700;
 }
 
 /* Moviles bajos: el cartel y la tarjeta se aprietan para que el rival
@@ -1177,17 +1611,39 @@ time {
     padding-top: var(--e-4);
   }
 
-  .rivales > .tarjeta {
-    padding-block: var(--e-3);
+  .rival-ficha {
+    padding-block: calc(var(--e-3) + var(--borde));
   }
 
-  .rivales .ficha-mini > svg {
-    height: clamp(76px, calc(42svh - 148px), 220px);
+  .rival-figura svg {
+    height: clamp(96px, calc(40svh - 160px), 170px);
+  }
+
+  /* Lo justo entre piezas: en 360x640 son los pixeles que separan la tarjeta de la barra. */
+  .rival-record {
+    margin-bottom: var(--e-1);
+  }
+
+  .rival-equipo {
+    gap: var(--e-1);
+  }
+
+  .rival-duelo {
+    gap: 0;
+    margin-top: var(--e-2);
+  }
+
+  .rival-duelo-fila {
+    height: 1.25em;
+  }
+
+  .rival-historial {
+    margin-top: var(--e-1);
   }
 }
 
-/* En horizontal no hay alto para la columna: el retrato al lado, como en la rejilla, y
-   volver y el titulo en una linea. */
+/* En horizontal no hay alto para la columna: sellos, peleon, datos y equipo lado a lado,
+   y volver y el titulo en una linea. */
 @media (max-width: 47.99rem) and (max-height: 30rem) {
   .cabecera:has(+ main .rivales) .cabecera-dentro {
     padding-block: var(--e-2);
@@ -1216,22 +1672,50 @@ time {
     margin-bottom: 0;
   }
 
-  .rivales > .tarjeta {
-    padding-block: var(--e-2);
+  .rival-ficha {
+    padding-block: calc(var(--e-2) + var(--borde));
   }
 
-  .rivales .ficha-mini {
-    flex-direction: row;
-    justify-content: center;
-    text-align: left;
+  /* El nombre y el nivel arriba, de lado a lado; la racha a la izquierda, el historial bajo
+     ella y el peleon, y el equipo junto a las cifras. El record no cabe. */
+  .rival-grande {
+    grid-template-columns: max-content auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'sellos figura cabeza cabeza'
+      'sellos figura duelo equipo'
+      'historial historial duelo equipo';
+    column-gap: var(--e-3);
   }
 
-  .rivales .ficha-mini > svg {
-    height: 92px;
+  .rival-record {
+    display: none;
   }
 
-  .rivales .rival-datos {
-    align-items: flex-start;
+  .rival-cabeza .rival-nombre {
+    font-size: var(--t-cuerpo);
+  }
+
+  .rival-figura {
+    align-self: center;
+  }
+
+  .rival-figura svg {
+    height: 116px;
+  }
+
+  .rival-duelo {
+    margin-top: var(--e-1);
+  }
+
+  .rival-duelo-fila {
+    height: 1.15em;
+  }
+
+  .rival-historial {
+    align-self: end;
+    justify-self: start;
+    margin-top: 0;
   }
 
   main:has(.rivales) .confirmar {

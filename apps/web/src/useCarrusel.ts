@@ -30,12 +30,13 @@ const centroDe = (el: Element): number => {
 /**
  * Una fila que se desliza con el scroll del navegador (`scroll-snap`): dice que hijo
  * esta centrado y si aun se mueve. `total` es cuantos hijos hay, para volver a mirar
- * cuando cambian. En escritorio no hace nada (`activo` a false).
+ * cuando cambian. En escritorio, o si `permitido` es false (la opcion de Opciones), no
+ * hace nada (`activo` a false).
  */
-export function useCarrusel(total: number) {
+export function useCarrusel(total: number, permitido = true) {
   // En estado y no en un ref: si la caja llega tarde, el efecto tiene que enterarse.
   const [caja, setCaja] = useState<HTMLElement | null>(null);
-  const activo = useSyncExternalStore(seguirMovil, esMovil);
+  const activo = useSyncExternalStore(seguirMovil, esMovil) && permitido;
   const [indice, setIndice] = useState(0);
   const [moviendo, setMoviendo] = useState(false);
   // Si va camino de una tarjeta pedida (un toque, una flecha): ya se sabe cual queda, y

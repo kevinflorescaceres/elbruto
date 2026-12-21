@@ -44,16 +44,15 @@ interface PeleaSql {
   botB: boolean;
 }
 
-export function registerHoy(app: FastifyInstance): void {
-  app.get('/api/hoy', async (request): Promise<Hoy> => {
-    const desde = inicioDelDia();
-    const hoy = gameDay();
-    const keeperId = await currentKeeperId(request);
-
-    // Cada pelea cuenta para los dos lados: defender y ganar tambien es ganar.
-    // El orden es el de la tabla; el slug solo deshace empates para que sea estable.
-    const [tabla, peleas] = await Promise.all([
-      prisma.$queryRaw<FilaSql[]>`
+/**
+ * La tabla del dia entera: todos los que no son bots y han peleado hoy, con su puesto.
+ * Cada pelea cuenta para los dos lados: defender y ganar tambien es ganar.
+ * El orden es el de la tabla; el slug solo deshace empates para que sea estable.
+ */
+export function tablaDelDia(): Promise<FilaSql[]> {
+  const desde = inicioDelDia();
+  const hoy = gameDay();
+  return prisma.$queryRaw<FilaSql[]>`
         WITH lados AS (
           SELECT "bruteAId" AS id, "winnerId" = "bruteAId" AS gano
           FROM "Fight" WHERE "createdAt" >= ${desde}
@@ -76,7 +75,16 @@ export function registerHoy(app: FastifyInstance): void {
           GROUP BY b.id
         )
         SELECT *, (ROW_NUMBER() OVER (ORDER BY wins DESC, losses ASC, level ASC, slug ASC))::int AS rank
-        FROM tabla ORDER BY rank`,
+        FROM tabla ORDER BY rank`;
+}
+
+export function registerHoy(app: FastifyInstance): void {
+  app.get('/api/hoy', async (request): Promise<Hoy> => {
+    const desde = inicioDelDia();
+    const keeperId = await currentKeeperId(request);
+
+    const [tabla, peleas] = await Promise.all([
+      tablaDelDia(),
       // Los niveles, los de la pelea: los snapshots, no el nivel de hoy.
       prisma.$queryRaw<PeleaSql[]>`
         SELECT f.id, f."createdAt", f."winnerId" = f."bruteAId" AS "ganoA",

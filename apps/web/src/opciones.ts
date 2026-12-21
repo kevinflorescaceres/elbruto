@@ -10,9 +10,15 @@ export interface Opciones {
   novedadesAlEntrar: boolean;
   /** Abrir el aviso de las peleas que otros empezaron contra mis peleones. */
   peleasAlEntrar: boolean;
+  /** En el movil, elegir rival en el carrusel de tarjetas grandes; sin el, la lista. */
+  carruselRivales: boolean;
 }
 
-export const OPCIONES_POR_DEFECTO: Opciones = { novedadesAlEntrar: true, peleasAlEntrar: true };
+export const OPCIONES_POR_DEFECTO: Opciones = {
+  novedadesAlEntrar: true,
+  peleasAlEntrar: true,
+  carruselRivales: true,
+};
 
 const CLAVE = 'camorra:opciones';
 
@@ -20,6 +26,7 @@ const CLAVE = 'camorra:opciones';
 const esquema = z.object({
   novedadesAlEntrar: z.boolean().default(true),
   peleasAlEntrar: z.boolean().default(true),
+  carruselRivales: z.boolean().default(true),
 });
 
 export function leerOpciones(almacen: Almacen | null = almacenPorDefecto()): Opciones {
