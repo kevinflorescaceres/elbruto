@@ -22,6 +22,7 @@ import {
   rollLevelUpOptions,
   simulate,
   type LevelUpOption,
+  xpExtraRivalDelDia,
 } from '@camorra/engine';
 import {
   ARENA_RIVALES,
@@ -42,6 +43,7 @@ import {
   asJson,
   fightsLeftToday,
   gameDay,
+  gratisUsadaHoy,
   prisma,
   rowToProfile,
   snapshotToProfile,
@@ -532,7 +534,11 @@ export function registerRoutes(
       const me = await tx.brute.findUnique({ where: { id: meId }, include: bruteInclude });
       if (me === null) throw new HttpError(404, 'Luchador no encontrado');
       if (me.levelUpChoice !== null) throw new HttpError(409, 'Tienes una mejora pendiente');
-      if (fightsLeftToday(me, me._count.pupils) <= 0) {
+      const today = gameDay();
+      // La primera pelea del dia contra su rival del dia es gratis: no gasta pelea del dia.
+      const gratis =
+        me.rivalDia === today && me.rivalDiaId === rivalId && !(await gratisUsadaHoy(tx, me.id));
+      if (!gratis && fightsLeftToday(me, me._count.pupils) <= 0) {
         throw new HttpError(429, 'No te quedan peleas hoy');
       }
 
@@ -588,14 +594,17 @@ export function registerRoutes(
           matagigantesAntesA: me.matagigantes,
           matagigantesAntesB: rival.matagigantes,
           rivalAntesAB: antesRivalAB,
+          rivalDelDia: gratis,
         },
       });
 
       // XP solo para quien ataca; el record se apunta a los dos. Si el defensor
       // ganase XP acabaria con mejoras pendientes que bloquean sus propias peleas.
-      const xpGained = won ? 2 : 1;
+      const xpGained = (won ? 2 : 1) + xpExtraRivalDelDia(won, gratis);
       const grown = addXp(snapshotA, xpGained);
-      const today = gameDay();
+      // La gratis no suma, pero si es la primera del dia pone el contador a cero.
+      const fightsToday =
+        me.lastFightDay === today ? (gratis ? undefined : { increment: 1 }) : gratis ? 0 : 1;
 
       await tx.brute.update({
         where: { id: me.id },
@@ -604,7 +613,7 @@ export function registerRoutes(
           level: grown.brute.level,
           wins: won ? { increment: 1 } : undefined,
           losses: won ? undefined : { increment: 1 },
-          fightsToday: me.lastFightDay === today ? { increment: 1 } : 1,
+          fightsToday,
           lastFightDay: today,
           ...rachas.a,
         },

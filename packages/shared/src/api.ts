@@ -342,6 +342,8 @@ export const rivalDelDiaSchema = z.object({
   rival: bruteProfileSchema.nullable(),
   /** Ya le ha ganado hoy. */
   vencido: z.boolean(),
+  /** Aun no ha usado la pelea gratis contra el de hoy: no gasta pelea del dia. */
+  gratis: z.boolean(),
 });
 
 // --- GET /api/hoy ---

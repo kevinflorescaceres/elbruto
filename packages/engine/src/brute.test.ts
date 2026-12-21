@@ -10,6 +10,7 @@ import {
   slugify,
   STATS,
   xpForLevel,
+  xpExtraRivalDelDia,
 } from './brute.js';
 import { mulberry32 } from './prng.js';
 
@@ -126,6 +127,13 @@ describe('progresion', () => {
     expect(twice.levelsGained).toBe(1);
     expect(twice.brute.level).toBe(2);
     expect(twice.brute.xp).toBe(1);
+  });
+
+  it('xpExtraRivalDelDia: 1 de mas solo al perder la gratis', () => {
+    expect(xpExtraRivalDelDia(false, true)).toBe(1);
+    expect(xpExtraRivalDelDia(true, true)).toBe(0);
+    expect(xpExtraRivalDelDia(false, false)).toBe(0);
+    expect(xpExtraRivalDelDia(true, false)).toBe(0);
   });
 
   it('xpForLevel va por tramos: 5N hasta el 4, 2N+10 del 5 al 9 y 2N+9 desde el 10', () => {

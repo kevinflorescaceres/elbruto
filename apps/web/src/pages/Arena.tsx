@@ -82,8 +82,8 @@ function AyudaPeleas() {
           ))}
         </dl>
         <p>
-          Todas gastan una pelea del día y dan la misma experiencia: 2 puntos si ganas y 1 si
-          pierdes.
+          Todas gastan una pelea del día, menos la primera contra tu rival del día, y dan la misma
+          experiencia: 2 puntos si ganas y 1 si pierdes (2 si pierdes esa primera).
         </p>
       </Modal>
     </>

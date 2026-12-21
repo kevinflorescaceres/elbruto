@@ -1651,7 +1651,11 @@ describe('rival del dia', () => {
   it('sin gente de su nivel, un bot; sin nadie, null', async () => {
     const yo = await newFighter('solitario');
     const url = `/api/brutes/${yo.slug}/rival-del-dia`;
-    expect((await yo.browser.call('GET', url)).body).toEqual({ rival: null, vencido: false });
+    expect((await yo.browser.call('GET', url)).body).toEqual({
+      rival: null,
+      vencido: false,
+      gratis: false,
+    });
     await crearBot('bot-unico', 2);
     expect((await yo.browser.call('GET', url)).body.rival.slug).toBe('bot-unico');
   });
@@ -1670,6 +1674,70 @@ describe('rival del dia', () => {
     expect((await yo.browser.call('GET', url)).body.vencido).toBe(true);
     const hoy = await yo.browser.call('GET', '/api/hoy');
     expect(hoy.body.ranking[0]).toMatchObject({ slug: yo.slug, vencioRival: true });
+  });
+
+  it('prefiere a los de su nivel o uno por delante; si no hay, cualquiera de su rango', async () => {
+    const yo = await newFighter('exigente');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { level: 3 } });
+    const debil = await newFighter('debil');
+    await prisma.brute.update({ where: { slug: debil.slug }, data: { level: 2 } });
+    const gigante = await newFighter('gigante');
+    await prisma.brute.update({ where: { slug: gigante.slug }, data: { level: 6 } });
+    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
+    // Solo hay un -1 y un +3: sale uno de los dos, a falta de otro.
+    expect([debil.slug, gigante.slug]).toContain(
+      (await yo.browser.call('GET', url)).body.rival.slug,
+    );
+
+    const otroDia = await newFighter('otrodia');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { rivalDia: null } });
+    await prisma.brute.update({ where: { slug: otroDia.slug }, data: { level: 4 } });
+    expect((await yo.browser.call('GET', url)).body.rival.slug).toBe(otroDia.slug);
+  });
+
+  it('la primera pelea contra el no gasta pelea del dia y perderla da 2 de XP', async () => {
+    const yo = await newFighter('sinpeleas');
+    const rival = await newFighter('rivalduro');
+    await prisma.brute.update({ where: { slug: rival.slug }, data: fuerte });
+    const url = `/api/brutes/${yo.slug}/rival-del-dia`;
+    expect((await yo.browser.call('GET', url)).body).toMatchObject({
+      rival: { slug: rival.slug },
+      gratis: true,
+    });
+    // Sin peleas del dia: la del rival entra igual.
+    const fila = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    await prisma.brute.update({
+      where: { slug: yo.slug },
+      data: { fightsToday: 6, lastFightDay: fila.rivalDia },
+    });
+
+    const pelear = () =>
+      yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, { opponentSlug: rival.slug });
+    const pelea = await pelear();
+    expect(pelea.status).toBe(200);
+    expect(pelea.body).toMatchObject({ won: false, xpGained: 2 });
+    const guardada = await prisma.fight.findUniqueOrThrow({ where: { id: pelea.body.fightId } });
+    expect(guardada.rivalDelDia).toBe(true);
+    expect((await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } })).fightsToday).toBe(
+      6,
+    );
+
+    // Una al dia: la segunda ya gasta, y no quedan.
+    expect((await yo.browser.call('GET', url)).body.gratis).toBe(false);
+    expect((await pelear()).status).toBe(429);
+  });
+
+  it('la gratis como primera del dia deja todas las peleas del dia', async () => {
+    const yo = await newFighter('madrugador');
+    const rival = await newFighter('rivalfacil');
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { lastFightDay: '2000-01-01' } });
+    await yo.browser.call('GET', `/api/brutes/${yo.slug}/rival-del-dia`);
+    const pelea = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
+      opponentSlug: rival.slug,
+    });
+    expect(pelea.status).toBe(200);
+    const perfil = (await new Browser(app).call('GET', `/api/brutes/${yo.slug}`)).body;
+    expect(perfil.fightsLeftToday).toBe(6);
   });
 
   it('si el elegido se va de su rango, elige otro', async () => {

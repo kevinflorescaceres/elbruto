@@ -16,6 +16,15 @@ export function puedeAtacar(miNivel: number, nivelRival: number): boolean {
   return diferencia >= -NIVELES_ABAJO && diferencia <= NIVELES_ARRIBA;
 }
 
+/**
+ * Lo que se busca para rival del dia: uno de tu nivel o uno por delante. Ni el de
+ * -1, que es el facil, ni un gigante, al que casi nunca se le gana.
+ */
+export function encajaRivalDelDia(miNivel: number, nivelRival: number): boolean {
+  const diferencia = nivelRival - miNivel;
+  return diferencia === 0 || diferencia === 1;
+}
+
 export function esGigante(miNivel: number, nivelRival: number): boolean {
   return nivelRival - miNivel >= GIGANTE_DESDE;
 }

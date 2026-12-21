@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elegirRivalDelDia, esGigante, puedeAtacar } from './emparejamiento.js';
+import { elegirRivalDelDia, encajaRivalDelDia, esGigante, puedeAtacar } from './emparejamiento.js';
 
 describe('puedeAtacar', () => {
   it('admite de -1 a +3', () => {
@@ -23,6 +23,18 @@ describe('esGigante', () => {
     expect(esGigante(5, 7)).toBe(true);
     expect(esGigante(5, 8)).toBe(true);
     expect(esGigante(5, 3)).toBe(false);
+  });
+});
+
+describe('encajaRivalDelDia', () => {
+  it('solo los de su nivel y los de uno por delante', () => {
+    expect([4, 5, 6, 7, 8].map((n) => encajaRivalDelDia(5, n))).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 
