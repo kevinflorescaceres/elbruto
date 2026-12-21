@@ -87,6 +87,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Combate',
+        texto:
+          'compartirlo y ver al rival ya no van en texto bajo la escena: están en la ventana del final, junto a la equis.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Opciones',
         texto:
           'están en «Más», en la barra de arriba, desde cualquier página. El pie con los enlaces de consulta queda solo en la portada, y más completo.',

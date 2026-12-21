@@ -3497,28 +3497,11 @@ details.novedad-categoria[open] summary {
   background: var(--oro);
 }
 
-/*
- * Compartir y mirar al rival: texto, no botones. Ni raya ni banda propia; la
- * accion esta en el modal del final. Va bajo la escena mientras se ve; al acabar,
- * las dos cosas son iconos en la cabecera del modal.
- */
-.enlaces-combate {
-  gap: 0 var(--e-5);
-  margin-top: var(--e-3);
-  font-size: var(--t-apoyo);
-  color: var(--tinta-suave);
-}
-
-/* Pequeños a la vista, 44 px para el dedo. */
-.enlaces-combate a,
+/* Un boton que se lee como enlace. Pequeño a la vista, 44 px para el dedo. */
 .boton-texto {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-/* Un boton que se lee como enlace: el de compartir en la fila de enlaces. */
-.boton-texto {
   padding: 0;
   border: 0;
   background: none;

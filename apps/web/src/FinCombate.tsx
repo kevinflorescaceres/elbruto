@@ -59,57 +59,43 @@ export function useSlugMio(replay: FightReplay, reciente: ResultadoReciente | nu
   );
 }
 
-/**
- * Lo terciario del combate en una fila de texto: compartirlo y mirar al rival.
- * La misma bajo la escena mientras se ve y al pie de la tarjeta del final, asi
- * que se reconoce al cambiar de sitio. Antes compartir era un boton de papel con
- * raya propia, casi tan pesado como "Buscar pelea", y "Ver a X" iba suelto
- * debajo de todo.
- */
 /** Lo que se comparte: la ruta del combate, no lo que haya en la barra. */
 export const enlaceDelCombate = (origen: string, id: string): string => `${origen}/fight/${id}`;
 
+/**
+ * Lo terciario del combate: compartirlo y mirar al rival, como iconos junto a la equis
+ * del modal del final. Antes iban tambien en texto bajo la escena mientras se veia: sobraban.
+ */
 export function EnlacesCombate({
   replay,
   slugMio,
-  iconos = false,
 }: {
   replay: FightReplay;
   slugMio: string | undefined;
-  /** En la cabecera del modal del final: iconos junto a la equis en vez de texto. */
-  iconos?: boolean;
 }) {
   // Al dueño, el otro: es a quien quiere mirar, sobre todo si acaba de perder.
   // A quien mira sin peleon, B como siempre: el ganador desvelaria el final.
   const rival = slugMio === replay.snapshotB.slug ? replay.snapshotA : replay.snapshotB;
-  const compartir = (
-    <CompartirEnlace
-      url={enlaceDelCombate(window.location.origin, replay.id)}
-      titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
-      texto={`${replay.snapshotA.name} contra ${replay.snapshotB.name}. ¿Quién ganó?`}
-      dondeCopiar="de la barra de direcciones"
-      textos={{ compartir: 'Compartir el combate', copiar: 'Copiar el enlace del combate' }}
-      discreto={!iconos}
-      icono={iconos}
-    >
-      {!iconos && <Link to={`/b/${rival.slug}`}>Ver a {rival.name}</Link>}
-    </CompartirEnlace>
+  return (
+    <>
+      <CompartirEnlace
+        url={enlaceDelCombate(window.location.origin, replay.id)}
+        titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
+        texto={`${replay.snapshotA.name} contra ${replay.snapshotB.name}. ¿Quién ganó?`}
+        dondeCopiar="de la barra de direcciones"
+        textos={{ compartir: 'Compartir el combate', copiar: 'Copiar el enlace del combate' }}
+        icono
+      />
+      <Link
+        to={`/b/${rival.slug}`}
+        className="modal-icono"
+        aria-label={`Ver a ${rival.name}`}
+        title={`Ver a ${rival.name}`}
+      >
+        <IconoPeleon />
+      </Link>
+    </>
   );
-  if (iconos)
-    return (
-      <>
-        {compartir}
-        <Link
-          to={`/b/${rival.slug}`}
-          className="modal-icono"
-          aria-label={`Ver a ${rival.name}`}
-          title={`Ver a ${rival.name}`}
-        >
-          <IconoPeleon />
-        </Link>
-      </>
-    );
-  return <div className="fila enlaces-combate">{compartir}</div>;
 }
 
 /** Aire minimo entre el modal y el borde de la ventana (`--e-4`). */
@@ -351,7 +337,7 @@ export function FinCombate({
        */
       {...(cronica !== null && { bajada: <span className="fin-cronica">{cronica}</span> })}
       junto={<SelloRacha racha={propia} />}
-      acciones={<EnlacesCombate replay={replay} slugMio={slugMio} iconos />}
+      acciones={<EnlacesCombate replay={replay} slugMio={slugMio} />}
       // Sin peleon, la accion es crear uno: un pie fijo taparia su boton. Repetir sigue en la barra.
       {...(!sinPeleon && {
         pie: (

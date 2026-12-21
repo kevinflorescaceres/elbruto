@@ -200,6 +200,8 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   csp.push(vigilarCSP(paginaAnonima));
   await paginaAnonima.goto(paginaMia.url());
   await expect(paginaAnonima.locator('canvas')).toBeVisible();
+  // Compartir va en el modal del final, no bajo la escena.
+  await paginaAnonima.getByRole('button', { name: 'Ir al final' }).click();
   await expect(
     paginaAnonima.getByRole('button', { name: 'Copiar el enlace del combate' }),
   ).toBeVisible();
