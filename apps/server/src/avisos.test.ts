@@ -31,8 +31,8 @@ async function atacar(atacante: { browser: Browser; slug: string }, rival: strin
   return res.body.fightId as string;
 }
 
-async function aviso(browser: Browser) {
-  const res = await browser.call('GET', '/api/avisos/peleas');
+async function aviso(browser: Browser, ruta = '/api/avisos/peleas') {
+  const res = await browser.call('GET', ruta);
   expect(res.status).toBe(200);
   return avisoPeleasSchema.parse(res.body);
 }
@@ -147,6 +147,87 @@ describe('GET /api/avisos/peleas', () => {
     const fechas = res.peleas.map((p) => p.createdAt);
     expect(fechas).toEqual([...fechas].sort().reverse());
     expect(res.hasta).toBe(fechas[0]);
+  });
+});
+
+describe('GET /api/avisos/peleas?hoy=1 (la portada)', () => {
+  const RUTA = '/api/avisos/peleas?hoy=1';
+
+  async function verlas(browser: Browser) {
+    const { hasta } = await aviso(browser);
+    await browser.call('POST', '/api/avisos/peleas/vistas', { hasta });
+  }
+
+  it('siguen saliendo las de hoy ya vistas', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const id = await atacar(a, b.slug);
+    await verlas(b.browser);
+
+    expect((await aviso(b.browser)).total).toBe(0);
+    expect((await aviso(b.browser, RUTA)).peleas.map((p) => p.id)).toEqual([id]);
+  });
+
+  it('no vuelven las de otro dia ya vistas', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const id = await atacar(a, b.slug);
+    await prisma.fight.update({ where: { id }, data: { createdAt: haceDias(2) } });
+    await verlas(b.browser);
+
+    expect((await aviso(b.browser, RUTA)).total).toBe(0);
+  });
+
+  it('tambien salen las de otro dia sin ver', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const id = await atacar(a, b.slug);
+    await prisma.fight.update({ where: { id }, data: { createdAt: haceDias(2) } });
+
+    expect((await aviso(b.browser, RUTA)).total).toBe(1);
+  });
+
+  it('con desde, tampoco se van las de otro dia que ya se estaban viendo', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    const id = await atacar(a, b.slug);
+    const muyVieja = await atacar(a, b.slug);
+    await prisma.fight.update({ where: { id }, data: { createdAt: haceDias(2) } });
+    await prisma.fight.update({ where: { id: muyVieja }, data: { createdAt: haceDias(9) } });
+    await verlas(b.browser);
+
+    const desde = (dias: number) => `${RUTA}&desde=${haceDias(dias).toISOString()}`;
+    expect((await aviso(b.browser, desde(3))).peleas.map((p) => p.id)).toEqual([id]);
+    // Como mucho, los siete dias de la primera vez: no abre el historial entero.
+    expect((await aviso(b.browser, desde(30))).total).toBe(1);
+  });
+
+  it('la revancha ganada queda cobrada; la perdida, no', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    await atacar(a, b.slug);
+    expect((await aviso(b.browser, RUTA)).peleas[0]?.cobrada).toBe(false);
+
+    const vuelta = await atacar(b, a.slug);
+    const { bruteAId, bruteBId } = await prisma.fight.findUniqueOrThrow({ where: { id: vuelta } });
+    const gana = (winnerId: string) =>
+      prisma.fight.update({ where: { id: vuelta }, data: { winnerId } });
+    await gana(bruteBId);
+    expect((await aviso(b.browser, RUTA)).peleas[0]?.cobrada).toBe(false);
+    await gana(bruteAId);
+    expect((await aviso(b.browser, RUTA)).peleas[0]?.cobrada).toBe(true);
+  });
+
+  it('dice con que cara te atacaron y si aun puedes devolversela', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    await atacar(a, b.slug);
+    const [antes] = (await aviso(b.browser, RUTA)).peleas;
+    expect(antes).toMatchObject({ atacable: true, rival: { appearance: { gender: 'male' } } });
+
+    // Tres niveles por encima del rival: ya no es de su rango.
+    await prisma.brute.update({ where: { slug: b.slug }, data: { level: 4 } });
+    expect((await aviso(b.browser, RUTA)).peleas[0]?.atacable).toBe(false);
   });
 });
 

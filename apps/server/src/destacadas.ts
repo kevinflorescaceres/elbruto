@@ -53,6 +53,18 @@ function candidatas(pelea: PeleaDelDia): Candidata[] {
   return salen;
 }
 
+/** Cuantos batacazos y rachas cortadas hubo: los mismos que optan a destacada. */
+export function contarDestacables(peleas: PeleaDelDia[]): {
+  batacazos: number;
+  rachasCortadas: number;
+} {
+  const tipos = peleas.flatMap(candidatas).map((c) => c.destacada.tipo);
+  return {
+    batacazos: tipos.filter((t) => t === 'batacazo').length,
+    rachasCortadas: tipos.filter((t) => t === 'racha').length,
+  };
+}
+
 const mejorPrimero = (x: Candidata, y: Candidata): number =>
   y.peso - x.peso || y.createdAt.getTime() - x.createdAt.getTime();
 

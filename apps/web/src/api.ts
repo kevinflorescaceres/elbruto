@@ -142,6 +142,14 @@ export const api = {
 
   avisoPeleas: () =>
     call(avisoPeleasSchema, '/avisos/peleas', undefined, { timeoutMs: AVISO_TIMEOUT_MS }),
+  /** Para la portada: tambien las de hoy ya vistas y, con `desde`, las que ya ensenaba. */
+  avisoPeleasDeHoy: (desde: string | null) =>
+    call(
+      avisoPeleasSchema,
+      `/avisos/peleas?hoy=1${desde === null ? '' : `&desde=${encodeURIComponent(desde)}`}`,
+      undefined,
+      { timeoutMs: AVISO_TIMEOUT_MS },
+    ),
   marcarPeleasVistas: (hasta: string) => call(okResponse, '/avisos/peleas/vistas', post({ hasta })),
 
   clavePush: () => call(pushClaveResponse, '/push/clave'),

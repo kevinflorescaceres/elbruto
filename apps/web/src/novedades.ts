@@ -52,6 +52,12 @@ export const NOVEDADES: readonly Novedad[] = [
     puntos: [
       {
         tipo: 'cambio',
+        sujeto: 'Portada',
+        texto:
+          'al entrar ves quién te atacó mientras no estabas y puedes pedirle la revancha. La tabla del día lleva caras y cuenta atrás, y el día se resume en números.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Rival del día',
         texto:
           'ahora es siempre de tu nivel o uno por delante. La primera pelea del día contra él no gasta pelea, se puede aunque ya no te queden, y si la pierdes te llevas 2 de experiencia en vez de 1: el final del combate destaca ese punto de más.',

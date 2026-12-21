@@ -4,18 +4,13 @@
  * No crea guardian: sin cookie, `mios` va vacio.
  */
 import type { FastifyInstance } from 'fastify';
-import type { Hoy } from '@camorra/shared';
+import { appearanceSchema, type Hoy } from '@camorra/shared';
 import { gameDay, inicioDelDia, nextReset, prisma } from './db.js';
-import { elegirDestacadas, type PeleaDelDia } from './destacadas.js';
+import { contarDestacables, elegirDestacadas, type PeleaDelDia } from './destacadas.js';
 import { currentKeeperId } from './keeper.js';
 
-/** Filas de la tabla del dia: pocas, para que el boton de pelear quede cerca. */
-export const HOY_MAX = 5;
-/**
- * Cuantas peleas de hoy, las mas recientes, se miran para elegir destacadas.
- * ponytail: con mucho trafico, guardar las destacadas al terminar cada pelea.
- */
-const PELEAS_MIRADAS = 500;
+/** Filas de la tabla del dia. */
+export const HOY_MAX = 10;
 
 interface FilaSql {
   slug: string;
@@ -26,6 +21,7 @@ interface FilaSql {
   losses: number;
   rank: number;
   vencioRival: boolean;
+  appearance: unknown;
 }
 
 interface PeleaSql {
@@ -61,7 +57,7 @@ export function tablaDelDia(): Promise<FilaSql[]> {
           FROM "Fight" WHERE "createdAt" >= ${desde}
         ),
         tabla AS (
-          SELECT b.slug, b.name, b.level, b."keeperId",
+          SELECT b.slug, b.name, b.level, b."keeperId", b.appearance,
             (COUNT(*) FILTER (WHERE l.gano))::int AS wins,
             (COUNT(*) FILTER (WHERE NOT l.gano))::int AS losses,
             -- Le gano hoy al rival del dia que tenia elegido hoy.
@@ -86,6 +82,8 @@ export function registerHoy(app: FastifyInstance): void {
     const [tabla, peleas] = await Promise.all([
       tablaDelDia(),
       // Los niveles, los de la pelea: los snapshots, no el nivel de hoy.
+      // ponytail: una fila por pelea de hoy en memoria; con mucho trafico, guardar las
+      // destacadas y las cifras al terminar cada pelea.
       prisma.$queryRaw<PeleaSql[]>`
         SELECT f.id, f."createdAt", f."winnerId" = f."bruteAId" AS "ganoA",
           f."rachaAntesA", f."rachaAntesB",
@@ -96,11 +94,10 @@ export function registerHoy(app: FastifyInstance): void {
         JOIN "Brute" a ON a.id = f."bruteAId"
         JOIN "Brute" b ON b.id = f."bruteBId"
         WHERE f."createdAt" >= ${desde}
-        ORDER BY f."createdAt" DESC
-        LIMIT ${PELEAS_MIRADAS}`,
+        ORDER BY f."createdAt" DESC`,
     ]);
 
-    const fila = ({ rank, name, slug, level, wins, losses, vencioRival }: FilaSql) => ({
+    const fila = ({ rank, name, slug, level, wins, losses, vencioRival, appearance }: FilaSql) => ({
       rank,
       name,
       slug,
@@ -108,7 +105,9 @@ export function registerHoy(app: FastifyInstance): void {
       wins,
       losses,
       vencioRival,
+      appearance: appearanceSchema.parse(appearance),
     });
+    const delDia = peleas.map(aPeleaDelDia);
 
     return {
       ranking: tabla
@@ -117,7 +116,8 @@ export function registerHoy(app: FastifyInstance): void {
         .map(fila),
       participantes: tabla.length,
       mios: keeperId === null ? [] : tabla.filter((f) => f.keeperId === keeperId).map(fila),
-      destacadas: elegirDestacadas(peleas.map(aPeleaDelDia)),
+      destacadas: elegirDestacadas(delDia),
+      cifras: { peleas: delDia.length, ...contarDestacables(delDia) },
       cierraA: nextReset().toISOString(),
     };
   });

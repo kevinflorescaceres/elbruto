@@ -17,6 +17,11 @@ let terminado = false;
 
 export const avisoPeleasTerminado = (): boolean => terminado;
 
+/** La portada ya las ha ensenado en su seccion: que no salten en la pagina siguiente. */
+export function darAvisoPorTerminado(): void {
+  terminado = true;
+}
+
 export function AvisoPeleasModal({ alTerminar }: { alTerminar: () => void }) {
   const [aviso, setAviso] = useState<AvisoPeleas | null>(null);
   const [noMostrar, setNoMostrar] = useState(false);

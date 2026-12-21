@@ -217,10 +217,10 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   await expect(paginaMia.getByText(/Nivel 2 ·/)).toBeVisible();
   expect(await estadoFicha(paginaMia)).toBe('pelear');
 
-  // La portada ya cuenta las peleas de hoy: su puesto sale en «Tu día».
+  // La portada ya cuenta las peleas de hoy: su fila sale marcada en la tabla.
   await paginaMia.goto('/');
   await expect(paginaMia.getByRole('heading', { name: 'Los que más pegan hoy' })).toBeVisible();
-  await expect(paginaMia.locator('.hoy-tu-dia')).toContainText(propio);
+  await expect(paginaMia.locator('.rk-fila.mia')).toContainText(propio);
   await paginaMia.goBack();
 
   // La repeticion es publica: se ve sin la cookie del dueno.

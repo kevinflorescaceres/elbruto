@@ -1453,6 +1453,7 @@ describe('portada del dia', () => {
     const res = await yo.browser.call('GET', '/api/hoy');
     expect(res.status).toBe(200);
     expect(res.body.participantes).toBe(2);
+    expect(res.body.cifras.peleas).toBe(3);
     // El rival no ha ganado nada: no sale en la tabla, pero cuenta como participante.
     expect(res.body.ranking).toEqual([
       // Con 3 victorias puede haber subido de nivel.
@@ -1464,6 +1465,7 @@ describe('portada del dia', () => {
         wins: 3,
         losses: 0,
         vencioRival: false,
+        appearance: expect.any(Object),
       },
     ]);
     expect(res.body.mios.map((f: { slug: string }) => f.slug)).toEqual([yo.slug]);
@@ -1479,6 +1481,7 @@ describe('portada del dia', () => {
         wins: 0,
         losses: 2,
         vencioRival: false,
+        appearance: expect.any(Object),
       },
     ]);
   });
@@ -1495,6 +1498,7 @@ describe('portada del dia', () => {
 
     const res = await yo.browser.call('GET', '/api/hoy');
     expect([res.body.ranking, res.body.participantes, res.body.mios]).toEqual([[], 0, []]);
+    expect(res.body.cifras).toEqual({ peleas: 0, batacazos: 0, rachasCortadas: 0 });
   });
 
   it('a igualdad de victorias, menos derrotas va delante', async () => {
