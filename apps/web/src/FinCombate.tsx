@@ -31,6 +31,8 @@ export interface ResultadoReciente {
   slug: string;
   won: boolean;
   xpGained: number;
+  /** La parte de `xpGained` que da el rival del dia. Falta en el historial de antes de existir. */
+  xpExtra?: number;
   leveledUp: boolean;
 }
 
@@ -42,6 +44,7 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
   return typeof o.slug === 'string' &&
     typeof o.won === 'boolean' &&
     typeof o.xpGained === 'number' &&
+    (o.xpExtra === undefined || typeof o.xpExtra === 'number') &&
     typeof o.leveledUp === 'boolean'
     ? (o as unknown as ResultadoReciente)
     : null;
@@ -354,7 +357,7 @@ export function FinCombate({
       })}
     >
       {/* Lo ganado es lo que manda: la barra de experiencia y, si toca, el nivel nuevo. */}
-      {progreso !== null && <MedidorFin progreso={progreso} />}
+      {progreso !== null && <MedidorFin progreso={progreso} extra={reciente?.xpExtra ?? 0} />}
       {otrasRachas.map((l) => (
         <p key={l.texto} className="fin-linea">
           {l.texto}
@@ -401,7 +404,7 @@ export const claseFin = (gano: boolean | undefined, estreno: boolean) =>
  * la recorre un destello, saltan chispas, el nivel rueda al siguiente y cae un cartel
  * de madera que se clava bajo la barra. Con «reducir movimiento», todo quieto en su estado final.
  */
-function MedidorFin({ progreso: p }: { progreso: ProgresoXp }) {
+function MedidorFin({ progreso: p, extra }: { progreso: ProgresoXp; extra: number }) {
   const pct = (n: number) => `${Math.round((n / p.requerida) * 100)}%`;
   const estilo = { '--desde': pct(p.antes), '--hasta': pct(p.despues) } as CSSProperties;
   const nivelFinal = p.sube ? p.nivel + 1 : p.nivel;
@@ -451,6 +454,7 @@ function MedidorFin({ progreso: p }: { progreso: ProgresoXp }) {
           )}
         </span>
       </p>
+      {extra > 0 && <p className="medidor-fin-extra">+{extra} por darle cara a tu rival</p>}
       {p.sube && (
         <div className="fin-nivel">
           <p className="cartel fin-nivel-cartel">¡Nivel {nivelFinal}!</p>

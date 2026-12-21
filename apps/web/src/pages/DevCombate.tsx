@@ -132,8 +132,8 @@ export function DevCombatePage() {
  * los dos (o alguien sin peleon), sin servidor. Siembra la cache de `me` y de la
  * ficha con lo que devolveria la API justo despues de pelear.
  */
-type Dueno = 'sube' | 'gano' | 'perdio' | 'agotado' | 'visita';
-const DUENOS: readonly Dueno[] = ['sube', 'gano', 'perdio', 'agotado', 'visita'];
+type Dueno = 'sube' | 'gano' | 'perdio' | 'rival' | 'agotado' | 'visita';
+const DUENOS: readonly Dueno[] = ['sube', 'gano', 'perdio', 'rival', 'agotado', 'visita'];
 
 function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente | undefined {
   const cliente = useQueryClient();
@@ -144,7 +144,9 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
       cliente.setQueryData(['me'], { brutes: [], account: null, dias });
       return undefined;
     }
-    const gana = dueno !== 'perdio';
+    // 'rival': perdio la gratis contra el rival del dia, que da 1 de mas.
+    const extra = dueno === 'rival' ? 1 : 0;
+    const gana = dueno !== 'perdio' && dueno !== 'rival';
     const lado = replay.winner === (gana ? 'A' : 'B') ? 'A' : 'B';
     const snap = lado === 'A' ? replay.snapshotA : replay.snapshotB;
     const sube = dueno === 'sube';
@@ -166,7 +168,13 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
     const antes = sube || dueno === 'agotado' ? 3 : 4;
     replay.rachas =
       lado === 'A' ? { ...replay.rachas, antesA: antes } : { ...replay.rachas, antesB: antes };
-    return { slug: mio.slug, won: gana, xpGained: gana ? 2 : 1, leveledUp: sube };
+    return {
+      slug: mio.slug,
+      won: gana,
+      xpGained: gana ? 2 : 1 + extra,
+      xpExtra: extra,
+      leveledUp: sube,
+    };
   });
   return resultado;
 }

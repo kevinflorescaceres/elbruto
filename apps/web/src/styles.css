@@ -5542,6 +5542,20 @@ dialog {
   font-size: var(--t-entrada);
 }
 
+/* El punto de mas por el rival del dia: cambia de color al caer y se queda en oro. */
+.medidor-fin-extra {
+  width: fit-content;
+  margin: var(--e-3) 0 0;
+  padding: var(--e-1) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--oro);
+  color: var(--tinta);
+  font-size: var(--t-entrada);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
 /* Subir de nivel: la barra entera pasa a oro vivo. */
 .sube .medidor-fin-nuevo {
   left: 0;
@@ -5719,6 +5733,13 @@ dialog {
     animation: medidor-llena 900ms calc(var(--espera) + 500ms) cubic-bezier(0.5, 0, 0.2, 1) both;
   }
 
+  /* Cae cuando la barra ya avanzo; dos vueltas de color (3,2 s) y para. */
+  .medidor-fin-extra {
+    animation:
+      extra-cae 480ms calc(var(--espera) + 1400ms) cubic-bezier(0.16, 1, 0.3, 1) backwards,
+      extra-colores 1600ms calc(var(--espera) + 1400ms) linear 2;
+  }
+
   .medidor-fin-brillo::before {
     animation: medidor-barre 700ms calc(var(--espera) + 1400ms) ease-out both;
   }
@@ -5790,6 +5811,45 @@ dialog {
 
   to {
     clip-path: inset(0);
+  }
+}
+
+@keyframes extra-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.8);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* Cada color se queda quieto casi todo su turno, para que el texto se lea siempre. */
+@keyframes extra-colores {
+  0%,
+  20% {
+    background: var(--acento);
+    color: var(--papel-claro);
+  }
+
+  25%,
+  45% {
+    background: var(--gana);
+    color: var(--papel-claro);
+  }
+
+  50%,
+  70% {
+    background: var(--madera);
+    color: var(--oro);
+  }
+
+  75%,
+  100% {
+    background: var(--oro);
+    color: var(--tinta);
   }
 }
 

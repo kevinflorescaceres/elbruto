@@ -422,6 +422,7 @@ describe('ciclo completo', () => {
       });
       expect(res.status).toBe(200);
       expect(res.body.xpGained).toBeGreaterThanOrEqual(1);
+      expect(res.body.xpExtra).toBe(0);
       lastFightId = res.body.fightId;
       leveled = res.body.leveledUp;
     }
@@ -1715,7 +1716,7 @@ describe('rival del dia', () => {
       yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, { opponentSlug: rival.slug });
     const pelea = await pelear();
     expect(pelea.status).toBe(200);
-    expect(pelea.body).toMatchObject({ won: false, xpGained: 2 });
+    expect(pelea.body).toMatchObject({ won: false, xpGained: 2, xpExtra: 1 });
     const guardada = await prisma.fight.findUniqueOrThrow({ where: { id: pelea.body.fightId } });
     expect(guardada.rivalDelDia).toBe(true);
     expect((await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } })).fightsToday).toBe(

@@ -493,7 +493,9 @@ export function registerRoutes(
     ]);
     const puestoPorSlug = new Map(tabla.map((f) => [f.slug, f.rank]));
     // Una racha a 0 no dice nada: se muestra igual que no haberse cruzado nunca.
-    const rachaPorId = new Map(rachas.filter((r) => r.racha !== 0).map((r) => [r.contraId, r.racha]));
+    const rachaPorId = new Map(
+      rachas.filter((r) => r.racha !== 0).map((r) => [r.contraId, r.racha]),
+    );
     // findMany no conserva el orden del IN, y ese orden es el que pone delante
     // a los jugadores.
     const porId = new Map(rows.map((r) => [r.id, r]));
@@ -600,7 +602,8 @@ export function registerRoutes(
 
       // XP solo para quien ataca; el record se apunta a los dos. Si el defensor
       // ganase XP acabaria con mejoras pendientes que bloquean sus propias peleas.
-      const xpGained = (won ? 2 : 1) + xpExtraRivalDelDia(won, gratis);
+      const xpExtra = xpExtraRivalDelDia(won, gratis);
+      const xpGained = (won ? 2 : 1) + xpExtra;
       const grown = addXp(snapshotA, xpGained);
       // La gratis no suma, pero si es la primera del dia pone el contador a cero.
       const fightsToday =
@@ -652,6 +655,7 @@ export function registerRoutes(
         fightId: fight.id,
         won,
         xpGained,
+        xpExtra,
         leveledUp: grown.levelsGained > 0,
       };
     });

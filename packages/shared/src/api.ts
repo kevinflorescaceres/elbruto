@@ -281,6 +281,8 @@ export const startFightResponse = z.object({
   fightId: z.string(),
   won: z.boolean(),
   xpGained: z.number().int().nonnegative(),
+  /** Lo que, dentro de `xpGained`, se debe a que era la gratis contra el rival del dia. */
+  xpExtra: z.number().int().nonnegative().default(0),
   leveledUp: z.boolean(),
 });
 

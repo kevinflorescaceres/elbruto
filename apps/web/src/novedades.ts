@@ -54,7 +54,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Rival del día',
         texto:
-          'ahora es siempre de tu nivel o uno por delante. La primera pelea del día contra él no gasta pelea, se puede aunque ya no te queden, y si la pierdes te llevas 2 de experiencia en vez de 1.',
+          'ahora es siempre de tu nivel o uno por delante. La primera pelea del día contra él no gasta pelea, se puede aunque ya no te queden, y si la pierdes te llevas 2 de experiencia en vez de 1: el final del combate destaca ese punto de más.',
       },
       {
         tipo: 'nuevo',

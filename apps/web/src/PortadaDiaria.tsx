@@ -246,6 +246,7 @@ function RivalDelDia({ turno }: { turno: Turno }) {
             slug: brute.slug,
             won: result.won,
             xpGained: result.xpGained,
+            xpExtra: result.xpExtra,
             leveledUp: result.leveledUp,
           },
         },
