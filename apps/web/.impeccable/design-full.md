@@ -351,8 +351,8 @@ Piezas de madera y papel que se pulsan.
   de lectura o en el primer campo si es un formulario. Se cierra con la equis, con Esc o al tocar fuera. Entra en 240 ms y se va por donde vino en 180; quieto con movimiento reducido.
 - **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena, «Crear
   otro» en la portada (con uno solo) y en Mis peleones de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
-- **Elegir rival** (`pages/Arena.tsx`, `.arena-modal`): solo en escritorio, hasta 960 px, sobre la ficha y con la dirección
-  `/b/:slug/arena` («atrás» lo cierra). Tres tarjetas por fila; en el pie fijo, tus cifras a la izquierda y «Pelear contra X» a
+- **Elegir rival** (`pages/Arena.tsx`, `.arena-modal`): solo en escritorio, hasta 960 px, sobre la página desde la que se abre (la
+  ficha con el enlace directo) y con la dirección `/b/:slug/arena` («atrás» lo cierra). Tres tarjetas por fila; en el pie fijo, tus cifras a la izquierda y «Pelear contra X» a
   la derecha, apagado hasta elegir. En el móvil la misma dirección es una página con su carrusel.
 - **Final del combate** (`FinCombate.tsx`, `.fin-modal`): hasta 600 px. La cabecera es el cartel que cuelga en el
   lienzo («Gana X»; `.cartel-combate`, en HTML): papel hondo, filete doble con escuadras y rombos en las esquinas, título centrado

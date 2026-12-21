@@ -241,22 +241,28 @@ test('en el móvil, con el carrusel apagado en Opciones, sale la lista y se elig
   ).toBeEnabled();
 });
 
-test('en escritorio la arena es un modal sobre la ficha, y cerrarlo no ensucia el historial', async ({
+test('en escritorio la arena es un modal sobre la página de antes, y cerrarlo no ensucia el historial', async ({
   browser,
 }) => {
   const page = await enLaArena(browser, 1280, 800);
   const modal = page.getByRole('dialog', { name: 'Elige rival' });
-  const buscar = page.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' });
   await expect(modal).toBeVisible();
-  await expect(page.locator('.ficha-escena')).toBeVisible();
+  await expect(page).toHaveTitle('Elige rival · Camorra');
+  const ficha = page.url().replace(/\/arena$/, '');
 
-  // Venia de la portada: cerrar deja en la ficha, y «atras» vuelve a la portada.
+  // Desde la portada: debajo sigue ella, sin la ficha, y cerrar deja ahi mismo.
+  const enPortada = page.locator('.recien-acciones').getByRole('link', { name: 'Buscar pelea' });
+  await expect(page.locator('.ficha-escena')).toHaveCount(0);
   await modal.getByRole('button', { name: 'Cerrar' }).click();
-  await expect(page).toHaveURL(/\/b\/[\w-]+$/);
   await expect(modal).toBeHidden();
-  const ficha = page.url();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(enPortada).toBeFocused();
 
   // Desde la ficha: ni se vuelve a montar ni se pierde el foco. La marca vive en su nodo.
+  await page.goto(ficha);
+  const buscar = page.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' });
+  // Antes de marcar: hasta saber que es tuyo, la ficha se pinta con otra forma.
+  await expect(buscar).toBeVisible();
   await page.locator('.ficha-a').evaluate((n) => n.setAttribute('data-misma', ''));
   await buscar.click();
   await expect(modal).toBeVisible();

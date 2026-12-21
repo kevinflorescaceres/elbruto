@@ -1,7 +1,7 @@
 import { AvisarPeleas } from '../AvisarPeleas.js';
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
   getPet,
@@ -42,8 +42,6 @@ import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { Modal, useCerrarModal } from '../Modal.js';
-import { useMovil } from '../useCarrusel.js';
-import { ArenaModal, ArenaPagina } from './Arena.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
@@ -261,52 +259,8 @@ const PESTANAS = [
 
 type Pestana = (typeof PESTANAS)[number]['id'];
 
-/**
- * La ficha y, en `/b/:slug/arena`, elegir rival. Es la misma pagina para las dos rutas:
- * asi abrir y cerrar el modal no monta la ficha otra vez, y «atras» lo cierra.
- */
 export function BrutePage() {
   const { slug = '' } = useParams();
-  const { pathname, state } = useLocation();
-  const navigate = useNavigate();
-  const movil = useMovil();
-  const yo = useBrute(slug);
-  const enArena = pathname.replace(/\/$/, '').endsWith('/arena');
-  // Sin peleon no hay ficha debajo: ya lo dice ella.
-  const abierto = enArena && !movil && !yo.isError;
-  const [apertura, setApertura] = useState({ abierto: false, vez: 0 });
-  if (abierto !== apertura.abierto)
-    setApertura({ abierto, vez: abierto ? apertura.vez + 1 : apertura.vez });
-
-  if (enArena && movil) return <ArenaPagina slug={slug} yo={yo} />;
-
-  const cerrar = () => {
-    // Con «atras» ya se ha salido de la arena, y el modal avisa igual al cerrarse.
-    if (!enArena) return;
-    // Viniendo de la ficha se deshace el paso; si no (portada, enlace directo), se cambia
-    // por la ficha. Asi el historial no guarda dos veces lo mismo.
-    const desdeFicha = (state as { desdeFicha?: boolean } | null)?.desdeFicha === true;
-    void (desdeFicha ? navigate(-1) : navigate(`/b/${slug}`, { replace: true }));
-  };
-  return (
-    <>
-      <Ficha slug={slug} enArena={enArena} />
-      {apertura.vez > 0 && (
-        <ArenaModal
-          key={apertura.vez}
-          slug={slug}
-          yo={yo}
-          vez={apertura.vez}
-          abierto={abierto}
-          alCerrar={cerrar}
-        />
-      )}
-    </>
-  );
-}
-
-/** `enArena`: con el modal de elegir rival encima. Los avisos al entrar esperan a que se cierre. */
-function Ficha({ slug, enArena }: { slug: string; enArena: boolean }) {
   const brute = useBrute(slug);
   const { mio: mine, sabido: saberDeQuienEs } = useIsMine(slug);
   const history = useInfiniteQuery({
@@ -338,7 +292,7 @@ function Ficha({ slug, enArena }: { slug: string; enArena: boolean }) {
 
   if (brute.isPending)
     return (
-      <Pagina ancha esperando sinAvisos={enArena} volver={volver}>
+      <Pagina ancha esperando volver={volver}>
         <Esqueleto forma="ficha" />
       </Pagina>
     );
@@ -677,8 +631,7 @@ function Ficha({ slug, enArena }: { slug: string; enArena: boolean }) {
       volver={volver}
       // Solo los tuyos cuelgan de «Mis peleones»: la de un rival vuelve a la portada.
       ruta={mine ? [volver, { a: '/mis-peleones', texto: 'Mis peleones' }] : undefined}
-      pestana={enArena ? 'Elige rival' : b.name}
-      sinAvisos={enArena}
+      pestana={b.name}
     >
       <div className="ficha-a">
         {mine && b.pendingOutfit && <EstrenarRopa brute={b} />}

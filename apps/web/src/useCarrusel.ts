@@ -20,7 +20,7 @@ function seguirMovil(avisar: () => void): () => void {
   return () => consulta.removeEventListener('change', avisar);
 }
 
-const esMovil = (): boolean => window.matchMedia(MOVIL).matches;
+export const esMovil = (): boolean => window.matchMedia(MOVIL).matches;
 
 /** Si la pantalla es de movil, al dia si cambia de ancho. */
 export const useMovil = (): boolean => useSyncExternalStore(seguirMovil, esMovil);

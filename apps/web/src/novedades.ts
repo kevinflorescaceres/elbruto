@@ -72,7 +72,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         sujeto: 'Buscar pelea en el ordenador',
         texto:
-          'los rivales se abren en una ventana sobre la ficha, sin salir de ella. Tus cifras quedan abajo, junto al botón de pelear, para comparar.',
+          'los rivales se abren en una ventana encima de donde estés, sin cambiar de página. Tus cifras quedan abajo, junto al botón de pelear, para comparar.',
       },
     ],
   },

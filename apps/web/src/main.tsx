@@ -1,17 +1,21 @@
 // El primero: tiene que correr antes de que se cree ningun esquema.
 import './zodSinEval.js';
-import { isValidElement, lazy, StrictMode, Suspense, useEffect } from 'react';
+import { isValidElement, lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   BrowserRouter,
   createRoutesFromElements,
   Link,
+  matchPath,
   matchRoutes,
   Route,
+  useLocation,
+  useNavigate,
   useRoutes,
 } from 'react-router';
-import { Pagina } from './ui.js';
+import { Pagina, Tapada, type ConFondo } from './ui.js';
+import { esMovil, useMovil } from './useCarrusel.js';
 import { NadieAqui } from './Escenario.js';
 import { Home } from './pages/Home.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
@@ -44,6 +48,14 @@ const DevCombatePage = import.meta.env.DEV
 const BrutePage = paginaAparte(
   () => import('./pages/Brute.js'),
   (m) => m.BrutePage,
+);
+const ArenaPage = paginaAparte(
+  () => import('./pages/Arena.js'),
+  (m) => m.ArenaPage,
+);
+// El modal de la arena, en escritorio: va encima de cualquier pagina, fuera de las rutas.
+const ArenaEncima = lazy(() =>
+  import('./pages/Arena.js').then((m) => ({ default: m.ArenaEncima })),
 );
 const LevelUpPage = paginaAparte(
   () => import('./pages/LevelUp.js'),
@@ -100,12 +112,12 @@ const OpcionesPage = paginaAparte(
 
 /**
  * Un rato despues de cargar, con el navegador libre, baja lo que se suele abrir
- * despues (la ficha con la arena, el combate y la subida): ir a ellas no espera a la red.
+ * despues (la ficha, la arena, el combate y la subida): ir a ellas no espera a la red.
  * Antes no: le quitaria sitio a lo que pide la pagina que se esta abriendo.
  */
 function adelantar(): () => void {
   const bajar = (): void => {
-    for (const pagina of [BrutePage, FightPage, LevelUpPage]) {
+    for (const pagina of [BrutePage, ArenaPage, FightPage, LevelUpPage]) {
       // Si falla, ya se intentara al ir a la pagina.
       pagina.adelantar().catch(() => undefined);
     }
@@ -161,8 +173,8 @@ const rutas = createRoutesFromElements(
   <>
     <Route path="/" element={<Home />} />
     <Route path="/b/:slug" element={<BrutePage />} />
-    {/* La misma pagina: en escritorio la arena es un modal sobre la ficha. */}
-    <Route path="/b/:slug/arena" element={<BrutePage />} />
+    {/* Solo en el movil: en escritorio es un modal encima (Rutas). */}
+    <Route path="/b/:slug/arena" element={<ArenaPage />} />
     <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
     <Route path="/fight/:id" element={<FightPage />} />
     <Route path="/claim/:token" element={<ClaimPage />} />
@@ -184,13 +196,67 @@ const rutas = createRoutesFromElements(
   </>,
 );
 
+/**
+ * En escritorio, `/b/:slug/arena` no cambia de pagina: debajo sigue la de antes (el
+ * `fondo` que guarda `BuscarPelea`) y el modal se abre encima. Con el enlace directo o una
+ * recarga sin fondo, debajo va la ficha. Asi «atras» lo cierra y la pagina no se monta
+ * otra vez.
+ */
 function Rutas() {
-  return useRoutes(rutas);
+  const aqui = useLocation();
+  const navigate = useNavigate();
+  const movil = useMovil();
+  const slug = matchPath('/b/:slug/arena', aqui.pathname)?.params.slug;
+  const encima = slug !== undefined && !movil;
+  const fondo = (aqui.state as Partial<ConFondo> | null)?.fondo;
+  const debajo = encima ? (fondo ?? { ...aqui, pathname: `/b/${slug}`, state: null }) : aqui;
+  // Siempre con la direccion: sin ella `useRoutes` no envuelve las paginas en su propio
+  // contexto, y al abrir el modal cambiaria el arbol y la pagina se montaria otra vez.
+  const paginas = useRoutes(rutas, debajo);
+
+  // Cada apertura monta su modal; al cerrar sigue montado, para irse animado, mientras
+  // no se cambie de pagina: cerrado, sus tarjetas seguirian en el DOM de la siguiente.
+  const [arena, setArena] = useState({ abierta: false, vez: 0, slug: '', sobre: '' });
+  if (encima !== arena.abierta)
+    setArena({
+      abierta: encima,
+      vez: encima ? arena.vez + 1 : arena.vez,
+      slug: slug ?? arena.slug,
+      sobre: encima ? debajo.pathname : arena.sobre,
+    });
+  const montada = arena.vez > 0 && (encima || debajo.pathname === arena.sobre);
+
+  const cerrar = () => {
+    // Con «atras» ya se ha salido de la arena, y el modal avisa igual al cerrarse.
+    if (!encima) return;
+    // Con fondo se deshace el paso; sin el (enlace directo), se cambia por la ficha. Asi
+    // el historial no guarda dos veces lo mismo.
+    void (fondo !== undefined ? navigate(-1) : navigate(`/b/${slug}`, { replace: true }));
+  };
+  return (
+    <Tapada.Provider value={encima ? 'Elige rival' : null}>
+      {paginas}
+      {montada && (
+        <Suspense fallback={null}>
+          <ArenaEncima
+            slug={arena.slug}
+            vez={arena.vez}
+            abierto={encima}
+            alCerrar={cerrar}
+          />
+        </Suspense>
+      )}
+    </Tapada.Provider>
+  );
 }
 
 /** La pagina de la direccion con la que se entra, si va en su propio trozo. */
 function paginaDeEntrada(): PaginaAparte | null {
-  const elemento = matchRoutes(rutas, window.location.pathname)?.at(-1)?.route.element;
+  const { pathname } = window.location;
+  // En escritorio, con la arena se pinta la ficha y el modal llega despues (Rutas).
+  const slug = esMovil() ? undefined : matchPath('/b/:slug/arena', pathname)?.params.slug;
+  const pagina = slug === undefined ? pathname : `/b/${slug}`;
+  const elemento = matchRoutes(rutas, pagina)?.at(-1)?.route.element;
   if (!isValidElement(elemento) || typeof elemento.type !== 'function') return null;
   return 'preparar' in elemento.type ? (elemento.type as PaginaAparte) : null;
 }

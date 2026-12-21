@@ -1,15 +1,15 @@
 /**
  * Elegir rival. La misma direccion (`/b/:slug/arena`) se ve de dos formas, y lo decide
- * `BrutePage`: en el movil, una pagina con su carrusel (o la lista, si se apago en
- * Opciones); en escritorio, un modal ancho sobre la ficha. Las piezas son las mismas;
- * cambia quien las envuelve.
+ * `Rutas` (main.tsx): en el movil, una pagina con su carrusel (o la lista, si se apago en
+ * Opciones); en escritorio, un modal ancho sobre la pagina desde la que se abrio. Las
+ * piezas son las mismas; cambia quien las envuelve.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA } from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
 import { SelloRacha } from '../SelloRacha.js';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute, usePelear } from '../hooks.js';
@@ -376,8 +376,13 @@ function textoDePelear({ fight, opponents, elegido }: Arena): string {
   return elegido === undefined ? 'Elige rival' : `Pelear contra ${elegido.name}`;
 }
 
-/** En el movil: la pagina entera, con el carrusel y la barra de pelear al pie. */
-export function ArenaPagina({ slug, yo }: { slug: string; yo: Yo }) {
+/**
+ * En el movil: la pagina entera, con el carrusel y la barra de pelear al pie. En
+ * escritorio esta ruta no se pinta: `Rutas` deja debajo la pagina de antes.
+ */
+export function ArenaPage() {
+  const { slug = '' } = useParams();
+  const yo = useBrute(slug);
   const arena = useArena(slug, yo, 0);
   const { opponents, rivales, fight, carrusel, elegido } = arena;
   const fallo = falloDe(arena);
@@ -421,11 +426,40 @@ export function ArenaPagina({ slug, yo }: { slug: string; yo: Yo }) {
 }
 
 /**
- * En escritorio: sobre la ficha. Tus cifras van en el pie, junto al boton, para comparar
- * sin perderlas al bajar por la lista. `vez` es tambien su `key`: se monta de nuevo en
- * cada apertura y sigue montado al cerrar, para irse animado.
+ * En escritorio, encima de la pagina desde la que se abrio (o de la ficha, con el enlace
+ * directo). `vez` cuenta las aperturas: cada una monta su modal, que sigue montado al
+ * cerrar para irse animado.
  */
-export function ArenaModal({
+export function ArenaEncima({
+  slug,
+  vez,
+  abierto,
+  alCerrar,
+}: {
+  slug: string;
+  vez: number;
+  abierto: boolean;
+  alCerrar: () => void;
+}) {
+  const yo = useBrute(slug);
+  return (
+    <ArenaModal
+      key={vez}
+      slug={slug}
+      yo={yo}
+      vez={vez}
+      // Sin peleon no se abre: con el enlace directo, ya lo dice la ficha de debajo.
+      abierto={abierto && !yo.isError}
+      alCerrar={alCerrar}
+    />
+  );
+}
+
+/**
+ * El modal de elegir rival. Tus cifras van en el pie, junto al boton, para comparar sin
+ * perderlas al bajar por la lista.
+ */
+function ArenaModal({
   slug,
   yo,
   vez,
