@@ -4,7 +4,9 @@
  * de los tokens y de aqui.
  */
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -13,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Link, NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation, type Location } from 'react-router';
 import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
@@ -250,6 +252,17 @@ function devolverFoco(): void {
   destino?.focus();
 }
 
+/**
+ * El titulo de lo que se abre encima de la pagina sin cambiarla (la arena en escritorio,
+ * main.tsx), o `null`. Con algo encima, la pestana dice eso y los avisos al entrar esperan.
+ */
+export const Tapada = createContext<string | null>(null);
+
+/** El `state` del enlace que abre algo encima: la pagina que se queda debajo. */
+export interface ConFondo {
+  fondo: Location;
+}
+
 /** Barra superior de madera y contenedor. Envuelve cada pantalla. */
 export function Pagina({
   children,
@@ -288,7 +301,10 @@ export function Pagina({
   useEffect(devolverFoco, []);
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
-  const titulo = typeof cabecera?.titulo === 'string' ? cabecera.titulo : (pestana ?? null);
+  const tapada = useContext(Tapada);
+  const titulo =
+    tapada ?? (typeof cabecera?.titulo === 'string' ? cabecera.titulo : (pestana ?? null));
+  const conAvisos = sinAvisos !== true && tapada === null;
   useEffect(() => {
     document.title = titulo === null ? 'Camorra' : `${titulo} · Camorra`;
   }, [titulo]);
@@ -323,8 +339,8 @@ export function Pagina({
   return (
     <>
       {/* Sigue montado al terminar, para que el modal se vaya animado; sin aviso no pinta nada. */}
-      {sinAvisos !== true && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
-      {sinAvisos !== true && avisoListo && <NovedadesAlEntrar alCerrar={repintar} />}
+      {conAvisos && <AvisoPeleasModal alTerminar={alTerminarAviso} />}
+      {conAvisos && avisoListo && <NovedadesAlEntrar alCerrar={repintar} />}
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
@@ -644,6 +660,7 @@ export function Barra({
 export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) {
   const pendientes = usePendientes();
   const me = useMe();
+  const aqui = useLocation();
   if (candadoActivo(slug, pendientes, me.data?.account)) {
     return (
       <span className="buscar-bloqueado">
@@ -662,7 +679,12 @@ export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) 
     );
   }
   return (
-    <Link to={`/b/${slug}/arena`} className="boton principal">
+    <Link
+      to={`/b/${slug}/arena`}
+      // En escritorio la arena se abre encima de esta pagina, sin cambiarla (main.tsx).
+      state={{ fondo: aqui } satisfies ConFondo}
+      className="boton principal"
+    >
       Buscar pelea
     </Link>
   );

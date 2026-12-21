@@ -20,7 +20,10 @@ function seguirMovil(avisar: () => void): () => void {
   return () => consulta.removeEventListener('change', avisar);
 }
 
-const esMovil = (): boolean => window.matchMedia(MOVIL).matches;
+export const esMovil = (): boolean => window.matchMedia(MOVIL).matches;
+
+/** Si la pantalla es de movil, al dia si cambia de ancho. */
+export const useMovil = (): boolean => useSyncExternalStore(seguirMovil, esMovil);
 
 const centroDe = (el: Element): number => {
   const caja = el.getBoundingClientRect();
@@ -36,7 +39,7 @@ const centroDe = (el: Element): number => {
 export function useCarrusel(total: number, permitido = true) {
   // En estado y no en un ref: si la caja llega tarde, el efecto tiene que enterarse.
   const [caja, setCaja] = useState<HTMLElement | null>(null);
-  const activo = useSyncExternalStore(seguirMovil, esMovil) && permitido;
+  const activo = useMovil() && permitido;
   const [indice, setIndice] = useState(0);
   const [moviendo, setMoviendo] = useState(false);
   // Si va camino de una tarjeta pedida (un toque, una flecha): ya se sabe cual queda, y

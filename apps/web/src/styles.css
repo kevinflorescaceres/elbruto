@@ -5077,6 +5077,57 @@ dialog {
   outline-color: var(--acento);
 }
 
+/* Elegir rival en escritorio: ancho para tres tarjetas por fila, y con un alto que no salta
+   al cambiar de pestana. */
+.arena-modal {
+  width: min(60rem, calc(100% - 2 * var(--e-4)));
+  min-height: min(36rem, calc(100dvh - 2 * var(--e-4)));
+}
+
+.arena-modal .ayuda-abrir {
+  color: var(--tinta);
+}
+
+@media (hover: hover) {
+  .arena-modal .ayuda-abrir:hover:not(:disabled) {
+    color: var(--acento);
+  }
+}
+
+/* Con tres por fila no hay ancho para los sellos al lado: van bajo los datos. */
+.arena-modal .ficha-mini {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-1) var(--e-3);
+}
+
+.arena-modal .ficha-mini > svg {
+  grid-row: span 2;
+}
+
+.arena-modal .rival-sellos {
+  grid-column: 2;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+.arena-modal .rival-sellos:empty {
+  display: none;
+}
+
+/* Tus cifras y el boton en una linea; el error, encima de los dos. */
+.arena-modal .modal-pie .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.arena-modal .tus-cifras {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+
 @media (max-width: 47.99rem) {
   .modal-cabecera {
     padding: var(--e-5) var(--e-4) var(--e-3);
