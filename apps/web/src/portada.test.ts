@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { BruteProfile } from '@camorra/shared';
 import {
-  otroDeHoy,
   peleonDeHoy,
   razonDeHoy,
   cifrasDeHoy,
   esperaDeRenovar,
+  textoMotivo,
   textoPodio,
   textoRacha,
+  textoSelector,
+  tituloPelear,
+  turnoElegido,
   victoriasParaPodio,
   type FilaHoy,
 } from './portada.js';
@@ -63,28 +66,62 @@ describe('peleonDeHoy', () => {
   });
 });
 
-describe('otroDeHoy', () => {
-  const otro = (lista: BruteProfile[]): string | undefined => {
-    const turno = peleonDeHoy(lista);
-    return turno === null ? undefined : otroDeHoy(lista, turno)?.slug;
-  };
+describe('turnoElegido', () => {
+  const listo = p('listo', { fightsLeftToday: 3 });
+  const agotado = p('agotado');
+  const lista = [listo, agotado];
+  const quien = (elegido: string | null, recordado: string | null) =>
+    turnoElegido(lista, elegido, recordado)?.brute.slug;
 
-  it('antes el de una mejora pendiente que otro que puede pelear', () => {
-    const a = p('a', { fightsLeftToday: 6 });
-    const b = p('b', { fightsLeftToday: 5 });
-    expect(otro([a, b, p('c', { pendingLevelUp: true })])).toBe('c');
-    expect(otro([a, b, p('c')])).toBe('b');
+  it('sin elegir, el de peleonDeHoy', () => {
+    expect(quien(null, null)).toBe('listo');
+    expect(turnoElegido([], null, null)).toBeNull();
   });
 
-  it('nadie mas si los demas no tienen nada que hacer, o si solo hay uno', () => {
-    expect(otro([p('a', { fightsLeftToday: 6 }), p('b')])).toBeUndefined();
-    expect(otro([p('a'), p('b')])).toBeUndefined();
-    expect(otro([p('a', { pendingLevelUp: true })])).toBeUndefined();
+  it('el elegido a mano manda, aunque no le queden peleas', () => {
+    expect(turnoElegido(lista, 'agotado', null)).toEqual({ tipo: 'esperar', brute: agotado });
+  });
+
+  it('el recordado, solo si tiene algo que hacer', () => {
+    const otro = p('otro', { fightsLeftToday: 1 });
+    const mejora = p('mejora', { pendingLevelUp: true });
+    expect(turnoElegido([...lista, otro], null, 'otro')?.brute.slug).toBe('otro');
+    expect(turnoElegido([...lista, mejora], null, 'mejora')?.tipo).toBe('mejora');
+    expect(quien(null, 'agotado')).toBe('listo');
+    // Si nadie puede, se queda: le puede faltar la gratis.
+    expect(turnoElegido([p('a'), agotado], null, 'agotado')?.brute.slug).toBe('agotado');
+  });
+
+  it('uno que ya no es mio no cuenta', () => {
+    expect(quien('ido', 'ido')).toBe('listo');
+  });
+});
+
+describe('textos de «A pelear»', () => {
+  it('el selector dice que puede hacer cada uno', () => {
+    expect(textoSelector(p('a', { fightsLeftToday: 5 }))).toBe('5 peleas');
+    expect(textoSelector(p('a', { fightsLeftToday: 1 }))).toBe('1 pelea');
+    expect(textoSelector(p('a'))).toBe('sin peleas');
+    expect(textoSelector(p('a', { fightsLeftToday: 5, pendingLevelUp: true }))).toBe(
+      'mejora lista',
+    );
+  });
+
+  it('el titulo: la gratis que queda, que no queda nada o a pelear', () => {
+    expect(tituloPelear(true, true)).toBe('Te queda una gratis');
+    expect(tituloPelear(true, false)).toBe('A pelear');
+    expect(tituloPelear(false, true)).toBe('Mañana, más');
+    expect(tituloPelear(false, false)).toBe('A pelear');
+  });
+
+  it('el motivo de cada recomendada', () => {
+    expect(textoMotivo({ motivo: 'gratis', puesto: null })).toBe('Gratis hoy');
+    expect(textoMotivo({ motivo: 'revancha', puesto: null })).toBe('Revancha');
+    expect(textoMotivo({ motivo: 'puesto', puesto: 2 })).toBe('Va 2.º hoy');
   });
 });
 
 const f = (slug: string, rank: number, wins: number, losses = 0): FilaHoy => ({
-  vencioRival: false,
   appearance: { gender: 'male' } as FilaHoy['appearance'],
   slug,
   rank,
@@ -135,8 +172,8 @@ describe('razonDeHoy', () => {
     expect(razonDeHoy({ tipo: 'pelear', brute: ella() }, 1)).toBeNull();
   });
 
-  it('mejora y espera', () => {
-    expect(razonDeHoy({ tipo: 'mejora', brute: ella() }, 1)).toMatch(/elige su mejora/);
+  it('con una mejora, tampoco; sin peleas, cuando vuelven', () => {
+    expect(razonDeHoy({ tipo: 'mejora', brute: ella() }, 1)).toBeNull();
     expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, 1)).toBe(
       'A medianoche tu peleona recupera sus peleas y la tabla empieza de cero.',
     );

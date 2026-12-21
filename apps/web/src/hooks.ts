@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { EVENTO_PENDIENTES, leerPendientes, type EnlacePendiente } from './enlacesPendientes.js';
 import { api } from './api.js';
@@ -55,12 +55,23 @@ export function usePendientes(): EnlacePendiente[] {
   return lista;
 }
 
+/** Tambien la lleva el sorteo de «Pelea al azar», que es el principio de una pelea. */
+export const PELEAR = ['pelear'];
+/** Hay una pelea arrancando, desde el boton que sea: mientras, ni otra ni cambiar de peleon. */
+export const usePeleando = (): boolean => useIsMutating({ mutationKey: PELEAR }) > 0;
+
 /** Pelear contra alguien e ir a ver el combate: la arena y la revancha. */
 export function usePelear(slug: string) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: PELEAR,
     mutationFn: (rival: string) => api.startFight(slug, rival),
+    // Lo que se veia ya no vale (el rival cambio de nivel, no quedan peleas): se pide otra vez.
+    onError: () => {
+      for (const clave of ['recomendadas', 'me'])
+        void queryClient.invalidateQueries({ queryKey: [clave] });
+    },
     onSuccess: async (result) => {
       // El resultado viaja con la navegacion: la repeticion no trae la experiencia. Se navega
       // antes de refrescar: en el final del combate, los datos nuevos cambiaban el modal.
@@ -75,9 +86,11 @@ export function usePelear(slug: string) {
           },
         },
       });
+      // Fuera, no caducadas: al volver no se puede ver ni un instante la gratis ya gastada.
+      queryClient.removeQueries({ queryKey: ['recomendadas'] });
       await Promise.all(
-        [['brute', slug], ['fights', slug], ['rival', slug], ['avisos'], ['me'], ['hoy']].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
+        [['brute', slug], ['fights', slug], ['avisos'], ['me'], ['hoy']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
         ),
       );
     },

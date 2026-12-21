@@ -3,6 +3,9 @@ import type { AvisoPeleas, BruteProfile } from '@camorra/shared';
 
 export type PeleaRecibida = AvisoPeleas['peleas'][number];
 
+/** Los que se ensenan de entrada en «Mientras no estabas»; el resto, tras «Ver mas». */
+export const ATAQUES_VISIBLES = 3;
+
 const CLAVE = 'camorra:ataques-desde';
 
 /** Desde cuando ensena ataques esta pestana: los de otro dia siguen ahi al volver de ver uno. */
@@ -44,4 +47,17 @@ export function conRevancha(peleas: PeleaRecibida[], brutes: BruteProfile[]): Se
     if (!p.gane && p.atacable && !p.cobrada) salen.add(p.id);
   }
   return salen;
+}
+
+/** Los rivales con su «Revancha» a la vista para ese peleon: no se recomiendan otra vez. */
+export function rivalesConRevancha(
+  peleas: PeleaRecibida[],
+  brutes: BruteProfile[],
+  slug: string,
+): string[] {
+  const salen = conRevancha(peleas, brutes);
+  return peleas
+    .slice(0, ATAQUES_VISIBLES)
+    .filter((p) => p.mio.slug === slug && salen.has(p.id))
+    .map((p) => p.rival.slug);
 }

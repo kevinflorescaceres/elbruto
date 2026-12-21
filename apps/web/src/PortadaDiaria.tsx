@@ -2,7 +2,7 @@
  * La portada de quien ya juega, de arriba abajo: quien te ataco, a quien le toca
  * pelear, quien gana hoy y el dia en numeros, con las peleas que ver.
  */
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { AvisoPeleas, BruteProfile, Destacada, Hoy, Me } from '@camorra/shared';
@@ -13,15 +13,19 @@ import { HoyEnNumeros } from './HoyEnNumeros.js';
 import { MientrasNoEstabas } from './MientrasNoEstabas.js';
 import {
   esperaDeRenovar,
-  otroDeHoy,
   peleonDeHoy,
   razonDeHoy,
   textoPodio,
+  tituloPelear,
+  turnoElegido,
   victoriasParaPodio,
   type Turno,
 } from './portada.js';
 import { RachaDias } from './RachaDias.js';
-import { RivalDelDia, useRivalDelDia } from './RivalDelDia.js';
+import { rivalesConRevancha } from './recibidas.js';
+import { usePeleando } from './hooks.js';
+import { EsperaRecomendadas, Recomendadas, useRecomendadas } from './Recomendadas.js';
+import { SelectorPeleon } from './SelectorPeleon.js';
 import { TarjetaPeleon } from './TarjetaPeleon.js';
 import { Boton } from './ui.js';
 
@@ -142,53 +146,62 @@ function RankingDelDia({
   );
 }
 
-/**
- * A quien le toca y, como mucho, otro que tambien tiene algo que hacer. La lista
- * entera esta en «Mis peleones»: aqui alargaba la portada sin decir nada nuevo.
- */
+/** El ultimo peleon que se vio aqui: al volver de una pelea se sigue con el. */
+let ultimoVisto: string | null = null;
+
+/** Con quien se sale y contra quien: el selector, las recomendadas y la tarjeta del elegido. */
 function APelear({
   turno,
-  otro,
+  brutes,
+  alElegir,
+  recomendadas: { lista, cargando },
   dias,
-  cuantos,
   crearOtro,
   quedaGratis,
+  nadiePuede,
 }: {
   turno: Turno;
-  otro: BruteProfile | null;
+  brutes: BruteProfile[];
+  alElegir: (slug: string) => void;
+  recomendadas: ReturnType<typeof useRecomendadas>;
   dias: Me['dias'];
-  cuantos: number;
   /** El boton que abre el alta de otro peleon: se ofrece cuando a ninguno le quedan peleas. */
   crearOtro?: ReactNode;
   quedaGratis: boolean;
+  nadiePuede: boolean;
 }) {
-  const razon = razonDeHoy(turno, cuantos, quedaGratis);
+  const { brute } = turno;
+  const peleando = usePeleando();
+  // Si a otro le quedan peleas, «mañana» sobra: su tarjeta ya dice cuando vuelve este.
+  const razon =
+    turno.tipo === 'esperar' && !nadiePuede ? null : razonDeHoy(turno, brutes.length, quedaGratis);
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-pelear">
       <div className="hoy-cabecera">
-        <h2 id="hoy-pelear">
-          {quedaGratis
-            ? 'Te queda una gratis'
-            : turno.tipo === 'esperar'
-              ? 'Mañana, más'
-              : 'A pelear'}
-        </h2>
+        <h2 id="hoy-pelear">{tituloPelear(quedaGratis, nadiePuede)}</h2>
         <RachaDias dias={dias} />
       </div>
       {razon !== null && <p className="apagado hoy-nota">{razon}</p>}
-      {/* Si es lo unico que queda por pelear, va lo primero. */}
-      {quedaGratis && <RivalDelDia turno={turno} />}
-      <div className="lista-peleones hoy-peleones">
-        <TarjetaPeleon brute={turno.brute} alAzar />
-        {otro !== null && <TarjetaPeleon brute={otro} alAzar />}
-      </div>
-      {cuantos > 1 && (
-        <Link to="/mis-peleones" className="hoy-enlace hoy-todos">
-          Ver mis {cuantos} peleones
-        </Link>
+      {brutes.length > 1 && (
+        <SelectorPeleon
+          brutes={brutes}
+          elegido={brute.slug}
+          alElegir={alElegir}
+          bloqueado={peleando}
+        />
       )}
-      {!quedaGratis && <RivalDelDia turno={turno} />}
-      {turno.tipo === 'esperar' && crearOtro !== undefined && (
+      <div className={lista.length > 0 || cargando ? 'pelear-cuerpo con-retos' : 'pelear-cuerpo'}>
+        {lista.length > 0 ? (
+          <Recomendadas key={brute.slug} brute={brute} lista={lista} />
+        ) : (
+          // Sin peleas solo puede quedar la gratis.
+          cargando && <EsperaRecomendadas filas={turno.tipo === 'pelear' ? 3 : 1} />
+        )}
+        <div className="hoy-peleon">
+          <TarjetaPeleon key={brute.slug} brute={brute} alAzar />
+        </div>
+      </div>
+      {nadiePuede && crearOtro !== undefined && (
         <div className="hoy-otro">
           <p>
             ¿Te quedaste con ganas? Cada peleón tiene sus propias peleas al día: hazte otro y sigue
@@ -208,8 +221,8 @@ function useRenovarAlCierre(cierraA: string | undefined) {
   useEffect(() => {
     if (cierraA === undefined) return;
     if (anterior.current !== undefined && anterior.current !== cierraA) {
-      // Las peleas que quedan, el rival del dia y los ataques tambien eran de ayer.
-      for (const clave of ['me', 'rival', 'avisos'])
+      // Las peleas que quedan, las recomendadas y los ataques tambien eran de ayer.
+      for (const clave of ['me', 'recomendadas', 'avisos'])
         void queryClient.invalidateQueries({ queryKey: [clave] });
     }
     anterior.current = cierraA;
@@ -233,6 +246,7 @@ export function PortadaDiaria({
   dias,
   hoy,
   aviso,
+  avisoListo,
   error,
   reintentar,
   crearOtro,
@@ -242,30 +256,48 @@ export function PortadaDiaria({
   hoy: Hoy | undefined;
   /** Los ataques recibidos; sin ellos (cargando, sin red), no hay seccion. */
   aviso: AvisoPeleas | undefined;
+  /** Ya llegaron o ya fallaron: hasta entonces no se sabe que rivales recomendar. */
+  avisoListo: boolean;
   error: boolean;
   reintentar: () => void;
   crearOtro?: ReactNode;
 }) {
   useRenovarAlCierre(hoy?.cierraA);
-  const turno = peleonDeHoy(brutes, hoy?.mios[0]?.slug);
-  // Sin peleas, la gratis del rival es lo unico que queda y arriba hay que decirlo.
-  const rival = useRivalDelDia(turno?.brute.slug);
-  const quedaGratis = turno?.tipo === 'esperar' && rival.data?.rival != null && rival.data.gratis;
+  const [elegido, setElegido] = useState<string | null>(null);
+  const [recordado] = useState(ultimoVisto);
+  const turno = turnoElegido(brutes, elegido, recordado, hoy?.mios[0]?.slug);
+  const slug = turno?.brute.slug ?? null;
+  useEffect(() => {
+    ultimoVisto = slug;
+  }, [slug]);
+  const recomendadas = useRecomendadas(
+    turno?.brute,
+    // Hasta tener la tabla (o saber que no llega) puede cambiar a quien le toca.
+    avisoListo && (hoy !== undefined || error)
+      ? rivalesConRevancha(aviso?.peleas ?? [], brutes, slug ?? '')
+      : null,
+  );
+  const nadiePuede = peleonDeHoy(brutes)?.tipo === 'esperar';
+  // Sin peleas, la gratis es lo unico que queda y arriba hay que decirlo.
+  const quedaGratis =
+    turno?.tipo === 'esperar' && recomendadas.lista.some((r) => r.motivo === 'gratis');
   return (
     <>
       {aviso !== undefined && <MientrasNoEstabas aviso={aviso} brutes={brutes} />}
       {turno !== null && (
         <APelear
           turno={turno}
-          otro={otroDeHoy(brutes, turno)}
+          brutes={brutes}
+          alElegir={setElegido}
+          recomendadas={recomendadas}
           dias={dias}
-          cuantos={brutes.length}
           crearOtro={crearOtro}
           quedaGratis={quedaGratis}
+          nadiePuede={nadiePuede}
         />
       )}
       <RankingDelDia
-        sinPeleas={turno?.tipo === 'esperar' && !quedaGratis}
+        sinPeleas={nadiePuede && !quedaGratis}
         hoy={hoy}
         brutes={brutes}
         error={error}

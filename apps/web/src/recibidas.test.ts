@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AvisoPeleas, BruteProfile } from '@camorra/shared';
-import { conRevancha } from './recibidas.js';
+import { conRevancha, rivalesConRevancha } from './recibidas.js';
 
 type Recibida = AvisoPeleas['peleas'][number];
 
@@ -50,5 +50,21 @@ describe('conRevancha', () => {
   it('el mismo rival contra dos de los mios: uno por cada uno', () => {
     const otra = pelea('1', { mio: { name: 'otro', slug: 'otro' } });
     expect(ids([pelea('2'), otra], [mio('yo'), mio('otro')])).toEqual(['2', '1']);
+  });
+});
+
+describe('rivalesConRevancha', () => {
+  const contra = (id: string, slug: string, gane = false) =>
+    pelea(id, { gane, rival: { ...pelea(id).rival, slug } });
+
+  it('solo los de ese peleon con boton', () => {
+    const deOtro = pelea('3', { mio: { name: 'otro', slug: 'otro' } });
+    const peleas = [contra('1', 'nano'), contra('2', 'pepe', true), deOtro];
+    const mios = [mio('yo'), mio('otro')];
+    expect(rivalesConRevancha(peleas, mios, 'yo')).toEqual(['nano']);
+    expect(rivalesConRevancha([], mios, 'yo')).toEqual([]);
+    // La cuarta queda tras «Ver mas»: esa si se puede recomendar.
+    const cuatro = ['a', 'b', 'c', 'd'].map((r) => contra(r, r));
+    expect(rivalesConRevancha(cuatro, mios, 'yo')).toEqual(['a', 'b', 'c']);
   });
 });

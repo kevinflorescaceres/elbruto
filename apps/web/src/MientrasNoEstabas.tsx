@@ -10,16 +10,14 @@ import { darAvisoPorTerminado } from './AvisoPeleasModal.js';
 import { Cara } from './Cara.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { cuando, RachaCortada } from './historial.js';
-import { useMe, usePelear, usePendientes } from './hooks.js';
-import { conRevancha, recordarAtaques, type PeleaRecibida } from './recibidas.js';
+import { useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
+import { ATAQUES_VISIBLES, conRevancha, recordarAtaques, type PeleaRecibida } from './recibidas.js';
 import { Boton } from './ui.js';
-
-/** Los que se ensenan: la portada es para pelear, el resto esta en el historial. */
-const MAXIMO = 3;
 
 function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }) {
   const { mio, rival, gane, rachaCortada } = pelea;
   const pelear = usePelear(mio.slug);
+  const peleando = usePeleando();
   const me = useMe();
   const pendientes = usePendientes();
   const puede = revancha && !candadoActivo(mio.slug, pendientes, me.data?.account);
@@ -46,7 +44,7 @@ function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }
       </div>
       {puede && (
         <Boton
-          disabled={pelear.isPending}
+          disabled={peleando}
           nombre={`Revancha de ${mio.name} contra ${rival.name}`}
           onClick={() => pelear.mutate(rival.slug)}
         >
@@ -75,12 +73,12 @@ export function MientrasNoEstabas({
   if (peleas.length === 0) return null;
 
   const revanchas = conRevancha(peleas, brutes);
-  const resto = todos ? 0 : peleas.length - MAXIMO;
+  const resto = todos ? 0 : peleas.length - ATAQUES_VISIBLES;
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-ataques">
       <h2 id="hoy-ataques">Mientras no estabas</h2>
       <ul className="ataques">
-        {(todos ? peleas : peleas.slice(0, MAXIMO)).map((p) => (
+        {(todos ? peleas : peleas.slice(0, ATAQUES_VISIBLES)).map((p) => (
           <Ataque key={p.id} pelea={p} revancha={revanchas.has(p.id)} />
         ))}
       </ul>

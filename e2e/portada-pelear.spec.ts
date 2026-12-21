@@ -1,0 +1,156 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { vigilarCSP } from './csp.js';
+
+const aleatorio = (): string => Math.random().toString(36).slice(2, 7);
+
+/** Por la API, sin enlace pendiente en el navegador: se puede pelear ya. */
+async function crear(contexto: BrowserContext, nombre: string): Promise<string> {
+  const res = await contexto.request.post('/api/brutes', {
+    data: { name: nombre, gender: 'male' },
+  });
+  expect(res.ok(), await res.text()).toBe(true);
+  return ((await res.json()) as { brute: { slug: string } }).brute.slug;
+}
+
+const esperarRetos = (page: Page) => expect(page.locator('.reto .boton').first()).toBeVisible();
+
+test('se elige con quien se sale y se reta de un toque', async ({ page, context, browser }) => {
+  const csp = vigilarCSP(page);
+  const uno = `Uno ${aleatorio()}`;
+  const dos = `Dos ${aleatorio()}`;
+  await crear(context, uno);
+  await crear(await browser.newContext(), `Rival ${aleatorio()}`);
+
+  // Con uno solo no hay nada que elegir.
+  await page.goto('/');
+  await esperarRetos(page);
+  await expect(page.getByRole('radio')).toHaveCount(0);
+
+  const slugDos = await crear(context, dos);
+  // Lento a proposito: al cambiar no pueden quedar a la vista los rivales del anterior.
+  let soltar = (): void => {};
+  const espera = new Promise<void>((listo) => (soltar = listo));
+  await page.route(`**/api/brutes/${slugDos}/recomendadas**`, async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  await page.goto('/');
+  const pelear = page.getByRole('region', { name: 'A pelear' });
+  await expect(pelear.getByRole('radio', { name: new RegExp(uno) })).toBeChecked();
+  await expect(pelear.locator('.peleon-propio')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: `Peleas recomendadas para ${uno}` })).toBeVisible();
+
+  await pelear.getByRole('radio', { name: new RegExp(dos) }).check();
+  await expect(pelear.locator('.peleon-propio').getByText(dos)).toBeVisible();
+  await expect(page.locator('.reto .boton')).toHaveCount(0);
+  soltar();
+  const deDos = page.getByRole('list', { name: `Peleas recomendadas para ${dos}` });
+  await expect(deDos.getByText('Gratis hoy')).toBeVisible();
+
+  await deDos.getByRole('button', { name: /^Retar gratis a / }).click();
+  await expect(page).toHaveURL(/\/fight\//);
+  await page.goBack();
+  // Sigue el mismo, con sus seis peleas y sin la gratis.
+  const elegido = pelear.getByRole('radio', { name: new RegExp(dos) });
+  await expect(elegido).toBeChecked();
+  await expect(elegido).toHaveAccessibleName(/6 peleas/);
+  await expect(page.getByText('Gratis hoy')).toHaveCount(0);
+  expect(csp).toEqual([]);
+});
+
+test('elegir a uno agotado no da el dia por terminado', async ({ page, context }) => {
+  const listo = `Listo ${aleatorio()}`;
+  const agotado = `Agotado ${aleatorio()}`;
+  await crear(context, listo);
+  const slugAgotado = await crear(context, agotado);
+  // /me llega dentro del HTML: sin ese bloque, la web lo pide y la respuesta se puede cambiar.
+  await page.route(
+    (url) => url.pathname === '/',
+    async (ruta) => {
+      const respuesta = await ruta.fetch();
+      const html = (await respuesta.text()).replace('id="datos-iniciales"', '');
+      await ruta.fulfill({ response: respuesta, body: html });
+    },
+  );
+  await page.route('**/api/me', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const me = (await respuesta.json()) as { brutes: { slug: string; fightsLeftToday: number }[] };
+    for (const b of me.brutes) if (b.slug === slugAgotado) b.fightsLeftToday = 0;
+    await ruta.fulfill({ response: respuesta, json: me });
+  });
+  await page.route(`**/api/brutes/${slugAgotado}/recomendadas**`, (ruta) =>
+    ruta.fulfill({ json: { recomendadas: [] } }),
+  );
+  await page.goto('/');
+  await page.getByRole('radio', { name: new RegExp(agotado) }).check();
+  await expect(page.getByText('Por hoy se acabó.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A pelear' })).toBeVisible();
+  await expect(page.getByText('hazte otro', { exact: false })).toHaveCount(0);
+});
+
+test('con el enlace sin guardar no se recomienda a nadie', async ({ page, context }) => {
+  const nombre = `Suelto ${aleatorio()}`;
+  const slug = await crear(context, nombre);
+  await page.addInitScript(
+    (enlace) => localStorage.setItem('camorra:enlaces-pendientes', JSON.stringify([enlace])),
+    { slug, nombre, url: 'http://127.0.0.1/claim/x' },
+  );
+  await page.goto('/');
+  await expect(page.getByText('Antes, guarda su enlace.')).toBeVisible();
+  await expect(page.locator('.reto .boton')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'A pelear' })).toBeVisible();
+});
+
+test('con una pelea arrancando no se lanza otra ni se cambia de peleón', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const slugs = [
+    await crear(context, `Ana ${aleatorio()}`),
+    await crear(context, `Eva ${aleatorio()}`),
+  ];
+  await crear(await browser.newContext(), `Rival ${aleatorio()}`);
+  let soltar = (): void => {};
+  const espera = new Promise<void>((listo) => (soltar = listo));
+  const peleas: string[] = [];
+  await page.route('**/api/brutes/*/opponents**', async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/fights')) peleas.push(r.url());
+  });
+  await page.goto('/');
+  await esperarRetos(page);
+  const elegido = await page.getByRole('radio', { checked: true }).getAttribute('value');
+  expect(slugs).toContain(elegido);
+  await page.getByRole('button', { name: 'Pelea al azar' }).click();
+  for (const radio of await page.getByRole('radio').all()) await expect(radio).toBeDisabled();
+  for (const boton of await page.locator('.reto .boton').all()) await expect(boton).toBeDisabled();
+  soltar();
+  await expect(page).toHaveURL(/\/fight\//);
+  expect(peleas).toEqual([expect.stringContaining(`/brutes/${elegido}/fights`)]);
+});
+
+test('si el reto falla, el foco sigue en su botón y se piden otras', async ({
+  page,
+  context,
+  browser,
+}) => {
+  await crear(context, `Foco ${aleatorio()}`);
+  await crear(await browser.newContext(), `Rival ${aleatorio()}`);
+  let pedidas = 0;
+  page.on('request', (r) => (pedidas += r.url().includes('/recomendadas') ? 1 : 0));
+  await page.route('**/api/brutes/*/fights', (ruta) =>
+    ruta.fulfill({ status: 400, json: { error: 'Ese oponente no es de tu nivel' } }),
+  );
+  await page.goto('/');
+  await esperarRetos(page);
+  const antes = pedidas;
+  const boton = page.locator('.reto .boton').first();
+  await boton.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText('Ese oponente no es de tu nivel');
+  await expect(boton).toBeFocused();
+  await expect.poll(() => pedidas).toBeGreaterThan(antes);
+});

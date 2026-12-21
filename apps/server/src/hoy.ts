@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { appearanceSchema, type Hoy } from '@camorra/shared';
-import { gameDay, inicioDelDia, nextReset, prisma } from './db.js';
+import { inicioDelDia, nextReset, prisma } from './db.js';
 import { contarDestacables, elegirDestacadas, type PeleaDelDia } from './destacadas.js';
 import { currentKeeperId } from './keeper.js';
 
@@ -20,7 +20,6 @@ interface FilaSql {
   wins: number;
   losses: number;
   rank: number;
-  vencioRival: boolean;
   appearance: unknown;
 }
 
@@ -47,7 +46,6 @@ interface PeleaSql {
  */
 export function tablaDelDia(): Promise<FilaSql[]> {
   const desde = inicioDelDia();
-  const hoy = gameDay();
   return prisma.$queryRaw<FilaSql[]>`
         WITH lados AS (
           SELECT "bruteAId" AS id, "winnerId" = "bruteAId" AS gano
@@ -59,13 +57,7 @@ export function tablaDelDia(): Promise<FilaSql[]> {
         tabla AS (
           SELECT b.slug, b.name, b.level, b."keeperId", b.appearance,
             (COUNT(*) FILTER (WHERE l.gano))::int AS wins,
-            (COUNT(*) FILTER (WHERE NOT l.gano))::int AS losses,
-            -- Le gano hoy al rival del dia que tenia elegido hoy.
-            (b."rivalDia" = ${hoy} AND EXISTS (
-              SELECT 1 FROM "Fight" f
-              WHERE f."bruteAId" = b.id AND f."bruteBId" = b."rivalDiaId"
-                AND f."winnerId" = b.id AND f."createdAt" >= ${desde}
-            )) IS TRUE AS "vencioRival"
+            (COUNT(*) FILTER (WHERE NOT l.gano))::int AS losses
           FROM lados l JOIN "Brute" b ON b.id = l.id
           WHERE NOT b."isBot"
           GROUP BY b.id
@@ -97,14 +89,14 @@ export function registerHoy(app: FastifyInstance): void {
         ORDER BY f."createdAt" DESC`,
     ]);
 
-    const fila = ({ rank, name, slug, level, wins, losses, vencioRival, appearance }: FilaSql) => ({
+    const fila = ({ rank, name, slug, level, wins, losses, appearance }: FilaSql) => ({
       rank,
       name,
       slug,
       level,
       wins,
       losses,
-      vencioRival,
+      vencioRival: false,
       appearance: appearanceSchema.parse(appearance),
     });
     const delDia = peleas.map(aPeleaDelDia);
