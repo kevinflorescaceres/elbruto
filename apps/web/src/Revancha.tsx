@@ -11,14 +11,17 @@ import { Boton } from './ui.js';
  * pendiente, con el enlace sin guardar, contra un peleon propio o fuera de nivel. Tampoco si
  * `mio` no esta entre los peleones de quien mira: el resultado de la pelea se queda en el
  * historial del navegador y sobrevive a cerrar sesion. El nivel del rival es el de aquella
- * pelea: si desde entonces se ha ido, el servidor lo dice.
+ * pelea: si desde entonces se ha ido, el servidor lo dice. Si la ganaste, sale apagado: la
+ * revancha la pide quien pierde.
  */
 export function Revancha({
   mio,
   rival,
+  gano,
 }: {
   mio: BruteProfile;
   rival: { slug: string; level: number };
+  gano: boolean;
 }) {
   const me = useMe();
   const pendientes = usePendientes();
@@ -35,7 +38,11 @@ export function Revancha({
     return null;
   return (
     <>
-      <Boton disabled={pelear.isPending} onClick={() => pelear.mutate(rival.slug)}>
+      <Boton
+        disabled={gano || pelear.isPending}
+        title={gano ? 'Ya le diste lo suyo. Deja que se lama las heridas.' : undefined}
+        onClick={() => pelear.mutate(rival.slug)}
+      >
         {pelear.isPending ? 'Peleando…' : 'Revancha'}
       </Boton>
       {pelear.error && (

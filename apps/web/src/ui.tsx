@@ -131,7 +131,7 @@ function Mas({ novedad }: { novedad: boolean }) {
   const { abierto, alternar, boton, caja } = useDesplegable<HTMLLIElement>();
   const idLista = useId();
   const { pathname } = useLocation();
-  const aqui = /^\/(2v2|glosario|novedades)(\/|$)/.test(pathname);
+  const aqui = /^\/(2v2|glosario|novedades|opciones)(\/|$)/.test(pathname);
 
   return (
     <li ref={caja} className="barra-mas">
@@ -161,6 +161,9 @@ function Mas({ novedad }: { novedad: boolean }) {
             Novedades
             {novedad && <PuntoNovedad />}
           </NavLink>
+        </li>
+        <li>
+          <NavLink to="/opciones">Opciones</NavLink>
         </li>
       </ul>
     </li>
@@ -275,10 +278,13 @@ export function Pagina({
   esperando,
   pestana,
   pie,
+  portada,
 }: {
   children: ReactNode;
-  /** Algo discreto de esta pagina que va en el pie, junto a sus enlaces (denunciar). */
+  /** Algo discreto de esta pagina que va al final, bajo una raya (denunciar). */
   pie?: ReactNode;
+  /** Solo la portada lleva el pie con los enlaces de consulta; el resto llega a ellos por «Más». */
+  portada?: boolean;
   /** El titulo de la pestana cuando la pagina pinta su propio h1, sin cabecera. */
   pestana?: string;
   volver?: { a: string; texto: string };
@@ -399,12 +405,71 @@ export function Pagina({
           {children}
         </main>
       </div>
-      <footer className="pie">
-        <NavLink to="/opciones">Opciones</NavLink>
-        <NavLink to="/legal">Condiciones y privacidad</NavLink>
-        {pie !== undefined && pie !== false && <div className="pie-extra">{pie}</div>}
-      </footer>
+      {pie !== undefined && pie !== false && <div className="pie-suelto">{pie}</div>}
+      {portada === true && <PiePortada />}
     </>
+  );
+}
+
+/**
+ * El pie de la portada: la madera de la barra de arriba cierra la pagina, con la marca,
+ * lo que se consulta en columnas y la letra chica. En las demas paginas no sale: lo
+ * mismo esta en la barra y en «Más».
+ */
+function PiePortada() {
+  return (
+    <footer className="pie">
+      <div className="pie-dentro">
+        <div className="pie-marca">
+          <span className="marca-con-sello">
+            <span className="marca">Camorra</span>
+            <span className="sello-beta">Beta</span>
+          </span>
+          <p>Cada día, unas cuantas peleas. Cada nivel, una mejora a elegir entre dos.</p>
+        </div>
+        <nav className="pie-columnas" aria-label="Pie">
+          <div>
+            <h2>Jugar</h2>
+            <ul>
+              <li>
+                <NavLink to="/ranking">Ranking</NavLink>
+              </li>
+              <li>
+                <NavLink to="/2v2">2v2</NavLink>
+              </li>
+              <li>
+                <NavLink to="/glosario">Glosario</NavLink>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2>Al día</h2>
+            <ul>
+              <li>
+                <NavLink to="/novedades">Novedades</NavLink>
+              </li>
+              <li>
+                <NavLink to="/opciones">Opciones</NavLink>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2>La casa</h2>
+            <ul>
+              <li>
+                <NavLink to="/legal">Condiciones y privacidad</NavLink>
+              </li>
+              <li>
+                <a href="mailto:camorra@florescaceres.cl">Escríbenos</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <p className="pie-letra-chica">
+        © {new Date().getFullYear()} Camorra · Juego en beta: las reglas aún cambian.
+      </p>
+    </footer>
   );
 }
 
@@ -429,6 +494,8 @@ interface BotonProps {
   disabled?: boolean;
   tipo?: 'principal' | 'secundario';
   type?: 'button' | 'submit';
+  /** La burbuja al pasar el raton: por que esta apagado, por ejemplo. */
+  title?: string | undefined;
 }
 
 export function Boton({
@@ -438,10 +505,12 @@ export function Boton({
   tipo = 'secundario',
   type = 'button',
   tabIndex,
+  title,
 }: BotonProps) {
   return (
     <button
       type={type}
+      title={title}
       className={tipo === 'principal' ? 'boton principal' : 'boton'}
       onClick={onClick}
       disabled={disabled}

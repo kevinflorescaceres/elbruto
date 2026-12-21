@@ -97,23 +97,20 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
   const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
-  const compartir = (icono: boolean) => {
-    const boton = (
-      <CompartirEnlace
-        url={window.location.href}
-        titulo={titulo}
-        texto={`${titulo}. ¿Quién ganó?`}
-        dondeCopiar="de la barra de direcciones"
-        textos={{
-          compartir: 'Compartir el combate',
-          copiar: 'Copiar el enlace del combate',
-        }}
-        discreto={!icono}
-        icono={icono}
-      />
-    );
-    return icono ? boton : <div className="fila enlaces-combate">{boton}</div>;
-  };
+  // Solo en la cabecera del modal del final: bajo la escena sobraba.
+  const compartir = (
+    <CompartirEnlace
+      url={window.location.href}
+      titulo={titulo}
+      texto={`${titulo}. ¿Quién ganó?`}
+      dondeCopiar="de la barra de direcciones"
+      textos={{
+        compartir: 'Compartir el combate',
+        copiar: 'Copiar el enlace del combate',
+      }}
+      icono
+    />
+  );
 
   return (
     <Pagina
@@ -158,7 +155,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
             miLado === undefined ? undefined : miLado === replay.winner,
             fin.estreno,
           )}
-          acciones={compartir(true)}
+          acciones={compartir}
           // Lo que decidio el combate, como en el 1v1 (`FinCombate`).
           {...(resumen !== null && {
             bajada: <span className="fin-cronica">{resumen.texto}</span>,
@@ -190,7 +187,6 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           )}
         </Modal>
       )}
-      {!fin.yaTermino && compartir(false)}
     </Pagina>
   );
 }

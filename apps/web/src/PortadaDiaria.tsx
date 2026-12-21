@@ -3,7 +3,7 @@
  * pelear, las peleas de hoy que ver y lo que invita a volver manana.
  */
 import { ListaVacia } from './Esqueleto.js';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { api } from './api.js';
@@ -142,11 +142,14 @@ function APelear({
   otro,
   mios,
   cuantos,
+  crearOtro,
 }: {
   turno: Turno;
   otro: BruteProfile | null;
   mios: FilaHoy[];
   cuantos: number;
+  /** El boton que abre el alta de otro peleon: se ofrece cuando a ninguno le quedan peleas. */
+  crearOtro?: ReactNode;
 }) {
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-pelear">
@@ -162,9 +165,18 @@ function APelear({
         )}
       </div>
       <div className="lista-peleones hoy-peleones">
-        <TarjetaPeleon brute={turno.brute} />
-        {otro !== null && <TarjetaPeleon brute={otro} />}
+        <TarjetaPeleon brute={turno.brute} alAzar />
+        {otro !== null && <TarjetaPeleon brute={otro} alAzar />}
       </div>
+      {turno.tipo === 'esperar' && crearOtro !== undefined && (
+        <div className="hoy-otro">
+          <p>
+            ¿Te quedaste con ganas? Cada peleón tiene sus propias peleas al día: hazte otro y sigue
+            repartiendo.
+          </p>
+          {crearOtro}
+        </div>
+      )}
     </section>
   );
 }
@@ -323,12 +335,14 @@ export function PortadaDiaria({
   hoy,
   error,
   reintentar,
+  crearOtro,
 }: {
   brutes: BruteProfile[];
   dias: Me['dias'];
   hoy: Hoy | undefined;
   error: boolean;
   reintentar: () => void;
+  crearOtro?: ReactNode;
 }) {
   useRenovarAlCierre(hoy?.cierraA);
   const turno = peleonDeHoy(brutes, hoy?.mios[0]?.slug);
@@ -342,6 +356,7 @@ export function PortadaDiaria({
           otro={otroDeHoy(brutes, turno)}
           mios={hoy?.mios ?? []}
           cuantos={brutes.length}
+          crearOtro={crearOtro}
         />
       )}
       {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}

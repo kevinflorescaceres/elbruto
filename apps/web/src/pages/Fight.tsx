@@ -9,14 +9,7 @@ import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
-import {
-  EnlacesCombate,
-  FinCombate,
-  resultadoDe,
-  type ResultadoReciente,
-  useFinCombate,
-  useSlugMio,
-} from '../FinCombate.js';
+import { FinCombate, resultadoDe, type ResultadoReciente, useFinCombate } from '../FinCombate.js';
 import { tieneFrases } from '../fightLines.js';
 import { peleonesDe } from '../combate.js';
 
@@ -106,7 +99,6 @@ export function VistaCombate({
   const me = useMe();
   const location = useLocation();
   const reciente = resultado ?? resultadoDe(location.state);
-  const slugMio = useSlugMio(replay, reciente);
   const fin = useFinCombate();
   const { snapshotA, snapshotB } = replay;
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
@@ -161,9 +153,6 @@ export function VistaCombate({
           alVerOtraVez={fin.verOtraVez}
         />
       )}
-
-      {/* Bajo la escena mientras se ve; al acabar van dentro del modal del final. */}
-      {!fin.yaTermino && <EnlacesCombate replay={replay} slugMio={slugMio} />}
     </Pagina>
   );
 }

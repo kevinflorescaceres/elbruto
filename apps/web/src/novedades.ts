@@ -74,6 +74,29 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'los rivales se abren en una ventana encima de donde estés, sin cambiar de página. Tus cifras quedan abajo, junto al botón de pelear, para comparar.',
       },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Pelea al azar',
+        texto:
+          'en «A pelear» de la portada, junto a «Buscar pelea»: te lanza contra alguien de tu nivel sin pasar por la lista de rivales. Y si a ninguno de tus peleones le quedan peleas, la portada te invita a hacerte otro.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Revancha',
+        texto: 'solo la pide quien pierde: si ganas la pelea, el botón sale apagado.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Combate',
+        texto:
+          'compartirlo y ver al rival ya no van en texto bajo la escena: están en la ventana del final, junto a la equis.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Opciones',
+        texto:
+          'están en «Más», en la barra de arriba, desde cualquier página. El pie con los enlaces de consulta queda solo en la portada, y más completo.',
+      },
     ],
   },
   {
