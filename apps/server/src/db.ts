@@ -175,6 +175,18 @@ export const snapshotToProfile = (brute: Brute): BruteProfile =>
 
 export { maxHpFor };
 
+/** Si el peleon ya uso hoy su pelea gratis contra el rival del dia (una al dia). */
+export async function gratisUsadaHoy(
+  db: Pick<Prisma.TransactionClient, 'fight'>,
+  bruteId: string,
+): Promise<boolean> {
+  const usada = await db.fight.findFirst({
+    where: { bruteAId: bruteId, rivalDelDia: true, createdAt: { gte: inicioDelDia() } },
+    select: { id: true },
+  });
+  return usada !== null;
+}
+
 /** Prisma exige un tipo JSON con index signature; nuestros tipos son concretos. */
 export const asJson = <T>(value: T): Prisma.InputJsonValue =>
   value as unknown as Prisma.InputJsonValue;

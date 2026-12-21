@@ -128,6 +128,8 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
 });
 
 test('el ciclo completo se juega en el navegador', async ({ browser }) => {
+  // De 3 a 5 peleas segun la suerte: en una maquina lenta de CI no caben en 60 s.
+  test.setTimeout(120_000);
   // Dos navegadores: peleones del mismo dueno no pueden enfrentarse.
   // Con portapapeles: copiar el enlace de recuperacion es lo que deja pelear.
   const permisos = { permissions: ['clipboard-read', 'clipboard-write'] };

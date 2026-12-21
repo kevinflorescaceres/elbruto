@@ -70,6 +70,7 @@ export function usePelear(slug: string) {
             slug,
             won: result.won,
             xpGained: result.xpGained,
+            xpExtra: result.xpExtra,
             leveledUp: result.leveledUp,
           },
         },

@@ -69,7 +69,12 @@ export function victoriasParaPodio(hoy: Pick<Hoy, 'ranking' | 'mios'>): number |
  * Por que el boton lleva a este peleon, en una frase bajo el titulo: sin ella la
  * tarjeta parecia una ficha suelta entre la tabla y las peleas para ver.
  */
-export function razonDeHoy(turno: Turno, mios: FilaHoy[], cuantos: number): string {
+export function razonDeHoy(
+  turno: Turno,
+  mios: FilaHoy[],
+  cuantos: number,
+  quedaGratis = false,
+): string {
   const { brute } = turno;
   const [el, lo, peleon] =
     brute.appearance.gender === 'female' ? ['ella', 'la', 'peleona'] : ['él', 'lo', 'peleón'];
@@ -77,7 +82,11 @@ export function razonDeHoy(turno: Turno, mios: FilaHoy[], cuantos: number): stri
     return `${brute.name} ha subido de nivel: elige su mejora y vuelve a la calle.`;
   }
   if (turno.tipo === 'esperar') {
-    // La tarjeta ya dice que no le quedan: aqui, lo que pasa despues.
+    // La tarjeta ya dice que no le quedan: aqui, lo que pasa despues. La pelea gratis
+    // contra su rival del dia no cuenta, y esta abajo: si queda, se avisa aqui.
+    if (quedaGratis) {
+      return `A ${brute.name} le queda una pelea que no gasta: la de su rival del día, abajo en «Tu día».`;
+    }
     return cuantos > 1
       ? 'A medianoche tus peleones recuperan sus peleas y la tabla empieza de cero.'
       : `A medianoche tu ${peleon} recupera sus peleas y la tabla empieza de cero.`;

@@ -51,6 +51,12 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-21',
     puntos: [
       {
+        tipo: 'cambio',
+        sujeto: 'Rival del día',
+        texto:
+          'ahora es siempre de tu nivel o uno por delante. La primera pelea del día contra él no gasta pelea, se puede aunque ya no te queden, y si la pierdes te llevas 2 de experiencia en vez de 1: el final del combate destaca ese punto de más.',
+      },
+      {
         tipo: 'nuevo',
         sujeto: 'Pestaña de gigantes',
         texto:

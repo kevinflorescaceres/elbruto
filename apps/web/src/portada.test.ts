@@ -148,6 +148,9 @@ describe('razonDeHoy', () => {
     expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, [], 1)).toBe(
       'A medianoche tu peleona recupera sus peleas y la tabla empieza de cero.',
     );
+    expect(razonDeHoy({ tipo: 'esperar', brute: ella() }, [], 1, true)).toBe(
+      'A Rosa le queda una pelea que no gasta: la de su rival del día, abajo en «Tu día».',
+    );
     expect(
       razonDeHoy(
         {

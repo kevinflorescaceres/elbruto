@@ -104,6 +104,15 @@ export function xpForLevel(level: number): number {
   return 2 * level + 9;
 }
 
+/**
+ * XP de mas por la pelea gratis contra el rival del dia: 1 si se pierde, nada si se gana.
+ * Es la ayuda de quien pierde mucho, que no depende de a quien elige atacar (ganarle ya
+ * tiene su marca en la tabla del dia).
+ */
+export function xpExtraRivalDelDia(gano: boolean, rivalDelDia: boolean): number {
+  return rivalDelDia && !gano ? 1 : 0;
+}
+
 function rollStats(rng: Rng): Record<Stat, number> {
   const stats: Record<Stat, number> = {
     endurance: MIN_STAT,

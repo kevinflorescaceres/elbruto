@@ -143,6 +143,7 @@ function APelear({
   mios,
   cuantos,
   crearOtro,
+  quedaGratis,
 }: {
   turno: Turno;
   otro: BruteProfile | null;
@@ -150,13 +151,14 @@ function APelear({
   cuantos: number;
   /** El boton que abre el alta de otro peleon: se ofrece cuando a ninguno le quedan peleas. */
   crearOtro?: ReactNode;
+  quedaGratis: boolean;
 }) {
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-pelear">
       <div className="hoy-cabecera">
         <div>
           <h2 id="hoy-pelear">{turno.tipo === 'esperar' ? 'Mañana, más' : 'A pelear'}</h2>
-          <p className="apagado hoy-nota">{razonDeHoy(turno, mios, cuantos)}</p>
+          <p className="apagado hoy-nota">{razonDeHoy(turno, mios, cuantos, quedaGratis)}</p>
         </div>
         {cuantos > 1 && (
           <Link to="/mis-peleones" className="hoy-enlace">
@@ -213,8 +215,9 @@ function PuestoDeHoy({ hoy, sinPeleas }: { hoy: Hoy; sinPeleas: boolean }) {
 }
 
 /**
- * El rival del dia del peleon del boton: uno de su nivel, el mismo todo el dia.
- * Retarle es la misma pelea que en la arena; ganarle deja la marca en la tabla.
+ * El rival del dia del peleon del boton: uno de su nivel o uno por delante, el
+ * mismo todo el dia. La primera pelea contra el no gasta pelea del dia (se puede
+ * aunque no queden) y perderla da 2 de experiencia; ganarle deja la marca en la tabla.
  */
 function RivalDelDia({ turno }: { turno: Turno }) {
   const { brute } = turno;
@@ -229,7 +232,13 @@ function RivalDelDia({ turno }: { turno: Turno }) {
   const retar = useMutation({
     mutationFn: (rivalSlug: string) => api.startFight(brute.slug, rivalSlug),
     onSuccess: async (result) => {
-      for (const queryKey of [['brute', brute.slug], ['fights', brute.slug], ['me'], ['hoy']])
+      for (const queryKey of [
+        ['brute', brute.slug],
+        ['fights', brute.slug],
+        ['rival', brute.slug],
+        ['me'],
+        ['hoy'],
+      ])
         await queryClient.invalidateQueries({ queryKey });
       await navigate(`/fight/${result.fightId}`, {
         state: {
@@ -237,6 +246,7 @@ function RivalDelDia({ turno }: { turno: Turno }) {
             slug: brute.slug,
             won: result.won,
             xpGained: result.xpGained,
+            xpExtra: result.xpExtra,
             leveledUp: result.leveledUp,
           },
         },
@@ -246,7 +256,11 @@ function RivalDelDia({ turno }: { turno: Turno }) {
 
   const r = rival.data?.rival;
   if (r === undefined || r === null) return null;
-  const puede = turno.tipo === 'pelear' && !candadoActivo(brute.slug, pendientes, me.data?.account);
+  const gratis = rival.data?.gratis === true;
+  // La gratis entra aunque no queden peleas del dia; con una mejora pendiente, no.
+  const puede =
+    (turno.tipo === 'pelear' || (gratis && turno.tipo === 'esperar')) &&
+    !candadoActivo(brute.slug, pendientes, me.data?.account);
   return (
     <div className="hoy-rival">
       <p>
@@ -258,14 +272,27 @@ function RivalDelDia({ turno }: { turno: Turno }) {
         ) : (
           <>
             Rival del día de <strong>{brute.name}</strong>:{' '}
-            <Link to={`/b/${r.slug}`}>{r.name}</Link>, nivel {r.level}. Gánale y lo verá toda la
-            tabla.
+            <Link to={`/b/${r.slug}`}>{r.name}</Link>, nivel {r.level}.{' '}
+            {gratis ? (
+              <>
+                Gánale y lo verá toda la tabla. Esta pelea no gasta las del día y, si la pierdes, te
+                llevas 2 de experiencia en vez de 1.
+              </>
+            ) : turno.tipo === 'esperar' ? (
+              'Hoy ya no quedan peleas para retarle; mañana, otro.'
+            ) : (
+              'Gánale y lo verá toda la tabla.'
+            )}
           </>
         )}
       </p>
       {rival.data?.vencido !== true && puede && (
         <Boton disabled={retar.isPending} onClick={() => retar.mutate(r.slug)}>
-          {retar.isPending ? 'Peleando…' : `Retar a ${r.name}`}
+          {retar.isPending
+            ? 'Peleando…'
+            : gratis
+              ? `Retar gratis a ${r.name}`
+              : `Retar a ${r.name}`}
         </Boton>
       )}
       {retar.isError && (
@@ -346,7 +373,16 @@ export function PortadaDiaria({
 }) {
   useRenovarAlCierre(hoy?.cierraA);
   const turno = peleonDeHoy(brutes, hoy?.mios[0]?.slug);
-  const sinPeleas = turno?.tipo === 'esperar';
+  // La misma consulta que «Tu dia» (misma clave): sin peleas, la gratis del rival
+  // es lo unico que queda y arriba hay que decirlo.
+  const slug = turno?.brute.slug ?? '';
+  const rival = useQuery({
+    queryKey: ['rival', slug],
+    queryFn: () => api.rivalDelDia(slug),
+    enabled: turno !== null,
+  });
+  const quedaGratis = turno?.tipo === 'esperar' && rival.data?.rival != null && rival.data.gratis;
+  const sinPeleas = turno?.tipo === 'esperar' && !quedaGratis;
   return (
     <>
       <RankingDelDia hoy={hoy} brutes={brutes} error={error} reintentar={reintentar} />
@@ -357,6 +393,7 @@ export function PortadaDiaria({
           mios={hoy?.mios ?? []}
           cuantos={brutes.length}
           crearOtro={crearOtro}
+          quedaGratis={quedaGratis}
         />
       )}
       {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}

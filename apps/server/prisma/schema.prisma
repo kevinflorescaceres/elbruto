@@ -197,6 +197,8 @@ model Fight {
   matagigantesAntesB Int @default(0)
   /// Racha de A contra B (la de B contra A es la contraria, no se guarda).
   rivalAntesAB       Int @default(0)
+  /// La pelea gratis contra el rival del dia de A: no gasta pelea del dia (una al dia).
+  rivalDelDia        Boolean @default(false)
 
   createdAt DateTime @default(now())
 
