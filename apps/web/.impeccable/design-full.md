@@ -358,8 +358,9 @@ Piezas de madera y papel que se pulsan.
   lienzo («Gana X»; `.cartel-combate`, en HTML): papel hondo, filete doble con escuadras y rombos en las esquinas, título centrado
   en tinta a `--t-cartel` entre dos rombos («Ganaste», «Perdiste»), la racha y la crónica debajo, y los iconos de
   compartir, ver al rival y cerrar arriba a la derecha. Si cambia uno de los dos carteles, cambia el otro. En el cuerpo, sobre
-  papel, la barra de experiencia: pista de madera, lo que había en oro apagado y lo ganado en oro vivo. Pie: «Ver la pelea
-  otra vez» y la acción que toca; en el móvil, en columna y a todo el ancho. Al acabar, al cartel del
+  papel, la barra de experiencia: pista de madera, lo que había en oro apagado y lo ganado en oro vivo. Debajo, recién peleado,
+  las recomendadas de la portada (`.retos`), con la revancha como una fila más. Pie: «Ver la pelea
+  otra vez» y la acción que toca, que cede el principal a la gratis si la hay; en el móvil, en columna y a todo el ancho. Al acabar, al cartel del
   lienzo se le va la letra y crece ahí mismo hasta ser la cabecera entera, con solo el título; después llegan la
   frase, el resto del modal y, al final y discretos, los enlaces. Solo sube lo justo si no cabe en la ventana. Cerrado,
   se reabre con «Resultado» en la barra del reproductor. Quien llega sin peleón tiene ahí el formulario de crear, sin pie.

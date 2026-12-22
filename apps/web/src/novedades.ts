@@ -54,7 +54,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'nuevo',
         sujeto: 'Peleas recomendadas',
         texto:
-          'la portada te propone hasta tres rivales, a un toque: el gratis de hoy, uno que te debe la revancha y uno que va por delante en la tabla. Si tienes varios peleones, eliges arriba con cuál sales.',
+          'la portada te propone hasta tres rivales, a un toque: el gratis de hoy, uno que te debe la revancha y uno que va por delante en la tabla. Si tienes varios peleones, eliges arriba con cuál sales. Al acabar una pelea salen también en la ventana del final, para seguir sin volver a la portada.',
       },
       {
         tipo: 'cambio',
@@ -107,7 +107,7 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'cambio',
         sujeto: 'Revancha',
-        texto: 'solo la pide quien pierde: si ganas la pelea, el botón sale apagado.',
+        texto: 'solo la pide quien pierde: si ganas la pelea, no se ofrece.',
       },
       {
         tipo: 'cambio',

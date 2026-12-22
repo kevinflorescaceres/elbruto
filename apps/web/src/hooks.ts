@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { EVENTO_PENDIENTES, leerPendientes, type EnlacePendiente } from './enlacesPendientes.js';
 import { api } from './api.js';
@@ -60,7 +66,13 @@ export const PELEAR = ['pelear'];
 /** Hay una pelea arrancando, desde el boton que sea: mientras, ni otra ni cambiar de peleon. */
 export const usePeleando = (): boolean => useIsMutating({ mutationKey: PELEAR }) > 0;
 
-/** Pelear contra alguien e ir a ver el combate: la arena y la revancha. */
+export const consultaRecomendadas = (slug: string, excluir: string[]) =>
+  queryOptions({
+    queryKey: ['recomendadas', slug, excluir],
+    queryFn: () => api.recomendadas(slug, excluir),
+  });
+
+/** Pelear contra alguien e ir a ver el combate: la arena, la revancha y las recomendadas. */
 export function usePelear(slug: string) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -88,6 +100,8 @@ export function usePelear(slug: string) {
       });
       // Fuera, no caducadas: al volver no se puede ver ni un instante la gratis ya gastada.
       queryClient.removeQueries({ queryKey: ['recomendadas'] });
+      // Mientras se ve el combate, para que el modal del final no crezca al llegar.
+      if (!result.leveledUp) void queryClient.prefetchQuery(consultaRecomendadas(slug, []));
       await Promise.all(
         [['brute', slug], ['fights', slug], ['avisos'], ['me'], ['hoy']].map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),

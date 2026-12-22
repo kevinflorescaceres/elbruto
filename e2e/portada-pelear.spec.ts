@@ -154,3 +154,60 @@ test('si el reto falla, el foco sigue en su botón y se piden otras', async ({
   await expect(boton).toBeFocused();
   await expect.poll(() => pedidas).toBeGreaterThan(antes);
 });
+
+test('al acabar se sigue peleando desde el modal, también con solo la gratis', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const slug = await crear(context, `Sigue ${aleatorio()}`);
+  await crear(await browser.newContext(), `Rival ${aleatorio()}`);
+  await crear(await browser.newContext(), `Rival ${aleatorio()}`);
+  // La primera, contra otro que no sea el rival del dia: la gratis sigue sin usar.
+  const { recomendadas } = (await (
+    await context.request.get(`/api/brutes/${slug}/recomendadas`)
+  ).json()) as { recomendadas: { motivo: string; rival: { slug: string } }[] };
+  const gratis = recomendadas.find((r) => r.motivo === 'gratis')!.rival.slug;
+  await page.route(`**/api/brutes/${slug}/opponents**`, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const { opponents } = (await respuesta.json()) as { opponents: { slug: string }[] };
+    await ruta.fulfill({
+      response: respuesta,
+      json: { opponents: opponents.filter((o) => o.slug !== gratis) },
+    });
+  });
+  await page.goto('/');
+  await esperarRetos(page);
+  let sinPeleas = false;
+  await page.route(`**/api/brutes/${slug}`, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const b = (await respuesta.json()) as Record<string, unknown>;
+    await ruta.fulfill({
+      response: respuesta,
+      json: sinPeleas ? { ...b, fightsLeftToday: 0 } : b,
+    });
+  });
+  await page.getByRole('button', { name: 'Pelea al azar' }).click();
+  await expect(page).toHaveURL(/\/fight\//);
+  const primera = page.url();
+  const fin = page.locator('.fin-modal[open]');
+  await page.getByRole('button', { name: 'Ir al final' }).click();
+  await expect(fin.getByText('Gratis hoy')).toBeVisible();
+  // Un solo principal: el de la gratis.
+  await expect(fin.locator('.boton.principal')).toHaveCount(1);
+  await expect(fin.getByRole('link', { name: 'Buscar pelea' })).toBeVisible();
+
+  // Con las del dia gastadas queda la gratis: no se da el dia por acabado.
+  sinPeleas = true;
+  await page.reload();
+  await page.getByRole('button', { name: 'Ir al final' }).click();
+  await expect(fin.getByText('Te queda la gratis de hoy.')).toBeVisible();
+  await expect(fin.getByText('Por hoy se acabó.', { exact: false })).toHaveCount(0);
+
+  await fin.getByRole('button', { name: /^Retar gratis a / }).click();
+  await expect(page).not.toHaveURL(primera);
+  await expect(page).toHaveURL(/\/fight\//);
+  await page.getByRole('button', { name: 'Ir al final' }).click();
+  await expect(fin).toBeVisible();
+  await expect(fin.getByText('Gratis hoy')).toHaveCount(0);
+});
