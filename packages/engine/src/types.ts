@@ -107,6 +107,12 @@ export interface Appearance {
   gender?: Gender;
 }
 
+/** Lo que decide el dueno sobre sus armas. Sin el, se lleva todo. */
+export interface ManejoArmas {
+  /** Las que no lleva al combate. Se guardan estas y no las otras: un arma nueva se lleva sola. */
+  enCasa: string[];
+}
+
 export interface Brute {
   name: string;
   slug: string;
@@ -120,6 +126,8 @@ export interface Brute {
   skills: string[];
   pets: string[];
   appearance: Appearance;
+  /** Opcional: los snapshots de peleas anteriores no lo tienen. */
+  manejo?: ManejoArmas;
 }
 
 export type LevelUpOption =

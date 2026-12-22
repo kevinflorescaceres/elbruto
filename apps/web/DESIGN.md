@@ -158,7 +158,7 @@ Elevation:
 - Pieza en reposo: --sombra-pieza
 - Pieza levantada: --sombra-pieza-alta
 - Pieza pulsada: --sombra-pieza-pulsada
-- Flota sobre la página: 0 -6px 16px -8px rgb(36 31 28 / 35%)
+- Flota sobre la página: 0 -6px 14px -8px rgb(36 31 28 / 45%)
 - Cartel colgado: 0 6px 14px -6px rgb(36 31 28 / 45%)
 Don't:
 - Don't usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).

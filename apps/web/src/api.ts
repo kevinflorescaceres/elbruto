@@ -3,7 +3,7 @@
  * `@camorra/shared`: es el otro extremo del contrato que ya cumple el servidor.
  */
 import type { z } from 'zod';
-import type { Gender } from '@camorra/engine';
+import type { Gender, ManejoArmas } from '@camorra/engine';
 import {
   type FeedbackBody,
   avisoPeleasSchema,
@@ -25,6 +25,7 @@ import {
   fightReplaySchema,
   levelUpResponse,
   levelUpSchema,
+  manejoSchema,
   meSchema,
   okResponse,
   nombrePropuestoSchema,
@@ -165,6 +166,10 @@ export const api = {
     call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex })),
   chooseOutfit: (slug: string, keep: 'old' | 'new') =>
     call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
+
+  manejo: (slug: string) => call(manejoSchema, `/brutes/${slug}/manejo`),
+  guardarManejo: (slug: string, manejo: ManejoArmas) =>
+    call(manejoSchema, `/brutes/${slug}/manejo`, post(manejo)),
 
   fight: (id: string) => call(fightReplaySchema, `/fights/${id}`),
 

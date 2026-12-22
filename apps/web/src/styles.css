@@ -2771,11 +2771,6 @@ details.novedad-categoria[open] summary {
   font-size: var(--t-apoyo);
 }
 
-.equipo-glosario {
-  margin: var(--e-3) 0 0;
-  font-size: var(--t-apoyo);
-}
-
 .bicho {
   display: inline-block;
   vertical-align: bottom;
@@ -6517,6 +6512,39 @@ button.ficha-con strong {
   width: calc(var(--lado) * 1.6);
 }
 
+/* La cartela y, si el arma es suya, la casilla de llevarla. */
+.armeria-elegido {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+}
+
+/* Sin elegir nada, la cartela vacia llena la caja con su fondo. */
+.armeria-elegido:has(.cartela-vacia) {
+  align-content: stretch;
+}
+
+.llevar-arma {
+  align-items: center;
+  padding: 0 var(--e-4) var(--e-1);
+  font-weight: 700;
+}
+
+.fallo-manejo {
+  margin: 0;
+  padding: 0 var(--e-4) var(--e-2);
+  font-size: var(--t-apoyo);
+}
+
+.cuantas-lleva {
+  margin: 0 0 var(--e-3);
+  font-size: var(--t-apoyo);
+}
+
+.cuantas-lleva p {
+  margin: 0 0 var(--e-2);
+}
+
 .armeria-pie .cartela {
   align-content: center;
   min-height: 0;
@@ -6528,10 +6556,6 @@ button.ficha-con strong {
   .armeria-probador {
     --lado: 112px;
   }
-}
-
-.armeria-modal .equipo-glosario {
-  margin: var(--e-4) 0 0;
 }
 
 .cartela {
@@ -6771,6 +6795,22 @@ body:has(main.ancha) .pie-suelto {
   font-weight: 700;
 }
 
+/* Suya, pero se queda en casa: sobre papel hondo y con el dibujo apagado. Conserva el
+   borde entero: el discontinuo y la silueta negra son de lo que aun no tiene. */
+.pieza-armero.en-casa {
+  background: var(--papel-hondo);
+  box-shadow: none;
+}
+
+.en-casa .pieza-dibujo svg {
+  opacity: 0.45;
+}
+
+.pieza-en-casa {
+  display: block;
+  font-weight: 700;
+}
+
 /* Lo elegido: borde de vino entero, como la fila marcada del glosario. */
 .pieza-armero[aria-pressed='true'],
 .naipe[aria-pressed='true'] {
@@ -6798,6 +6838,11 @@ body:has(main.ancha) .pie-suelto {
   .naipe.tiene:hover {
     transform: translateY(-1px);
     box-shadow: var(--sombra-pieza-alta);
+  }
+
+  /* En casa sigue apagada bajo el raton: el fondo claro es de las que lleva. */
+  .pieza-armero.en-casa:hover:not(:disabled) {
+    background: var(--papel-hondo);
   }
 
   .naipe.tiene:hover {

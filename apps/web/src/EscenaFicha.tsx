@@ -120,8 +120,13 @@ export function EscenaFichaLienzo({
       app.current = null;
       setListo(false);
     };
-    // El arma de la mano solo cuenta al montar: luego la cambian los gestos.
+    // El arma de la mano va aparte, abajo: cambiarla no vuelve a montar el lienzo.
   }, [clave]);
+
+  // Antes que el gesto: si llegan a la vez, queda en la mano la que se ha tocado.
+  useEffect(() => {
+    if (listo) escena.current?.empunar(arma);
+  }, [arma, listo]);
 
   useEffect(() => {
     if (gesto !== null && listo) escena.current?.hacer(gesto.g);

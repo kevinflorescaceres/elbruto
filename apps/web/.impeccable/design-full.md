@@ -277,7 +277,7 @@ en la barra, tiene su propia versión: contorno de oro sobre la madera y un lati
 - **Pieza levantada** (`--sombra-pieza-alta`, y `translateY(-1px)`): al pasar el ratón.
 - **Pieza pulsada** (`--sombra-pieza-pulsada`, y `translateY(2px)`): al pulsar, en 60 ms, y la tarjeta
   elegida, que se queda abajo. Con `prefers-reduced-motion` no se desplaza: solo cambia la sombra.
-- **Flota sobre la página** (`box-shadow: 0 -6px 16px -8px rgb(36 31 28 / 35%)`): la barra fija de
+- **Flota sobre la página** (`box-shadow: 0 -6px 14px -8px rgb(36 31 28 / 45%)`): la barra fija de
   confirmar, que se despega del contenido que pasa por debajo.
 - **Cartel colgado** (`box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%)`): el cartel de la subida de
   nivel, que cuelga sobre el escenario.

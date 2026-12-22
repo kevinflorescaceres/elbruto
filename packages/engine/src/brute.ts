@@ -1,7 +1,7 @@
 /** Creacion de luchadores y progresion. Todo puro y derivado del nombre (PLAN.md §6). */
 import { PETS, SKILLS, WEAPONS } from './catalog.js';
 import { hashString, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
-import type { Appearance, Brute, Gender, LevelUpOption, Stat } from './types.js';
+import type { Appearance, Brute, Gender, LevelUpOption, ManejoArmas, Stat } from './types.js';
 
 export const STATS: readonly Stat[] = ['endurance', 'strength', 'agility', 'speed'];
 
@@ -274,6 +274,19 @@ export function rollLevelUpOptions(brute: Brute): [LevelUpOption, LevelUpOption]
   }
 
   return [first, second];
+}
+
+/** Las armas que lleva al combate: todas menos las que se quedan en casa. */
+export function armasQueLleva({ weapons, manejo }: Pick<Brute, 'weapons' | 'manejo'>): string[] {
+  return manejo === undefined ? weapons : weapons.filter((id) => !manejo.enCasa.includes(id));
+}
+
+/** El ajuste, sin armas que no tiene ni repetidas. */
+export function normalizarManejo(
+  { weapons }: Pick<Brute, 'weapons'>,
+  { enCasa }: ManejoArmas,
+): ManejoArmas {
+  return { enCasa: weapons.filter((id) => enCasa.includes(id)) };
 }
 
 /** Aplica una mejora. Devuelve un luchador nuevo, no muta el original. */
