@@ -2,7 +2,8 @@
 # Generica a proposito: la usa Kamal y vale igual para cualquier PaaS con Docker.
 #
 # Por capas: las dependencias del servidor van en una capa propia que solo cambia
-# con el lockfile o el schema de Prisma, y el codigo en otra de pocos MB. Antes
+# con el lockfile o un package.json; el cliente de Prisma, en otra que cambia con
+# el schema, y el codigo en las ultimas, de pocos MB. Antes
 # todo `/app` iba en una sola capa de 142 MiB comprimidos, nueva en cada deploy:
 # con la imagen viajando por el tunel SSH de Kamal, cada deploy subia eso entero.
 
@@ -22,11 +23,11 @@ COPY apps/web/package.json apps/web/
 COPY packages/engine/package.json packages/engine/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile --filter "@camorra/server..."
-# El cliente de Prisma se genera dentro de node_modules: va en esta capa, y solo
-# la cambia el schema.
-COPY apps/server/prisma/schema.prisma apps/server/prisma/
-COPY apps/server/prisma.config.ts apps/server/
-RUN pnpm --filter @camorra/server exec prisma generate
+# Sin `prisma generate`: va en la imagen final, en su propia capa. Aqui, cada
+# cambio de schema volvia a subir node_modules entero (150 MB comprimidos).
+# `prisma version` descarga el schema-engine (23 MB), que no depende del schema:
+# si no, lo bajaria `generate` y viajaria con el.
+RUN pnpm --filter @camorra/server exec prisma version
 
 # El frontend: todas las dependencias, el codigo y `vite build`. De aqui solo
 # sale `apps/web/dist`.
@@ -52,13 +53,17 @@ RUN corepack enable pnpm
 
 # Primero lo que casi nunca cambia; el codigo, al final y en capas pequeñas.
 COPY --from=deps /app /app
+RUN corepack install
+# Escribe dentro de node_modules, pero la capa solo lleva lo que cambia.
+COPY apps/server/prisma/schema.prisma apps/server/prisma/
+COPY apps/server/prisma.config.ts apps/server/
+RUN pnpm --filter @camorra/server exec prisma generate
 COPY packages/engine packages/engine
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 COPY --from=web /app/apps/web/dist apps/web/dist
 # El dibujo de la imagen de cada combate, empaquetado con lo suyo (ogImagen.ts).
 COPY --from=web /app/apps/web/dist-og apps/web/dist-og
-RUN corepack install
 
 # Sin root: si alguien rompe el proceso, no es root dentro del contenedor. El
 # codigo es de root y solo se lee; nada de la app escribe en /app.
