@@ -15,7 +15,7 @@ import {
   useRoutes,
 } from 'react-router';
 import { Pagina, Tapada, type ConFondo } from './ui.js';
-import { esMovil, useMovil } from './useCarrusel.js';
+import { bajarPagina } from './trozos.js';
 import { NadieAqui } from './Escenario.js';
 import { Home } from './pages/Home.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
@@ -49,14 +49,9 @@ const BrutePage = paginaAparte(
   () => import('./pages/Brute.js'),
   (m) => m.BrutePage,
 );
-const ArenaPage = paginaAparte(
-  () => import('./pages/Arena.js'),
-  (m) => m.ArenaPage,
-);
-// El modal de la arena, en escritorio: va encima de cualquier pagina, fuera de las rutas.
-const ArenaEncima = lazy(() =>
-  import('./pages/Arena.js').then((m) => ({ default: m.ArenaEncima })),
-);
+// El modal de la arena: va encima de cualquier pagina, fuera de las rutas.
+const bajarArena = () => import('./pages/Arena.js');
+const ArenaEncima = lazy(async () => ({ default: (await bajarPagina(bajarArena)).ArenaEncima }));
 const LevelUpPage = paginaAparte(
   () => import('./pages/LevelUp.js'),
   (m) => m.LevelUpPage,
@@ -117,10 +112,10 @@ const OpcionesPage = paginaAparte(
  */
 function adelantar(): () => void {
   const bajar = (): void => {
-    for (const pagina of [BrutePage, ArenaPage, FightPage, LevelUpPage]) {
-      // Si falla, ya se intentara al ir a la pagina.
+    // Si falla, ya se intentara al ir a la pagina.
+    for (const pagina of [BrutePage, FightPage, LevelUpPage])
       pagina.adelantar().catch(() => undefined);
-    }
+    bajarArena().catch(() => undefined);
   };
   let reloj: ReturnType<typeof setTimeout> | undefined;
   const tras = (): void => {
@@ -173,8 +168,7 @@ const rutas = createRoutesFromElements(
   <>
     <Route path="/" element={<Home />} />
     <Route path="/b/:slug" element={<BrutePage />} />
-    {/* Solo en el movil: en escritorio es un modal encima (Rutas). */}
-    <Route path="/b/:slug/arena" element={<ArenaPage />} />
+    {/* `/b/:slug/arena` no va aqui: es un modal encima de otra pagina (Rutas). */}
     <Route path="/b/:slug/level-up" element={<LevelUpPage />} />
     <Route path="/fight/:id" element={<FightPage />} />
     <Route path="/claim/:token" element={<ClaimPage />} />
@@ -197,7 +191,7 @@ const rutas = createRoutesFromElements(
 );
 
 /**
- * En escritorio, `/b/:slug/arena` no cambia de pagina: debajo sigue la de antes (el
+ * `/b/:slug/arena` no cambia de pagina: debajo sigue la de antes (el
  * `fondo` que guarda `BuscarPelea`) y el modal se abre encima. Con el enlace directo o una
  * recarga sin fondo, debajo va la ficha. Asi «atras» lo cierra y la pagina no se monta
  * otra vez.
@@ -205,9 +199,8 @@ const rutas = createRoutesFromElements(
 function Rutas() {
   const aqui = useLocation();
   const navigate = useNavigate();
-  const movil = useMovil();
   const slug = matchPath('/b/:slug/arena', aqui.pathname)?.params.slug;
-  const encima = slug !== undefined && !movil;
+  const encima = slug !== undefined;
   const fondo = (aqui.state as Partial<ConFondo> | null)?.fondo;
   const debajo = encima ? (fondo ?? { ...aqui, pathname: `/b/${slug}`, state: null }) : aqui;
   // Siempre con la direccion: sin ella `useRoutes` no envuelve las paginas en su propio
@@ -239,6 +232,7 @@ function Rutas() {
       {montada && (
         <Suspense fallback={null}>
           <ArenaEncima
+            key={arena.vez}
             slug={arena.slug}
             vez={arena.vez}
             abierto={encima}
@@ -253,8 +247,8 @@ function Rutas() {
 /** La pagina de la direccion con la que se entra, si va en su propio trozo. */
 function paginaDeEntrada(): PaginaAparte | null {
   const { pathname } = window.location;
-  // En escritorio, con la arena se pinta la ficha y el modal llega despues (Rutas).
-  const slug = esMovil() ? undefined : matchPath('/b/:slug/arena', pathname)?.params.slug;
+  // Con la arena se pinta la ficha y el modal llega despues (Rutas).
+  const slug = matchPath('/b/:slug/arena', pathname)?.params.slug;
   const pagina = slug === undefined ? pathname : `/b/${slug}`;
   const elemento = matchRoutes(rutas, pagina)?.at(-1)?.route.element;
   if (!isValidElement(elemento) || typeof elemento.type !== 'function') return null;

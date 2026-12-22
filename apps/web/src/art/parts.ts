@@ -3062,7 +3062,14 @@ function scalePath(d: string, factor: number): string {
  */
 export function armaVisible(ids: string[]): ArmaVista | undefined {
   const arma = ids.map(getWeapon).sort((a, b) => b.reach - a.reach)[0];
-  return arma === undefined
-    ? undefined
-    : { id: arma.id, category: arma.category, reach: arma.reach };
+  if (arma === undefined) return undefined;
+  // Siempre el mismo objeto por arma: con uno nuevo, el `memo` de Fighter no serviria.
+  let vista = VISTAS.get(arma.id);
+  if (vista === undefined) {
+    vista = { id: arma.id, category: arma.category, reach: arma.reach };
+    VISTAS.set(arma.id, vista);
+  }
+  return vista;
 }
+
+const VISTAS = new Map<string, ArmaVista>();

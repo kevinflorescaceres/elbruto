@@ -31,6 +31,7 @@ import {
   Pagina,
   record,
   Tarjeta,
+  useTapadaEntera,
   useVolverAPortada,
 } from '../ui.js';
 import { cuando, RachaCortada, Resultado } from '../historial.js';
@@ -289,6 +290,7 @@ export function BrutePage() {
   const [armeria, setArmeria] = useState(false);
   // Se pide al abrir la armeria: en la ficha no se ve.
   const manejo = useManejo(slug, mine && armeria);
+  const tapada = useTapadaEntera();
   const [pestana, setPestana] = useState<Pestana>('arma');
   const pestanas = useRef<(HTMLButtonElement | null)[]>([]);
   const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
@@ -676,7 +678,7 @@ export function BrutePage() {
                 gesto={null}
                 bichoEnPie={null}
                 retrato={retrato}
-                pausado={armeria}
+                pausado={armeria || tapada}
               />
             </Suspense>
           </div>

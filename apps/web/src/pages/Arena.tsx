@@ -1,21 +1,19 @@
 /**
- * Elegir rival. La misma direccion (`/b/:slug/arena`) se ve de dos formas, y lo decide
- * `Rutas` (main.tsx): en el movil, una pagina con su carrusel (o la lista, si se apago en
- * Opciones); en escritorio, un modal ancho sobre la pagina desde la que se abrio. Las
- * piezas son las mismas; cambia quien las envuelve.
+ * Elegir rival (`/b/:slug/arena`): un modal que `Rutas` (main.tsx) abre sobre la pagina
+ * desde la que se llego. En el movil, centrado y con su carrusel (o la lista, si
+ * se apago en Opciones); en escritorio, ancho y con la rejilla.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA } from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
 import { SelloRacha } from '../SelloRacha.js';
-import { Link, useParams } from 'react-router';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
-import { Boton, Confirmar, cuenta, Pagina, record, TarjetaBoton, TusCifras } from '../ui.js';
+import { Boton, cuenta, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute, usePelear } from '../hooks.js';
 import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
 import { Modal } from '../Modal.js';
-import { useCarrusel } from '../useCarrusel.js';
+import { useCarrusel, useMovil } from '../useCarrusel.js';
 import { leerOpciones } from '../opciones.js';
 import { idTarjetaRival, TarjetaRival } from '../TarjetaRival.js';
 import { api, ApiError } from '../api.js';
@@ -94,7 +92,7 @@ type Yo = ReturnType<typeof useBrute>;
 
 /** `vez`: cada apertura del modal trae su tanda, sin ensenar antes la de la anterior. */
 function useArena(slug: string, yo: Yo, vez: number) {
-  // Tocar una tarjeta la elige; pelear es otro gesto (Confirmar). En el movil no se
+  // Tocar una tarjeta la elige; pelear es otro gesto (el boton del pie). En el movil no se
   // usa: alli el elegido es el que esta centrado en el carrusel.
   const [tocado, setTocado] = useState<string | null>(null);
   // Pelear con un bot o con un gigante cuenta igual.
@@ -199,6 +197,20 @@ function MisCifras({ yo }: { yo: Yo }) {
       brute={yo.data}
       cara={<CabezaRetrato appearance={yo.data.appearance} slug={yo.data.slug} size={36} />}
     />
+  );
+}
+
+/** Con quien peleas, bajo el titulo: en el carrusel tus cifras van en cada tarjeta, sin tu nombre. */
+function QuienPelea({ yo }: { yo: Yo }) {
+  // Mientras llega, su hueco: el modal no salta.
+  if (yo.data === undefined) return <span className="arena-quien" />;
+  return (
+    <span className="arena-quien">
+      <CabezaRetrato appearance={yo.data.appearance} slug={yo.data.slug} size={28} />
+      <span>
+        Peleas con <strong>{yo.data.name}</strong> · Nivel {yo.data.level}
+      </span>
+    </span>
   );
 }
 
@@ -377,63 +389,16 @@ function textoDePelear({ fight, opponents, elegido }: Arena): string {
 }
 
 /**
- * En el movil: la pagina entera, con el carrusel y la barra de pelear al pie. En
- * escritorio esta ruta no se pinta: `Rutas` deja debajo la pagina de antes.
- */
-export function ArenaPage() {
-  const { slug = '' } = useParams();
-  const yo = useBrute(slug);
-  const arena = useArena(slug, yo, 0);
-  const { opponents, rivales, fight, carrusel, elegido } = arena;
-  const fallo = falloDe(arena);
-
-  if (fallo !== null) {
-    return (
-      <Pagina>
-        <h1>{fallo.titulo}</h1>
-        <p className="apagado">{fallo.texto}</p>
-        <Link to={`/b/${slug}`}>Volver a la ficha</Link>
-      </Pagina>
-    );
-  }
-
-  return (
-    <Pagina
-      volver={{ a: `/b/${slug}`, texto: 'Volver a la ficha' }}
-      cabecera={{ titulo: 'Elige rival', junto: <AyudaPeleas /> }}
-    >
-      <Filtro arena={arena} />
-      {/* En el carrusel no: cada tarjeta ya pone tus cifras junto a las del rival. */}
-      {!carrusel.activo && <MisCifras yo={yo} />}
-      <Rivales arena={arena} />
-      {/* Junto al boton que lo provoca: arriba quedaba fuera de la vista. */}
-      <ErrorAlPelear fight={fight} />
-      {/* Con el carrusel siempre a la vista, y apagada mientras se desliza: el nombre del
-          boton es el de quien estaba, no el de quien esta pasando. Con la lista, al tocar. */}
-      {(elegido !== undefined ||
-        (carrusel.activo && (opponents.isPending || rivales.length > 0))) && (
-        <Confirmar
-          disabled={fight.isPending || carrusel.moviendo || elegido === undefined}
-          onClick={() => {
-            if (elegido !== undefined) fight.mutate(elegido.slug);
-          }}
-        >
-          {textoDePelear(arena)}
-        </Confirmar>
-      )}
-    </Pagina>
-  );
-}
-
-/**
- * En escritorio, encima de la pagina desde la que se abrio (o de la ficha, con el enlace
- * directo). `vez` cuenta las aperturas: cada una monta su modal, que sigue montado al
- * cerrar para irse animado.
+ * El modal de elegir rival. En escritorio tus cifras van en el pie, junto al boton, para
+ * comparar sin perderlas al bajar por la lista. En el movil el carrusel ya las pone en cada
+ * tarjeta, y la cabecera dice con quien peleas; con la lista van arriba. `vez` cuenta las
+ * aperturas: cada una monta su modal (la `key`, en main.tsx), que sigue montado al cerrar
+ * para irse animado.
  */
 export function ArenaEncima({
   slug,
   vez,
-  abierto,
+  abierto: pedido,
   alCerrar,
 }: {
   slug: string;
@@ -441,39 +406,16 @@ export function ArenaEncima({
   abierto: boolean;
   alCerrar: () => void;
 }) {
-  const yo = useBrute(slug);
-  return (
-    <ArenaModal
-      key={vez}
-      slug={slug}
-      yo={yo}
-      vez={vez}
-      // Sin peleon no se abre: con el enlace directo, ya lo dice la ficha de debajo.
-      abierto={abierto && !yo.isError}
-      alCerrar={alCerrar}
-    />
-  );
-}
-
-/**
- * El modal de elegir rival. Tus cifras van en el pie, junto al boton, para comparar sin
- * perderlas al bajar por la lista.
- */
-function ArenaModal({
-  slug,
-  yo,
-  vez,
-  abierto,
-  alCerrar,
-}: {
-  slug: string;
-  yo: Yo;
-  vez: number;
-  abierto: boolean;
-  alCerrar: () => void;
-}) {
+  // Aqui y no en quien lo monta: la consulta solo repinta al componente que lee sus datos, y
+  // el carrusel se quedaba sin tus cifras si llegaban antes que los rivales.
+  // Sin refrescarlo: la ficha de debajo cambia su boton por «Comprobando…» mientras tanto, y
+  // al cerrar el foco no tenia adonde volver.
+  const yo = useBrute(slug, true, Infinity);
   const arena = useArena(slug, yo, vez);
-  const { fight, elegido } = arena;
+  const { fight, carrusel, elegido } = arena;
+  const movil = useMovil();
+  // Sin peleon no se abre: con el enlace directo, ya lo dice la ficha de debajo.
+  const abierto = pedido && !yo.isError;
   const fallo = falloDe(arena);
 
   if (fallo !== null) {
@@ -490,14 +432,17 @@ function ArenaModal({
       alCerrar={alCerrar}
       titulo="Elige rival"
       junto={<AyudaPeleas />}
+      bajada={carrusel.activo ? <QuienPelea yo={yo} /> : undefined}
       className="arena-modal"
       pie={
         <>
           <ErrorAlPelear fight={fight} />
-          <MisCifras yo={yo} />
+          {!movil && <MisCifras yo={yo} />}
+          {/* Apagado tambien mientras se desliza: el nombre es el de quien estaba, no el de
+              quien esta pasando. */}
           <Boton
             tipo="principal"
-            disabled={fight.isPending || elegido === undefined}
+            disabled={fight.isPending || carrusel.moviendo || elegido === undefined}
             onClick={() => {
               if (elegido !== undefined) fight.mutate(elegido.slug);
             }}
@@ -508,6 +453,7 @@ function ArenaModal({
       }
     >
       <Filtro arena={arena} />
+      {movil && !carrusel.activo && <MisCifras yo={yo} />}
       <Rivales arena={arena} />
     </Modal>
   );

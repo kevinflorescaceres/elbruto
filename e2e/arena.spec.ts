@@ -27,6 +27,107 @@ async function enLaArena(browser: Browser, width: number, height: number): Promi
   return page;
 }
 
+test('en el móvil la arena se abre centrada sobre la página de antes, y «atrás» la devuelve igual', async ({
+  browser,
+}) => {
+  const page = await enLaArena(browser, 390, 844);
+  const modal = page.getByRole('dialog', { name: 'Elige rival' });
+  await expect(modal).toBeVisible();
+  await expect(page).toHaveTitle('Elige rival · Camorra');
+  // Centrada, y la pagina asoma por igual arriba y abajo.
+  await expect
+    .poll(async () => {
+      const caja = await modal.boundingBox();
+      return caja && { x: caja.x, ancho: caja.width, centro: caja.y + caja.height / 2 };
+    })
+    .toEqual({ x: 8, ancho: 374, centro: 422 });
+  expect((await modal.boundingBox())?.y).toBeGreaterThan(50);
+  // Con quien se busca pelea.
+  await expect(modal.locator('.arena-quien')).toContainText(/Peleas con Arena.* · Nivel 1/);
+  const ficha = page.url().replace(/\/arena$/, '');
+
+  // Tus cifras, junto a las del rival, tambien si llegan antes que los rivales.
+  await page.route('**/api/brutes/*/opponents*', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    await page.waitForTimeout(400);
+    await ruta.fulfill({ response: respuesta });
+  });
+  await page.reload();
+  await expect(page.locator('.rival-duelo-tuya b').first()).toHaveText(/^\d+$/);
+
+  // Debajo sigue la portada.
+  await modal.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+
+  // Desde la ficha, ya bajada: ni se vuelve a montar ni pierde el scroll.
+  await page.goto(ficha);
+  const buscar = page.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' });
+  await expect(buscar).toBeVisible();
+  await page.locator('.ficha-a').evaluate((n) => n.setAttribute('data-misma', ''));
+  await page.evaluate(() => window.scrollTo(0, 120));
+  const scroll = await page.evaluate(() => window.scrollY);
+  expect(scroll).toBeGreaterThan(0);
+  await buscar.evaluate((a: HTMLElement) => a.click());
+  await expect(modal).toBeVisible();
+  await page.goBack();
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(ficha);
+  await expect(page.locator('.ficha-a[data-misma]')).toHaveCount(1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+
+  // Con el enlace directo, debajo va la ficha, y su escena no se pinta mientras no se ve.
+  await page.addInitScript(() => {
+    const w = window as unknown as { pintadas: number };
+    w.pintadas = 0;
+    const gl = WebGL2RenderingContext.prototype;
+    const antes = gl.drawElements;
+    gl.drawElements = function (...args) {
+      w.pintadas++;
+      antes.apply(this, args);
+    };
+  });
+  const pintadas = async () => {
+    const leer = () => page.evaluate(() => (window as unknown as { pintadas: number }).pintadas);
+    const antes = await leer();
+    await page.waitForTimeout(400);
+    return (await leer()) - antes;
+  };
+  await page.goto(`${ficha}/arena`);
+  await expect(modal).toBeVisible();
+  await expect(page.locator('.ficha-escena canvas')).toBeAttached();
+  await expect.poll(pintadas).toBe(0);
+  await modal.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page).toHaveURL(ficha);
+  await expect.poll(pintadas).toBeGreaterThan(0);
+});
+
+test('en el móvil se puede buscar otra pelea desde el final del combate', async ({ browser }) => {
+  const page = await enLaArena(browser, 390, 844);
+  const modal = page.getByRole('dialog', { name: 'Elige rival' });
+  const fin = page.locator('.fin-modal[open]');
+  await page.getByRole('button', { name: /^Pelear contra / }).click();
+  await expect(page).toHaveURL(/\/fight\//);
+  const primera = page.url();
+  await expect(modal).toBeHidden();
+  await page.getByRole('button', { name: 'Ir al final' }).click();
+  await fin.getByRole('link', { name: 'Buscar pelea' }).click();
+  await expect(modal).toBeVisible();
+
+  // «Atrás» deja el final del combate como estaba.
+  await page.goBack();
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(primera);
+  await expect(fin).toBeVisible();
+
+  await fin.getByRole('link', { name: 'Buscar pelea' }).click();
+  await page.getByRole('button', { name: /^Pelear contra / }).click();
+  await expect(page).toHaveURL(/\/fight\//);
+  await expect(page).not.toHaveURL(primera);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ir al final' })).toBeEnabled();
+});
+
 test('en el móvil, deslizar elige rival y solo el botón pelea', async ({ browser }) => {
   const page = await enLaArena(browser, 390, 844);
   const peleas: string[] = [];
@@ -131,6 +232,8 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await page.screenshot({ path: 'test-results/arena-pop-armas.png' });
   await page.keyboard.press('Escape');
   await expect(armas).toBeHidden();
+  // Esc cierra solo lo de arriba: la arena sigue.
+  await expect(page.getByRole('dialog', { name: 'Elige rival' })).toBeVisible();
   await primera.getByRole('button', { name: '4 mañas', exact: true }).click();
   const manas = page.getByRole('dialog', { name: 'Mañas de Tanda1 1 Matasiete Bravo' });
   await expect(manas.locator('li').first()).toHaveCSS('color', 'rgb(228, 192, 122)');
@@ -152,7 +255,9 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
     await page.setViewportSize({ width, height });
     await page.screenshot({ path: `test-results/arena-tarjeta-${width}x${height}.png` });
     const abajo = await tarjetas.first().evaluate((t) => t.getBoundingClientRect().bottom);
-    const barra = await page.locator('.confirmar').evaluate((b) => b.getBoundingClientRect().top);
+    const barra = await page
+      .locator('.arena-modal .modal-pie')
+      .evaluate((b) => b.getBoundingClientRect().top);
     expect.soft(abajo, `${width}x${height}`).toBeLessThanOrEqual(barra);
   }
 
@@ -232,6 +337,7 @@ test('en el móvil, con el carrusel apagado en Opciones, sale la lista y se elig
   await expect(page.locator('.rival-grande')).toHaveCount(0);
   // La lista de siempre: varias a la vista y nadie elegido hasta tocar.
   await expect(page.locator('.rejilla .tarjeta-boton').nth(1)).toBeInViewport();
+  await page.screenshot({ path: 'test-results/arena-lista-movil.png' });
   const pelear = page.getByRole('button', { name: /^Pelear contra / });
   await expect(pelear).toHaveCount(0);
   const nombre = await page.locator('.rejilla .rival-nombre').nth(1).innerText();
@@ -269,6 +375,7 @@ test('en escritorio la arena es un modal sobre la página de antes, y cerrarlo n
   await page.goBack();
   await expect(modal).toBeHidden();
   await expect(page).toHaveURL(ficha);
+  await expect(buscar).toBeFocused();
   await buscar.click();
   await expect(modal).toBeVisible();
   // La ayuda va encima: Esc cierra solo la de arriba.

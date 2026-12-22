@@ -51,6 +51,12 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-23',
     puntos: [
       {
+        tipo: 'cambio',
+        sujeto: 'Buscar pelea en el móvil',
+        texto:
+          'los rivales se abren en una ventana encima de donde estés, y arriba ves con qué peleón sales. Al cerrar, con la equis, tocando fuera o yendo atrás, sigues en el mismo sitio de la página.',
+      },
+      {
         tipo: 'nuevo',
         sujeto: 'Mientras no estabas',
         texto:
