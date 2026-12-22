@@ -5,10 +5,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { BruteProfile, Recomendada } from '@camorra/shared';
-import { api, ApiError } from './api.js';
+import { ApiError } from './api.js';
 import { Cara } from './Cara.js';
 import { candadoActivo } from './enlacesPendientes.js';
-import { useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
+import { consultaRecomendadas, useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
 import { textoMotivo } from './portada.js';
 import { Boton } from './ui.js';
 
@@ -28,8 +28,7 @@ export function useRecomendadas(
     !brute.pendingLevelUp &&
     !candadoActivo(slug, pendientes, me.data?.account);
   const { data, isPending } = useQuery({
-    queryKey: ['recomendadas', slug, excluir],
-    queryFn: () => api.recomendadas(slug, excluir ?? []),
+    ...consultaRecomendadas(slug, excluir ?? []),
     enabled: puede && excluir !== null,
     // Al cobrarse una revancha cambia `excluir`: las de este mismo peleon siguen a la vista.
     placeholderData: (previas, consulta) => (consulta?.queryKey[1] === slug ? previas : undefined),

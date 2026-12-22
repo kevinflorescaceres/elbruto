@@ -741,8 +741,17 @@ export function Barra({
  * "Buscar pelea", con sus dos candados: sin peleas hoy, apagado; y con el enlace
  * de recuperacion sin guardar (y sin cuenta), apagado y diciendo por que. Perder el peleon es
  * lo unico que no tiene arreglo, asi que se guarda antes de la primera pelea.
+ * `secundario`: a su lado hay una pelea gratis, que es la principal.
  */
-export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) {
+export function BuscarPelea({
+  slug,
+  quedan,
+  secundario = false,
+}: {
+  slug: string;
+  quedan: number;
+  secundario?: boolean;
+}) {
   const pendientes = usePendientes();
   const me = useMe();
   const aqui = useLocation();
@@ -768,7 +777,7 @@ export function BuscarPelea({ slug, quedan }: { slug: string; quedan: number }) 
       to={`/b/${slug}/arena`}
       // En escritorio la arena se abre encima de esta pagina, sin cambiarla (main.tsx).
       state={{ fondo: aqui } satisfies ConFondo}
-      className="boton principal"
+      className={secundario ? 'boton' : 'boton principal'}
     >
       Buscar pelea
     </Link>

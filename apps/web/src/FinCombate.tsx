@@ -14,6 +14,7 @@ import {
 import { Link } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
+import { Recomendadas, useRecomendadas } from './Recomendadas.js';
 import { Revancha } from './Revancha.js';
 import { BuscarPelea } from './ui.js';
 import { CompartirEnlace } from './CompartirEnlace.js';
@@ -240,6 +241,9 @@ export function VerOtraVez({ alVerOtraVez }: { alVerOtraVez: () => void }) {
   );
 }
 
+/** Aqui nadie mas ofrece revancha: la del combate recien perdido sale en la lista. */
+const SIN_EXCLUIR: string[] = [];
+
 /**
  * El final del combate, en un modal que cae al acabar (DESIGN.md, Modal). Lo que
  * cuenta va en texto (el lienzo no se lee en voz alta): quien gano, la cronica, lo
@@ -286,6 +290,13 @@ export function FinCombate({
   const otrasRachas = rachas.filter((l) => l.propia === undefined);
   const progreso = reciente !== null && b !== undefined ? progresoXp(b, reciente) : null;
 
+  // El mio recien peleado: solo entonces se recomienda con quien seguir. El resultado queda en
+  // el historial del navegador y sobrevive a cerrar sesion: tiene que seguir siendo mio.
+  const recien =
+    reciente !== null && me.data?.brutes.some((x) => x.slug === slugMio) === true ? b : undefined;
+  const recomendadas = useRecomendadas(recien, SIN_EXCLUIR);
+  const hayGratis = recomendadas.lista.some((r) => r.motivo === 'gratis');
+
   // La accion que toca, al pie con el boton principal; lo que la acompana, debajo y aparte.
   let accion: ReactNode = null;
   let bajo: ReactNode = null;
@@ -300,8 +311,9 @@ export function FinCombate({
     } else if (b.fightsLeftToday > 0) {
       accion = (
         <div className="fin-botones">
-          <Revancha mio={b} rival={rival} gano={gano === true} />
-          <BuscarPelea slug={b.slug} quedan={b.fightsLeftToday} />
+          {/* Recien peleado, la revancha es una de las recomendadas. */}
+          {recien === undefined && <Revancha mio={b} rival={rival} gano={gano === true} />}
+          <BuscarPelea slug={b.slug} quedan={b.fightsLeftToday} secundario={hayGratis} />
         </div>
       );
       bajo =
@@ -311,15 +323,18 @@ export function FinCombate({
     } else {
       // Sin peleas, lo que queda por hacer esta en los otros peleones.
       accion = (
-        <Link to="/mis-peleones" className="boton principal">
+        <Link to="/mis-peleones" className={hayGratis ? 'boton' : 'boton principal'}>
           Ir a mis peleones
         </Link>
       );
-      agotado = (
-        <>
-          Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
-        </>
-      );
+      if (hayGratis) bajo = 'Te queda la gratis de hoy.';
+      // Hasta saber si queda la gratis no se da el dia por acabado.
+      else if (!recomendadas.cargando)
+        agotado = (
+          <>
+            Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
+          </>
+        );
     }
   }
 
@@ -363,6 +378,10 @@ export function FinCombate({
           {l.texto}
         </p>
       ))}
+
+      {recien !== undefined && recomendadas.lista.length > 0 && (
+        <Recomendadas brute={recien} lista={recomendadas.lista} />
+      )}
 
       {agotado !== null && (
         <div className="fin-agotado">

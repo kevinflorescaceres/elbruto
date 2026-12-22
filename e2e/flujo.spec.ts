@@ -105,15 +105,17 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
   const titulo = await mia.getByRole('heading', { level: 1 }).innerText();
 
   const fin = mia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });
-  const revancha = fin.getByRole('button', { name: 'Revancha' });
   await mia.getByRole('button', { name: 'Ir al final' }).click();
   await expect(fin).toBeVisible();
-  // Quien gana no pide revancha: el boton sale apagado. Quien pierde la juega.
+  // La revancha es una fila de las recomendadas, no un boton del pie. Quien gana no la pide;
+  // quien pierde la juega.
+  await expect(fin.getByRole('button', { name: 'Revancha', exact: true })).toHaveCount(0);
+  const contrario = titulo.split(' contra ')[1]!;
   if ((await mia.getByRole('dialog', { name: 'Ganaste' }).count()) > 0) {
-    await expect(revancha).toBeDisabled();
-    await expect(revancha).toHaveAttribute('title', /heridas/);
+    await expect(fin.locator('.reto-motivo', { hasText: 'Revancha' })).toHaveCount(0);
   } else {
-    await revancha.click();
+    // «Retar gratis a» si ademas le toca como rival del dia.
+    await fin.locator(`.reto .boton[aria-label$=" a ${contrario}"]`).click();
     await expect(mia).not.toHaveURL(primera);
     await expect(mia).toHaveURL(/\/fight\//);
     await expect(mia.getByRole('heading', { level: 1 })).toHaveText(titulo);
@@ -125,6 +127,7 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
   await mia.getByRole('button', { name: 'Ir al final' }).click();
   await expect(mia.locator('.fin-modal[open]')).toBeVisible();
   await expect(mia.getByRole('button', { name: 'Revancha' })).toHaveCount(0);
+  await expect(mia.locator('.fin-modal .reto')).toHaveCount(0);
 });
 
 test('el ciclo completo se juega en el navegador', async ({ browser }) => {

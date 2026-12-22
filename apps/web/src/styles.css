@@ -5424,7 +5424,8 @@ dialog {
   gap: var(--e-3);
 }
 
-.fin-agotado:not(:first-child) {
+.fin-agotado:not(:first-child),
+.fin-modal .retos:not(:first-child) {
   margin-top: var(--e-4);
 }
 
@@ -7771,12 +7772,12 @@ body:has(main.ancha) .pie-suelto {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* Una sola ocupa el alto de la tarjeta de al lado: la cara crece con ella. */
-  .reto:only-child {
+  /* En la portada, una sola ocupa el alto de la tarjeta de al lado: la cara crece con ella. */
+  .con-retos .reto:only-child {
     padding: var(--e-3);
   }
 
-  .reto:only-child .cara {
+  .con-retos .reto:only-child .cara {
     width: 136px;
     height: 136px;
   }
