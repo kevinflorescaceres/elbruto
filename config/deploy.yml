@@ -18,6 +18,9 @@ registry:
 
 builder:
   arch: amd64
+  # Sin attestation: son metadatos del build que nadie lee aqui, y una peticion mas por el
+  # tunel SSH. Su timeout tumbo un deploy con todas las capas ya descargadas.
+  provenance: false
 
 proxy:
   # Certificado de origen de Cloudflare (15 anos), no Let's Encrypt: detras del proxy de
