@@ -4,6 +4,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import {
+  ataquesQueQuedan,
   faltanParaPodio,
   TRAMOS,
   tablasDelDia,
@@ -110,6 +111,7 @@ export function registerRankings(app: FastifyInstance): void {
             ...aFila(b, fila),
             tramo,
             faltan: faltanParaPodio(tablas[tramo], b.id, b.keeperId),
+            ...ataquesQueQuedan(tablas[tramo], b.id),
           };
         })
         .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || 0),

@@ -145,7 +145,7 @@ Fight
 
 - Victoria: +2 XP. Derrota: +1 XP. Solo gana XP quien ataca; el récord se apunta a los dos.
 - Rival del día (de tu nivel o +1; si no hay, cualquiera de tu rango): la primera pelea del día contra él no gasta
-  pelea del día y perderla da +1 XP de más (`xpExtraRivalDelDia`). Es la ayuda de quien pierde mucho, que no depende de a quién ataca (2026-12-21).
+  pelea del día y perderla da +1 XP de más (`xpExtraRivalDelDia`). Si el peleón sube de nivel antes de usarla, le toca otro rival. Es la ayuda de quien pierde mucho, que no depende de a quién ataca (2026-12-21).
 - XP para subir, por tramos: `5N` hasta el nivel 4, `2N + 10` del 5 al 9 y `2N + 9` desde el 10. Una pelea sube como mucho un nivel; el sobrante queda para la siguiente. _(Ajustado el 2026-11-28: con `level * 5` el nivel 21 pedía unos 117 días de juego; ahora unos 67.)_
 - Al subir de nivel se ofrecen 2 opciones distintas. **La primera es siempre de estadística**, para no obligar a llevarse un arma o un bicho que no se quiere.
 - Opción de estadística: **+3 a una**, o **+2 y +1** repartidos entre dos.

@@ -1,4 +1,4 @@
-/** La tabla del dia de un tramo de nivel: la de la portada y la de /ranking. */
+/** La tabla del dia de un tramo de nivel: la de la portada. En /competencia, `Cajon.tsx`. */
 import { useId, type ReactNode } from 'react';
 import type { Rankings } from '@camorra/shared';
 import { AyudaRanking } from './AyudaRanking.js';
@@ -23,7 +23,7 @@ export function TablaTramo({
   /** De quien es la fila de abajo si no cabe en la tabla; sin el, el mejor de los mios. */
   elegido?: string | undefined;
   cierraA: string;
-  /** Al lado del cierre: el enlace a los rankings, en la portada. */
+  /** Al lado del cierre: el enlace a la competencia. */
   children?: ReactNode;
 }) {
   const id = useId();
@@ -41,7 +41,9 @@ export function TablaTramo({
     <section className="hoy-bloque tabla-tramo" aria-labelledby={id}>
       <div className="hoy-cabecera">
         <div className="cabecera-titulo-fila">
-          <h2 id={id}>{textoTramo(tramo)}</h2>
+          <h2 id={id}>
+            Competencia de hoy <span className="tabla-tramo-niveles">{textoTramo(tramo)}</span>
+          </h2>
           <AyudaRanking />
         </div>
         <p className="tabla-tramo-lado">
@@ -61,7 +63,7 @@ export function TablaTramo({
               fila={fila}
               mia={suyos.has(fila.slug)}
               cara={fila.appearance}
-              delDia
+              dato="dia"
             />
           ))}
         </div>
@@ -73,7 +75,7 @@ export function TablaTramo({
             mia
             cara={propio.appearance}
             etiqueta={etiquetaPropia(propio)}
-            delDia
+            dato="dia"
           />
         </div>
       )}

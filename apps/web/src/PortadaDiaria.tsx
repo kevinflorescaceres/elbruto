@@ -3,7 +3,7 @@
  * pelear, quien gana hoy y el dia en numeros, con las peleas que ver.
  */
 import { type ReactNode, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { AvisoPeleas, BruteProfile, Destacada, Hoy, Me, Rankings } from '@camorra/shared';
 import { ListaVacia } from './Esqueleto.js';
 import { HoyEnNumeros } from './HoyEnNumeros.js';
@@ -24,7 +24,7 @@ import { SelectorPeleon } from './SelectorPeleon.js';
 import { TablaTramo } from './TablaTramo.js';
 import { TarjetaPeleon } from './TarjetaPeleon.js';
 import { Boton } from './ui.js';
-import { recordarVisto, ultimoVisto } from './ultimoVisto.js';
+import { peleonPedido, recordarVisto, ultimoVisto } from './ultimoVisto.js';
 
 function TextoDestacada({ d }: { d: Destacada }) {
   const ganador = <strong>{d.ganador.name}</strong>;
@@ -69,7 +69,7 @@ export function Destacadas({ destacadas }: { destacadas: Destacada[] }) {
   );
 }
 
-/** Las filas de la tabla en la portada; en /ranking caben mas. */
+/** Las filas de la tabla en la portada; en /competencia caben mas. */
 const FILAS = 5;
 
 /** La tabla de hoy del tramo del peleon elegido: cambia con el. */
@@ -88,11 +88,17 @@ function RankingDelDia({
     return (
       <section className="hoy-bloque" aria-labelledby="hoy-ranking">
         <div className="hoy-cabecera">
-          <h2 id="hoy-ranking">La tabla de hoy</h2>
+          <h2 id="hoy-ranking">
+            Competencia de hoy
+            {/* El hueco de los niveles, para que la tabla no salte al llegar. */}
+            <span className="tabla-tramo-niveles" aria-hidden="true">
+              &nbsp;
+            </span>
+          </h2>
         </div>
         {error ? (
           <div className="fila">
-            <p>No se ha podido cargar la tabla de hoy.</p>
+            <p>No se ha podido cargar la competencia de hoy.</p>
             <Boton onClick={reintentar}>Reintentar</Boton>
           </div>
         ) : (
@@ -116,8 +122,8 @@ function RankingDelDia({
       elegido={elegido ?? undefined}
       cierraA={rankings.cierraA}
     >
-      <Link to="/ranking" className="hoy-enlace">
-        Ver rankings
+      <Link to="/competencia" className="hoy-enlace">
+        Ver la competencia
       </Link>
     </TablaTramo>
   );
@@ -174,7 +180,7 @@ function APelear({
           cargando && <EsperaRecomendadas filas={turno.tipo === 'pelear' ? 3 : 1} />
         )}
         <div className="hoy-peleon">
-          <TarjetaPeleon key={brute.slug} brute={brute} alAzar />
+          <TarjetaPeleon key={brute.slug} brute={brute} />
         </div>
       </div>
       {nadiePuede && crearOtro !== undefined && (
@@ -215,7 +221,8 @@ export function PortadaDiaria({
   crearOtro?: ReactNode;
 }) {
   useRenovarAlCierre(rankings?.cierraA);
-  const [elegido, setElegido] = useState<string | null>(null);
+  const { state: estado } = useLocation() as { state: unknown };
+  const [elegido, setElegido] = useState(() => peleonPedido(estado));
   const [recordado] = useState(ultimoVisto);
   const turno = turnoElegido(
     brutes,

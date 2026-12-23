@@ -25,6 +25,7 @@ const RUTAS: [RegExp, string | null][] = [
   [/^\/$/, null],
   [/^\/reclutar\/[\w-]+$/, null],
   [/^\/legal$/, 'Legal'],
+  [/^\/competencia$/, 'Competencia'],
   [/^\/ranking$/, 'Ranking'],
   [/^\/mis-peleones$/, 'MisPeleones'],
   [/^\/2v2$/, 'Duos'],

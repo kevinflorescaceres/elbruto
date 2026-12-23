@@ -53,6 +53,8 @@ export interface FilaTabla {
   ventaja: number;
   /** Ataques que aun le cuentan hoy, con la gratis si no la ha usado. */
   quedan: number;
+  /** Uno de los que quedan es la gratis. */
+  gratis: boolean;
 }
 
 interface Cuenta extends FilaTabla {
@@ -93,6 +95,7 @@ function clasificar(cuentas: Cuenta[]): FilaTabla[] {
       losses,
       ventaja,
       quedan: ATAQUES_DE_TABLA - normales + (gratisUsada ? 0 : 1),
+      gratis: !gratisUsada,
     });
   }
   return [...conPuesto, ...sinPuesto];
@@ -116,6 +119,7 @@ export function tablasDelDia(ataques: readonly AtaqueDelDia[]): Record<TramoId, 
         losses: 0,
         ventaja: 0,
         quedan: 0,
+        gratis: true,
         vencidos: new Set(),
         normales: 0,
         gratisUsada: false,
@@ -160,5 +164,17 @@ export function faltanParaPodio(
     return null;
   const tercero = delante[PODIO - 1];
   const faltan = tercero === undefined ? 1 : tercero.wins - (mio?.wins ?? 0) + 1;
-  return faltan <= (mio?.quedan ?? ATAQUES_DE_TABLA + 1) ? faltan : null;
+  return faltan <= ataquesQueQuedan(tabla, peleon).quedan ? faltan : null;
+}
+
+/** Ataques que aun le cuentan hoy. Quien no sale en la tabla los tiene todos, con la gratis. */
+export function ataquesQueQuedan(
+  tabla: readonly FilaTabla[],
+  peleon: string,
+): Pick<FilaTabla, 'quedan' | 'gratis'> {
+  const { quedan, gratis } = tabla.find((f) => f.peleon === peleon) ?? {
+    quedan: ATAQUES_DE_TABLA + 1,
+    gratis: true,
+  };
+  return { quedan, gratis };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ataquesQueQuedan,
   faltanParaPodio,
   tablasDelDia,
   tramoDeNivel,
@@ -125,6 +126,23 @@ describe('dos por persona', () => {
       ['b', 2],
       ['c', 3],
     ]);
+  });
+});
+
+describe('ataquesQueQuedan', () => {
+  it('a quien no ha atacado, todos, con la gratis', () => {
+    expect(ataquesQueQuedan([], 'yo')).toEqual({ quedan: 7, gratis: true });
+  });
+
+  it('a quien ya ataco, los que le cuentan aun', () => {
+    expect(ataquesQueQuedan(bajo(veces(2, 'yo')), 'yo')).toEqual({ quedan: 5, gratis: true });
+  });
+
+  it('dice si lo que queda es la gratis o uno normal', () => {
+    const sinNormales = bajo(veces(8, 'yo'));
+    expect(ataquesQueQuedan(sinNormales, 'yo')).toEqual({ quedan: 1, gratis: true });
+    const sinGratis = bajo([...veces(5, 'yo'), ataque('yo', { gratis: true })]);
+    expect(ataquesQueQuedan(sinGratis, 'yo')).toEqual({ quedan: 1, gratis: false });
   });
 });
 

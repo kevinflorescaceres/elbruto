@@ -26,6 +26,7 @@ import {
   xpExtraRivalDelDia,
 } from '@camorra/engine';
 import {
+  appearanceSchema,
   ARENA_RIVALES,
   claimBody,
   createBruteBody,
@@ -373,6 +374,7 @@ export function registerRoutes(
         wins: row.wins,
         losses: row.losses,
         racha: row.racha >= RACHA_VISIBLE ? row.racha : null,
+        appearance: appearanceSchema.parse(row.appearance),
       })),
       total,
     };
@@ -619,6 +621,8 @@ export function registerRoutes(
           losses: won ? undefined : { increment: 1 },
           fightsToday,
           lastFightDay: today,
+          // Al subir de nivel toca otro rival del dia: `rivalDeHoy` lo elige sin repetir a este.
+          rivalDia: grown.levelsGained > 0 ? null : undefined,
           ...rachas.a,
         },
       });

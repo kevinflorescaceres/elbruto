@@ -3,8 +3,8 @@
  * la revancha y uno que va por encima en la tabla. Quien sale lo decide el motor.
  *
  * El gratis es su rival del dia, elegido por el motor con una semilla del peleon y del
- * dia. Se guarda al verse por primera vez para que no cambie aunque suban o bajen
- * niveles; si se va de su rango, se elige otro. Se busca entre los de su nivel y los de
+ * dia. Se guarda al verse por primera vez para que no cambie aunque cambien los demas;
+ * si se va de su rango o el peleon sube de nivel, se elige otro. Se busca entre los de su nivel y los de
  * uno por delante; si no hay, en todo su rango. La primera pelea del dia contra el no
  * gasta pelea del dia y, si la pierde, da 1 de XP de mas (`xpExtraRivalDelDia`).
  */
@@ -87,7 +87,14 @@ async function rivalDeHoy(row: Fila): Promise<string | null> {
     const vale = rival !== null && rival.keeperId !== row.keeperId;
     if (vale && puedeAtacar(row.level, rival.level)) return rival.slug;
   }
-  const elegido = elegirRivalDelDia(await candidatos(row), `${row.slug}|${hoy}`);
+  const lista = await candidatos(row);
+  // Sin dia pero con rival: acaba de subir de nivel. Ese solo repite si no hay otro.
+  const anterior =
+    row.rivalDia === null && row.rivalDiaId !== null
+      ? await prisma.brute.findUnique({ where: { id: row.rivalDiaId }, select: { slug: true } })
+      : null;
+  const otros = lista.filter((s) => s !== anterior?.slug);
+  const elegido = elegirRivalDelDia(otros.length > 0 ? otros : lista, `${row.slug}|${hoy}`);
   if (elegido === null) return null;
   const rival = await prisma.brute.findUnique({ where: { slug: elegido }, select: { id: true } });
   if (rival === null) return null;

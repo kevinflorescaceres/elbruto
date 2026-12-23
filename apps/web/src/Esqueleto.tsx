@@ -8,7 +8,7 @@
 import { useLayoutEffect, useState } from 'react';
 
 /** `lista`: todo lo que no tiene forma propia. */
-export type FormaEsqueleto = 'lista' | 'ranking' | 'ficha' | 'combate';
+export type FormaEsqueleto = 'lista' | 'ficha' | 'combate';
 
 /**
  * Cuando se fue la ultima espera. La que sigue a otra (o al arranque de index.html)
@@ -166,16 +166,9 @@ export function EsperaCifras() {
 }
 
 /** Las filas del ranking, sin nombres. */
-export function ListaVacia({ filas, cabecera }: { filas: number; cabecera?: boolean }) {
+export function ListaVacia({ filas }: { filas: number }) {
   return (
     <div className="rk-panel" aria-hidden="true">
-      {cabecera === true && (
-        <div className="rk-cabecera">
-          <span className="rk-puesto">#</span>
-          <span className="rk-nombre">Peleón</span>
-          <span className="rk-marcador">Nivel y récord</span>
-        </div>
-      )}
       {Array.from({ length: filas }, (_, i) => (
         <div key={i} className="rk-fila esq-fila">
           <Hueco ancho="1.5rem" />
@@ -203,7 +196,6 @@ export function Esqueleto({ forma }: { forma: FormaEsqueleto }) {
       <div aria-hidden="true">
         {forma === 'ficha' && <FormaFicha />}
         {forma === 'lista' && <ListaVacia filas={10} />}
-        {forma === 'ranking' && <ListaVacia filas={10} cabecera />}
         {forma === 'combate' && (
           <>
             <div className="marcador esq-marcador" />

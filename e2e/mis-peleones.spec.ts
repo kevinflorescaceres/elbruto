@@ -141,10 +141,13 @@ test('con muchos se ven por tandas, y todas las tarjetas miden lo mismo', async 
           // Lo que hay entre el record y el boton, y entre el boton y el borde.
           hueco: (estado?.top ?? NaN) - (datos?.bottom ?? NaN),
           borde: caja.right - (estado?.right ?? NaN),
-          // El boton, a todo el ancho: encogido dejaba media tarjeta vacia.
-          botonCorto:
-            (estado?.width ?? NaN) -
-            (t.querySelector('.boton')?.getBoundingClientRect().width ?? estado?.width ?? NaN),
+          // El boton (con el dado, los dos), a todo el ancho: encogido dejaba media tarjeta vacia.
+          botonCorto: (() => {
+            const botones = [...t.querySelectorAll('.boton')].map((b) => b.getBoundingClientRect());
+            const [primero, ultimo] = [botones[0], botones.at(-1)];
+            if (primero === undefined || ultimo === undefined) return 0;
+            return (estado?.width ?? NaN) - (ultimo.right - primero.left);
+          })(),
           nombreFuera: (() => {
             const n = t.querySelector('.enlace-ficha-nombre');
             return n === null ? NaN : n.scrollWidth - n.clientWidth;

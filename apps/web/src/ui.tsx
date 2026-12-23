@@ -176,7 +176,7 @@ function Mas({ novedad }: { novedad: boolean }) {
  * en un cartel que cuelga de la barra, porque con Torneos y Ranked no cabe junto a
  * la marca.
  *
- * Torneos y Ranked entran aqui, entre lo tuyo y Ranking, cuando existan.
+ * Torneos y Ranked entran aqui, junto a Competencia, cuando existan.
  */
 function Navegacion({ novedad }: { novedad: boolean }) {
   const { abierto, alternar, boton, caja } = useDesplegable<HTMLElement>();
@@ -205,6 +205,9 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         </li>
         <li>
           {/* NavLink marca la pagina actual con aria-current="page". */}
+          <NavLink to="/competencia">Competencia</NavLink>
+        </li>
+        <li>
           <NavLink to="/ranking">Ranking</NavLink>
         </li>
         <li>
@@ -452,6 +455,9 @@ function PiePortada() {
           <div>
             <h2>Jugar</h2>
             <ul>
+              <li>
+                <NavLink to="/competencia">Competencia</NavLink>
+              </li>
               <li>
                 <NavLink to="/ranking">Ranking</NavLink>
               </li>

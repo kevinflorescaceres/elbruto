@@ -72,7 +72,14 @@ describe('GET /api/rankings', () => {
     ]);
     expect(tramo(r, 'alto')).toMatchObject({ desde: 9, hasta: null, participantes: 0, filas: [] });
     expect(r.mios).toEqual([
-      expect.objectContaining({ slug: yo.slug, rank: 1, tramo: 'bajo', faltan: 0 }),
+      expect.objectContaining({
+        slug: yo.slug,
+        rank: 1,
+        tramo: 'bajo',
+        faltan: 0,
+        quedan: 4,
+        gratis: true,
+      }),
     ]);
     expect(new Date(r.cierraA).getTime()).toBeGreaterThan(Date.now());
   });
@@ -118,6 +125,8 @@ describe('GET /api/rankings', () => {
         wins: 0,
         losses: 0,
         faltan: 1,
+        quedan: 7,
+        gratis: true,
       }),
     ]);
   });

@@ -216,12 +216,16 @@ function HoyEnLaCalle() {
       </p>
       <div className="rk-panel">
         {filas.map((fila) => (
-          <FilaRanking key={fila.slug} fila={fila} mia={false} delDia={conHoy} />
+          <FilaRanking key={fila.slug} fila={fila} mia={false} dato={conHoy ? 'dia' : 'record'} />
         ))}
       </div>
       {hoy.data !== undefined && <Destacadas destacadas={hoy.data.destacadas.slice(0, 1)} />}
       <p>
-        <Link to={conHoy ? '/ranking' : '/ranking?ver=siempre'}>Ver ranking</Link>
+        {conHoy ? (
+          <Link to="/competencia">Ver la competencia</Link>
+        ) : (
+          <Link to="/ranking">Ver ranking</Link>
+        )}
       </p>
     </section>
   );

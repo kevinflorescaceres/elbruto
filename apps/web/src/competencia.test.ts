@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import type { FilaTramo, Rankings } from '@camorra/shared';
+import { miDelTramo, podioDe, porNivel, situacion } from './competencia.js';
+
+type Mio = Rankings['mios'][number];
+const mio = (parcial: Partial<Mio> = {}): Mio => ({
+  slug: 'yo',
+  name: 'yo',
+  level: 3,
+  tramo: 'bajo',
+  rank: null,
+  wins: 0,
+  losses: 0,
+  faltan: null,
+  quedan: 7,
+  gratis: true,
+  appearance: { gender: 'female' } as Mio['appearance'],
+  ...parcial,
+});
+
+describe('podioDe', () => {
+  const fila = (rank: number): FilaTramo => mio({ rank, slug: `f${rank}` });
+
+  it('siempre tres puestos: los que faltan, libres', () => {
+    expect(podioDe([])).toEqual([null, null, null]);
+    expect(podioDe([fila(1)])).toEqual([fila(1), null, null]);
+    expect(podioDe([1, 2, 3, 4].map(fila))).toEqual([1, 2, 3].map(fila));
+  });
+});
+
+describe('miDelTramo', () => {
+  const mios = [mio({ slug: 'a' }), mio({ slug: 'b' }), mio({ slug: 'c', tramo: 'alto' })];
+
+  it('el ultimo visto si es del tramo; si no, el mejor de los de ahi', () => {
+    expect(miDelTramo(mios, 'bajo', 'b')?.slug).toBe('b');
+    expect(miDelTramo(mios, 'bajo', 'c')?.slug).toBe('a');
+    expect(miDelTramo(mios, 'alto', null)?.slug).toBe('c');
+    expect(miDelTramo([], 'bajo', null)).toBeUndefined();
+  });
+});
+
+describe('situacion', () => {
+  it.each<[Partial<Mio>, string, boolean]>([
+    [
+      { rank: 2, wins: 2, faltan: 0, quedan: 3 },
+      'Va 2.º. Le quedan 3 ataques para defenderlo.',
+      true,
+    ],
+    [
+      { rank: 1, wins: 6, faltan: 0, quedan: 0 },
+      'Va 1.º y ya no le quedan ataques que cuenten.',
+      false,
+    ],
+    [
+      { rank: 8, wins: 2, faltan: 3, quedan: 4 },
+      'Va 8.º, a 3 victorias del podio. Le quedan 4 ataques.',
+      true,
+    ],
+    [
+      { rank: 4, wins: 3, faltan: 1, quedan: 1, gratis: false },
+      'Va 4.º, a una victoria del podio. Le queda 1 ataque.',
+      true,
+    ],
+    [
+      { rank: 4, wins: 3, faltan: 1, quedan: 1, gratis: true },
+      'Va 4.º, a una victoria del podio. Le queda la gratis.',
+      true,
+    ],
+    [{ faltan: 1 }, 'A una victoria del podio. Le quedan 7 ataques.', true],
+    [{ rank: 6, wins: 1, faltan: null, quedan: 1 }, 'Va 6.º. Hoy ya no llega al podio.', false],
+    [{ faltan: null, quedan: 0 }, 'Hoy ya no llega al podio.', false],
+  ])('%o', (parcial, texto, puedeSubir) => {
+    expect(situacion(mio(parcial), [])).toEqual({ texto, puedeSubir });
+  });
+
+  it('con dos mios ya en la tabla, dice que no caben mas, haya ganado o no', () => {
+    const dos = [mio({ slug: 'a', rank: 1, wins: 3 }), mio({ slug: 'b', rank: 2, wins: 2 })];
+    const enLaOtra = dos.map((m): Mio => ({ ...m, tramo: 'alto' }));
+    const texto = 'Ya van dos tuyos en la tabla, y solo entran dos.';
+    for (const wins of [0, 1])
+      expect(situacion(mio({ wins }), dos)).toEqual({ texto, puedeSubir: false });
+    expect(situacion(mio(), enLaOtra).texto).toBe('Hoy ya no llega al podio.');
+  });
+});
+
+describe('porNivel', () => {
+  it('agrupa los seguidos del mismo nivel, sin cambiar el orden', () => {
+    const [a, b, c] = [
+      { slug: 'a', level: 11 },
+      { slug: 'b', level: 11 },
+      { slug: 'c', level: 10 },
+    ];
+    expect(porNivel([a, b, c])).toEqual([
+      { nivel: 11, filas: [a, b] },
+      { nivel: 10, filas: [c] },
+    ]);
+    expect(porNivel([])).toEqual([]);
+  });
+});

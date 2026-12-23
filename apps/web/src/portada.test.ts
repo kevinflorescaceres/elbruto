@@ -134,6 +134,8 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   wins: 0,
   losses: 0,
   faltan: null,
+  quedan: 7,
+  gratis: true,
   appearance: { gender: 'female' } as Mio['appearance'],
   ...parcial,
 });

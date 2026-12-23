@@ -80,6 +80,10 @@ const RankingPage = paginaAparte(
   () => import('./pages/Ranking.js'),
   (m) => m.RankingPage,
 );
+const CompetenciaPage = paginaAparte(
+  () => import('./pages/Competencia.js'),
+  (m) => m.CompetenciaPage,
+);
 const NovedadesPage = paginaAparte(
   () => import('./pages/Novedades.js'),
   (m) => m.NovedadesPage,
@@ -178,6 +182,7 @@ const rutas = createRoutesFromElements(
     <Route path="/entrar" element={<EntrarPage />} />
     <Route path="/reclutar/:slug" element={<Home />} />
     <Route path="/mis-peleones" element={<MisPeleonesPage />} />
+    <Route path="/competencia" element={<CompetenciaPage />} />
     <Route path="/ranking" element={<RankingPage />} />
     <Route path="/2v2" element={<DuosPage />} />
     <Route path="/2v2/:id" element={<DuoFightPage />} />
