@@ -3676,6 +3676,11 @@ details.novedad-categoria[open] summary {
   background: var(--papel-hondo);
 }
 
+/* Por dentro: el panel recorta lo que se sale, y el contorno no se veia. */
+.rk-panel .rk-fila:focus-visible {
+  outline-offset: -3px;
+}
+
 /* Los tres primeros, en cartel: el podio se ve sin leer los numeros. */
 .rk-puesto .cartel {
   min-width: 2ch;
@@ -7431,6 +7436,62 @@ body:has(main.ancha) .pie-suelto {
   font-size: var(--t-meta);
 }
 
+/* El cierre de la tabla y el enlace a los rankings, en una linea. */
+.tabla-tramo-lado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-3);
+  margin: 0;
+  font-size: var(--t-meta);
+}
+
+.tabla-tramo .ayuda-abrir {
+  color: var(--tinta);
+}
+
+/* El oro de siempre es para la madera: sobre papel no se ve. */
+.tabla-tramo .ayuda-abrir:focus-visible {
+  outline-color: var(--acento);
+}
+
+@media (hover: hover) {
+  .tabla-tramo .ayuda-abrir:hover:not(:disabled) {
+    color: var(--acento);
+  }
+}
+
+.ayuda-ranking {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+/* Tres en una fila, con como voy debajo del nombre, tambien a 360. */
+.pestanas-ranking .boton {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--e-1);
+  font-size: var(--t-apoyo);
+  line-height: 1.2;
+}
+
+.pestanas-ranking small {
+  font-weight: 400;
+}
+
+@media (min-width: 48rem) {
+  .pestanas-ranking .boton {
+    flex: 0 1 auto;
+    padding-inline: var(--e-4);
+    font-size: inherit;
+  }
+}
+
 /* Recibe el foco al quitar la seccion de arriba (tabindex -1); no es un control. */
 #hoy-pelear:focus {
   outline: none;
@@ -7920,6 +7981,16 @@ body:has(main.ancha) .pie-suelto {
     overflow-wrap: anywhere;
     font-size: var(--t-apoyo);
     line-height: 1.2;
+  }
+
+  /* Lo que me falta, en su linea: a 360 partia la frase. */
+  .con-cara .rk-etiqueta {
+    display: block;
+    font-size: var(--t-meta);
+  }
+
+  .con-cara .rk-punto {
+    display: none;
   }
 }
 

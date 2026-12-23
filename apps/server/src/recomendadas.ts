@@ -19,8 +19,15 @@ import {
   RECOMENDADAS_PELEAS,
 } from '@camorra/engine';
 import { recomendadasQuery, type Recomendadas } from '@camorra/shared';
-import { fightsLeftToday, gameDay, gratisUsadaHoy, prisma, rowToProfile } from './db.js';
-import { tablaDelDia } from './hoy.js';
+import {
+  fightsLeftToday,
+  gameDay,
+  gratisUsadaHoy,
+  inicioDelDia,
+  prisma,
+  rowToProfile,
+} from './db.js';
+import { tablasDeHoy, tramoDe } from './rankings.js';
 import { bruteInclude, loadOwnBrute } from './routes.js';
 import { z } from 'zod';
 
@@ -29,6 +36,7 @@ const slugParams = z.object({ slug: z.string().min(1) });
 /**
  * Los slugs entre los que se elige: primero gente, luego bots, y en cada caso
  * primero los de su nivel o uno por delante; si no hay, cualquiera que pueda atacar.
+ * A los que ya vencio hoy, solo si no queda nadie mas: repetir victoria no suma en la tabla.
  */
 async function candidatos(row: {
   id: string;
@@ -52,7 +60,14 @@ async function candidatos(row: {
   });
   const encajan = (lista: { slug: string; level: number }[]) =>
     lista.filter((b) => encajaRivalDelDia(row.level, b.level));
-  for (const lista of [encajan(gente), encajan(bots), gente, bots]) {
+  const ganadas = await prisma.fight.findMany({
+    where: { bruteAId: row.id, winnerId: row.id, createdAt: { gte: inicioDelDia() } },
+    select: { bruteB: { select: { slug: true } } },
+  });
+  const vencidos = new Set(ganadas.map((f) => f.bruteB.slug));
+  const grupos = [encajan(gente), encajan(bots), gente, bots];
+  const sinVencer = grupos.map((lista) => lista.filter((b) => !vencidos.has(b.slug)));
+  for (const lista of [...sinVencer, ...grupos]) {
     if (lista.length > 0) return lista.map((b) => b.slug);
   }
   return [];
@@ -92,7 +107,7 @@ export function registerRecomendadas(app: FastifyInstance): void {
     if (row.levelUpChoice !== null) return { recomendadas: [] };
 
     const lado = { select: { slug: true, level: true, keeperId: true } };
-    const [gratis, peleas, tabla] = await Promise.all([
+    const [gratis, peleas, tablas] = await Promise.all([
       gratisUsadaHoy(prisma, row.id).then((usada) => (usada ? null : rivalDeHoy(row))),
       prisma.fight.findMany({
         where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
@@ -100,8 +115,18 @@ export function registerRecomendadas(app: FastifyInstance): void {
         orderBy: { createdAt: 'desc' },
         take: RECOMENDADAS_PELEAS,
       }),
-      tablaDelDia(),
+      tablasDeHoy(),
     ]);
+    // Solo su tabla: pasar a uno de la otra no le acerca a ningun puesto.
+    const conPuesto = tablas[tramoDe(tablas, row)].filter((f) => f.rank !== null);
+    const datos = new Map(
+      (
+        await prisma.brute.findMany({
+          where: { id: { in: conPuesto.map((f) => f.peleon) } },
+          select: { id: true, slug: true, level: true, keeperId: true },
+        })
+      ).map((b) => [b.id, b]),
+    );
     const elegidas = elegirRecomendadas({
       slug: row.slug,
       nivel: row.level,
@@ -117,7 +142,12 @@ export function registerRecomendadas(app: FastifyInstance): void {
           propio: rival.keeperId === row.keeperId,
         };
       }),
-      tabla: tabla.map((f) => ({ ...f, propio: f.keeperId === row.keeperId })),
+      tabla: conPuesto.flatMap(({ peleon, rank, wins }) => {
+        const b = datos.get(peleon);
+        return b === undefined || rank === null
+          ? []
+          : [{ slug: b.slug, level: b.level, rank, wins, propio: b.keeperId === row.keeperId }];
+      }),
       excluir,
     });
 

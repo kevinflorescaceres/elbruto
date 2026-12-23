@@ -34,6 +34,7 @@ import {
   rankingSchema,
   reclutasSchema,
   hoySchema,
+  rankingsSchema,
   recomendadasSchema,
   startFightResponse,
   type SoloRivales,
@@ -115,6 +116,8 @@ export const api = {
   ranking: () => call(rankingSchema, '/ranking'),
   reclutas: () => call(reclutasSchema, '/reclutas'),
   hoy: () => call(hoySchema, '/hoy'),
+  /** Las tablas de hoy, una por tramo de nivel. */
+  rankings: () => call(rankingsSchema, '/rankings'),
   recomendadas: (slug: string, excluir: string[]) =>
     call(
       recomendadasSchema,

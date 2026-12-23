@@ -1,0 +1,164 @@
+// Las tablas del dia: una por tramo de nivel, solo con lo que cada uno hace atacando.
+// Lo que le hacen otros no mueve a nadie, ni para arriba ni para abajo.
+
+export type TramoId = 'bajo' | 'alto';
+
+export interface Tramo {
+  id: TramoId;
+  desde: number;
+  /** Nulo: sin techo. */
+  hasta: number | null;
+}
+
+/**
+ * El corte se mide, no se deduce: con el del 2026-12-22 quedan unos veinte atacantes al dia
+ * en cada tabla. Los peleones siguen subiendo, asi que habra que moverlo.
+ */
+export const TRAMOS: readonly [Tramo, Tramo] = [
+  { id: 'bajo', desde: 1, hasta: 8 },
+  { id: 'alto', desde: 9, hasta: null },
+];
+
+/** Los ataques normales que cuentan, como los que tiene cualquiera: los de reclutas, no. */
+export const ATAQUES_DE_TABLA = 6;
+/** Los peleones de una misma persona que pueden tener puesto en una tabla. */
+export const PELEONES_POR_PERSONA = 2;
+export const PODIO = 3;
+
+export function tramoDeNivel(nivel: number): TramoId {
+  return nivel < TRAMOS[1].desde ? 'bajo' : 'alto';
+}
+
+export interface AtaqueDelDia {
+  peleon: string;
+  /** Nulo: sin guardian. */
+  dueno: string | null;
+  rival: string;
+  /** Los niveles, los de la pelea. */
+  nivel: number;
+  nivelRival: number;
+  gano: boolean;
+  /** La pelea gratis contra su rival del dia. */
+  gratis: boolean;
+}
+
+export interface FilaTabla {
+  peleon: string;
+  dueno: string | null;
+  /** Nulo: sin victorias, o con el cupo de su dueno ya lleno por delante. */
+  rank: number | null;
+  wins: number;
+  losses: number;
+  /** Cuanto nivel le sacaban, en total, los rivales a los que vencio. */
+  ventaja: number;
+  /** Ataques que aun le cuentan hoy, con la gratis si no la ha usado. */
+  quedan: number;
+}
+
+interface Cuenta extends FilaTabla {
+  tramo: TramoId;
+  vencidos: Set<string>;
+  normales: number;
+  gratisUsada: boolean;
+  /** Posicion en el dia de su ultima victoria que cuenta. */
+  llego: number;
+}
+
+function comparar(a: Cuenta, b: Cuenta): number {
+  return (
+    b.wins - a.wins ||
+    b.ventaja - a.ventaja ||
+    a.losses - b.losses ||
+    a.llego - b.llego ||
+    (a.peleon < b.peleon ? -1 : 1)
+  );
+}
+
+/** Los que tienen puesto, delante y en orden; los demas, detras. */
+function clasificar(cuentas: Cuenta[]): FilaTabla[] {
+  const conPuesto: FilaTabla[] = [];
+  const sinPuesto: FilaTabla[] = [];
+  const porDueno = new Map<string, number>();
+  for (const { peleon, dueno, wins, losses, ventaja, normales, gratisUsada } of cuentas.sort(
+    comparar,
+  )) {
+    const suyos = dueno === null ? 0 : (porDueno.get(dueno) ?? 0);
+    const entra = wins > 0 && suyos < PELEONES_POR_PERSONA;
+    if (entra && dueno !== null) porDueno.set(dueno, suyos + 1);
+    (entra ? conPuesto : sinPuesto).push({
+      peleon,
+      dueno,
+      rank: entra ? conPuesto.length + 1 : null,
+      wins,
+      losses,
+      ventaja,
+      quedan: ATAQUES_DE_TABLA - normales + (gratisUsada ? 0 : 1),
+    });
+  }
+  return [...conPuesto, ...sinPuesto];
+}
+
+/**
+ * Las tablas con los ataques del dia, del mas antiguo al mas reciente. Cada uno va en la
+ * del nivel con que empezo el dia: subir de nivel no le cambia de rivales a medias.
+ */
+export function tablasDelDia(ataques: readonly AtaqueDelDia[]): Record<TramoId, FilaTabla[]> {
+  const cuentas = new Map<string, Cuenta>();
+  ataques.forEach((a, i) => {
+    let c = cuentas.get(a.peleon);
+    if (c === undefined) {
+      c = {
+        peleon: a.peleon,
+        dueno: a.dueno,
+        tramo: tramoDeNivel(a.nivel),
+        rank: null,
+        wins: 0,
+        losses: 0,
+        ventaja: 0,
+        quedan: 0,
+        vencidos: new Set(),
+        normales: 0,
+        gratisUsada: false,
+        llego: 0,
+      };
+      cuentas.set(a.peleon, c);
+    }
+    if (a.gratis) c.gratisUsada = true;
+    else if (c.normales >= ATAQUES_DE_TABLA) return;
+    else c.normales += 1;
+
+    if (!a.gano) {
+      c.losses += 1;
+      return;
+    }
+    // Si no, bastaria con repetir seis veces al rival mas facil. Gasta cupo igual.
+    if (c.vencidos.has(a.rival)) return;
+    c.vencidos.add(a.rival);
+    c.wins += 1;
+    c.ventaja += a.nivelRival - a.nivel;
+    c.llego = i;
+  });
+  const de = (tramo: TramoId) => clasificar([...cuentas.values()].filter((c) => c.tramo === tramo));
+  return { bajo: de('bajo'), alto: de('alto') };
+}
+
+/**
+ * Cuantas victorias mas le hacen falta para el podio: 0 si ya esta. Siempre una mas que el
+ * tercero, sin prometer desempates. Nulo si no le alcanzan los ataques que le cuentan, o si
+ * por delante ya van los que caben de su dueno. Quien no ha atacado no sale en la tabla.
+ */
+export function faltanParaPodio(
+  tabla: readonly FilaTabla[],
+  peleon: string,
+  dueno: string | null,
+): number | null {
+  const mio = tabla.find((f) => f.peleon === peleon);
+  const rank = mio?.rank ?? Infinity;
+  if (rank <= PODIO) return 0;
+  const delante = tabla.filter((f) => f.rank !== null && f.rank < rank);
+  if (dueno !== null && delante.filter((f) => f.dueno === dueno).length >= PELEONES_POR_PERSONA)
+    return null;
+  const tercero = delante[PODIO - 1];
+  const faltan = tercero === undefined ? 1 : tercero.wins - (mio?.wins ?? 0) + 1;
+  return faltan <= (mio?.quedan ?? ATAQUES_DE_TABLA + 1) ? faltan : null;
+}

@@ -2,7 +2,8 @@
  * Las decisiones de la portada de quien ya juega, sin React: a que peleon
  * lleva el boton y cuanto le falta para el podio de hoy.
  */
-import type { BruteProfile, Hoy, Me, Recomendada } from '@camorra/shared';
+import { PODIO, type TramoId } from '@camorra/engine';
+import type { BruteProfile, Hoy, Me, Rankings, Recomendada } from '@camorra/shared';
 import { segun } from './genero.js';
 
 export type Turno =
@@ -79,26 +80,6 @@ export function textoMotivo({ motivo, puesto }: Pick<Recomendada, 'motivo' | 'pu
   return motivo === 'revancha' ? 'Revancha' : `Va ${puesto}.º hoy`;
 }
 
-export const PODIO = 3;
-
-export type FilaHoy = Hoy['mios'][number];
-
-/**
- * Cuantas victorias mas le hacen falta al mejor de los mios para entrar en el
- * podio de hoy. 0 si ya esta; null si todavia no ha peleado hoy. A igualdad de
- * victorias manda tener menos derrotas, asi que a veces basta con empatar.
- */
-export function victoriasParaPodio(hoy: Pick<Hoy, 'ranking' | 'mios'>): number | null {
-  const mio = hoy.mios[0];
-  if (mio === undefined) return null;
-  if (mio.rank <= PODIO && mio.wins > 0) return 0;
-  const tercero = hoy.ranking.filter((f) => f.slug !== mio.slug)[PODIO - 1];
-  // Hay sitio libre en el podio: con una victoria (o la que ya tiene) entra.
-  if (tercero === undefined) return mio.wins > 0 ? 0 : 1;
-  const empatar = tercero.wins - mio.wins;
-  return Math.max(1, mio.losses < tercero.losses ? empatar : empatar + 1);
-}
-
 /** Bajo el titulo de «A pelear», solo cuando ya no quedan peleas: cuando vuelven. */
 export function razonDeHoy(turno: Turno, cuantos: number, quedaGratis = false): string | null {
   const { brute } = turno;
@@ -124,6 +105,49 @@ export function textoRacha({ seguidos, mejor, jugoHoy }: Me['dias']): string {
 export function textoPodio(faltan: number | null): string | null {
   if (faltan === null || faltan === 0) return null;
   return faltan === 1 ? 'a una victoria del podio' : `a ${faltan} victorias del podio`;
+}
+
+export type VistaTramo = TramoId;
+type Mio = Rankings['mios'][number];
+
+export function textoTramo({ desde, hasta }: { desde: number; hasta: number | null }): string {
+  return hasta === null ? `Nivel ${desde} o más` : `Niveles ${desde}-${hasta}`;
+}
+
+export function textoGanadas(n: number): string {
+  return n === 1 ? '1 ganada' : `${n} ganadas`;
+}
+
+/** Junto a mi nombre, en la fila que va debajo de la tabla. */
+export function etiquetaPropia({ rank, wins, faltan, appearance }: Mio): string {
+  // Con victorias y sin puesto: los que caben ya van por delante.
+  if (rank === null && wins > 0) return 'ya entran dos tuyos';
+  return textoPodio(faltan) ?? segun(appearance.gender, 'tu peleón', 'tu peleona');
+}
+
+/** Como voy en un tramo, bajo su nombre. Nada si no tengo a nadie ahi. */
+export function textoMiTramo(mios: readonly Mio[], tramo: TramoId): string | null {
+  const deAqui = mios.filter((m) => m.tramo === tramo);
+  if (deAqui.length === 0) return null;
+  const puesto = Math.min(...deAqui.map((m) => m.rank ?? Infinity));
+  if (puesto <= PODIO) return `vas ${puesto}.º`;
+  const faltan = Math.min(...deAqui.map((m) => m.faltan ?? Infinity));
+  if (faltan !== Infinity) return `a ${faltan} del podio`;
+  if (puesto !== Infinity) return `vas ${puesto}.º`;
+  return deAqui.some((m) => m.wins + m.losses > 0) ? 'sin puesto' : 'sin pelear';
+}
+
+/** Que tabla abrir: la del ultimo peleon visto, la del mejor de los mios o la mas movida. */
+export function tramoInicial(
+  { mios, tramos }: Pick<Rankings, 'mios' | 'tramos'>,
+  visto: string | null,
+): TramoId {
+  const mio = mios.find((m) => m.slug === visto) ?? mios[0];
+  return mio?.tramo ?? tramoMasMovido(tramos)?.id ?? 'bajo';
+}
+
+export function tramoMasMovido(tramos: Rankings['tramos']): Rankings['tramos'][number] | undefined {
+  return [...tramos].sort((a, b) => b.participantes - a.participantes)[0];
 }
 
 /** Las cifras del dia, sin las que estan a cero. Enlazan las que se pueden ver en «Para ver». */

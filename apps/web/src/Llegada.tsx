@@ -23,6 +23,7 @@ import { armaVisible, Fighter } from './art/Fighter.js';
 import { GOLPE_VIEWBOX, golpeSvg } from './art/golpe.js';
 import { FilaRanking } from './FilaRanking.js';
 import { Destacadas } from './PortadaDiaria.js';
+import { textoTramo, tramoMasMovido } from './portada.js';
 import { describeWeapon } from './skillText.js';
 import { Boton, ESTADISTICAS } from './ui.js';
 
@@ -187,37 +188,40 @@ function LoQueToca() {
 }
 
 /** Con menos ganadores que estos, la tabla del dia parece vacia: sale la de siempre. */
-const PODIO = 3;
+const MINIMO = 3;
 const FILAS = 5;
 
 /** La tabla del dia; con poca gente todavia, la de siempre. Si no hay nada, no sale. */
 function HoyEnLaCalle() {
   const hoy = useQuery({ queryKey: ['hoy'], queryFn: api.hoy });
-  const conHoy = (hoy.data?.ranking.length ?? 0) >= PODIO;
+  const tablas = useQuery({ queryKey: ['rankings'], queryFn: api.rankings });
+  const tramo = tramoMasMovido(tablas.data?.tramos ?? []);
+  const deHoy = tramo?.filas ?? [];
+  const conHoy = deHoy.length >= MINIMO;
   const siempre = useQuery({
     queryKey: ['ranking'],
     queryFn: api.ranking,
-    enabled: hoy.isFetched && !conHoy,
+    enabled: tablas.isFetched && !conHoy,
   });
-  const esperando = hoy.isPending || (!conHoy && siempre.isPending);
-  const filas = (conHoy ? hoy.data?.ranking : siempre.data?.brutes)?.slice(0, FILAS) ?? [];
+  const esperando = hoy.isPending || tablas.isPending || (!conHoy && siempre.isPending);
+  const filas = (conHoy ? deHoy : (siempre.data?.brutes ?? [])).slice(0, FILAS);
   if (!esperando && filas.length === 0) return null;
   return (
     <section className="llegada-hoy" aria-labelledby="hoy-llegada" aria-busy={esperando}>
       <h2 id="hoy-llegada">{conHoy ? 'Hoy en la calle' : 'Los más temidos'}</h2>
       <p>
-        {conHoy
-          ? `Hoy han peleado ${hoy.data?.participantes ?? 0} peleones. Estos van ganando.`
+        {tramo !== undefined && conHoy
+          ? `Estos van ganando hoy: ${textoTramo(tramo).toLowerCase()}.`
           : 'Los que más lejos han llegado. Todos empezaron con un nombre.'}
       </p>
       <div className="rk-panel">
         {filas.map((fila) => (
-          <FilaRanking key={fila.slug} fila={fila} mia={false} />
+          <FilaRanking key={fila.slug} fila={fila} mia={false} delDia={conHoy} />
         ))}
       </div>
       {hoy.data !== undefined && <Destacadas destacadas={hoy.data.destacadas.slice(0, 1)} />}
       <p>
-        <Link to="/ranking">Ver ranking</Link>
+        <Link to={conHoy ? '/ranking' : '/ranking?ver=siempre'}>Ver ranking</Link>
       </p>
     </section>
   );

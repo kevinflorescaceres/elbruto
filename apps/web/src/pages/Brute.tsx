@@ -121,6 +121,7 @@ function Desafio({ rival }: { rival: BruteProfile }) {
     onSuccess: async (res) => {
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       await queryClient.invalidateQueries({ queryKey: ['hoy'] });
+      await queryClient.invalidateQueries({ queryKey: ['rankings'] });
       await queryClient.invalidateQueries({ queryKey: ['brute', rival.slug] });
       await navigate(`/fight/${res.fightId}`);
     },
