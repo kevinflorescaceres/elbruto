@@ -43,7 +43,7 @@ import { ReclutasDe } from '../Reclutas.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
-import { Modal, useCerrarModal } from '../Modal.js';
+import { Modal, useCerrarModalYa } from '../Modal.js';
 import { CuantasLleva, FalloAlGuardar, LlevarArma, useManejo } from '../manejo.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
@@ -234,7 +234,7 @@ function Desafio({ rival }: { rival: BruteProfile }) {
 
 /** El boton del pie de la hoja: cierra la hoja y desafia con el elegido. */
 function DesafiarCon({ mio, alDesafiar }: { mio: BruteProfile; alDesafiar: () => void }) {
-  const cerrar = useCerrarModal();
+  const cerrar = useCerrarModalYa();
   return (
     <Boton
       tipo="principal"

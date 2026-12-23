@@ -68,6 +68,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'en la ficha tienen su propia pizarra, aparte de las rachas, y se distingue de un vistazo a quién le ganas (en oro) y quién te gana (a tiza).',
       },
+      {
+        tipo: 'arreglo',
+        sujeto: 'Ventanas',
+        texto: 'al cerrarlas se desvanecen, en vez de desaparecer de golpe.',
+      },
     ],
   },
   {

@@ -4964,10 +4964,9 @@ dialog {
  * penumbra, con cabecera, cuerpo con scroll propio y pie fijo con las acciones.
  */
 .modal {
-  --salida: 180ms;
+  --salida: 240ms;
   --sale-hacia: 14px;
 
-  /* El navegador solo lo fija mientras esta abierto: sin esto salta y se descoloca al irse. */
   position: fixed;
   inset: 0;
   flex-direction: column;
@@ -5277,39 +5276,26 @@ dialog {
   }
 
   /*
-   * Al cerrar se va por donde vino, algo mas rapido. El dialogo ya esta cerrado: `display` y
-   * `overlay` solo lo dejan a la vista, y encima de todo, mientras se desvanece. La entrada
+   * Al cerrar se va por donde vino, y Modal.tsx cierra el dialogo cuando acaba `modal-sale`. Con
+   * `ease-out`: con `ease-in` apenas cambiaba al principio y parecia un corte. La entrada
    * sigue en la lista, y la salida corre encima: se puede cerrar a medio abrir (la del final
    * del combate dura mas de 2 s) sin que salte ni aparezca de golpe lo que faltaba.
    */
-  .modal,
-  .modal::backdrop {
-    transition:
-      display var(--salida) allow-discrete,
-      overlay var(--salida) allow-discrete;
-  }
-
-  .modal:not([open]) {
+  .modal[data-yendose] {
     animation:
       var(--entrada),
-      modal-sale var(--salida) ease-in forwards;
+      modal-sale var(--salida) ease-out forwards;
   }
 
-  .modal:not([open])::backdrop {
+  .modal[data-yendose]::backdrop {
     animation:
       modal-velo 240ms ease-out backwards,
-      modal-velo-sale var(--salida) ease-in forwards;
-  }
-
-  /* La barra de scroll vuelve al final: si no, el modal da un salto de lado al irse. */
-  html:not(:has(dialog[open]:modal)) {
-    transition: overflow 180ms step-end allow-discrete;
+      modal-velo-sale var(--salida) ease-out forwards;
   }
 }
 
-/* Mientras se va no estorba: lo de detras ya se puede tocar. */
-.modal:not([open]),
-.modal:not([open])::backdrop {
+/* Mientras se va, un segundo toque no pulsa nada. */
+.modal[data-yendose] {
   pointer-events: none;
 }
 
