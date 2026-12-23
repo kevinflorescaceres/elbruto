@@ -7,6 +7,7 @@ import { poseEn } from './art/pelea.js';
 import plaza from './art/plaza.svg';
 import { animacion, REST, type Frame } from './art/poses.js';
 import { figuraDe } from './art/svg.js';
+import { Cinta } from './Cinta.js';
 import { segun } from './genero.js';
 import { textoGanadas } from './portada.js';
 
@@ -43,6 +44,8 @@ export function Cajon({
                   <b>{fila.name}</b>
                   <span>{textoGanadas(fila.wins)}</span>
                   <small>Nivel {fila.level}</small>
+                  {/* Tras el nombre: leida junto al puesto de hoy, se confunde con el. */}
+                  <Cinta cinta={fila.cinta} compacta />
                   {mios.has(fila.slug) && (
                     <span className="sello-mio">
                       {segun(fila.appearance.gender, 'tuyo', 'tuya')}

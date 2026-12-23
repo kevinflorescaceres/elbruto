@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FilaTramo, Rankings } from '@camorra/shared';
-import { miDelTramo, podioDe, porNivel, situacion } from './competencia.js';
+import {
+  miDelTramo,
+  podioDe,
+  porNivel,
+  situacion,
+  textoCinta,
+  textoPodios,
+} from './competencia.js';
 
 type Mio = Rankings['mios'][number];
 const mio = (parcial: Partial<Mio> = {}): Mio => ({
@@ -15,6 +22,7 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   quedan: 7,
   gratis: true,
   appearance: { gender: 'female' } as Mio['appearance'],
+  cinta: null,
   ...parcial,
 });
 
@@ -95,5 +103,20 @@ describe('porNivel', () => {
       { nivel: 10, filas: [c] },
     ]);
     expect(porNivel([])).toEqual([]);
+  });
+});
+
+describe('los premios', () => {
+  it('la cinta dice de que puesto es y que fue ayer', () => {
+    expect(textoCinta('oro')).toBe('Cinta de oro: 1.º ayer');
+    expect(textoCinta('plata')).toBe('Cinta de plata: 2.º ayer');
+    expect(textoCinta('bronce')).toBe('Cinta de bronce: 3.º ayer');
+  });
+
+  it('los podios, solo los que tiene', () => {
+    expect(textoPodios({ oro: 0, plata: 0, bronce: 0 })).toBeNull();
+    expect(textoPodios({ oro: 1, plata: 0, bronce: 0 })).toBe('1 oro');
+    expect(textoPodios({ oro: 0, plata: 2, bronce: 1 })).toBe('2 platas y 1 bronce');
+    expect(textoPodios({ oro: 3, plata: 1, bronce: 2 })).toBe('3 oros, 1 plata y 2 bronces');
   });
 });

@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useId } from 'react';
 import { Arma } from './art/Arma.js';
 import { Bicho } from './art/Bicho.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
+import { Cinta } from './Cinta.js';
 import { textoHistorial } from './rivalDetalle.js';
 import { SelloRacha } from './SelloRacha.js';
 import { cifraEnCombate, cuenta, ESTADISTICAS, record } from './ui.js';
@@ -52,6 +53,7 @@ export function TarjetaRival({
             <span className="rival-xp">+{xpPorPelea(yo.level, rival.level, true)} XP si ganas</span>
           )}
           <SelloRacha racha={rival.racha} />
+          <Cinta cinta={rival.cinta} />
           {puesto !== null && (
             <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
               <b>{puesto}.º</b> <small>del día</small>

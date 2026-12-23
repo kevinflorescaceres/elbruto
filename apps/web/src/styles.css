@@ -3465,6 +3465,130 @@ details.novedad-categoria[open] summary {
   background: var(--oro);
 }
 
+/* El premio de ayer: una escarapela, no una ficha. La ficha con metal es el puesto de hoy. */
+.cinta {
+  --metal: var(--bronce);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--e-1);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cinta[data-metal='plata'] {
+  --metal: var(--plata);
+}
+
+.cinta[data-metal='oro'] {
+  --metal: var(--oro);
+}
+
+.cinta svg {
+  width: 1.1rem;
+  height: auto;
+  stroke: var(--tinta);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.cinta-roseta,
+.cinta-colas {
+  fill: var(--metal);
+}
+
+.cinta-centro {
+  fill: var(--papel-claro);
+}
+
+.escalon .cinta {
+  position: absolute;
+  top: var(--e-1);
+  left: var(--e-1);
+}
+
+/* Bajo las solapas, que acaban en una linea. */
+.competencia > :first-child {
+  margin-top: var(--e-3);
+}
+
+/* El cartel del campeon de ayer: oro sobre madera, lo que se gana (The Cartel Rule). */
+.campeon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-2) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background:
+    radial-gradient(
+      circle at 0 50%,
+      color-mix(in srgb, var(--oro) 34%, transparent),
+      transparent 62%
+    ),
+    var(--madera);
+  color: var(--oro);
+  text-decoration: none;
+}
+
+.campeon:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.campeon:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: -6px;
+}
+
+.campeon .cara {
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--oro);
+}
+
+.campeon-quien {
+  display: grid;
+  line-height: 1.15;
+}
+
+.campeon-rotulo {
+  color: var(--papel-claro);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.campeon b {
+  overflow-wrap: anywhere;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h2);
+  font-weight: 800;
+}
+
+.campeon .cinta svg {
+  width: 2.4rem;
+}
+
+.rk-nombre-texto .cinta {
+  vertical-align: middle;
+}
+
+.ficha-premios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-1) var(--e-3);
+  margin: var(--e-1) 0 0;
+  font-size: var(--t-apoyo);
+}
+
 /* Un boton que se lee como enlace. Pequeño a la vista, 44 px para el dedo. */
 .boton-texto {
   display: inline-flex;
@@ -7572,16 +7696,27 @@ body:has(main.ancha) .pie-suelto {
   gap: var(--e-4);
 }
 
-.competencia .rk-panel {
+/* Campeon, podio y lista son una pieza: sin hueco ni esquinas entre ellos. */
+.puestos .rk-panel {
   margin-bottom: 0;
+}
+
+.puestos > :is(.campeon, .cajon) + :is(.cajon, .rk-panel) {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.puestos > :is(.campeon, .cajon):has(+ :is(.cajon, .rk-panel)) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .cajon {
   position: relative;
   overflow: hidden;
   border: var(--borde) solid var(--tinta);
-  border-top: 0;
-  border-radius: 0 0 var(--radio) var(--radio);
+  border-radius: var(--radio);
   background: var(--papel-hondo);
 }
 
@@ -7744,7 +7879,7 @@ body:has(main.ancha) .pie-suelto {
 
 .mi-situacion {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--e-3);
   padding: var(--e-3);
@@ -7834,8 +7969,7 @@ body:has(main.ancha) .pie-suelto {
   }
 
   .mi-situacion {
-    gap: var(--e-2) var(--e-3);
-    padding: var(--e-2) var(--e-3) var(--e-3);
+    gap: var(--e-2);
   }
 }
 

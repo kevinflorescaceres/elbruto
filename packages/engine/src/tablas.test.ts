@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ataquesQueQuedan,
+  cintaDePuesto,
   faltanParaPodio,
   tablasDelDia,
   tramoDeNivel,
@@ -177,4 +178,8 @@ describe('faltanParaPodio', () => {
     expect(faltanParaPodio(tabla, 'm3', 'yo')).toBeNull();
     expect(faltanParaPodio(tabla, 'm4', 'yo')).toBeNull();
   });
+});
+
+it('la cinta de cada puesto del podio', () => {
+  expect([1, 2, 3, 4].map(cintaDePuesto)).toEqual(['oro', 'plata', 'bronce', null]);
 });

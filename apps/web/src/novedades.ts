@@ -57,6 +57,12 @@ export const NOVEDADES: readonly Novedad[] = [
           'cada día, un podio para los niveles 1-8 y otro para el 9 o más. Cuentan las peleas que ganas atacando, una por rival, y entran tus dos mejores peleones. El ranking de siempre queda en su propia página.',
       },
       {
+        tipo: 'nuevo',
+        sujeto: 'Cintas',
+        texto:
+          'los tres primeros de cada competencia llevan una cinta de oro, plata o bronce todo el día siguiente, y su ficha guarda los podios que han hecho.',
+      },
+      {
         tipo: 'cambio',
         sujeto: 'Experiencia según el rival',
         texto:

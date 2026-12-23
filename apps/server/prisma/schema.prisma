@@ -145,6 +145,7 @@ model Brute {
   teamFights    TeamFightMember[]
   rachasRival   RachaRival[]      @relation("rachaDesde")
   rachasContra  RachaRival[]      @relation("rachaContra")
+  podios        Podio[]
 
   @@index([level])
   @@index([isBot, level])
@@ -284,4 +285,24 @@ model Feedback {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Los tres primeros de cada tramo, guardados al cerrar el dia (podios.ts).
+model Podio {
+  /// Dia de juego, "YYYY-MM-DD".
+  dia     String
+  /// TramoId del motor.
+  tramo   String
+  puesto  Int
+  bruteId String
+  brute   Brute  @relation(fields: [bruteId], references: [id], onDelete: Cascade)
+
+  @@id([dia, tramo, puesto])
+  @@index([bruteId])
+}
+
+/// Los dias ya cerrados, tambien los que no dejaron podio.
+model DiaCerrado {
+  dia       String   @id
+  cerradoEn DateTime @default(now())
 }

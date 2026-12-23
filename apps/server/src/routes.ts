@@ -54,7 +54,8 @@ import {
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
-import { tablasDeHoy } from './rankings.js';
+import { cintasDeAyer, podiosDe } from './podios.js';
+import { tablasDeHoy } from './tablas.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
@@ -348,8 +349,13 @@ export function registerRoutes(
     const row = await loadBrute(slug);
     // Los bots no compiten en el ranking ni llevan rachas: sin puesto ni detalle.
     if (row.isBot) return rowToProfile(row);
-    const [rank, rachas] = await Promise.all([puestoDe(row), detalleRachas(row)]);
-    return rowToProfile(row, { rank, rachas });
+    const [rank, rachas, cintas, podios] = await Promise.all([
+      puestoDe(row),
+      detalleRachas(row),
+      cintasDeAyer(),
+      podiosDe(row.id),
+    ]);
+    return rowToProfile(row, { rank, rachas, cinta: cintas.get(row.id), podios });
   });
 
   app.get('/api/ranking', async (request) => {
@@ -489,10 +495,11 @@ export function registerRoutes(
       ORDER BY "isBot" ASC, random() LIMIT ${ARENA_RIVALES}`;
 
     const ids = opponents.map((o) => o.id);
-    const [rows, tablas, rachas] = await Promise.all([
+    const [rows, tablas, rachas, cintas] = await Promise.all([
       prisma.brute.findMany({ where: { id: { in: ids } }, include: bruteInclude }),
       tablasDeHoy(),
       prisma.rachaRival.findMany({ where: { desdeId: row.id, contraId: { in: ids } } }),
+      cintasDeAyer(),
     ]);
     // El puesto de cada uno en su propia tabla, la de su tramo.
     const puestoPorId = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
@@ -508,7 +515,7 @@ export function registerRoutes(
         .map((o) => porId.get(o.id))
         .filter((r) => r !== undefined)
         .map((rival) => ({
-          ...rowToProfile(rival),
+          ...rowToProfile(rival, { cinta: cintas.get(rival.id) }),
           puestoHoy: puestoPorId.get(rival.id) ?? null,
           rachaContigo: rachaPorId.get(rival.id) ?? null,
         })),

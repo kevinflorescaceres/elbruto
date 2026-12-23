@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA, xpPorPelea } from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
+import { Cinta } from '../Cinta.js';
 import { SelloRacha } from '../SelloRacha.js';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, cuenta, record, TarjetaBoton, TusCifras } from '../ui.js';
@@ -346,6 +347,7 @@ function Rivales({ arena }: { arena: Arena }) {
                 {/* En la esquina: bajo el nombre hacian mas alta la tarjeta de quien los lleva. */}
                 <div className="rival-sellos">
                   <SelloRacha racha={rival.racha} />
+                  <Cinta cinta={rival.cinta} />
                   {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
                     <span className="marca-gigante">+{rival.level - yo.data.level} niveles</span>
                   )}

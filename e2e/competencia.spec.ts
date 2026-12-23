@@ -125,6 +125,39 @@ test('del cuarto en adelante, en lista', async ({ page, context }) => {
   await expect(page.locator('.rk-fila').first()).toContainText(/4\s*Cuatro/);
 });
 
+test('quien gano ayer se anuncia, y los del podio llevan su cinta', async ({ page, context }) => {
+  await crear(context);
+  await conTablas(page, (r) => {
+    const con = conPodio('Uno', 'Dos', 'Tres', 'Cuatro')(r);
+    return {
+      ...con,
+      tramos: con.tramos.map((t) => ({
+        ...t,
+        ganoAyer:
+          t.id === 'bajo' && t.filas[3] !== undefined
+            ? { name: 'Cuatro', slug: 'otro-4', appearance: t.filas[3].appearance }
+            : null,
+        filas: t.filas.map((f) => ({
+          ...f,
+          cinta: f.name === 'Cuatro' ? 'oro' : f.name === 'Uno' ? 'plata' : null,
+        })),
+      })),
+    };
+  });
+  await page.goto('/competencia?ver=bajo');
+  const anuncio = page.getByRole('link', { name: 'Campeón de ayer Cuatro' });
+  await expect(anuncio).toHaveAttribute('href', '/b/otro-4');
+  await expect(puestos(page).nth(0).getByRole('link')).toHaveAccessibleName(
+    /Cinta de plata: 2\.º ayer/,
+  );
+  await expect(page.locator('.rk-fila').first()).toHaveAccessibleName(/Cinta de oro: 1\.º ayer/);
+  await expect(page.locator('.cajon .cinta, .rk-fila .cinta')).toHaveCount(2);
+
+  // En el otro tramo no hubo podio: ni anuncio ni hueco.
+  await boton(page, /^Nivel 9 o más/).click();
+  await expect(anuncio).toHaveCount(0);
+});
+
 test('buscar pelea abre la arena encima', async ({ page, context }) => {
   await crear(context);
   await conTablas(page, conPodio('Otro'));
