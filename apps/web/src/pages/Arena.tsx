@@ -134,8 +134,10 @@ function useArena(slug: string, yo: Yo, vez: number) {
   useLayoutEffect(() => {
     if (antes.current > 0 && rivales.length > antes.current) {
       if (carrusel.activo) centrar(antes.current, true);
-      // «Mostrar mas» se apaga mientras carga y pierde el foco: sigue en el primero nuevo.
-      if (document.activeElement === document.body) enfocar(antes.current);
+      // «Mostrar mas» se apaga mientras carga y pierde el foco: sigue en el primero nuevo. Si
+      // la tanda llega antes del siguiente cuadro, el navegador aun no se lo ha quitado.
+      const foco = document.activeElement;
+      if (foco === document.body || foco?.closest('.mas-rivales') != null) enfocar(antes.current);
     }
     antes.current = rivales.length;
   }, [carrusel.activo, centrar, enfocar, rivales.length]);
