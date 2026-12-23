@@ -56,6 +56,12 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'cuando ya viste quién te atacó, pulsa «Ya lo vi» y la sección se va de la portada hasta que haya ataques nuevos.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Cuentas pendientes',
+        texto:
+          'en la ficha tienen su propia pizarra, aparte de las rachas, y se distingue de un vistazo a quién le ganas (en oro) y quién te gana (a tiza).',
+      },
     ],
   },
   {

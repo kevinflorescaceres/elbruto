@@ -7066,23 +7066,17 @@ body:has(main.ancha) .pie-suelto {
 }
 
 /*
- * Las rachas de la ficha: la racha en curso en la pizarra, y las cuentas con otros
- * peleones, todo a palotes en la misma pizarra, como en la pared de la taberna.
+ * Las rachas de la ficha: la racha en curso y, en otra pizarra con su rotulo, las
+ * cuentas con otros peleones; todo a palotes, como en la pared de la taberna.
  */
 .rachas-ficha {
   display: grid;
+  gap: var(--e-6);
 }
 
-/* Una sola pizarra: la racha arriba y, tras una raya de tiza, las cuentas. */
 .rachas-pizarra {
   display: grid;
   padding: var(--e-4) var(--e-5);
-}
-
-.rachas-tramo + .rachas-tramo {
-  margin-top: var(--e-4);
-  padding-top: var(--e-4);
-  border-top: 1px dashed var(--tiza-raya);
 }
 
 .rachas-ahora {
@@ -7203,31 +7197,25 @@ body:has(main.ancha) .pie-suelto {
   stroke-dasharray: 0.16 0.08;
 }
 
-.cuentas-titulo {
-  margin: 0 0 var(--e-3);
-  font-family: var(--letra-cuerpo);
-  font-size: var(--t-meta);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tiza-suave);
-}
-
 .cuentas {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   align-items: start;
-  gap: var(--e-4) var(--e-6);
+  gap: var(--e-6) var(--e-8);
 }
 
-/* Los titulos, todos a tiza; el oro, solo en los palotes de lo ganado. */
+/* Cada bando, bajo su titulo y su raya: en oro lo ganado, a tiza lo perdido. El titulo
+   va mas grande que los nombres, para que no parezca uno mas de la lista. */
 .cuenta-titulo {
-  margin: 0 0 var(--e-2);
+  margin: 0 0 var(--e-3);
+  padding-bottom: var(--e-1);
+  border-bottom: var(--borde) solid currentcolor;
   font-family: var(--letra-titulo);
-  font-size: var(--t-cuerpo);
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
 }
 
+.cuenta-domina .cuenta-titulo,
 .cuenta-domina .palotes {
   color: var(--oro);
 }
