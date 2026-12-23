@@ -107,7 +107,6 @@ export function textoPodio(faltan: number | null): string | null {
   return faltan === 1 ? 'a una victoria del podio' : `a ${faltan} victorias del podio`;
 }
 
-export type VistaTramo = TramoId;
 type Mio = Rankings['mios'][number];
 
 export function textoTramo({ desde, hasta }: { desde: number; hasta: number | null }): string {

@@ -199,7 +199,7 @@ actuar y la madera y el oro para premiar.
 ### Named Rules
 
 **The Cartel Rule.** La madera con letra de oro es el color de lo que se gana: la barra superior, el
-cartel de la pantalla, los nombres en el escenario, el podio y el nivel al subir. Nunca decora. Las
+cartel de la pantalla, los nombres en el escenario, el podio, el nivel al subir y la solapa activa (`.solapas`), que cuelga de ese cartel. Nunca decora. Las
 rachas de victorias tienen dos escalones por debajo del oro: bronce (3 seguidas) y plata (5); el oro
 queda para las 10. Así en el sello de racha (ranking y arena) y en la tablilla de la ficha.
 

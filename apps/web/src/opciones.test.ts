@@ -42,9 +42,11 @@ describe('opciones', () => {
   });
 
   it('lo guardado antes de carruselRivales activa el carrusel', () => {
-    expect(
-      leerOpciones(memoria('{"novedadesAlEntrar":false,"peleasAlEntrar":false}')),
-    ).toEqual({ novedadesAlEntrar: false, peleasAlEntrar: false, carruselRivales: true });
+    expect(leerOpciones(memoria('{"novedadesAlEntrar":false,"peleasAlEntrar":false}'))).toEqual({
+      novedadesAlEntrar: false,
+      peleasAlEntrar: false,
+      carruselRivales: true,
+    });
   });
 
   it('JSON roto o de otra forma: las de por defecto', () => {

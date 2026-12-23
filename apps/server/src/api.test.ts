@@ -854,6 +854,8 @@ describe('razones para volver', () => {
     expect(slugs).not.toContain('bot-altisimo');
     expect(slugs.indexOf(fuerte.slug)).toBeLessThan(slugs.indexOf(flojo.slug));
     expect(res.body.brutes[0].rank).toBe(1);
+    const row = await prisma.brute.findUniqueOrThrow({ where: { slug: fuerte.slug } });
+    expect(res.body.brutes[0].appearance).toEqual(row.appearance);
     expect(res.body.total).toBe(2);
   });
 

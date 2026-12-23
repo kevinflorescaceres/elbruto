@@ -52,9 +52,9 @@ export const NOVEDADES: readonly Novedad[] = [
     puntos: [
       {
         tipo: 'nuevo',
-        sujeto: 'Rankings por nivel',
+        sujeto: 'Competencia del día',
         texto:
-          'la tabla del día se divide en niveles 1-8 y 9 o más. Cuentan las peleas que ganas atacando, una por rival, y entran tus dos mejores peleones.',
+          'cada día, un podio para los niveles 1-8 y otro para el 9 o más. Cuentan las peleas que ganas atacando, una por rival, y entran tus dos mejores peleones. El ranking de siempre queda en su propia página.',
       },
       {
         tipo: 'cambio',

@@ -3645,20 +3645,12 @@ details.novedad-categoria[open] summary {
   overflow: hidden;
 }
 
-.rk-cabecera,
 .rk-fila {
   display: grid;
   grid-template-columns: 34px 1fr auto;
   align-items: center;
   gap: var(--e-3);
   padding: var(--e-2) var(--e-3);
-}
-
-.rk-cabecera {
-  background: var(--papel-hondo);
-  border-bottom: var(--borde) solid var(--tinta);
-  font-size: var(--t-meta);
-  color: var(--tinta-suave);
 }
 
 /* La fila entera es el enlace: a 390 px el objetivo tactil es la fila. */
@@ -3764,6 +3756,8 @@ details.novedad-categoria[open] summary {
 }
 
 .rk-propia .rk-fila {
+  box-sizing: border-box;
+  min-height: var(--toque);
   max-width: 52rem;
   margin: 0 auto;
   border: 0;
@@ -4724,7 +4718,6 @@ a.boton {
 
 @media (min-width: 48rem) {
   /* Cuatro columnas de siempre: nivel y record dejan de ir apilados. */
-  .rk-cabecera,
   .rk-fila {
     /* El record va entero ("5 victorias · 1 derrota"): en 6rem partia en dos. */
     grid-template-columns: 44px 1fr 6rem auto;
@@ -4924,6 +4917,62 @@ a.boton {
 .pestanas .boton[aria-pressed='true']:hover:not(:disabled) {
   background: var(--acento);
   color: var(--papel-claro);
+}
+
+/*
+ * Solapas: el filtro de la arena y los niveles de la competencia. Es un filtro (aria-pressed),
+ * no pestanas con paneles. Cuelgan de un liston de madera, y la activa es de la misma tabla.
+ */
+.solapas {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--e-1);
+  margin-bottom: var(--e-4);
+  border-bottom: var(--e-1) solid var(--madera);
+}
+
+.solapas button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--toque);
+  padding: var(--e-1) var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-bottom: 0;
+  border-radius: var(--e-1) var(--e-1) 0 0;
+  background: var(--papel-hondo);
+  color: var(--tinta-suave);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-cuerpo);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.solapas button[aria-pressed='true'] {
+  background: var(--madera);
+  color: var(--oro);
+}
+
+/* Por dentro: arriba lo cortaba el modal de la arena. */
+.solapas button:focus-visible {
+  outline-offset: -5px;
+}
+
+.solapas button[aria-pressed='true']:focus-visible {
+  outline-color: var(--oro);
+}
+
+.solapas small {
+  font-size: var(--t-meta);
+}
+
+@media (hover: hover) {
+  .solapas button:hover:not([aria-pressed='true']) {
+    background: var(--papel-claro);
+    color: var(--tinta);
+  }
 }
 
 /* Un ajuste de /opciones con su casilla: toda la fila es zona de toque. (.opcion es la
@@ -7468,27 +7517,394 @@ body:has(main.ancha) .pie-suelto {
   padding-left: 1.25em;
 }
 
-/* Tres en una fila, con como voy debajo del nombre, tambien a 360. */
-.pestanas-ranking .boton {
+/* --- La competencia de hoy (Competencia.tsx, Cajon.tsx, MiSituacion.tsx) --- */
+
+/* Las solapas, pegadas al cajon: es la tabla de la que cuelga la escena. */
+.cierre {
+  display: block;
+}
+
+.solapas.de-niveles {
+  margin-bottom: 0;
+}
+
+.solapas.de-niveles button {
   flex: 1 1 0;
+  min-height: 52px;
+  padding-inline: var(--e-1);
+}
+
+.competencia {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.competencia .rk-panel {
+  margin-bottom: 0;
+}
+
+.cajon {
+  position: relative;
+  overflow: hidden;
+  border: var(--borde) solid var(--tinta);
+  border-top: 0;
+  border-radius: 0 0 var(--radio) var(--radio);
+  background: var(--papel-hondo);
+}
+
+/* La plaza, apagada: lo que se mira son ellos. */
+.cajon > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+  opacity: 0.55;
+}
+
+.cajon ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: end;
+  max-width: 37rem;
+  margin: 0 auto;
+  padding: var(--e-4) var(--e-2) 0;
+  list-style: none;
+}
+
+.cajon li:nth-child(2) {
+  order: -1;
+}
+
+.cajon li,
+.cajon li > a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding-inline: var(--e-1);
-  font-size: var(--t-apoyo);
+  color: inherit;
+  text-decoration: none;
+}
+
+.cajon li > a {
+  width: 100%;
+}
+
+.cajon li > a:focus-visible {
+  outline: none;
+}
+
+/* En oro y sobre la madera: el acento ahi no se ve. */
+.cajon li > a:focus-visible .escalon {
+  outline: 3px solid var(--oro);
+  outline-offset: -6px;
+}
+
+.cajon-figura {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  /* Los pies pisan el escalon. */
+  margin-bottom: calc(-1 * var(--e-2));
+  overflow: visible;
+}
+
+.cajon li:first-child .cajon-figura {
+  max-width: 172px;
+}
+
+/* Alto fijo, con sitio para un nombre de dos lineas: si creciera, el tercero alcanzaba al segundo. */
+.escalon {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--e-2) var(--e-1) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-bottom: 0;
+  background: var(--madera);
+  color: var(--papel-claro);
+  text-align: center;
   line-height: 1.2;
 }
 
-.pestanas-ranking small {
-  font-weight: 400;
+.cajon li:first-child .escalon {
+  height: 178px;
+}
+
+.cajon li:nth-child(2) .escalon {
+  height: 160px;
+}
+
+.cajon li:nth-child(3) .escalon {
+  height: 144px;
+}
+
+.escalon-puesto {
+  color: var(--oro);
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  font-size: var(--t-h1);
+  line-height: 1;
+}
+
+.cajon li:first-child .escalon-puesto {
+  font-size: var(--t-cifra);
+}
+
+.escalon b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-cuerpo);
+}
+
+.escalon small {
+  font-size: var(--t-meta);
+}
+
+/* Marca los mios donde no hay fondo de fila que lo diga. */
+.sello-mio {
+  padding: 0 var(--e-1);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  font-size: var(--t-meta);
+  line-height: 1.3;
+}
+
+.escalon .sello-mio {
+  position: absolute;
+  top: calc(-1 * var(--borde));
+  right: calc(-1 * var(--borde));
+}
+
+.cajon-libre {
+  box-sizing: border-box;
+  width: 88px;
+  margin-bottom: var(--e-3);
+  padding: var(--e-4) var(--e-1);
+  border: var(--borde) dashed var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .cajon li > a:hover b {
+    text-decoration: underline;
+  }
+}
+
+.mi-situacion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+}
+
+.mi-situacion.sin-cara {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mi-situacion .cara {
+  width: 52px;
+  height: 52px;
+}
+
+.mi-situacion p {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.mi-situacion b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-entrada);
+}
+
+.mi-situacion > :is(.boton, .buscar-bloqueado) {
+  grid-column: 1 / -1;
+  justify-content: center;
+  text-align: center;
 }
 
 @media (min-width: 48rem) {
-  .pestanas-ranking .boton {
-    flex: 0 1 auto;
-    padding-inline: var(--e-4);
-    font-size: inherit;
+  .solapas.de-niveles button {
+    flex: 0 0 12rem;
+  }
+
+  .escalon b {
+    font-size: var(--t-entrada);
+  }
+
+  .mi-situacion {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .mi-situacion.sin-cara {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .mi-situacion > :is(.boton, .buscar-bloqueado) {
+    grid-column: auto;
+  }
+}
+
+/* En el telefono, que el boton de pelear quepa sin desplazar. */
+@media (max-width: 47.99rem) {
+  .cabecera:has(+ main > .de-niveles) .cabecera-dentro {
+    padding-block: var(--e-3);
+  }
+
+  .cabecera:has(+ main > .de-niveles) .volver {
+    margin-bottom: var(--e-1);
+  }
+
+  .cabecera:has(+ main > .de-niveles) h1 {
+    font-size: var(--t-h2);
+  }
+
+  .cabecera:has(+ main > .de-niveles) .cabecera-bajada {
+    margin-top: var(--e-1);
+    font-size: var(--t-apoyo);
+  }
+
+  .cabecera + main:has(> .de-niveles) {
+    padding-top: var(--e-3);
+  }
+
+  .competencia {
+    gap: var(--e-3);
+  }
+
+  .cajon ol {
+    padding-top: var(--e-2);
+  }
+
+  .mi-situacion {
+    gap: var(--e-2) var(--e-3);
+    padding: var(--e-2) var(--e-3) var(--e-3);
+  }
+}
+
+/* --- El ranking de siempre (Ranking.tsx) --- */
+
+.jefe {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e-4);
+  padding-bottom: var(--e-4);
+  border-bottom: var(--borde) solid var(--tinta);
+  color: inherit;
+  text-decoration: none;
+}
+
+.jefe .cara {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 6px solid var(--madera);
+  outline: var(--borde) solid var(--tinta);
+}
+
+.jefe h2 {
+  margin: var(--e-1) 0;
+  overflow-wrap: anywhere;
+  font-size: var(--t-h1);
+}
+
+.jefe-puesto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-1) var(--e-2);
+}
+
+.jefe dl {
+  display: flex;
+  gap: var(--e-4);
+  margin: 0;
+}
+
+.jefe dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.jefe dt {
+  font-size: var(--t-meta);
+  line-height: 1.1;
+}
+
+.jefe dd {
+  margin: 0;
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  font-size: var(--t-h2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+@media (hover: hover) {
+  .jefe:hover h2 {
+    text-decoration: underline;
+  }
+}
+
+.rk-grupo {
+  margin-top: var(--e-5);
+}
+
+.rk-grupo h2 {
+  margin: 0 0 var(--e-2);
+  font-size: var(--t-h3);
+}
+
+.rk-grupo .rk-panel {
+  margin-bottom: 0;
+}
+
+.rk-grupo:last-of-type {
+  margin-bottom: var(--e-8);
+}
+
+@media (min-width: 48rem) {
+  .jefe {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: var(--e-8);
+  }
+
+  .jefe h2 {
+    font-size: var(--t-cartel);
+  }
+
+  .jefe dl {
+    gap: var(--e-8);
+  }
+
+  .jefe dd {
+    font-size: var(--t-cifra);
   }
 }
 

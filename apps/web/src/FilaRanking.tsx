@@ -1,11 +1,10 @@
-/** Una fila de ranking: la de siempre (/ranking) y la del dia (portada). */
+/** Una fila de tabla: la de siempre (/ranking) y las de hoy (/competencia y la portada). */
 import { Link } from 'react-router';
 import type { Appearance } from '@camorra/engine';
 import { Cara } from './Cara.js';
 import { SelloRacha } from './SelloRacha.js';
 import { segun } from './genero.js';
 import { textoGanadas } from './portada.js';
-import { record } from './ui.js';
 
 export interface Fila {
   /** Nulo solo en mi fila aparte: hoy no tiene puesto. */
@@ -18,14 +17,25 @@ export interface Fila {
   racha?: number | null;
 }
 
-/** Nivel y récord apilados: es lo que permite pasar de cuatro columnas a tres. */
-export function Marcador({ fila, delDia = false }: { fila: Fila; delDia?: boolean }) {
+/**
+ * Los dos renglones de la derecha. `dia`: solo cuentan las ganadas, el record despistaria.
+ * `historico`: sin el nivel, que ya lo dice el titulo de su grupo.
+ */
+export type Dato = 'record' | 'dia' | 'historico';
+
+function Marcador({ fila: { level, wins, losses }, dato = 'record' }: { fila: Fila; dato?: Dato }) {
+  const nivel = `Nivel ${level}`;
+  const ganadas = textoGanadas(wins);
+  const perdidas = losses === 1 ? '1 perdida' : `${losses} perdidas`;
+  const [arriba, abajo] = {
+    record: [nivel, `${ganadas} · ${perdidas}`],
+    dia: [ganadas, nivel],
+    historico: [ganadas, perdidas],
+  }[dato];
   return (
     <span className="rk-marcador">
-      <span className="rk-nivel">Nivel {fila.level}</span>
-      <span className="apagado">
-        {delDia ? textoGanadas(fila.wins) : record(fila.wins, fila.losses)}
-      </span>
+      <span className="rk-nivel">{arriba}</span>
+      <span className="apagado">{abajo}</span>
     </span>
   );
 }
@@ -35,16 +45,15 @@ export function FilaRanking({
   mia,
   etiqueta,
   cara,
-  delDia = false,
+  dato = 'record',
 }: {
   fila: Fila;
   mia: boolean;
   /** Tras el nombre, apagada: «· Tu peleón». */
   etiqueta?: string;
-  /** En la tabla del dia, con la cara delante del nombre. */
-  cara?: Appearance;
-  /** En la tabla del dia solo cuentan las ganadas: el record despistaria. */
-  delDia?: boolean;
+  /** Delante del nombre. */
+  cara?: Appearance | undefined;
+  dato?: Dato;
 }) {
   // La fila entera es el enlace: a 390 px el objetivo tactil es la fila.
   return (
@@ -59,7 +68,9 @@ export function FilaRanking({
           (fila.rank ?? '–')
         )}
       </span>
-      {cara !== undefined && <Cara appearance={cara} slug={fila.slug} />}
+      {cara !== undefined && (
+        <Cara appearance={cara} slug={fila.slug} alVerse={dato === 'historico'} />
+      )}
       <span className="rk-nombre rk-con-sello">
         <span className="rk-nombre-texto">
           {fila.name}
@@ -76,7 +87,7 @@ export function FilaRanking({
         </span>
         <SelloRacha racha={fila.racha ?? null} />
       </span>
-      <Marcador fila={fila} delDia={delDia} />
+      <Marcador fila={fila} dato={dato} />
     </Link>
   );
 }

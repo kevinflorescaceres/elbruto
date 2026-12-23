@@ -1,0 +1,69 @@
+/** Lo que decide que se ve en /competencia y /ranking, sin React. */
+import { PELEONES_POR_PERSONA, PODIO, type TramoId } from '@camorra/engine';
+import type { FilaTramo, Rankings } from '@camorra/shared';
+import { textoPodio } from './portada.js';
+
+type Mio = Rankings['mios'][number];
+
+/** Los puestos del podio, del primero al tercero. Nulo: libre. */
+export function podioDe(filas: readonly FilaTramo[]): (FilaTramo | null)[] {
+  return Array.from({ length: PODIO }, (_, i) => filas[i] ?? null);
+}
+
+/** De quien se cuenta como va: el ultimo visto o, si no es de este tramo, el mejor de ahi. */
+export function miDelTramo(
+  mios: readonly Mio[],
+  tramo: TramoId,
+  visto: string | null,
+): Mio | undefined {
+  const deAqui = mios.filter((m) => m.tramo === tramo);
+  return deAqui.find((m) => m.slug === visto) ?? deAqui[0];
+}
+
+function leQuedan({ quedan, gratis }: Mio): string {
+  if (quedan > 1) return `Le quedan ${quedan} ataques`;
+  return gratis ? 'Le queda la gratis' : 'Le queda 1 ataque';
+}
+
+/**
+ * Como va en la tabla, en una frase, y si atacar aun le sirve para el podio. `mios`, todos:
+ * si ya van delante los que caben, el motivo es ese y no que le falten ataques.
+ */
+export function situacion(
+  mio: Mio,
+  mios: readonly Mio[],
+): {
+  texto: string;
+  puedeSubir: boolean;
+} {
+  const { rank, faltan, quedan, tramo } = mio;
+  const conPuesto = mios.filter((m) => m.tramo === tramo && m.rank !== null).length;
+  if (rank === null && faltan === null && conPuesto >= PELEONES_POR_PERSONA)
+    return { texto: 'Ya van dos tuyos en la tabla, y solo entran dos.', puedeSubir: false };
+  const va = rank === null ? null : `Va ${rank}.º`;
+  if (faltan === 0)
+    return quedan === 0
+      ? { texto: `${va} y ya no le quedan ataques que cuenten.`, puedeSubir: false }
+      : { texto: `${va}. ${leQuedan(mio)} para defenderlo.`, puedeSubir: true };
+  const lejos = textoPodio(faltan);
+  if (lejos === null)
+    return {
+      texto: `${va === null ? '' : `${va}. `}Hoy ya no llega al podio.`,
+      puedeSubir: false,
+    };
+  const donde = va === null ? `A${lejos.slice(1)}` : `${va}, ${lejos}`;
+  return { texto: `${donde}. ${leQuedan(mio)}.`, puedeSubir: true };
+}
+
+/** Las filas seguidas del mismo nivel, juntas. El ranking ya viene ordenado por nivel. */
+export function porNivel<T extends { level: number }>(
+  filas: readonly T[],
+): { nivel: number; filas: T[] }[] {
+  const grupos: { nivel: number; filas: T[] }[] = [];
+  for (const fila of filas) {
+    const ultimo = grupos.at(-1);
+    if (ultimo?.nivel === fila.level) ultimo.filas.push(fila);
+    else grupos.push({ nivel: fila.level, filas: [fila] });
+  }
+  return grupos;
+}

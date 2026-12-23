@@ -65,7 +65,16 @@ it('las paginas no se guardan en ninguna cache: llevan dentro los datos de quien
 it('las paginas que pinta el frontend responden 200, y lo inventado 404', async () => {
   // El HTML es el mismo, pero el estado lo leen las vistas previas de WhatsApp,
   // los buscadores y los monitores: /ranking respondia 404 y se daba por rota.
-  for (const ruta of ['/', '/ranking', '/legal', '/novedades', '/glosario', '/claim', '/entrar']) {
+  for (const ruta of [
+    '/',
+    '/competencia',
+    '/ranking',
+    '/legal',
+    '/novedades',
+    '/glosario',
+    '/claim',
+    '/entrar',
+  ]) {
     const res = await app.inject({ url: ruta });
     expect(res.statusCode, ruta).toBe(200);
     expect(res.headers['content-type']).toContain('text/html');

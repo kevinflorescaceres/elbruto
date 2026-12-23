@@ -1,76 +1,33 @@
+/** El ranking de siempre: acumula y no cierra. Lo de hoy va en `Competencia.tsx`. */
 import { useQuery } from '@tanstack/react-query';
-import { TRAMOS } from '@camorra/engine';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
+import type { Ranking } from '@camorra/shared';
+import { Cara } from '../Cara.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api } from '../api.js';
+import { porNivel } from '../competencia.js';
 import { useMe } from '../hooks.js';
 import { SelloRacha } from '../SelloRacha.js';
-import { FilaRanking, Marcador } from '../FilaRanking.js';
+import { FilaRanking } from '../FilaRanking.js';
 import { segun } from '../genero.js';
-import { textoMiTramo, textoTramo, tramoInicial } from '../portada.js';
-import { RankingDeHoy } from '../RankingDeHoy.js';
 import { Boton, Pagina, useVolverAPortada } from '../ui.js';
-import { ultimoVisto } from '../ultimoVisto.js';
 
-const SIEMPRE = 'siempre';
-
-/**
- * `?ver=`: un tramo de hoy o la de siempre; sin nada, el tramo que toque. El filtro es el
- * mismo en todas las vistas: si se desmontara al cambiar, el foco se perderia.
- */
 export function RankingPage() {
-  const [params] = useSearchParams();
-  const ver = params.get('ver');
   const volver = useVolverAPortada();
-  const siempre = ver === SIEMPRE;
   return (
     <Pagina
       volver={volver}
-      cabecera={{ titulo: siempre ? 'Los más temidos' : 'Los que más pegan hoy' }}
+      cabecera={{
+        titulo: 'Los más temidos',
+        bajada: 'El ranking de siempre: primero el nivel, después las victorias.',
+      }}
     >
-      <FiltroRanking />
-      {siempre ? (
-        <RankingDeSiempre />
-      ) : (
-        <RankingDeHoy ver={TRAMOS.find((t) => t.id === ver)?.id ?? null} />
-      )}
+      <Tabla />
     </Pagina>
   );
 }
 
-/** Las tablas de hoy y la de siempre. La vista va en la direccion: recargar o volver la conserva. */
-function FiltroRanking() {
-  const [params, setParams] = useSearchParams();
-  const { data } = useQuery({ queryKey: ['rankings'], queryFn: api.rankings });
-  const pedida = params.get('ver');
-  const valida = pedida === SIEMPRE || TRAMOS.some((t) => t.id === pedida);
-  const porDefecto = data === undefined ? null : tramoInicial(data, ultimoVisto());
-  const activa = valida ? pedida : porDefecto;
-  const boton = (id: string, texto: string, nota: string | null) => (
-    <button
-      key={id}
-      type="button"
-      className="boton"
-      aria-pressed={activa === id}
-      onClick={() => {
-        if (activa !== id) setParams({ ver: id });
-      }}
-    >
-      <span>{texto}</span>
-      {nota !== null && <small>{nota}</small>}
-    </button>
-  );
-  return (
-    <div className="pestanas pestanas-ranking" role="group" aria-label="Qué ranking ver">
-      {TRAMOS.map((t) =>
-        boton(t.id, textoTramo(t), data === undefined ? null : textoMiTramo(data.mios, t.id)),
-      )}
-      {boton(SIEMPRE, 'De siempre', null)}
-    </div>
-  );
-}
-
-function RankingDeSiempre() {
+function Tabla() {
   const ranking = useQuery({ queryKey: ['ranking'], queryFn: api.ranking });
   const me = useMe();
 
@@ -84,7 +41,7 @@ function RankingDeSiempre() {
 
   const mios = new Set(me.data?.brutes.map((b) => b.slug) ?? []);
 
-  if (ranking.isPending) return <Esqueleto forma="ranking" />;
+  if (ranking.isPending) return <Esqueleto forma="lista" />;
 
   if (ranking.error)
     return (
@@ -95,50 +52,86 @@ function RankingDeSiempre() {
     );
 
   const yo = propio.data;
+  const [jefe, ...resto] = ranking.data.brutes;
 
   return (
     <>
-      {ranking.data.brutes.length === 0 ? (
-        <p className="apagado">Todavía no hay nadie. Sé el primero.</p>
-      ) : (
-        <div className="rk-panel">
-          <div className="rk-cabecera" aria-hidden="true">
-            <span className="rk-puesto">#</span>
-            <span className="rk-nombre">Peleón</span>
-            <span className="rk-marcador">Nivel y récord</span>
-          </div>
-          {ranking.data.brutes.map((b) => (
-            <FilaRanking key={b.slug} fila={b} mia={mios.has(b.slug)} />
-          ))}
+      {jefe === undefined ? (
+        <div className="fila">
+          <p>Todavía no hay nadie. Sé el primero.</p>
+          <Link to="/" className="boton principal">
+            Crea tu peleón
+          </Link>
         </div>
+      ) : (
+        <Jefe fila={jefe} mio={mios.has(jefe.slug)} />
       )}
+      {porNivel(resto).map(({ nivel, filas }) => (
+        <section key={nivel} className="rk-grupo" aria-labelledby={`nivel-${nivel}`}>
+          <h2 id={`nivel-${nivel}`}>Nivel {nivel}</h2>
+          <div className="rk-panel">
+            {filas.map((b) => (
+              <FilaRanking
+                key={b.slug}
+                fila={b}
+                mia={mios.has(b.slug)}
+                cara={b.appearance}
+                dato="historico"
+              />
+            ))}
+          </div>
+        </section>
+      ))}
 
       {yo !== undefined && yo.rank !== null && (
         <div className="rk-propia">
-          <Link to={`/b/${yo.slug}`} className="rk-fila mia">
-            <span className="rk-puesto">{yo.rank}</span>
-            <span className="rk-nombre rk-con-sello">
-              <span className="rk-nombre-texto">
-                {yo.name}
-                <span className="apagado rk-etiqueta">
-                  {' · Tu '}
-                  {segun(
-                    me.data?.brutes.find((b) => b.slug === yo.slug)?.appearance.gender,
-                    'peleón',
-                    'peleona',
-                  )}
-                </span>
-              </span>
-              <SelloRacha racha={yo.racha} />
-            </span>
-            <Marcador fila={{ ...yo, rank: yo.rank }} />
-          </Link>
+          <FilaRanking
+            fila={yo}
+            mia
+            cara={yo.appearance}
+            etiqueta={segun(yo.appearance.gender, 'Tu peleón', 'Tu peleona')}
+          />
         </div>
       )}
 
-      {/* Al pie: arriba empujaba el filtro al cambiar de vista. */}
-      <p className="apagado">{cuantosHay(ranking.data.total, ranking.data.brutes.length)}</p>
+      {jefe !== undefined && (
+        <p className="apagado">{cuantosHay(ranking.data.total, ranking.data.brutes.length)}</p>
+      )}
     </>
+  );
+}
+
+/** El primero, con su retrato en marco. */
+function Jefe({ fila, mio }: { fila: Ranking['brutes'][number]; mio: boolean }) {
+  const cifras = [
+    ['nivel', fila.level],
+    ['ganadas', fila.wins],
+    ['perdidas', fila.losses],
+  ] as const;
+  return (
+    <Link to={`/b/${fila.slug}`} className="jefe">
+      <Cara appearance={fila.appearance} slug={fila.slug} />
+      <div>
+        <span className="jefe-puesto">
+          <span className="cartel">1.º de la calle</span>
+          <SelloRacha racha={fila.racha} />
+          {mio && (
+            <span className="sello-mio">
+              {segun(fila.appearance.gender, 'Tu peleón', 'Tu peleona')}
+            </span>
+          )}
+        </span>
+        <h2>{fila.name}</h2>
+        <dl>
+          {cifras.map(([texto, valor]) => (
+            <div key={texto}>
+              <dt>{texto}</dt>
+              <dd>{valor}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Link>
   );
 }
 

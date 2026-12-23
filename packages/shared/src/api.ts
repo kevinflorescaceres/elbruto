@@ -349,6 +349,7 @@ export const rankingSchema = z.object({
       losses: z.number().int().nonnegative(),
       /** Solo desde RACHA_VISIBLE victorias seguidas. */
       racha: z.number().int().positive().nullable(),
+      appearance: appearanceSchema,
     }),
   ),
   total: z.number().int().nonnegative(),
@@ -446,6 +447,10 @@ export const rankingsSchema = z.object({
       tramo: tramoIdSchema,
       /** Victorias que faltan para el podio; 0 dentro, nulo si hoy ya no llega. */
       faltan: z.number().int().nonnegative().nullable(),
+      /** Ataques que aun le cuentan para la tabla. */
+      quedan: z.number().int().nonnegative(),
+      /** Uno de ellos es la gratis, contra su rival del dia. */
+      gratis: z.boolean(),
     }),
   ),
   /** Cuando se cierra el dia. */
@@ -491,6 +496,7 @@ export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
+export type Ranking = z.infer<typeof rankingSchema>;
 export type Rankings = z.infer<typeof rankingsSchema>;
 export type FilaTramo = z.infer<typeof filaTramoSchema>;
 export type Recomendada = z.infer<typeof recomendadaSchema>;
