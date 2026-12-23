@@ -58,6 +58,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Rival del día',
+        texto:
+          'si tu peleón sube de nivel antes de usar su pelea gratis, le toca otro rival, a la altura de su nuevo nivel.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Buscar pelea en el móvil',
         texto:
           'los rivales se abren en una ventana encima de donde estés, y arriba ves con qué peleón sales. Al cerrar, con la equis, tocando fuera o yendo atrás, sigues en el mismo sitio de la página.',

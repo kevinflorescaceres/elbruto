@@ -621,6 +621,8 @@ export function registerRoutes(
           losses: won ? undefined : { increment: 1 },
           fightsToday,
           lastFightDay: today,
+          // Al subir de nivel toca otro rival del dia: `rivalDeHoy` lo elige sin repetir a este.
+          rivalDia: grown.levelsGained > 0 ? null : undefined,
           ...rachas.a,
         },
       });

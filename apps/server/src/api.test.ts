@@ -1854,6 +1854,55 @@ describe('recomendadas', () => {
     const segundo = await newFighter('queda');
     expect(await gratisDe(yo)).toBe(segundo.slug);
   });
+
+  /** Le deja a un punto de subir y pelea contra `contra`: gane o pierda, sube a nivel 2. */
+  async function subirANivel2(yo: Luchador, contra: string) {
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { xp: 4 } });
+    expect((await pelear(yo, contra)).body.leveledUp).toBe(true);
+    const mejora = await yo.browser.call('POST', `/api/brutes/${yo.slug}/level-up`, {
+      choiceIndex: 0,
+    });
+    expect(mejora.status).toBe(200);
+  }
+
+  it('al subir de nivel sin usar la gratis, sale otro rival y el de antes ya no es gratis', async () => {
+    const yo = await newFighter('ascendido');
+    const antes = await newFighter('rivalviejo');
+    expect(await gratisDe(yo)).toBe(antes.slug);
+    const saco = await newFighter('sacosubida');
+    const nuevo = await newFighter('rivalnuevo');
+    // El de antes tambien sube: seguiria encajando, pero toca uno nuevo.
+    await prisma.brute.updateMany({
+      where: { slug: { in: [antes.slug, nuevo.slug] } },
+      data: { level: 2 },
+    });
+    await subirANivel2(yo, saco.slug);
+
+    const pelea = await pelear(yo, antes.slug);
+    const guardada = await prisma.fight.findUniqueOrThrow({ where: { id: pelea.body.fightId } });
+    expect(guardada.rivalDelDia).toBe(false);
+    expect(await gratisDe(yo)).toBe(nuevo.slug);
+    expect(await gratisDe(yo)).toBe(nuevo.slug);
+  });
+
+  it('al subir de nivel sin nadie mas a quien elegir, sigue el mismo rival', async () => {
+    const yo = await newFighter('sinrelevo');
+    const unico = await newFighter('unicorival');
+    expect(await gratisDe(yo)).toBe(unico.slug);
+    const saco = await newFighter('sacorelevo');
+    await prisma.brute.update({ where: { slug: unico.slug }, data: { level: 2 } });
+    await subirANivel2(yo, saco.slug);
+    expect(await gratisDe(yo)).toBe(unico.slug);
+  });
+
+  it('subir de nivel con la gratis no da otra gratis', async () => {
+    const yo = await newFighter('unasola');
+    const rival = await newFighter('rivalunico');
+    expect(await gratisDe(yo)).toBe(rival.slug);
+    await subirANivel2(yo, rival.slug);
+    await crearBot('bot-de-dos', 2);
+    expect(await gratisDe(yo)).toBeUndefined();
+  });
 });
 
 describe('arena: tarjeta del rival', () => {
