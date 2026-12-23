@@ -1,8 +1,8 @@
 /**
- * Las rachas de la ficha, en una pizarra como la pared de una taberna: la racha en
+ * Las rachas de la ficha, en dos pizarras como la pared de una taberna: la racha en
  * curso a palotes, cada uno del metal de su escalon (bronce, plata, oro: The Cartel
- * Rule), con sus marcas; y las cuentas pendientes con otros peleones, tambien a
- * palotes de cinco en cinco con la raya cruzada. Nada para bots: el servidor no manda
+ * Rule), con sus marcas; y aparte, con su rotulo, las cuentas pendientes con otros
+ * peleones, tambien a palotes de cinco en cinco con la raya cruzada. Nada para bots: el servidor no manda
  * sus rachas.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -39,7 +39,7 @@ const metalDe = (n: number): Metal | undefined => METALES[escalonRacha(n) - 1];
 
 /**
  * La racha en curso a palotes, en grande: cada palote del metal del escalon que
- * alcanza. Debajo, las marcas. Va en la pizarra, sin caja propia.
+ * alcanza. Debajo, las marcas.
  */
 function RachaAhora({
   actual,
@@ -62,7 +62,7 @@ function RachaAhora({
   const metal: Metal | undefined = ganando ? METALES[escalonRacha(actual) - 1] : undefined;
   const falta = mejor - actual;
   return (
-    <div className="rachas-tramo" data-metal={metal}>
+    <div className="pizarra rachas-pizarra" data-metal={metal}>
       {(ganando || perdiendo) && (
         <div className={ganando ? 'rachas-ahora' : 'rachas-ahora mala'}>
           <Palotes
@@ -108,8 +108,8 @@ function RachaAhora({
 }
 
 /**
- * Una de las dos cuentas, a tiza en la misma pizarra: a quien le gana seguido (en oro:
- * es lo ganado) o quien le gana seguido a el.
+ * Uno de los dos bandos de las cuentas: a quien le gana seguido (titulo y palotes en
+ * oro: es lo ganado) o quien le gana seguido a el (a tiza).
  */
 function Cuenta({
   tipo,
@@ -124,7 +124,7 @@ function Cuenta({
   const gana = tipo === 'domina';
   return (
     <section className={`cuenta cuenta-${tipo}`} aria-label={titulo}>
-      <h4 className="cuenta-titulo">{titulo}</h4>
+      <h3 className="cuenta-titulo">{titulo}</h3>
       <ul>
         {filas.map((f) => (
           <li key={f.slug}>
@@ -152,7 +152,7 @@ export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
   const padre = mio
     ? segun(g, 'Te tienen de hijo', 'Te tienen de hija')
     : segun(g, 'Lo tienen de hijo', 'La tienen de hija');
-  const { ref, visto } = useVisto<HTMLElement>();
+  const { ref, visto } = useVisto<HTMLDivElement>();
   const r = b.rachas;
   if (r === null) return null;
   const actual = b.racha ?? 0;
@@ -161,22 +161,16 @@ export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
   const victorias = ganando || r.mejorRacha >= RACHA_VISIBLE;
   const gigantes = r.matagigantes >= RACHA_VISIBLE || r.mejorMatagigantes >= RACHA_VISIBLE;
   const hayCuentas = r.domina.length > 0 || r.bestiaNegra.length > 0;
-  if (!victorias && !gigantes && !perdiendo && !hayCuentas) return null;
+  const hayRacha = victorias || gigantes || perdiendo;
+  if (!hayRacha && !hayCuentas) return null;
 
   return (
-    <section
-      className="rachas-ficha"
-      aria-labelledby="rachas-titulo"
-      ref={ref}
-      data-visto={visto || undefined}
-    >
-      <h2 className="rotulo" id="rachas-titulo">
-        Rachas
-      </h2>
-
-      {/* La pared de la taberna: la racha y las cuentas, todo a palotes en una pizarra. */}
-      <div className="pizarra rachas-pizarra">
-        {(victorias || gigantes || perdiendo) && (
+    <div className="rachas-ficha" ref={ref} data-visto={visto || undefined}>
+      {hayRacha && (
+        <section aria-labelledby="rachas-titulo">
+          <h2 className="rotulo" id="rachas-titulo">
+            Rachas
+          </h2>
           <RachaAhora
             actual={actual}
             ganando={ganando}
@@ -186,18 +180,20 @@ export function RachasFicha({ b, mio }: { b: BruteProfile; mio: boolean }) {
             gigantes={gigantes ? r.matagigantes : null}
             mejorGigantes={Math.max(r.mejorMatagigantes, r.matagigantes)}
           />
-        )}
+        </section>
+      )}
 
-        {hayCuentas && (
-          <div className="rachas-tramo">
-            <h3 className="cuentas-titulo">Cuentas pendientes</h3>
-            <div className="cuentas">
-              <Cuenta tipo="domina" titulo={hijos} filas={r.domina} />
-              <Cuenta tipo="bestia" titulo={padre} filas={r.bestiaNegra} />
-            </div>
+      {hayCuentas && (
+        <section aria-labelledby="cuentas-titulo">
+          <h2 className="rotulo" id="cuentas-titulo">
+            Cuentas pendientes
+          </h2>
+          <div className="pizarra rachas-pizarra cuentas">
+            <Cuenta tipo="domina" titulo={hijos} filas={r.domina} />
+            <Cuenta tipo="bestia" titulo={padre} filas={r.bestiaNegra} />
           </div>
-        )}
-      </div>
-    </section>
+        </section>
+      )}
+    </div>
   );
 }
