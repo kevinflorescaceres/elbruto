@@ -93,13 +93,17 @@ export const maxHpFor = (endurance: number, level: number): number =>
   Math.floor(40 + endurance * 5 + level * 3);
 
 /**
- * XP para pasar de `level` al siguiente, por tramos. Hasta el nivel 4 es la de
- * siempre (5N); desde el 5 crece de 2 en 2, a medio camino entre 5N, que a
- * nivel 20 pedia casi 4 meses de juego, y LaBrute, con las mismas 6 peleas al
- * dia. El nivel 5 cuesta lo mismo que el 4: nunca puede costar menos.
+ * XP para pasar de `level` al siguiente, por tramos. El primero sale en dos o tres
+ * peleas, para que la primera mejora llegue pronto; con 15 en el segundo, el
+ * primer dia solo llega al nivel 3 quien gana bastante (con 10 llegaban todos,
+ * tambien quien pierde todas). Del 3 al 5 es plano y desde ahi crece de 2 en 2,
+ * a medio camino entre 5N, que a nivel 20 pedia casi 4 meses de juego, y
+ * LaBrute. Nunca puede costar menos que el nivel anterior.
  */
 export function xpForLevel(level: number): number {
-  if (level <= 4) return level * 5;
+  if (level <= 1) return 5;
+  if (level === 2) return 15;
+  if (level <= 5) return 20;
   if (level <= 9) return 2 * level + 10;
   return 2 * level + 9;
 }

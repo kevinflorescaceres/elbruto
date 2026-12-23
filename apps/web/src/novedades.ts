@@ -64,6 +64,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Subir de nivel',
+        texto:
+          'pasar del nivel 2 al 3 pide ahora 15 de experiencia, y del 3 al 4, 20: cinco más que antes. Los demás niveles no cambian.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Rival del día',
         texto:
           'si tu peleón sube de nivel antes de usar su pelea gratis, le toca otro rival, a la altura de su nuevo nivel.',
