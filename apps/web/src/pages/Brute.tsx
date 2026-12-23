@@ -622,7 +622,7 @@ export function BrutePage() {
       <Tarjeta hundida className="ficha-recluta">
         <p className="apagado">
           Cada peleón que entre con tu enlace te da <strong>una pelea diaria más</strong>, hasta
-          seis. A quien recluta no le cuesta nada.
+          tres. A quien recluta no le cuesta nada.
         </p>
         <code className="enlace-url">{enlaceRecluta}</code>
         <div className="fila enlace-recluta">
