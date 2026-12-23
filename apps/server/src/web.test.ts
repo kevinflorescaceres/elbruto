@@ -129,4 +129,6 @@ it('anuncia el trozo que de verdad pinta cada ruta', () => {
   for (const [, ruta = '', componente = ''] of rutas) {
     expect(paginaDe(ruta.replace(/:\w+/g, 'x-1')), ruta).toBe(trozo.get(componente) ?? null);
   }
+  // La arena no tiene <Route>: es un modal, y entrando directo lo que se pinta es la ficha.
+  expect(paginaDe('/b/x-1/arena')).toBe('Brute');
 });

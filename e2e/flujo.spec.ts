@@ -158,7 +158,9 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
     await paginaMia.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' }).click();
 
     const rivales = paginaMia.locator('.rejilla button');
-    await expect(rivales.first()).toBeVisible();
+    // En la primera ficha arranca la escena, y sin GPU (CI) para la pagina varios segundos:
+    // los rivales se piden cuando acaba.
+    await expect(rivales.first()).toBeVisible({ timeout: 30_000 });
     // Tocar elige; pelear es otro gesto, para que un scroll no lance una pelea.
     await rivales.first().click();
     await expect(paginaMia).toHaveURL(/\/arena$/);

@@ -1500,7 +1500,7 @@ time {
 
   /* En la fila de las pestanas, a la derecha: bajo el carrusel lo tapaba la barra. */
   /* Tres pestanas y la cuenta en una linea, tambien a 360. */
-  main:has(.rivales) .pestanas .boton {
+  .arena-modal .pestanas .boton {
     padding-inline: var(--e-3);
   }
 
@@ -1601,17 +1601,9 @@ time {
   font-weight: 700;
 }
 
-/* Moviles bajos: el cartel y la tarjeta se aprietan para que el rival
+/* Moviles bajos: la tarjeta se aprieta para que el rival
    quepa entero sobre la barra de pelear. */
 @media (max-width: 47.99rem) and (max-height: 43rem) {
-  .cabecera:has(+ main .rivales) .cabecera-dentro {
-    padding-block: var(--e-3);
-  }
-
-  .cabecera + main:has(.rivales) {
-    padding-top: var(--e-4);
-  }
-
   .rival-ficha {
     padding-block: calc(var(--e-3) + var(--borde));
   }
@@ -1643,33 +1635,9 @@ time {
   }
 }
 
-/* En horizontal no hay alto para la columna: sellos, peleon, datos y equipo lado a lado,
-   y volver y el titulo en una linea. */
+/* En horizontal no hay alto para la columna: sellos, peleon, datos y equipo lado a lado. */
 @media (max-width: 47.99rem) and (max-height: 30rem) {
-  .cabecera:has(+ main .rivales) .cabecera-dentro {
-    padding-block: var(--e-2);
-  }
-
-  .cabecera:has(+ main .rivales) .cabecera-texto {
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .cabecera:has(+ main .rivales) h1 {
-    font-size: var(--t-entrada);
-  }
-
-  .cabecera:has(+ main .rivales) .volver {
-    margin: 0;
-  }
-
-  .cabecera + main:has(.rivales) {
-    padding-top: var(--e-2);
-  }
-
-  main:has(.rivales) .pestanas {
+  .arena-modal .pestanas {
     margin-bottom: 0;
   }
 
@@ -1717,10 +1685,6 @@ time {
     align-self: end;
     justify-self: start;
     margin-top: 0;
-  }
-
-  main:has(.rivales) .confirmar {
-    padding-block: var(--e-1);
   }
 }
 
@@ -5158,8 +5122,8 @@ dialog {
   outline-color: var(--acento);
 }
 
-/* Elegir rival en escritorio: ancho para tres tarjetas por fila, y con un alto que no salta
-   al cambiar de pestana. */
+/* Elegir rival: ancho para tres tarjetas por fila, y con un alto que no salta al cambiar de
+   pestana. En el movil, casi todo el ancho (mas abajo). */
 .arena-modal {
   width: min(60rem, calc(100% - 2 * var(--e-4)));
   min-height: min(36rem, calc(100dvh - 2 * var(--e-4)));
@@ -5176,26 +5140,28 @@ dialog {
 }
 
 /* Con tres por fila no hay ancho para los sellos al lado: van bajo los datos. */
-.arena-modal .ficha-mini {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--e-1) var(--e-3);
-}
+@media (min-width: 48rem) {
+  .arena-modal .ficha-mini {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--e-1) var(--e-3);
+  }
 
-.arena-modal .ficha-mini > svg {
-  grid-row: span 2;
-}
+  .arena-modal .ficha-mini > svg {
+    grid-row: span 2;
+  }
 
-.arena-modal .rival-sellos {
-  grid-column: 2;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  margin-left: 0;
-}
+  .arena-modal .rival-sellos {
+    grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
 
-.arena-modal .rival-sellos:empty {
-  display: none;
+  .arena-modal .rival-sellos:empty {
+    display: none;
+  }
 }
 
 /* Tus cifras y el boton en una linea; el error, encima de los dos. */
@@ -5204,7 +5170,7 @@ dialog {
   margin: 0;
 }
 
-.arena-modal .tus-cifras {
+.arena-modal .modal-pie .tus-cifras {
   flex: 1 1 20rem;
   margin: 0;
 }
@@ -5221,6 +5187,79 @@ dialog {
   .modal-pie {
     gap: var(--e-2);
     padding: var(--e-3) var(--e-4);
+  }
+
+  /* Elegir rival: centrado, con un alto fijo, el de la tarjeta, para que no salte al cambiar
+     de pestana. Los margenes, justos: en 360 px la tarjeta los necesita. Se desvanece en el
+     sitio, sin caer. */
+  .arena-modal {
+    --salida: 260ms;
+    --sale-hacia: 0;
+
+    width: calc(100% - 2 * var(--e-2));
+    height: 43rem;
+    min-height: 0;
+    max-height: calc(100dvh - 2 * var(--e-2));
+  }
+
+  .arena-modal .modal-cabecera {
+    padding-block: var(--e-4) var(--e-2);
+  }
+
+  /* Con quien peleas: tu cara, tu nombre y tu nivel. */
+  .arena-quien {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    min-height: 28px;
+    font-size: var(--t-apoyo);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .arena-quien > svg {
+    flex: none;
+  }
+
+  .arena-quien strong {
+    color: var(--tinta);
+  }
+
+  .arena-modal .modal-pie .boton {
+    width: 100%;
+    max-width: 24rem;
+    margin-inline: auto;
+    /* Un nombre largo sin espacios se salia del boton. */
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  /* Apaisado no sobra alto: de canto a canto, y tu peleon junto al titulo. */
+  .arena-modal {
+    max-height: 100dvh;
+  }
+
+  .arena-modal .modal-titulos {
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+  }
+
+  .arena-modal .modal-bajada {
+    margin: 0;
+  }
+
+  .arena-modal .modal-cabecera {
+    padding-block: var(--e-2) 0;
+  }
+
+  .arena-modal .modal-titulo {
+    font-size: var(--t-entrada);
+  }
+
+  .arena-modal .modal-pie {
+    padding-block: var(--e-1);
   }
 }
 

@@ -40,8 +40,12 @@ export function useCuenta(): {
   return { cuenta: me.data?.account ?? null, sabido: me.data !== undefined };
 }
 
-export const useBrute = (slug: string, enabled = true) =>
-  useQuery({ queryKey: ['brute', slug], queryFn: () => api.brute(slug), enabled });
+/**
+ * `staleTime`: con `Infinity` valen los datos que ya haya, salvo que se hayan invalidado
+ * (pelear, subir de nivel).
+ */
+export const useBrute = (slug: string, enabled = true, staleTime = 0) =>
+  useQuery({ queryKey: ['brute', slug], queryFn: () => api.brute(slug), enabled, staleTime });
 
 /**
  * Los enlaces de recuperacion sin guardar, al dia: los cambia una tarjeta y lo

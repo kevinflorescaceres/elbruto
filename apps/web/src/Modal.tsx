@@ -2,7 +2,7 @@
  * El modal unico del juego (DESIGN.md, Modal): un `<dialog>` nativo con `showModal()`,
  * cabecera con titulo y cerrar, cuerpo con scroll propio y pie fijo con las acciones.
  * Lo usan las novedades, el aviso de peleas, Opina, crear un peleon desde la ficha o la portada,
- * elegir rival (en escritorio) y el final del combate.
+ * elegir rival y el final del combate.
  *
  * `alCerrar` se llama una vez por apertura, en cuanto se cierra de cualquier forma
  * (el boton de cerrar, Esc, un toque fuera, `useCerrarModal` o `abierto` a false). Con el boton y

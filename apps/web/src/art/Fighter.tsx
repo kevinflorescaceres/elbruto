@@ -3,7 +3,7 @@
  * con el rig de Pixi del combate (PLAN.md fase 5: mismo personaje en los dos
  * sitios), pero sin arrastrar Pixi a esta pantalla.
  */
-import { Fragment } from 'react';
+import { Fragment, memo } from 'react';
 import { type Appearance } from '@camorra/engine';
 import { segun } from '../genero.js';
 import {
@@ -121,7 +121,11 @@ function ritmoDeParpadeo(slug: string): React.CSSProperties {
 
 export { armaVisible } from './parts.js';
 
-export function Fighter({
+/**
+ * Con `memo`: abrir o cerrar algo encima (la arena) repinta la pagina de debajo, y rehacer
+ * todos sus dibujos paraba el telefono lo que dura el cierre: el modal se iba de golpe.
+ */
+export const Fighter = memo(function Fighter({
   appearance,
   slug,
   weapon,
@@ -185,14 +189,14 @@ export function Fighter({
       {render('hips')}
     </svg>
   );
-}
+});
 
 /**
  * Solo la cabeza, a tres cuartos (el giro del combate), para el marcador del
  * 2v2. Mira a la derecha; `espejo` la vuelve hacia la izquierda, para el lado B.
  * Las mismas capas que el cuerpo entero: no hay rutas propias que mantener.
  */
-export function CabezaRetrato({
+export const CabezaRetrato = memo(function CabezaRetrato({
   appearance,
   slug,
   espejo = false,
@@ -220,4 +224,4 @@ export function CabezaRetrato({
       </g>
     </svg>
   );
-}
+});

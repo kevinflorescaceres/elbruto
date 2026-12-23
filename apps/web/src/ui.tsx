@@ -26,6 +26,7 @@ import { estrenarVista, hayNovedad, leerVista } from './novedadesVista.js';
 import { NovedadesAlEntrar } from './NovedadesAlEntrar.js';
 import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
 import { resincronizarPush } from './push.js';
+import { useMovil } from './useCarrusel.js';
 
 /** Hay novedad sin leer. En /novedades no: verla la apaga, y no debe parpadear. En la primera visita, tampoco. */
 function useNovedadSinLeer(): boolean {
@@ -256,10 +257,18 @@ function devolverFoco(): void {
 }
 
 /**
- * El titulo de lo que se abre encima de la pagina sin cambiarla (la arena en escritorio,
- * main.tsx), o `null`. Con algo encima, la pestana dice eso y los avisos al entrar esperan.
+ * El titulo de lo que se abre encima de la pagina sin cambiarla (la arena, main.tsx), o
+ * `null`. Con algo encima, la pestana dice eso y los avisos al entrar esperan.
  */
 export const Tapada = createContext<string | null>(null);
+
+/**
+ * Si casi no se ve la pagina: en el movil la arena solo deja asomar los bordes. Sus escenas se paran, que el navegador las da por visibles. En escritorio se ven detras, y siguen.
+ */
+export function useTapadaEntera(): boolean {
+  const movil = useMovil();
+  return useContext(Tapada) !== null && movil;
+}
 
 /** El `state` del enlace que abre algo encima: la pagina que se queda debajo. */
 export interface ConFondo {
@@ -775,7 +784,7 @@ export function BuscarPelea({
   return (
     <Link
       to={`/b/${slug}/arena`}
-      // En escritorio la arena se abre encima de esta pagina, sin cambiarla (main.tsx).
+      // La arena se abre encima de esta pagina, sin cambiarla (main.tsx).
       state={{ fondo: aqui } satisfies ConFondo}
       className={secundario ? 'boton' : 'boton principal'}
     >

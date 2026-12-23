@@ -33,7 +33,8 @@ const RUTAS: [RegExp, string | null][] = [
   [/^\/glosario$/, 'Glosario'],
   [/^\/opciones$/, 'Opciones'],
   [/^\/b\/[\w-]+$/, 'Brute'],
-  [/^\/b\/[\w-]+\/arena$/, 'Arena'],
+  // Un modal: entrando directo, debajo va la ficha.
+  [/^\/b\/[\w-]+\/arena$/, 'Brute'],
   [/^\/b\/[\w-]+\/level-up$/, 'LevelUp'],
   [/^\/fight\/[\w-]+$/, 'Fight'],
   // Sin token: la pagina lo saca de la URL al abrirse (tokenOculto.ts).
