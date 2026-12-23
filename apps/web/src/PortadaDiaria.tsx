@@ -180,7 +180,7 @@ function APelear({
           cargando && <EsperaRecomendadas filas={turno.tipo === 'pelear' ? 3 : 1} />
         )}
         <div className="hoy-peleon">
-          <TarjetaPeleon key={brute.slug} brute={brute} alAzar />
+          <TarjetaPeleon key={brute.slug} brute={brute} />
         </div>
       </div>
       {nadiePuede && crearOtro !== undefined && (

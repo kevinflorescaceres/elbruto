@@ -64,6 +64,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Pelea al azar',
+        texto:
+          'ahora es el dado que va junto a «Buscar pelea», y también lo tienes en Mis peleones.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Buscar pelea en el móvil',
         texto:
           'los rivales se abren en una ventana encima de donde estés, y arriba ves con qué peleón sales. Al cerrar, con la equis, tocando fuera o yendo atrás, sigues en el mismo sitio de la página.',

@@ -4405,17 +4405,37 @@ a.boton {
   border-top: 1px solid var(--linea);
 }
 
-/* «A pelear» de la portada: buscar arriba y al azar debajo, del mismo ancho; luego el error. */
+/* Buscar pelea y, al lado, el dado de la pelea al azar: un solo renglon. Debajo, el error. */
 .peleon-acciones {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-wrap: wrap;
   gap: var(--e-2);
 }
 
+.peleon-acciones > :first-child {
+  flex: 1 1 0;
+}
+
 .peleon-acciones .peleon-error {
+  flex-basis: 100%;
   margin: 0;
-  text-align: right;
+}
+
+.dado-texto {
+  font-size: var(--t-marca);
+  line-height: 1;
+}
+
+.dado {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.dado rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
 /* Sin peleas en ninguno: la invitacion a hacerse otro, bajo las tarjetas. */
@@ -4561,6 +4581,20 @@ a.boton {
   padding-inline: var(--e-2);
 }
 
+/* Con el dado al lado, el texto cabe justo en las tarjetas mas estrechas: menos aire y sin partirse. */
+.peleon-propio .peleon-estado .peleon-acciones > .boton {
+  padding-inline: var(--e-1);
+  white-space: nowrap;
+}
+
+.peleon-propio .peleon-estado .peleon-acciones > .boton:has(> .dado) {
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 48px;
+  padding: 0;
+}
+
 /* Con el enlace sin guardar, su porque ocupa el renglon de las peleas que quedan. */
 .peleon-estado:has(.buscar-bloqueado) > .peleon-quedan {
   display: none;
@@ -4570,7 +4604,7 @@ a.boton {
   display: flex;
   flex-flow: column-reverse nowrap;
   align-items: stretch;
-  gap: inherit;
+  gap: var(--e-1);
 }
 
 /* En el sitio del boton, y de su alto. */

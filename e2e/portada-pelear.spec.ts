@@ -133,6 +133,33 @@ test('con una pelea arrancando no se lanza otra ni se cambia de peleón', async 
   expect(peleas).toEqual([expect.stringContaining(`/brutes/${elegido}/fights`)]);
 });
 
+test('en mis peleones también se pelea al azar, y el dado no hace crecer la tarjeta', async ({
+  page,
+  context,
+  browser,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const slug = await crear(context, `Dado ${aleatorio()}`);
+  await crear(await browser.newContext(), `Rival ${aleatorio()}`);
+  for (const ruta of ['/', '/mis-peleones']) {
+    await page.goto(ruta);
+    await expect(page.getByRole('button', { name: 'Pelea al azar' })).toBeVisible();
+    // Los dos a la vez: arriba aun pueden estar llegando las recomendadas.
+    const cajas = await page.locator('.peleon-propio .boton').evaluateAll((botones) =>
+      botones.map((b) => {
+        const { top, height } = b.getBoundingClientRect();
+        return { top, height };
+      }),
+    );
+    expect(cajas).toHaveLength(2);
+    expect(cajas[1]).toEqual(cajas[0]);
+  }
+  const pelea = page.waitForRequest((r) => r.url().endsWith(`/brutes/${slug}/fights`));
+  await page.getByRole('button', { name: 'Pelea al azar' }).click();
+  await pelea;
+  await expect(page).toHaveURL(/\/fight\//);
+});
+
 test('si el reto falla, el foco sigue en su botón y se piden otras', async ({
   page,
   context,

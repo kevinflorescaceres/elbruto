@@ -13,7 +13,7 @@ import { BuscarPelea } from './ui.js';
  * dia viene a esto: antes tenia que entrar en cada ficha para saber si le
  * quedaban peleas.
  */
-export function TarjetaPeleon({ brute, alAzar }: { brute: BruteProfile; alAzar?: boolean }) {
+export function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
   const quedan = brute.fightsLeftToday;
   return (
     <div className="tarjeta tarjeta-peleon peleon-propio">
@@ -62,15 +62,10 @@ export function TarjetaPeleon({ brute, alAzar }: { brute: BruteProfile; alAzar?:
             <span className="peleon-quedan">
               {quedan === 1 ? 'Queda 1 pelea hoy' : `Quedan ${quedan} peleas hoy`}
             </span>
-            {alAzar === true ? (
-              // En «A pelear» de la portada, tambien sin elegir rival.
-              <span className="peleon-acciones">
-                <BuscarPelea slug={brute.slug} quedan={quedan} />
-                <PeleaAlAzar slug={brute.slug} quedan={quedan} />
-              </span>
-            ) : (
+            <span className="peleon-acciones">
               <BuscarPelea slug={brute.slug} quedan={quedan} />
-            )}
+              <PeleaAlAzar slug={brute.slug} quedan={quedan} />
+            </span>
           </>
         ) : (
           <>
