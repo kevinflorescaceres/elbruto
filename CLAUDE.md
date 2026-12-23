@@ -119,6 +119,9 @@ que se carga al trabajar ahí con Read/Edit; desde la shell, léelo. Opiniones d
 juega el ciclo completo en Chromium. Es lo mismo que se despliega, no una version de
 mentira. Necesita `pnpm exec playwright install chromium` la primera vez.
 
+CI las reparte en cuatro partes (`--shard`), prueba a prueba: ninguna puede contar con lo que dejo otra. De lo que
+falla queda la anotacion en el PR y un artefacto `e2e-fallos-N` con la traza y las capturas.
+
 **Si falla en CI, no relanzarlo** (`gh run rerun`): pedirle a Kevin el detalle del job fallido y
 diagnosticar con eso.
 
