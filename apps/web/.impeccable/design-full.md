@@ -348,7 +348,7 @@ Piezas de madera y papel que se pulsan.
   3 px y `--sombra-pieza-alta`, sobre un velo de tinta al 55 %. Ancho máximo 520 px; en el móvil, 16 px de aire a
   cada lado. Cabecera con título, bajada opcional y equis de 44 px; cuerpo con scroll propio; pie fijo tras una
   línea: lo secundario a la izquierda, botón principal a la derecha. Abre arriba, con el foco en el título si es
-  de lectura o en el primer campo si es un formulario. Se cierra con la equis, con Esc o al tocar fuera. Entra en 240 ms y se va por donde vino en 180; quieto con movimiento reducido.
+  de lectura o en el primer campo si es un formulario. Se cierra con la equis, con Esc o al tocar fuera. Entra en 240 ms y se va por donde vino en 240, y solo entonces se cierra; quieto con movimiento reducido.
 - **Dónde se usa:** novedades y aviso de peleas al entrar, Opina, «Crear el mío» en la ficha ajena, «Crear
   otro» en la portada (con uno solo) y en Mis peleones de quien ya juega y el final del combate. Ninguna ventana nueva monta su propio `<dialog>`.
 - **Elegir rival** (`pages/Arena.tsx`, `.arena-modal`): hasta 960 px, sobre la página desde la que se abre (la

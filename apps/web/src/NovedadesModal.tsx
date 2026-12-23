@@ -13,7 +13,7 @@ import {
   type PuntoNovedad,
 } from './novedades.js';
 import { leerVista, marcarVista } from './novedadesVista.js';
-import { Modal, useCerrarModal } from './Modal.js';
+import { Modal, useCerrarModal, useCerrarModalYa } from './Modal.js';
 
 /** Una vez por carga de la app como mucho: cada pagina monta su `Pagina`. */
 let yaMostrado = false;
@@ -100,7 +100,7 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
       titulo="Novedades"
       bajada="Lo que ha cambiado desde tu última visita."
       alCerrar={() => {
-        // Se guarda al cerrar de cualquier forma, y con el boton en el acto (ver Modal).
+        // Se guarda al cerrar de cualquier forma, tambien si se recarga a medias (ver Modal).
         marcarVista();
         setAbierto(false);
         alCerrar();
@@ -123,7 +123,7 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
 
 /** Un enlace que cierra el modal antes de navegar: si no, el cierre se pierde al desmontar. */
 function EnlaceCerrando({ to, children }: { to: string; children: ReactNode }) {
-  const cerrar = useCerrarModal();
+  const cerrar = useCerrarModalYa();
   return (
     <Link to={to} onClick={cerrar}>
       {children}
@@ -138,7 +138,7 @@ function PieNovedades({ hayMas }: { hayMas: boolean }) {
       <EnlaceCerrando to="/novedades">
         {hayMas ? 'Ver el resto de novedades' : 'Ver todas las novedades'}
       </EnlaceCerrando>
-      <button type="button" className="boton principal" onClick={cerrar}>
+      <button type="button" className="boton principal" onClick={() => cerrar()}>
         Entendido
       </button>
     </>

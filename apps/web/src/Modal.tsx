@@ -4,10 +4,14 @@
  * Lo usan las novedades, el aviso de peleas, Opina, crear un peleon desde la ficha o la portada,
  * elegir rival y el final del combate.
  *
- * `alCerrar` se llama una vez por apertura, en cuanto se cierra de cualquier forma
- * (el boton de cerrar, Esc, un toque fuera, `useCerrarModal` o `abierto` a false). Con el boton y
- * con `useCerrarModal` se llama en el acto, sin esperar al evento `close`: ese llega
- * en otra tarea, y una recarga o una navegacion lo pierden.
+ * Se desvanece y despues se cierra: el dialogo sigue abierto mientras se va (`data-yendose`).
+ * Al reves, cerrado, solo Chromium lo deja a la vista; Firefox lo quita de golpe.
+ *
+ * `alCerrar` se llama una vez por apertura, de cualquier forma que se cierre (el boton de cerrar,
+ * Esc, un toque fuera, `useCerrarModal` o `abierto` a false), cuando ya se ha ido: lo que
+ * repinta la pagina paraba el desvanecido. Si a medias se recarga o se desmonta, en el acto. Lo que
+ * navega usa `useCerrarModalYa`, que avisa antes de desvanecerse. Hasta que se cierra, la pagina
+ * esta inerte y no toma el foco: lo que lo mueve va en `alCerrar` o en el `luego` de `useCerrarModal`.
  */
 import {
   createContext,
@@ -15,15 +19,31 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   type MouseEvent,
   type ReactNode,
 } from 'react';
 
-const CerrarModal = createContext<() => void>(() => {});
+const CerrarModal = createContext({
+  cerrar: (_luego?: () => void) => {},
+  cerrarYa: () => {},
+});
 
-/** Cierra el modal que lo contiene: para «Entendido», un enlace que navega, etc. */
-export const useCerrarModal = () => useContext(CerrarModal);
+/**
+ * Cierra el modal que lo contiene, y avisa cuando se ha ido: «Entendido», «Cancelar». `luego` corre
+ * despues de avisar, con el foco ya devuelto a la pagina.
+ */
+export const useCerrarModal = () => useContext(CerrarModal).cerrar;
+
+/** Lo mismo, pero avisa en el acto: para lo que navega. */
+export const useCerrarModalYa = () => useContext(CerrarModal).cerrarYa;
+
+/** Si la animacion de salida no avisa de que acabo (pestana oculta), se cierra igual. */
+const TOPE_SALIDA = 1000;
+
+/** La animacion con la que se va (styles.css). */
+const SALIDA = 'modal-sale';
 
 /** Si el puntero cae en el velo: sus eventos llegan al `<dialog>`, pero fuera de su caja. */
 function enElVelo(e: MouseEvent<HTMLDialogElement>): boolean {
@@ -87,10 +107,60 @@ export function Modal({
     alCerrarActual.current();
   }, []);
 
-  const cerrar = useCallback(() => {
+  // Lo que cancela la salida en marcha; `null` si no se esta yendo.
+  const yendose = useRef<(() => void) | null>(null);
+
+  const alTerminar = useRef<(() => void) | undefined>(undefined);
+
+  const terminar = useCallback(() => {
+    const d = dialogo.current;
+    // Cerrado antes de quitar la marca: si no, se veria entero otra vez.
+    d?.close();
+    yendose.current?.();
     avisar();
-    dialogo.current?.close();
+    const luego = alTerminar.current;
+    alTerminar.current = undefined;
+    luego?.();
   }, [avisar]);
+
+  const cerrar = useCallback(
+    (luego?: () => void) => {
+      const d = dialogo.current;
+      if (d === null || !d.open || yendose.current !== null) return;
+      alTerminar.current = luego;
+      d.setAttribute('data-yendose', '');
+      const tope = setTimeout(terminar, TOPE_SALIDA);
+      // Una recarga no espera a que acabe.
+      window.addEventListener('pagehide', avisar);
+      yendose.current = () => {
+        yendose.current = null;
+        clearTimeout(tope);
+        window.removeEventListener('pagehide', avisar);
+        d.removeAttribute('data-yendose');
+      };
+      // Con menos movimiento no hay animacion que esperar.
+      if (!d.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === SALIDA))
+        terminar();
+    },
+    [avisar, terminar],
+  );
+
+  const cerrarYa = useCallback(() => {
+    avisar();
+    cerrar();
+  }, [avisar, cerrar]);
+
+  const contexto = useMemo(() => ({ cerrar, cerrarYa }), [cerrar, cerrarYa]);
+
+  // Si la pagina se va a medio cerrar, el aviso no se pierde.
+  useEffect(
+    () => () => {
+      if (yendose.current === null) return;
+      yendose.current();
+      avisar();
+    },
+    [avisar],
+  );
 
   useEffect(() => {
     const d = dialogo.current;
@@ -103,6 +173,11 @@ export function Modal({
       else refTitulo.current?.focus();
       // Con varias entradas el cuerpo se abria por el final.
       if (cuerpo.current !== null) cuerpo.current.scrollTop = 0;
+    } else if (abierto && yendose.current !== null) {
+      // Reabierto a medio irse: se queda.
+      yendose.current();
+      alTerminar.current = undefined;
+      avisado.current = false;
     } else if (!abierto && d.open) {
       cerrar();
     }
@@ -121,12 +196,23 @@ export function Modal({
         if (pulsadoFuera.current && enElVelo(e)) cerrar();
         pulsadoFuera.current = false;
       }}
-      // Un close que llega con el dialogo ya abierto otra vez es de la apertura anterior.
+      // Esc: el navegador lo cerraria de golpe.
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        cerrar();
+      }}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget && e.animationName === SALIDA && !e.pseudoElement)
+          terminar();
+      }}
+      // Lo cerro el navegador (un segundo Esc seguido). Un close que llega con el dialogo ya
+      // abierto otra vez es de la apertura anterior.
       onClose={() => {
-        if (dialogo.current?.open !== true) avisar();
+        if (dialogo.current?.open !== true) terminar();
       }}
     >
-      <CerrarModal.Provider value={cerrar}>
+      <CerrarModal.Provider value={contexto}>
         <div className="modal-cabecera">
           <div className="modal-titulos">
             <div className="modal-titulo-fila">
@@ -146,7 +232,7 @@ export function Modal({
             <button
               type="button"
               className="modal-icono modal-cerrar"
-              onClick={cerrar}
+              onClick={() => cerrar()}
               aria-label="Cerrar"
             >
               <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">

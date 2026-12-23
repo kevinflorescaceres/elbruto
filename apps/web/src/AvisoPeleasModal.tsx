@@ -10,7 +10,7 @@ import type { AvisoPeleas } from '@camorra/shared';
 import { api } from './api.js';
 import { guardarOpciones, leerOpciones } from './opciones.js';
 import { cuando, RachaCortada, Resultado } from './historial.js';
-import { Modal, useCerrarModal } from './Modal.js';
+import { Modal, useCerrarModal, useCerrarModalYa } from './Modal.js';
 
 /** Una vez por carga de la app: cada pagina monta su `Pagina` y no debe volver a pedirlo. */
 let terminado = false;
@@ -145,7 +145,7 @@ export function AvisoPeleasModal({ alTerminar }: { alTerminar: () => void }) {
 function Entendido() {
   const cerrar = useCerrarModal();
   return (
-    <button type="button" className="boton principal" onClick={cerrar}>
+    <button type="button" className="boton principal" onClick={() => cerrar()}>
       Entendido
     </button>
   );
@@ -161,7 +161,7 @@ function Ir({
   navegando: { current: boolean };
   children: ReactNode;
 }) {
-  const cerrar = useCerrarModal();
+  const cerrar = useCerrarModalYa();
   return (
     <Link
       to={a}

@@ -371,8 +371,14 @@ export function Home() {
   );
   // Quien ya juega crea otro en un modal; quien llega, en la pagina.
   const [creando, setCreando] = useState(false);
+  // El creado en el modal se presenta cuando este se ha ido: antes, su titulo no toma el foco.
+  const porPresentar = useRef<typeof creado>(null);
   const nuevo = useCrearPeleon(masterSlug, (brute) => {
-    setCreado(brute);
+    if (!creando) {
+      setCreado(brute);
+      return;
+    }
+    porPresentar.current = brute;
     setCreando(false);
   });
 
@@ -425,7 +431,11 @@ export function Home() {
   const modalCrear = (
     <Modal
       abierto={creando}
-      alCerrar={() => setCreando(false)}
+      alCerrar={() => {
+        setCreando(false);
+        if (porPresentar.current !== null) setCreado(porPresentar.current);
+        porPresentar.current = null;
+      }}
       titulo={segun(nuevo.gender ?? undefined, 'Otro peleón', 'Otra peleona')}
       foco="campo"
     >

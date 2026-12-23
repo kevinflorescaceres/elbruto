@@ -159,7 +159,11 @@ export function Opinar({ className }: { className?: string }) {
 function Cerrar({ children, secundario = false }: { children: ReactNode; secundario?: boolean }) {
   const cerrar = useCerrarModal();
   return (
-    <button type="button" className={secundario ? 'boton' : 'boton principal'} onClick={cerrar}>
+    <button
+      type="button"
+      className={secundario ? 'boton' : 'boton principal'}
+      onClick={() => cerrar()}
+    >
       {children}
     </button>
   );

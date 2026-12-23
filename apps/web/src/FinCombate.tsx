@@ -228,14 +228,8 @@ export function useFinCombate() {
 export function VerOtraVez({ alVerOtraVez }: { alVerOtraVez: () => void }) {
   const cerrar = useCerrarModal();
   return (
-    <button
-      type="button"
-      className="boton"
-      onClick={() => {
-        cerrar();
-        alVerOtraVez();
-      }}
-    >
+    // Cuando se ha ido: antes, el foco no puede pasar a «Pausa».
+    <button type="button" className="boton" onClick={() => cerrar(alVerOtraVez)}>
       Ver la pelea otra vez
     </button>
   );
