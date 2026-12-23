@@ -70,6 +70,12 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       {
         tipo: 'cambio',
+        sujeto: 'Punto de más',
+        texto:
+          'si pierdes la pelea gratis contra tu rival del día, el final muestra el punto extra junto a la experiencia, en arcoíris.',
+      },
+      {
+        tipo: 'cambio',
         sujeto: 'Rival del día',
         texto:
           'si tu peleón sube de nivel antes de usar su pelea gratis, le toca otro rival, a la altura de su nuevo nivel.',

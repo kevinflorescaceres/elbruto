@@ -5639,18 +5639,37 @@ dialog {
   font-size: var(--t-entrada);
 }
 
-/* El punto de mas por el rival del dia: cambia de color al caer y se queda en oro. */
+/* Lo ganado y su punto de mas, juntos: lo que falta para el nivel va despues, nunca en medio. */
+.medidor-fin-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-2);
+  align-items: baseline;
+}
+
+/* El punto de mas por el rival del dia, a la misma altura y tamaño que lo ganado. */
 .medidor-fin-extra {
-  width: fit-content;
-  margin: var(--e-3) 0 0;
-  padding: var(--e-1) var(--e-3);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--oro);
-  color: var(--tinta);
+  color: var(--madera);
   font-size: var(--t-entrada);
   font-weight: 800;
-  line-height: 1.2;
+}
+
+/*
+ * Las letras son un arcoiris que se desliza sin parar. Da la vuelta entera al tono sin tocar
+ * la claridad, baja para que se lea sobre el papel. Sin soporte, se queda en madera.
+ */
+@supports (background: linear-gradient(in oklch longer hue, red, red)) and
+  (color: oklch(from red l c h)) {
+  .medidor-fin-extra {
+    background: linear-gradient(
+        90deg in oklch longer hue,
+        oklch(from var(--oro) 0.48 0.16 h),
+        oklch(from var(--oro) 0.48 0.16 h)
+      )
+      0 0 / 200% 100%;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 /* Subir de nivel: la barra entera pasa a oro vivo. */
@@ -5830,11 +5849,11 @@ dialog {
     animation: medidor-llena 900ms calc(var(--espera) + 500ms) cubic-bezier(0.5, 0, 0.2, 1) both;
   }
 
-  /* Cae cuando la barra ya avanzo; dos vueltas de color (3,2 s) y para. */
+  /* Cae cuando la barra ya avanzo; el arcoiris no para. */
   .medidor-fin-extra {
     animation:
       extra-cae 480ms calc(var(--espera) + 1400ms) cubic-bezier(0.16, 1, 0.3, 1) backwards,
-      extra-colores 1600ms calc(var(--espera) + 1400ms) linear 2;
+      extra-arcoiris 5s linear infinite;
   }
 
   .medidor-fin-brillo::before {
@@ -5923,30 +5942,10 @@ dialog {
   }
 }
 
-/* Cada color se queda quieto casi todo su turno, para que el texto se lea siempre. */
-@keyframes extra-colores {
-  0%,
-  20% {
-    background: var(--acento);
-    color: var(--papel-claro);
-  }
-
-  25%,
-  45% {
-    background: var(--gana);
-    color: var(--papel-claro);
-  }
-
-  50%,
-  70% {
-    background: var(--madera);
-    color: var(--oro);
-  }
-
-  75%,
-  100% {
-    background: var(--oro);
-    color: var(--tinta);
+/* Con el fondo al 200 %, correrlo otro 200 % es una vuelta exacta: no se nota el empalme. */
+@keyframes extra-arcoiris {
+  from {
+    background-position: 200% 0;
   }
 }
 
