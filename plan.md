@@ -143,10 +143,10 @@ Fight
 
 ### Progresión
 
-- XP según el nivel del rival (`xpPorPelea`). Victoria: +2 contra uno de nivel −1, +3 contra el mismo, +4 contra +1 y +5 contra gigantes (+2 y +3). Derrota: +2, o +1 contra uno de nivel −1. Solo gana XP quien ataca; el récord se apunta a los dos. _(Hasta el 2026-12-23 era +2 al ganar y +1 al perder, y atacar al de −1, que se gana un 63-75 %, rendía más que nada: los jugadores lo hacían a propósito.)_
+- XP según el nivel del rival (`xpPorPelea`). Victoria: +2 contra uno de nivel −1, +3 contra el mismo, +4 contra +1 y +5 contra gigantes (+2 y +3). Derrota: +2, o +1 contra uno de nivel −1. Solo gana XP quien ataca; el récord se apunta a los dos. _(Hasta el 2026-12-24 era +2 al ganar y +1 al perder, y atacar al de −1, que se gana un 63-75 %, rendía más que nada: los jugadores lo hacían a propósito.)_
 - Rival del día (de tu nivel o +1; si no hay, cualquiera de tu rango): la primera pelea del día contra él no gasta
   pelea del día y perderla da +1 XP de más (`xpExtraRivalDelDia`). Si el peleón sube de nivel antes de usarla, le toca otro rival. Es la ayuda de quien pierde mucho, que no depende de a quién ataca (2026-12-21).
-- XP para subir, por tramos: 5 en el nivel 1, 15 en el 2, 20 del 3 al 5, `2N + 10` del 6 al 9 y `2N + 9` desde el 10. Una pelea sube como mucho un nivel; el sobrante queda para la siguiente. _(Ajustado el 2026-11-28: con `level * 5` el nivel 21 pedía unos 117 días de juego, y pasó a unos 67. El 2026-12-23, con la XP según el rival, bajó a entre 36 y 47 estimados, y los niveles 2 y 3 subieron de 10 y 15 a 15 y 20.)_
+- XP para subir, por tramos: 5 en el nivel 1, 15 en el 2, 20 del 3 al 5, `2N + 10` del 6 al 9 y `2N + 9` desde el 10. Una pelea sube como mucho un nivel; el sobrante queda para la siguiente. _(Ajustado el 2026-11-28: con `level * 5` el nivel 21 pedía unos 117 días de juego, y pasó a unos 67. El 2026-12-24, con la XP según el rival, bajó a entre 36 y 47 estimados, y los niveles 2 y 3 subieron de 10 y 15 a 15 y 20.)_
 - Al subir de nivel se ofrecen 2 opciones distintas. **La primera es siempre de estadística**, para no obligar a llevarse un arma o un bicho que no se quiere.
 - Opción de estadística: **+3 a una**, o **+2 y +1** repartidos entre dos.
 - La segunda opción se sortea ponderada: arma 35%, habilidad 35%, mascota 10%, estadística 20%. A partir de la cuarta arma, el peso de "arma" baja a 10%: solo se empuña una, así que la quinta no aporta.

@@ -48,7 +48,7 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
-    fecha: '2026-12-23',
+    fecha: '2026-12-24',
     puntos: [
       {
         tipo: 'nuevo',
@@ -86,6 +86,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'ahora es el dado que va junto a «Buscar pelea», y también lo tienes en Mis peleones.',
       },
+    ],
+  },
+  {
+    fecha: '2026-12-23',
+    puntos: [
       {
         tipo: 'cambio',
         sujeto: 'Buscar pelea en el móvil',
