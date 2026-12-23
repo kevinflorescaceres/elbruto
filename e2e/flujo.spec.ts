@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { prisma } from '../apps/server/src/db.js';
 import { vigilarCSP } from './csp.js';
 
 /** Nombres nuevos en cada ejecucion, por si queda algo en la base. */
@@ -131,7 +132,6 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
 });
 
 test('el ciclo completo se juega en el navegador', async ({ browser }) => {
-  // De 3 a 5 peleas segun la suerte: en una maquina lenta de CI no caben en 60 s.
   test.setTimeout(120_000);
   // Dos navegadores: peleones del mismo dueno no pueden enfrentarse.
   // Con portapapeles: copiar el enlace de recuperacion es lo que deja pelear.
@@ -152,62 +152,60 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   await expect(paginaMia.getByRole('heading', { name: propio })).toBeVisible();
   await expect(paginaMia.getByRole('img', { name: 'Retrato del peleón' })).toBeVisible();
 
-  // Perder da 1 XP y ganar 2: cinco peleas suben de nivel pase lo que pase.
-  let peleas = 0;
-  while ((await estadoFicha(paginaMia)) === 'pelear' && peleas < 5) {
-    await paginaMia.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' }).click();
+  // A un punto de subir: una sola pelea sube de nivel, gane o pierda.
+  const { count } = await prisma.brute.updateMany({ where: { name: propio }, data: { xp: 4 } });
+  expect(count).toBe(1);
+  expect(await estadoFicha(paginaMia)).toBe('pelear');
+  await paginaMia.locator('.ficha-accion').getByRole('link', { name: 'Buscar pelea' }).click();
 
-    const rivales = paginaMia.locator('.rejilla button');
-    // En la primera ficha arranca la escena, y sin GPU (CI) para la pagina varios segundos:
-    // los rivales se piden cuando acaba.
-    await expect(rivales.first()).toBeVisible({ timeout: 30_000 });
-    // Tocar elige; pelear es otro gesto, para que un scroll no lance una pelea.
-    await rivales.first().click();
-    await expect(paginaMia).toHaveURL(/\/arena$/);
-    await paginaMia.getByRole('button', { name: /^Pelear contra / }).click();
+  const rivales = paginaMia.locator('.rejilla button');
+  // En la primera ficha arranca la escena, y sin GPU (CI) para la pagina varios segundos:
+  // los rivales se piden cuando acaba.
+  await expect(rivales.first()).toBeVisible({ timeout: 30_000 });
+  // Tocar elige; pelear es otro gesto, para que un scroll no lance una pelea.
+  await rivales.first().click();
+  await expect(paginaMia).toHaveURL(/\/arena$/);
+  await paginaMia.getByRole('button', { name: /^Pelear contra / }).click();
 
-    await expect(paginaMia).toHaveURL(/\/fight\//);
-    await expect(paginaMia.locator('canvas')).toBeVisible();
-    await paginaMia.getByRole('button', { name: 'Ir al final' }).click();
-    // El modal del final cuenta en una frase lo que decidio el combate.
-    await expect(paginaMia.locator('.fin-cronica')).toHaveText(/^\S.{8,74}\.$/);
-    // Al cerrarlo, «Resultado» en la barra del reproductor lo reabre.
-    const fin = paginaMia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });
-    await fin.getByRole('button', { name: 'Cerrar' }).click();
-    await expect(fin).toBeHidden();
-    await paginaMia.getByRole('button', { name: 'Resultado' }).click();
-    await expect(fin).toBeVisible();
-    // Arrastrar desde dentro y soltar fuera no lo cierra; un toque fuera, si.
-    const caja = (await fin.boundingBox())!;
-    await paginaMia.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
-    await paginaMia.mouse.down();
-    await paginaMia.mouse.move(5, 5);
-    await paginaMia.mouse.up();
-    await expect(fin).toBeVisible();
-    await paginaMia.mouse.click(5, 5);
-    await expect(fin).toBeHidden();
-    // «Gana X» va centrado en el 19 % de la arena: mas abajo tapa la cara de quien gana.
-    const centro = await paginaMia.locator('.cartel-combate.es-cierre').evaluate((cartel) => {
-      const caja = cartel.getBoundingClientRect();
-      const arena = cartel.closest('.carteles-combate')!.getBoundingClientRect();
-      return (caja.top + caja.height / 2 - arena.top) / arena.height;
-    });
-    expect(centro).toBeCloseTo(0.19, 2);
-    // El pie no tapa la caida con "Se acabó". En un combate sin frases no hay pie.
-    await expect(paginaMia.locator('.combate-pie', { hasText: /Se acabó/ })).toHaveCount(0);
-    // El combate en texto se abre desde la barra del reproductor.
-    await paginaMia.getByRole('button', { name: 'En texto' }).click();
-    await expect(paginaMia.locator('#combate-texto')).toBeVisible();
-    peleas += 1;
+  await expect(paginaMia).toHaveURL(/\/fight\//);
+  await expect(paginaMia.locator('canvas')).toBeVisible();
+  await paginaMia.getByRole('button', { name: 'Ir al final' }).click();
+  // El modal del final cuenta en una frase lo que decidio el combate.
+  await expect(paginaMia.locator('.fin-cronica')).toHaveText(/^\S.{8,74}\.$/);
+  // Al cerrarlo, «Resultado» en la barra del reproductor lo reabre.
+  const fin = paginaMia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });
+  await fin.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(fin).toBeHidden();
+  await paginaMia.getByRole('button', { name: 'Resultado' }).click();
+  await expect(fin).toBeVisible();
+  // Arrastrar desde dentro y soltar fuera no lo cierra; un toque fuera, si.
+  const caja = (await fin.boundingBox())!;
+  await paginaMia.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  await paginaMia.mouse.down();
+  await paginaMia.mouse.move(5, 5);
+  await paginaMia.mouse.up();
+  await expect(fin).toBeVisible();
+  await paginaMia.mouse.click(5, 5);
+  await expect(fin).toBeHidden();
+  // «Gana X» va centrado en el 19 % de la arena: mas abajo tapa la cara de quien gana.
+  const centro = await paginaMia.locator('.cartel-combate.es-cierre').evaluate((cartel) => {
+    const caja = cartel.getBoundingClientRect();
+    const arena = cartel.closest('.carteles-combate')!.getBoundingClientRect();
+    return (caja.top + caja.height / 2 - arena.top) / arena.height;
+  });
+  expect(centro).toBeCloseTo(0.19, 2);
+  // El pie no tapa la caida con "Se acabó". En un combate sin frases no hay pie.
+  await expect(paginaMia.locator('.combate-pie', { hasText: /Se acabó/ })).toHaveCount(0);
+  // El combate en texto se abre desde la barra del reproductor.
+  await paginaMia.getByRole('button', { name: 'En texto' }).click();
+  await expect(paginaMia.locator('#combate-texto')).toBeVisible();
 
-    await paginaMia
-      .getByRole('link', { name: new RegExp(propio) })
-      .first()
-      .click();
-    await expect(paginaMia.getByRole('heading', { name: propio })).toBeVisible();
-  }
+  await paginaMia
+    .getByRole('link', { name: new RegExp(propio) })
+    .first()
+    .click();
+  await expect(paginaMia.getByRole('heading', { name: propio })).toBeVisible();
 
-  expect(peleas).toBeGreaterThan(0);
   expect(await estadoFicha(paginaMia)).toBe('mejorar');
 
   await paginaMia.locator('.ficha-accion').getByRole('link', { name: 'Elegir mejora' }).click();
@@ -219,7 +217,8 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   await paginaMia.getByRole('button', { name: /^Quedarme con / }).click();
 
   await expect(paginaMia.getByRole('heading', { name: propio })).toBeVisible();
-  await expect(paginaMia.getByText(/Nivel 2 ·/)).toBeVisible();
+  // En su linea: un rival de la arena, ya cerrada, tambien puede ser de nivel 2.
+  await expect(paginaMia.locator('.ficha-bajada')).toHaveText(/^Nivel 2 ·/);
   expect(await estadoFicha(paginaMia)).toBe('pelear');
 
   // La portada ya cuenta las peleas de hoy: su fila sale marcada en la tabla.
@@ -230,27 +229,44 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
   await expect(paginaMia.getByRole('dialog', { name: 'Cómo se sube' })).toBeVisible();
   await paginaMia.keyboard.press('Escape');
   await expect(paginaMia.getByRole('dialog')).toHaveCount(0);
-  await paginaMia.goBack();
+  expect(csp.flat()).toEqual([]);
+});
 
-  // La repeticion es publica: se ve sin la cookie del dueno.
-  await paginaMia
+test('la repetición es pública: se ve entera sin la cookie del dueño', async ({ browser }) => {
+  const crear = async (prefijo: string) => {
+    const contexto = await browser.newContext();
+    const res = await contexto.request.post('/api/brutes', {
+      data: { name: nombre(prefijo), gender: 'male' },
+    });
+    expect(res.ok(), await res.text()).toBe(true);
+    const { brute } = (await res.json()) as { brute: { slug: string } };
+    return { contexto, slug: brute.slug };
+  };
+  const yo = await crear('Visto');
+  const rival = await crear('Rival');
+  const pelea = await yo.contexto.request.post(`/api/brutes/${yo.slug}/fights`, {
+    data: { opponentSlug: rival.slug },
+  });
+  expect(pelea.ok(), await pelea.text()).toBe(true);
+  const { fightId } = (await pelea.json()) as { fightId: string };
+
+  // Se llega desde la ficha, que tambien es publica.
+  const anonima = await (await browser.newContext()).newPage();
+  const csp = vigilarCSP(anonima);
+  await anonima.goto(`/b/${yo.slug}`);
+  await anonima
     .getByRole('link', { name: /Ganó|Perdió/ })
     .first()
     .click();
-  await expect(paginaMia).toHaveURL(/\/fight\//);
-
-  const anonimo = await browser.newContext();
-  const paginaAnonima = await anonimo.newPage();
-  csp.push(vigilarCSP(paginaAnonima));
-  await paginaAnonima.goto(paginaMia.url());
-  await expect(paginaAnonima.locator('canvas')).toBeVisible();
+  await expect(anonima).toHaveURL(new RegExp(`/fight/${fightId}$`));
+  // Entrando directo, como quien recibe el enlace.
+  await anonima.reload();
+  await expect(anonima.locator('canvas')).toBeVisible();
   // Compartir va en el modal del final, no bajo la escena.
-  await paginaAnonima.getByRole('button', { name: 'Ir al final' }).click();
-  await expect(
-    paginaAnonima.getByRole('button', { name: 'Copiar el enlace del combate' }),
-  ).toBeVisible();
+  await anonima.getByRole('button', { name: 'Ir al final' }).click();
+  await expect(anonima.getByRole('button', { name: 'Copiar el enlace del combate' })).toBeVisible();
   // El combate (Pixi, GSAP, fuentes) se pinta entero sin que la CSP bloquee nada.
-  expect(csp.flat()).toEqual([]);
+  expect(csp).toEqual([]);
 });
 
 test('una luchadora se crea como mujer y su ficha lo dice', async ({ browser }) => {
