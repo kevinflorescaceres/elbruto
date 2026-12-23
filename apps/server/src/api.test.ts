@@ -1025,7 +1025,7 @@ describe('pupilos', () => {
 
   it('el premio tiene tope y un bot no puede ser maestro', async () => {
     const maestro = await newFighter('popular');
-    // Ocho reclutas, pero el tope son seis peleas extra.
+    // Ocho reclutas, pero el tope son tres peleas extra.
     for (let i = 0; i < 8; i++) {
       await new Browser(app).call('POST', '/api/brutes', {
         name: unique(`seguidor${i}`),
@@ -1035,7 +1035,7 @@ describe('pupilos', () => {
     }
     const perfil = (await new Browser(app).call('GET', `/api/brutes/${maestro.slug}`)).body;
     expect(perfil.pupils).toBe(8);
-    expect(perfil.fightsLeftToday).toBe(12);
+    expect(perfil.fightsLeftToday).toBe(9);
 
     await prisma.brute.create({
       data: {

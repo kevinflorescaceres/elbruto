@@ -114,6 +114,12 @@ export const NOVEDADES: readonly Novedad[] = [
         sujeto: 'Ventanas',
         texto: 'al cerrarlas se desvanecen, en vez de desaparecer de golpe.',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Reclutar',
+        texto:
+          'cada recluta sigue dando una pelea diaria más, ahora hasta tres por peleón (antes, seis).',
+      },
     ],
   },
   {

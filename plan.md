@@ -267,7 +267,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 - `/claim/:token` — recuperar luchador.
 - `/ranking` — las tablas de hoy por tramo de nivel y, con `?ver=siempre`, el **ranking global** con tabla responsive: en móvil lista densa de 3 columnas (puesto, nombre, nivel+récord) y barra fija al pie con el puesto propio; en desktop tabla de 4 columnas con fila propia destacada.
 - `/legal` — **página legal** (términos, privacidad, contacto).
-- `/reclutar/:slug` — **página de reclutamiento**: muestra el peleón del maestro y botón para crear el propio (da +1 pelea diaria al maestro, tope +6).
+- `/reclutar/:slug` — **página de reclutamiento**: muestra el peleón del maestro y botón para crear el propio (da +1 pelea diaria al maestro, tope +3).
 
 ### Render del combate (PixiJS)
 
@@ -358,7 +358,7 @@ Cada fase termina con tests pasando, lint limpio y un commit.
 ### Hecho (fases futuras completadas)
 
 - **Ranking:** `GET /api/ranking` y la página `/ranking`, ordenando por nivel y victorias, con los bots fuera. La ficha trae el puesto y una cuenta atrás hasta la próxima tanda de peleas. Responsive: móvil 3 columnas + barra fija pie; desktop 4 columnas + fila propia.
-- **Pupilos/Reclutamiento:** enlace `/reclutar/:slug`. Cada recluta da al maestro **+1 pelea diaria**, con tope de +6. Reclutarse a uno mismo no cuenta (se comprueba el guardián), y un bot no puede ser maestro.
+- **Pupilos/Reclutamiento:** enlace `/reclutar/:slug`. Cada recluta da al maestro **+1 pelea diaria**, con tope de +3. Reclutarse a uno mismo no cuenta (se comprueba el guardián), y un bot no puede ser maestro.
 - **Feedback/Reportar:** `POST /api/feedback` + `ReportarProblema.tsx` en la ficha. Guarda motivo, slug, opcional email.
 - **Página legal:** `/legal` con términos, privacidad (cookie guardián) y dirección de contacto.
 - **Compartir nativo:** `CompartirEnlace` usa Web Share API en móvil, `navigator.clipboard` en escritorio; siempre confirma antes de copiar.
