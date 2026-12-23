@@ -93,13 +93,17 @@ export const maxHpFor = (endurance: number, level: number): number =>
   Math.floor(40 + endurance * 5 + level * 3);
 
 /**
- * XP para pasar de `level` al siguiente, por tramos. Hasta el nivel 4 es la de
- * siempre (5N); desde el 5 crece de 2 en 2, a medio camino entre 5N, que a
- * nivel 20 pedia casi 4 meses de juego, y LaBrute, con las mismas 6 peleas al
- * dia. El nivel 5 cuesta lo mismo que el 4: nunca puede costar menos.
+ * XP para pasar de `level` al siguiente, por tramos. El primero sale en dos o tres
+ * peleas, para que la primera mejora llegue pronto; con 15 en el segundo, el
+ * primer dia solo llega al nivel 3 quien gana bastante (con 10 llegaban todos,
+ * tambien quien pierde todas). Del 3 al 5 es plano y desde ahi crece de 2 en 2,
+ * a medio camino entre 5N, que a nivel 20 pedia casi 4 meses de juego, y
+ * LaBrute. Nunca puede costar menos que el nivel anterior.
  */
 export function xpForLevel(level: number): number {
-  if (level <= 4) return level * 5;
+  if (level <= 1) return 5;
+  if (level === 2) return 15;
+  if (level <= 5) return 20;
   if (level <= 9) return 2 * level + 10;
   return 2 * level + 9;
 }
@@ -111,6 +115,19 @@ export function xpForLevel(level: number): number {
  */
 export function xpExtraRivalDelDia(gano: boolean, rivalDelDia: boolean): number {
   return rivalDelDia && !gano ? 1 : 0;
+}
+
+/**
+ * XP de quien ataca. Ganar da 3 contra uno de tu nivel, uno mas por cada nivel que
+ * te saque el rival y uno menos si va por detras: 2 contra -1, 4 contra +1 y 5 contra
+ * los gigantes (+2 y +3). Perder da 2, y 1 contra uno de menos nivel. Con 2 y 1 fijos,
+ * atacar al de -1 rendia mas que a nadie y los jugadores lo hacian a proposito; ahora
+ * ganarle da lo mismo que perder contra uno de tu nivel.
+ */
+export function xpPorPelea(miNivel: number, nivelRival: number, gano: boolean): number {
+  const diferencia = nivelRival - miNivel;
+  if (!gano) return diferencia < 0 ? 1 : 2;
+  return Math.min(5, Math.max(2, 3 + diferencia));
 }
 
 function rollStats(rng: Rng): Record<Stat, number> {

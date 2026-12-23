@@ -1,4 +1,4 @@
-import { esGigante, getPet, getSkill, getWeapon } from '@camorra/engine';
+import { esGigante, getPet, getSkill, getWeapon, xpPorPelea } from '@camorra/engine';
 import type { BruteProfile, RivalArena } from '@camorra/shared';
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { Arma } from './art/Arma.js';
@@ -48,6 +48,9 @@ export function TarjetaRival({
         <span className="rival-record">{record(rival.wins, rival.losses)}</span>
         <div className="rival-grande-sellos">
           {gigante && <span className="marca-gigante">+{rival.level - yo.level} niveles</span>}
+          {yo !== undefined && (
+            <span className="rival-xp">+{xpPorPelea(yo.level, rival.level, true)} XP si ganas</span>
+          )}
           <SelloRacha racha={rival.racha} />
           {puesto !== null && (
             <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>

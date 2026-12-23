@@ -368,9 +368,10 @@ Piezas de madera y papel que se pulsan.
 - **Subir de nivel**: la única secuencia larga (unos 3 s). La barra se llena, la recorre un destello, saltan
   chispas, el número rueda, cae el cartel «¡Nivel N!» y el botón «Elegir mejora» late una vez. Con movimiento
   reducido, todo quieto en su estado final.
-- **El punto de más** (`.medidor-fin-extra`): si se pierde la gratis contra el rival del día, bajo la barra cae el
-  sello «+1 por darle cara a tu rival». Da dos vueltas de color (acento, verde de victoria, madera, oro; 3,2 s) y se
-  queda en oro con texto de tinta. Con movimiento reducido, en oro desde el principio.
+- **El punto de más** (`.medidor-fin-extra`): si se pierde la gratis contra el rival del día, junto a «+N de
+  experiencia», en la misma línea base (debajo si no cabe, sin nada en medio), cae «incluye +1 por dar la cara».
+  Sin recuadro: las letras son un arcoíris que se desliza sin parar (5 s por vuelta), todo con la misma claridad
+  para que se lea sobre el papel. Es la única excepción a la paleta. Con movimiento reducido, está quieto.
 - **Crear un peleón** (`CrearPeleon.tsx`): escena arriba y formulario debajo. Quien llega por primera vez lo
   tiene a la vista, con la escena en el cartel; quien ya juega lo abre en el modal. Sin nombre, siluetas o
   los de muestra; con nombre, el hombre y la mujer que saldrían; al elegir, el elegido se desliza al centro en

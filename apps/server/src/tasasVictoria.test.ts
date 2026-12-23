@@ -38,12 +38,14 @@ describe('tasasVictoria', () => {
     const browser = new Browser(app);
     const yo = await newFighter(browser, 'Tasa');
     const rival = await newFighter(new Browser(app), 'Rival');
+    // A nivel 10 tres peleas no suben de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.updateMany({ data: { level: 10 } });
 
     const iguales = [await pelear(browser, yo, rival), await pelear(browser, yo, rival)];
-    await prisma.brute.update({ where: { slug: rival }, data: { level: 3 } });
+    await prisma.brute.update({ where: { slug: rival }, data: { level: 12 } });
     const contraGigante = await pelear(browser, yo, rival);
     // Lo que pase despues no cambia la diferencia guardada en los snapshots.
-    await prisma.brute.update({ where: { slug: rival }, data: { level: 1 } });
+    await prisma.brute.update({ where: { slug: rival }, data: { level: 10 } });
 
     const tasas = await tasasVictoria({ minPeleas: 1 });
 

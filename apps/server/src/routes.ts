@@ -22,6 +22,7 @@ import {
   puedeAtacar,
   rollLevelUpOptions,
   simulate,
+  xpPorPelea,
   type LevelUpOption,
   xpExtraRivalDelDia,
 } from '@camorra/engine';
@@ -606,7 +607,7 @@ export function registerRoutes(
       // XP solo para quien ataca; el record se apunta a los dos. Si el defensor
       // ganase XP acabaria con mejoras pendientes que bloquean sus propias peleas.
       const xpExtra = xpExtraRivalDelDia(won, gratis);
-      const xpGained = (won ? 2 : 1) + xpExtra;
+      const xpGained = xpPorPelea(me.level, rival.level, won) + xpExtra;
       const grown = addXp(snapshotA, xpGained);
       // La gratis no suma, pero si es la primera del dia pone el contador a cero.
       const fightsToday =

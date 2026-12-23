@@ -48,13 +48,31 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
-    fecha: '2026-12-23',
+    fecha: '2026-12-24',
     puntos: [
       {
         tipo: 'nuevo',
         sujeto: 'Competencia del día',
         texto:
           'cada día, un podio para los niveles 1-8 y otro para el 9 o más. Cuentan las peleas que ganas atacando, una por rival, y entran tus dos mejores peleones. El ranking de siempre queda en su propia página.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Experiencia según el rival',
+        texto:
+          'ganarle a uno de tu nivel da 3; a uno que te saca un nivel, 4; a un gigante, 5; y a uno que va un nivel por detrás, 2. Perder da 2, o 1 si el rival es de menos nivel. Cada rival muestra cuánto da ganarle.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Subir de nivel',
+        texto:
+          'pasar del nivel 2 al 3 pide ahora 15 de experiencia, y del 3 al 4, 20: cinco más que antes. Los demás niveles no cambian.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Punto de más',
+        texto:
+          'si pierdes la pelea gratis contra tu rival del día, el final muestra el punto extra junto a la experiencia, en arcoíris.',
       },
       {
         tipo: 'cambio',
@@ -68,6 +86,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'ahora es el dado que va junto a «Buscar pelea», y también lo tienes en Mis peleones.',
       },
+    ],
+  },
+  {
+    fecha: '2026-12-23',
+    puntos: [
       {
         tipo: 'cambio',
         sujeto: 'Buscar pelea en el móvil',

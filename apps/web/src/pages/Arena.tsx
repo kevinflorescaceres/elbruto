@@ -4,7 +4,7 @@
  * se apago en Opciones); en escritorio, ancho y con la rejilla.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
-import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA } from '@camorra/engine';
+import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA, xpPorPelea } from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
 import { SelloRacha } from '../SelloRacha.js';
@@ -32,7 +32,7 @@ const PESTANAS: readonly [Pestana, ...Pestana[]] = [
     solo: undefined,
     texto: 'Rivales',
     ayuda:
-      'De tu nivel, uno más o uno menos. Salen primero los peleones de otros jugadores y, si faltan, se completa con bots.',
+      'De tu nivel, uno más o uno menos. Salen primero los peleones de otros jugadores y, si faltan, se completa con bots. Ganarle a uno de más nivel da más experiencia; a uno de menos, menos.',
     nadie: 'Nadie de tu nivel por aquí.',
     noHayMas: 'No hay nadie más de tu nivel.',
   },
@@ -47,7 +47,7 @@ const PESTANAS: readonly [Pestana, ...Pestana[]] = [
   {
     solo: 'gigantes',
     texto: 'Gigantes',
-    ayuda: `Te sacan ${GIGANTE_DESDE} o ${NIVELES_ARRIBA} niveles, así que vas en desventaja. Pueden ser de otros jugadores o bots.`,
+    ayuda: `Te sacan ${GIGANTE_DESDE} o ${NIVELES_ARRIBA} niveles, así que vas en desventaja, pero ganarles da 5 de experiencia, lo máximo. Pueden ser de otros jugadores o bots.`,
     nadie: 'No hay gigantes para tu nivel.',
     noHayMas: 'No hay más gigantes para tu nivel.',
   },
@@ -80,8 +80,9 @@ function AyudaPeleas() {
           ))}
         </dl>
         <p>
-          Todas gastan una pelea del día, menos la primera contra tu rival del día, y dan la misma
-          experiencia: 2 puntos si ganas y 1 si pierdes (2 si pierdes esa primera).
+          Todas gastan una pelea del día, menos la primera contra tu rival del día. Si ganas, te
+          llevas de 2 a 5 de experiencia según el nivel del rival; si pierdes, 2, o 1 si es de menos
+          nivel que tú. Perder esa primera da 1 más.
         </p>
       </Modal>
     </>
@@ -331,6 +332,11 @@ function Rivales({ arena }: { arena: Arena }) {
                     Nivel {rival.level} · {rival.maxHp} de vida
                   </span>
                   <span className="apagado">{record(rival.wins, rival.losses)}</span>
+                  {yo.data !== undefined && (
+                    <span className="apagado">
+                      Si le ganas, +{xpPorPelea(yo.data.level, rival.level, true)} de experiencia
+                    </span>
+                  )}
                   <span className="apagado">
                     {cuenta(rival.weapons.length, 'arma', 'armas')} ·{' '}
                     {cuenta(rival.skills.length, 'maña', 'mañas')} ·{' '}

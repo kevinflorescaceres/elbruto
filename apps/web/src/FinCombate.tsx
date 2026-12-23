@@ -458,7 +458,10 @@ function MedidorFin({ progreso: p, extra }: { progreso: ProgresoXp; extra: numbe
         )}
       </div>
       <p className="medidor-fin-ganado">
-        <strong>+{p.ganada} de experiencia</strong>
+        <span className="medidor-fin-total">
+          <strong>+{p.ganada} de experiencia</strong>{' '}
+          {extra > 0 && <span className="medidor-fin-extra">incluye +{extra} por dar la cara</span>}
+        </span>
         <span>
           {p.sube ? (
             <span className="medidor-fin-completo">Nivel completo</span>
@@ -467,7 +470,6 @@ function MedidorFin({ progreso: p, extra }: { progreso: ProgresoXp; extra: numbe
           )}
         </span>
       </p>
-      {extra > 0 && <p className="medidor-fin-extra">+{extra} por darle cara a tu rival</p>}
       {p.sube && (
         <div className="fin-nivel">
           <p className="cartel fin-nivel-cartel">¡Nivel {nivelFinal}!</p>

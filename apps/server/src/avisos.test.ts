@@ -235,6 +235,8 @@ describe('POST /api/avisos/peleas/vistas', () => {
   it('corta, no retrocede y respeta hasta', async () => {
     const a = await jugador();
     const b = await jugador();
+    // A nivel 10 tres peleas no suben de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.updateMany({ data: { level: 10 } });
     const primera = await atacar(a, b.slug);
     await atacar(a, b.slug);
     await prisma.fight.update({ where: { id: primera }, data: { createdAt: haceDias(2) } });

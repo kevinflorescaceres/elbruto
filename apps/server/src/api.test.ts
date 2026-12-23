@@ -404,6 +404,18 @@ describe('ciclo completo', () => {
     expect(res.body.fightId).toBeTruthy();
   });
 
+  it('la XP de ganar depende de lo que te saca el rival', async () => {
+    const mine = await newFighter('cazador');
+    const gigante = await newFighter('gigante');
+    await prisma.brute.update({ where: { slug: gigante.slug }, data: { level: 3 } });
+
+    const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: gigante.slug,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.xpGained).toBe(res.body.won ? 5 : 2);
+  });
+
   it('pelea, gana XP, sube de nivel, elige mejora y ve la repeticion', async () => {
     const mine = await newFighter('mio');
     const theirs = await newFighter('suyo');
@@ -412,16 +424,15 @@ describe('ciclo completo', () => {
     expect(opponents.status).toBe(200);
     expect(opponents.body.opponents.map((o: any) => o.slug)).toContain(theirs.slug);
 
-    // Perder da 1 XP y ganar 2, asi que 5 peleas suben de nivel pase lo que pase.
-    // Con 3 dependia de ganar alguna: el test salia flaky.
+    // Contra uno de su nivel perder da 2 XP y ganar 3: 3 peleas suben de nivel pase lo que pase.
     let leveled = false;
     let lastFightId = '';
-    for (let i = 0; i < 5 && !leveled; i++) {
+    for (let i = 0; i < 3 && !leveled; i++) {
       const res = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
         opponentSlug: theirs.slug,
       });
       expect(res.status).toBe(200);
-      expect(res.body.xpGained).toBeGreaterThanOrEqual(1);
+      expect(res.body.xpGained).toBe(res.body.won ? 3 : 2);
       expect(res.body.xpExtra).toBe(0);
       lastFightId = res.body.fightId;
       leveled = res.body.leveledUp;
@@ -511,23 +522,12 @@ describe('ciclo completo', () => {
   it('corta a las 6 peleas diarias', async () => {
     const mine = await newFighter('cansado');
     const theirs = await newFighter('paciente');
+    // A nivel 10 seis peleas no suben de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.updateMany({ data: { level: 10 } });
     const fight = () =>
       mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, { opponentSlug: theirs.slug });
 
-    let fights = 0;
-    for (let i = 0; i < 6; i++) {
-      const res = await fight();
-      if (res.status === 409) {
-        // Mejora pendiente: se resuelve y se sigue contando.
-        await mine.browser.call('POST', `/api/brutes/${mine.slug}/level-up`, { choiceIndex: 0 });
-        const retry = await fight();
-        expect(retry.status).toBe(200);
-      } else {
-        expect(res.status).toBe(200);
-      }
-      fights += 1;
-    }
-    expect(fights).toBe(6);
+    for (let i = 0; i < 6; i++) expect((await fight()).status).toBe(200);
 
     const profile = (await new Browser(app).call('GET', `/api/brutes/${mine.slug}`)).body;
     expect(profile.fightsLeftToday).toBe(0);
@@ -1072,21 +1072,10 @@ describe('pupilos', () => {
         opponentSlug: rival.slug,
       });
 
-    let hechas = 0;
-    for (let i = 0; i < 7; i++) {
-      const res = await pelear();
-      if (res.status === 409) {
-        await maestro.browser.call('POST', `/api/brutes/${maestro.slug}/level-up`, {
-          choiceIndex: 0,
-        });
-        expect((await pelear()).status).toBe(200);
-      } else {
-        expect(res.status).toBe(200);
-      }
-      hechas += 1;
-    }
+    // A nivel 10 siete peleas no suben de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.updateMany({ data: { level: 10 } });
     // Siete peleas: seis de base mas la del pupilo. La octava ya no.
-    expect(hechas).toBe(7);
+    for (let i = 0; i < 7; i++) expect((await pelear()).status).toBe(200);
     expect((await pelear()).status).toBe(429);
   });
 });
@@ -1342,7 +1331,9 @@ describe('rachas', () => {
   it('tres victorias seguidas dejan la racha en 3 y la del rival en -3', async () => {
     const yo = await newFighter('racha');
     const rival = await newFighter('cae');
-    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
+    // A nivel 10, para que tres victorias no suban de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { ...fuerte, level: 10 } });
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { level: 10 } });
 
     for (let i = 0; i < 3; i++) expect((await pelear(yo, rival.slug)).status).toBe(200);
 
@@ -1500,8 +1491,10 @@ describe('portada del dia', () => {
   it('cuenta victorias y derrotas de hoy de los dos lados, sin bots', async () => {
     const yo = await newFighter('hoyyo');
     const rival = await newFighter('hoyrival');
-    const bot = await crearBot('bot-hoy', 1);
-    await prisma.brute.update({ where: { slug: yo.slug }, data: fuerte });
+    const bot = await crearBot('bot-hoy', 10);
+    // A nivel 10 tres victorias no suben de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { ...fuerte, level: 10 } });
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { level: 10 } });
 
     await pelear(yo, rival.slug);
     await pelear(yo, rival.slug);
@@ -1513,12 +1506,11 @@ describe('portada del dia', () => {
     expect(res.body.cifras.peleas).toBe(3);
     // El rival no ha ganado nada: no sale en la tabla, pero cuenta como participante.
     expect(res.body.ranking).toEqual([
-      // Con 3 victorias puede haber subido de nivel.
       {
         rank: 1,
         name: expect.any(String),
         slug: yo.slug,
-        level: expect.any(Number),
+        level: 10,
         wins: 3,
         losses: 0,
         vencioRival: false,
@@ -1534,7 +1526,7 @@ describe('portada del dia', () => {
         rank: 2,
         name: expect.any(String),
         slug: rival.slug,
-        level: 1,
+        level: 10,
         wins: 0,
         losses: 2,
         vencioRival: false,
@@ -1719,6 +1711,8 @@ describe('recomendadas', () => {
       where: { slug: { in: [otroMio, duro.slug, lider.slug] } },
       data: fuerte,
     });
+    // A nivel 2, tres victorias contra uno de -1 no le suben de nivel: la mejora bloquearia.
+    await prisma.brute.update({ where: { slug: otroMio }, data: { level: 2 } });
     // duro me gana una; lider gana dos y mi otro peleon, tres: es el primero, pero es mio.
     await pelear(duro, yo.slug);
     for (let i = 0; i < 2; i++) await pelear(lider, saco.slug);
@@ -1807,7 +1801,7 @@ describe('recomendadas', () => {
     expect(await gratisDe(yo)).toBe(otroDia.slug);
   });
 
-  it('la primera pelea contra el no gasta pelea del dia y perderla da 2 de XP', async () => {
+  it('la primera pelea contra el no gasta pelea del dia y perderla da 1 de XP mas', async () => {
     const yo = await newFighter('sinpeleas');
     const rival = await newFighter('rivalduro');
     await prisma.brute.update({ where: { slug: rival.slug }, data: fuerte });
@@ -1823,7 +1817,7 @@ describe('recomendadas', () => {
     expect(await recomendadas(yo)).toEqual([['gratis', rival.slug, null]]);
     const pelea = await pelear(yo, rival.slug);
     expect(pelea.status).toBe(200);
-    expect(pelea.body).toMatchObject({ won: false, xpGained: 2, xpExtra: 1 });
+    expect(pelea.body).toMatchObject({ won: false, xpGained: 3, xpExtra: 1 });
     const guardada = await prisma.fight.findUniqueOrThrow({ where: { id: pelea.body.fightId } });
     expect(guardada.rivalDelDia).toBe(true);
     expect((await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } })).fightsToday).toBe(

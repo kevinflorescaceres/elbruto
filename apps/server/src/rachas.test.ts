@@ -65,6 +65,8 @@ describe('recalcularRachas', () => {
       [a, b],
       [c, a],
     ];
+    // A nivel 10 tres peleas no suben de nivel: la mejora pendiente bloquearia.
+    await prisma.brute.updateMany({ data: { level: 10 } });
     for (const [yo, rival] of pares) {
       const res = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
         opponentSlug: rival.slug,

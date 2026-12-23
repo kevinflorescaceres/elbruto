@@ -11,6 +11,7 @@ import {
   STATS,
   xpForLevel,
   xpExtraRivalDelDia,
+  xpPorPelea,
 } from './brute.js';
 import { mulberry32 } from './prng.js';
 
@@ -136,9 +137,20 @@ describe('progresion', () => {
     expect(xpExtraRivalDelDia(true, false)).toBe(0);
   });
 
-  it('xpForLevel va por tramos: 5N hasta el 4, 2N+10 del 5 al 9 y 2N+9 desde el 10', () => {
-    expect([1, 2, 3, 4].map(xpForLevel)).toEqual([5, 10, 15, 20]);
-    expect([5, 6, 7, 8, 9].map(xpForLevel)).toEqual([20, 22, 24, 26, 28]);
+  it('xpPorPelea: ganar y perder dan segun lo que te saca el rival', () => {
+    const xp = (gano: boolean) => [-1, 0, 1, 2, 3].map((d) => xpPorPelea(10, 10 + d, gano));
+    expect(xp(true)).toEqual([2, 3, 4, 5, 5]);
+    expect(xp(false)).toEqual([1, 2, 2, 2, 2]);
+  });
+
+  it('xpPorPelea: fuera del rango de ataque no da mas ni menos que los extremos', () => {
+    expect(xpPorPelea(10, 5, true)).toBe(2);
+    expect(xpPorPelea(10, 20, true)).toBe(5);
+  });
+
+  it('xpForLevel va por tramos: 5, 15, 20 del 3 al 5, 2N+10 del 6 al 9 y 2N+9 desde el 10', () => {
+    expect([1, 2, 3, 4, 5].map(xpForLevel)).toEqual([5, 15, 20, 20, 20]);
+    expect([6, 7, 8, 9].map(xpForLevel)).toEqual([22, 24, 26, 28]);
     expect([10, 11, 20].map(xpForLevel)).toEqual([29, 31, 49]);
   });
 
