@@ -51,25 +51,45 @@ export function situacion(
   mios: readonly Mio[],
 ): {
   texto: string;
+  /** Para el movil, donde el tramo ya dice arriba cuanto le falta. */
+  corto: string;
   puedeSubir: boolean;
 } {
-  const { rank, faltan, quedan, tramo } = mio;
+  const { rank, faltan, quedan, gratis, tramo } = mio;
   const conPuesto = mios.filter((m) => m.tramo === tramo && m.rank !== null).length;
   if (rank === null && faltan === null && conPuesto >= PELEONES_POR_PERSONA)
-    return { texto: 'Ya van dos tuyos en la tabla, y solo entran dos.', puedeSubir: false };
+    return {
+      texto: 'Ya van dos tuyos en la tabla, y solo entran dos.',
+      corto: 'Ya van dos tuyos',
+      puedeSubir: false,
+    };
   const va = rank === null ? null : `Va ${rank}.º`;
+  const cuantos = quedan > 1 ? `quedan ${quedan}` : gratis ? 'queda la gratis' : 'queda 1';
   if (faltan === 0)
     return quedan === 0
-      ? { texto: `${va} y ya no le quedan ataques que cuenten.`, puedeSubir: false }
-      : { texto: `${va}. ${leQuedan(mio)} para defenderlo.`, puedeSubir: true };
+      ? {
+          texto: `${va} y ya no le quedan ataques que cuenten.`,
+          corto: `${va} · sin ataques`,
+          puedeSubir: false,
+        }
+      : {
+          texto: `${va}. ${leQuedan(mio)} para defenderlo.`,
+          corto: `${va} · ${cuantos}`,
+          puedeSubir: true,
+        };
   const lejos = textoPodio(faltan);
   if (lejos === null)
     return {
       texto: `${va === null ? '' : `${va}. `}Hoy ya no llega al podio.`,
+      corto: va === null ? 'Hoy ya no llega' : `${va} · hoy no llega`,
       puedeSubir: false,
     };
   const donde = va === null ? `A${lejos.slice(1)}` : `${va}, ${lejos}`;
-  return { texto: `${donde}. ${leQuedan(mio)}.`, puedeSubir: true };
+  return {
+    texto: `${donde}. ${leQuedan(mio)}.`,
+    corto: `${va ?? 'Sin puesto'} · ${cuantos}`,
+    puedeSubir: true,
+  };
 }
 
 /** Las filas seguidas del mismo nivel, juntas. El ranking ya viene ordenado por nivel. */

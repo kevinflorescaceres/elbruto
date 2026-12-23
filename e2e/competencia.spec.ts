@@ -123,6 +123,16 @@ test('del cuarto en adelante, en lista', async ({ page, context }) => {
   await page.goto('/competencia');
   await expect(page.locator('.rk-fila')).toHaveCount(2);
   await expect(page.locator('.rk-fila').first()).toContainText(/4\s*Cuatro/);
+  // La tabla sigue sin nada en medio, y lo mio va encima con su rotulo.
+  await expect(mia(page)).toContainText('Tu peleón');
+  const caja = async (sel: string) => (await page.locator(sel).boundingBox())!;
+  const [yo, podio, lista] = [
+    await caja('.mi-situacion'),
+    await caja('.cajon'),
+    await caja('.puestos .rk-panel'),
+  ];
+  expect(yo.y + yo.height).toBeLessThanOrEqual(podio.y);
+  expect(Math.abs(podio.y + podio.height - lista.y)).toBeLessThan(1);
 });
 
 test('quien gano ayer se anuncia, y los del podio llevan su cinta', async ({ page, context }) => {
@@ -201,6 +211,28 @@ test('si solo le cuenta la gratis, a la portada con el, aunque le queden peleas'
   await conMiPeleon(page, {});
   await mia(page).getByRole('link', { name: 'Ir a la gratis' }).click();
   await expect(page.getByRole('radio', { name: new RegExp(nombre) })).toBeChecked();
+});
+
+test('con varios en el tramo, se cambia de peleon desde ahi', async ({ page, context }) => {
+  const uno = await crear(context, `Aaa ${aleatorio()}`);
+  const otro = await crear(context, `Bbb ${aleatorio()}`);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/competencia?ver=bajo');
+  const abrir = mia(page).getByRole('button', { name: /\(cambiar\)/ });
+  const antes = (await abrir.textContent())!.includes(uno) ? uno : otro;
+  const nuevo = antes === uno ? otro : uno;
+  await abrir.click();
+  const hoja = page.getByRole('dialog', { name: '¿Con quién compites?' });
+  await expect(hoja.getByRole('button', { name: antes })).toHaveAttribute('aria-current', 'true');
+  await expect(hoja.getByRole('button', { name: nuevo })).toContainText('Sin puesto · quedan 7');
+  await hoja.getByRole('button', { name: nuevo }).click();
+  await expect(hoja).toHaveCount(0);
+  await expect(abrir).toContainText(nuevo);
+  await expect(abrir).toBeFocused();
+
+  // La pelea es con el, y la portada tambien se abre con el.
+  await page.getByRole('link', { name: '← La calle' }).click();
+  await expect(page.getByRole('radio', { name: new RegExp(nuevo) })).toBeChecked();
 });
 
 test('si ya no llega al podio, no se le manda a pelear', async ({ page, context }) => {

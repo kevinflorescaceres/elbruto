@@ -78,7 +78,7 @@ describe('situacion', () => {
     [{ rank: 6, wins: 1, faltan: null, quedan: 1 }, 'Va 6.º. Hoy ya no llega al podio.', false],
     [{ faltan: null, quedan: 0 }, 'Hoy ya no llega al podio.', false],
   ])('%o', (parcial, texto, puedeSubir) => {
-    expect(situacion(mio(parcial), [])).toEqual({ texto, puedeSubir });
+    expect(situacion(mio(parcial), [])).toMatchObject({ texto, puedeSubir });
   });
 
   it('con dos mios ya en la tabla, dice que no caben mas, haya ganado o no', () => {
@@ -86,7 +86,7 @@ describe('situacion', () => {
     const enLaOtra = dos.map((m): Mio => ({ ...m, tramo: 'alto' }));
     const texto = 'Ya van dos tuyos en la tabla, y solo entran dos.';
     for (const wins of [0, 1])
-      expect(situacion(mio({ wins }), dos)).toEqual({ texto, puedeSubir: false });
+      expect(situacion(mio({ wins }), dos)).toMatchObject({ texto, puedeSubir: false });
     expect(situacion(mio(), enLaOtra).texto).toBe('Hoy ya no llega al podio.');
   });
 });
@@ -119,4 +119,16 @@ describe('los premios', () => {
     expect(textoPodios({ oro: 0, plata: 2, bronce: 1 })).toBe('2 platas y 1 bronce');
     expect(textoPodios({ oro: 3, plata: 1, bronce: 2 })).toBe('3 oros, 1 plata y 2 bronces');
   });
+});
+
+it('en corto, para el movil', () => {
+  const corto = (p: Partial<Mio>) => situacion(mio(p), [mio(p)]).corto;
+  expect(corto({ rank: 1, wins: 5, faltan: 0, quedan: 3 })).toBe('Va 1.º · quedan 3');
+  expect(corto({ rank: 1, wins: 5, faltan: 0, quedan: 0 })).toBe('Va 1.º · sin ataques');
+  expect(corto({ rank: 7, wins: 1, faltan: 2, quedan: 1, gratis: true })).toBe(
+    'Va 7.º · queda la gratis',
+  );
+  expect(corto({ faltan: 1 })).toBe('Sin puesto · quedan 7');
+  expect(corto({ rank: 6, faltan: null, quedan: 1 })).toBe('Va 6.º · hoy no llega');
+  expect(corto({ faltan: null, quedan: 0 })).toBe('Hoy ya no llega');
 });

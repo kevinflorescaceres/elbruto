@@ -7892,7 +7892,36 @@ body:has(main.ancha) .pie-suelto {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.mi-situacion .cara {
+/* Con varios en el tramo es un boton: se toca para cambiar de peleon. */
+.mi-situacion-quien {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+  text-align: left;
+}
+
+button.mi-situacion-quien {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.mi-situacion-quien:hover {
+    background: none;
+  }
+
+  button.mi-situacion-quien:hover b {
+    text-decoration: underline;
+  }
+}
+
+.mi-situacion-quien .cara {
   width: 52px;
   height: 52px;
 }
@@ -7902,6 +7931,11 @@ body:has(main.ancha) .pie-suelto {
   line-height: 1.3;
 }
 
+.mi-situacion .rotulo {
+  display: block;
+  margin: 0;
+}
+
 .mi-situacion b {
   display: block;
   overflow-wrap: anywhere;
@@ -7909,9 +7943,61 @@ body:has(main.ancha) .pie-suelto {
   font-size: var(--t-entrada);
 }
 
-.mi-situacion > :is(.boton, .buscar-bloqueado) {
-  grid-column: 1 / -1;
-  justify-content: center;
+.elegir-peleon:is(ul) {
+  list-style: none;
+}
+
+button.elegir-peleon-opcion {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.elegir-peleon-opcion[aria-current='true'] {
+  border-color: var(--tinta);
+}
+
+/* En el telefono, una franja: la frase larga no cabe junto al boton. */
+@media (max-width: 47.99rem) {
+  .mi-situacion:not(.sin-cara) {
+    padding: var(--e-2);
+  }
+
+  .mi-situacion-quien .cara {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mi-situacion b {
+    font-size: var(--t-cuerpo);
+    line-height: 1.15;
+  }
+
+  .mi-situacion .rotulo {
+    font-size: var(--t-marca);
+    letter-spacing: 0.08em;
+  }
+
+  .mi-situacion-corto {
+    font-size: var(--t-meta);
+  }
+
+  .mi-situacion-largo {
+    display: none;
+  }
+
+  .mi-situacion:not(.sin-cara) > :is(.boton, .buscar-bloqueado > .boton) {
+    padding-inline: var(--e-3);
+    font-size: var(--t-apoyo);
+  }
+
+  .mi-situacion .buscar-bloqueado {
+    max-width: 8.5rem;
+  }
+}
+
+.mi-situacion.sin-cara > .boton {
   text-align: center;
 }
 
@@ -7924,16 +8010,12 @@ body:has(main.ancha) .pie-suelto {
     font-size: var(--t-entrada);
   }
 
-  .mi-situacion {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
   .mi-situacion.sin-cara {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .mi-situacion > :is(.boton, .buscar-bloqueado) {
-    grid-column: auto;
+  .mi-situacion-corto {
+    display: none;
   }
 }
 
