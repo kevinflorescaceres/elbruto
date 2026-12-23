@@ -7471,6 +7471,12 @@ body:has(main.ancha) .pie-suelto {
   font-size: var(--t-meta);
 }
 
+/* Debajo de «Competencia de hoy», mas pequeno: de que niveles es la tabla. */
+.tabla-tramo-niveles {
+  display: block;
+  font-size: var(--t-entrada);
+}
+
 /* El cierre de la tabla y el enlace a los rankings, en una linea. */
 .tabla-tramo-lado {
   display: flex;

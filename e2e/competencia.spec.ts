@@ -236,9 +236,11 @@ test('la portada ensena la tabla del peleon elegido, y la competencia abre en el
   }));
   await page.goto('/');
   await page.getByRole('radio', { name: new RegExp(uno) }).check();
-  await expect(page.getByRole('heading', { name: 'Niveles 1-8' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Competencia de hoy Niveles 1-8' })).toBeVisible();
   await page.getByRole('radio', { name: new RegExp(dos) }).check();
-  await expect(page.getByRole('heading', { name: 'Nivel 9 o más' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Competencia de hoy Nivel 9 o más' }),
+  ).toBeVisible();
   await expect(page.locator('.hoy-propia')).toContainText(dos);
 
   await page.getByRole('link', { name: 'Ver la competencia' }).click();

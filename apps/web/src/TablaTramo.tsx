@@ -41,7 +41,9 @@ export function TablaTramo({
     <section className="hoy-bloque tabla-tramo" aria-labelledby={id}>
       <div className="hoy-cabecera">
         <div className="cabecera-titulo-fila">
-          <h2 id={id}>{textoTramo(tramo)}</h2>
+          <h2 id={id}>
+            Competencia de hoy <span className="tabla-tramo-niveles">{textoTramo(tramo)}</span>
+          </h2>
           <AyudaRanking />
         </div>
         <p className="tabla-tramo-lado">
