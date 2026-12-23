@@ -11,19 +11,21 @@ datasource db {
 
 /// Guardian: anonimo o, con email, una cuenta. Se reconoce por sus sesiones.
 model Keeper {
-  id                String    @id @default(cuid())
+  id                     String    @id @default(cuid())
   /// Normalizado (trim + minusculas). Nulo mientras sea anonimo.
-  email             String?   @unique
+  email                  String?   @unique
   /// scrypt$N$r$p$sal$hash. Nulo mientras sea anonimo.
-  passwordHash      String?
-  createdAt         DateTime  @default(now())
+  passwordHash           String?
+  createdAt              DateTime  @default(now())
   /// Hasta aqui vio el aviso de peleas recibidas. Nulo: nunca lo ha visto.
-  peleasVistasHasta DateTime?
+  peleasVistasHasta      DateTime?
+  /// Hasta aqui las quito de la portada con «Ya lo vi». Nulo: nunca lo ha pulsado.
+  peleasDescartadasHasta DateTime?
   /// Dias de juego seguidos con alguna pelea 1v1 (la racha de volver cada dia).
-  diasSeguidos      Int       @default(0)
-  mejorDiasSeguidos Int       @default(0)
+  diasSeguidos           Int       @default(0)
+  mejorDiasSeguidos      Int       @default(0)
   /// Ultimo dia de juego "YYYY-MM-DD" con pelea. Nulo: nunca ha peleado.
-  ultimoDiaJugado   String?
+  ultimoDiaJugado        String?
 
   brutes     Brute[]
   sessions   Session[]
@@ -193,12 +195,12 @@ model Fight {
   log       Json
 
   /// Rachas de cada uno justo antes de pelear.
-  rachaAntesA        Int @default(0)
-  rachaAntesB        Int @default(0)
-  matagigantesAntesA Int @default(0)
-  matagigantesAntesB Int @default(0)
+  rachaAntesA        Int     @default(0)
+  rachaAntesB        Int     @default(0)
+  matagigantesAntesA Int     @default(0)
+  matagigantesAntesB Int     @default(0)
   /// Racha de A contra B (la de B contra A es la contraria, no se guarda).
-  rivalAntesAB       Int @default(0)
+  rivalAntesAB       Int     @default(0)
   /// La pelea gratis contra el rival del dia de A: no gasta pelea del dia (una al dia).
   rivalDelDia        Boolean @default(false)
 

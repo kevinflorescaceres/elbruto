@@ -1,7 +1,9 @@
 /**
  * Los ataques recibidos, en la portada de quien ya juega. Hace el papel de
- * `AvisoPeleasModal`, que aqui no se monta: verlos aqui los da por vistos.
+ * `AvisoPeleasModal`, que aqui no se monta: verlos aqui los da por vistos, pero los
+ * de hoy siguen ahi hasta pulsar «Ya lo vi».
  */
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { AvisoPeleas, BruteProfile } from '@camorra/shared';
@@ -55,6 +57,25 @@ function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }
   );
 }
 
+/** Quita la seccion hasta que haya ataques posteriores a los que se estaban viendo. */
+function useDescartar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.descartarPeleas,
+    onSuccess: async () => {
+      const queryKey = ['avisos', 'portada'];
+      // Una respuesta pedida antes del descarte los traeria de vuelta.
+      await queryClient.cancelQueries({ queryKey });
+      const vacio: AvisoPeleas = { peleas: [], total: 0, hasta: null };
+      queryClient.setQueryData(queryKey, vacio);
+      // El boton pulsado desaparece: sin esto el foco se perderia en el body.
+      document.getElementById('hoy-pelear')?.focus({ preventScroll: true });
+      // Los que hayan entrado con la pagina abierta salen ahora.
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}
+
 export function MientrasNoEstabas({
   aviso,
   brutes,
@@ -64,6 +85,7 @@ export function MientrasNoEstabas({
 }) {
   const { hasta, peleas } = aviso;
   const [todos, setTodos] = useState(false);
+  const descartar = useDescartar();
   useEffect(() => {
     if (hasta === null) return;
     darAvisoPorTerminado();
@@ -76,7 +98,27 @@ export function MientrasNoEstabas({
   const resto = todos ? 0 : peleas.length - ATAQUES_VISIBLES;
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-ataques">
-      <h2 id="hoy-ataques">Mientras no estabas</h2>
+      <div className="hoy-cabecera">
+        <h2 id="hoy-ataques">Mientras no estabas</h2>
+        {hasta !== null && (
+          <button
+            type="button"
+            className="boton-texto"
+            // Sin apagarlo mientras envia: perderia el foco, y si falla hay que volver a pulsarlo.
+            onClick={() => {
+              if (descartar.isPending) return;
+              descartar.mutate(hasta, { onSuccess: () => setTodos(false) });
+            }}
+          >
+            Ya lo vi
+          </button>
+        )}
+      </div>
+      {descartar.isError && (
+        <p className="error" role="alert">
+          No se ha podido quitar. Prueba otra vez.
+        </p>
+      )}
       <ul className="ataques">
         {(todos ? peleas : peleas.slice(0, ATAQUES_VISIBLES)).map((p) => (
           <Ataque key={p.id} pelea={p} revancha={revanchas.has(p.id)} />

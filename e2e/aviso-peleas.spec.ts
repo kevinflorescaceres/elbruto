@@ -127,6 +127,48 @@ test('en la portada van en su seccion, sin ventana, y no se van al recargar', as
   await suyo.close();
 });
 
+test('«Ya lo vi» quita la sección hasta que llega un ataque nuevo', async ({ browser }) => {
+  const mio = await browser.newContext();
+  const suyo = await browser.newContext();
+  const otro = await browser.newContext();
+  const yo = await jugador(mio, 'Atacado');
+  const el = await jugador(suyo, 'Atacante');
+  const nuevo = await jugador(otro, 'Nuevo');
+  await atacar(suyo, el.slug, yo.slug);
+
+  const pagina = await mio.newPage();
+  const seccion = pagina.getByRole('region', { name: 'Mientras no estabas' });
+  const boton = seccion.getByRole('button', { name: 'Ya lo vi' });
+  const recargar = async () => {
+    const lista = pagina.waitForResponse('**/api/avisos/peleas?hoy=1*');
+    await pagina.reload();
+    await lista;
+    await expect(pagina.locator('#hoy-pelear')).toBeVisible();
+  };
+  await pagina.goto('/');
+
+  // Sin red no se pierde: se queda y lo dice.
+  await pagina.route('**/api/avisos/peleas/descartadas', (ruta) => ruta.abort(), { times: 1 });
+  await boton.click();
+  await expect(seccion.getByRole('alert')).toContainText('No se ha podido quitar');
+  await expect(boton).toBeFocused();
+
+  await boton.click();
+  await expect(seccion).toHaveCount(0);
+  await expect(pagina.locator('#hoy-pelear')).toBeFocused();
+  await recargar();
+  await expect(seccion).toHaveCount(0);
+
+  await atacar(otro, nuevo.slug, yo.slug);
+  await recargar();
+  await expect(seccion).toContainText(nuevo.name);
+  await expect(seccion).not.toContainText(el.name);
+
+  await mio.close();
+  await suyo.close();
+  await otro.close();
+});
+
 test('un enlace del aviso no se come las novedades', async ({ browser }) => {
   const mio = await browser.newContext(SIN_OPCIONES);
   const suyo = await browser.newContext();

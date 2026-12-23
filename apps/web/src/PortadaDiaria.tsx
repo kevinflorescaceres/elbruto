@@ -178,7 +178,9 @@ function APelear({
   return (
     <section className="hoy-bloque" aria-labelledby="hoy-pelear">
       <div className="hoy-cabecera">
-        <h2 id="hoy-pelear">{tituloPelear(quedaGratis, nadiePuede)}</h2>
+        <h2 id="hoy-pelear" tabIndex={-1}>
+          {tituloPelear(quedaGratis, nadiePuede)}
+        </h2>
         <RachaDias dias={dias} />
       </div>
       {razon !== null && <p className="apagado hoy-nota">{razon}</p>}

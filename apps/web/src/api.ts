@@ -155,6 +155,9 @@ export const api = {
       { timeoutMs: AVISO_TIMEOUT_MS },
     ),
   marcarPeleasVistas: (hasta: string) => call(okResponse, '/avisos/peleas/vistas', post({ hasta })),
+  /** «Ya lo vi»: fuera tambien de la portada, hasta que haya ataques posteriores. */
+  descartarPeleas: (hasta: string) =>
+    call(okResponse, '/avisos/peleas/descartadas', post({ hasta })),
 
   clavePush: () => call(pushClaveResponse, '/push/clave'),
   suscribirPush: (sub: PushSubscriptionBody) =>

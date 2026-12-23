@@ -1,9 +1,9 @@
 /**
  * Aviso al entrar: las peleas 1v1 que otros jugadores empezaron contra mis
  * peleones desde la ultima vez que lo vi. Solo consulta: no decide nada del juego.
- * Ninguna de las dos rutas crea guardian; sin cookie no hay nada que avisar.
+ * Ninguna de las rutas crea guardian; sin cookie no hay nada que avisar.
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   appearanceSchema,
   avisoPeleasQuery,
@@ -29,14 +29,16 @@ export function registerAvisos(app: FastifyInstance): void {
 
     const keeper = await prisma.keeper.findUnique({
       where: { id: keeperId },
-      select: { peleasVistasHasta: true },
+      select: { peleasVistasHasta: true, peleasDescartadasHasta: true },
     });
     const tope = Date.now() - VENTANA_PRIMERA_VEZ_MS;
     const cortes = [keeper?.peleasVistasHasta?.getTime() ?? tope];
     // En la portada no se van al verlas: si no, desaparecian al recargar o al volver de una.
     if (hoy !== undefined) cortes.push(inicioDelDia().getTime());
     if (ensenadas !== undefined) cortes.push(Math.max(tope, new Date(ensenadas).getTime()));
-    const desde = new Date(Math.min(...cortes));
+    // Lo descartado con «Ya lo vi» no vuelve por ninguno de esos caminos.
+    const descartadas = keeper?.peleasDescartadasHasta?.getTime() ?? 0;
+    const desde = new Date(Math.max(descartadas, Math.min(...cortes)));
     const where = {
       createdAt: { gt: desde },
       bruteB: { keeperId },
@@ -94,20 +96,26 @@ export function registerAvisos(app: FastifyInstance): void {
     };
   });
 
-  app.post('/api/avisos/peleas/vistas', async (request) => {
-    const { hasta } = peleasVistasBody.parse(request.body);
-    const keeperId = await currentKeeperId(request);
-    if (keeperId !== null) {
-      const corte = new Date(hasta);
-      // Solo avanza: un corte viejo (otra pestana, otro dispositivo) no hace volver nada.
-      await prisma.keeper.updateMany({
-        where: {
-          id: keeperId,
-          OR: [{ peleasVistasHasta: null }, { peleasVistasHasta: { lt: corte } }],
-        },
-        data: { peleasVistasHasta: corte },
-      });
-    }
-    return { ok: true as const };
-  });
+  app.post('/api/avisos/peleas/vistas', (request) => avanzar(request, 'peleasVistasHasta'));
+  // «Ya lo vi» en la portada, que ensena las de hoy aunque esten vistas.
+  app.post('/api/avisos/peleas/descartadas', (request) =>
+    avanzar(request, 'peleasDescartadasHasta'),
+  );
+}
+
+/** Solo avanza: un corte viejo (otra pestana, otro dispositivo) no hace volver nada. */
+async function avanzar(
+  request: FastifyRequest,
+  campo: 'peleasVistasHasta' | 'peleasDescartadasHasta',
+): Promise<{ ok: true }> {
+  const { hasta } = peleasVistasBody.parse(request.body);
+  const keeperId = await currentKeeperId(request);
+  if (keeperId !== null) {
+    const corte = new Date(hasta);
+    await prisma.keeper.updateMany({
+      where: { id: keeperId, OR: [{ [campo]: null }, { [campo]: { lt: corte } }] },
+      data: { [campo]: corte },
+    });
+  }
+  return { ok: true };
 }
