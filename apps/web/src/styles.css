@@ -1498,9 +1498,9 @@ time {
     border-radius: var(--radio);
   }
 
-  /* En la fila de las pestanas, a la derecha: bajo el carrusel lo tapaba la barra. */
-  /* Tres pestanas y la cuenta en una linea, tambien a 360. */
-  .arena-modal .pestanas .boton {
+  /* En la fila de las solapas, a la derecha: bajo el carrusel lo tapaba la barra. */
+  /* Tres solapas y la cuenta en una linea, tambien a 360. */
+  .arena-modal .solapas button {
     padding-inline: var(--e-3);
   }
 
@@ -1637,7 +1637,7 @@ time {
 
 /* En horizontal no hay alto para la columna: sellos, peleon, datos y equipo lado a lado. */
 @media (max-width: 47.99rem) and (max-height: 30rem) {
-  .arena-modal .pestanas {
+  .arena-modal .solapas {
     margin-bottom: 0;
   }
 
@@ -4903,20 +4903,6 @@ a.boton {
 .formulario-cuenta h2:focus-visible {
   outline: var(--borde) solid var(--acento);
   outline-offset: 2px;
-}
-
-/* Arena: la lista de siempre o solo bots. Es un filtro (aria-pressed), no pestanas con
-   paneles. El activo, en acento como un boton principal. */
-.pestanas {
-  display: flex;
-  gap: var(--e-2);
-  margin-bottom: var(--e-4);
-}
-
-.pestanas .boton[aria-pressed='true'],
-.pestanas .boton[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--acento);
-  color: var(--papel-claro);
 }
 
 /*

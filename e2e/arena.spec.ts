@@ -275,7 +275,7 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await page.getByRole('button', { name: 'Gigantes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pelear contra Gigante 1' })).toBeEnabled();
   await expect(page.locator('.rivales-cuenta')).toHaveText('1 de 6');
-  const sobra = await page.locator('.pestanas').evaluate((p) => p.scrollWidth - p.clientWidth);
+  const sobra = await page.locator('.solapas').evaluate((p) => p.scrollWidth - p.clientWidth);
   expect(sobra).toBeLessThanOrEqual(0);
 });
 

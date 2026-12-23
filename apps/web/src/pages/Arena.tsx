@@ -219,12 +219,11 @@ function QuienPelea({ yo }: { yo: Yo }) {
 function Filtro({ arena }: { arena: Arena }) {
   const { pestana, elegirPestana, carrusel, rivales, elegido } = arena;
   return (
-    <div className="pestanas" role="group" aria-label="Contra quién pelear">
+    <div className="solapas" role="group" aria-label="Contra quién pelear">
       {PESTANAS.map((p) => (
         <button
           key={p.texto}
           type="button"
-          className="boton"
           aria-pressed={pestana === p}
           onClick={() => elegirPestana(p)}
         >
