@@ -245,6 +245,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 | POST   | `/brutes/:slug/level-up`  | dueño   | `{ choiceIndex }` aplica la mejora                                   |
 | GET    | `/fights/:id`             | público | Snapshots + log para la repetición                                   |
 | GET    | `/ranking`                | público | **Ranking global** (paginado, sin bots, orden: nivel, victorias, antigüedad) |
+| GET    | `/rankings`               | público | **Tablas de hoy** por tramo de nivel (solo ataques; reglas en `packages/engine/src/tablas.ts`) y cómo van los propios |
 | POST   | `/feedback`               | público | **Reportar un peleón** (nombre, slug, motivo, opcional email)        |
 | POST   | `/reclutar`               | dueño   | Genera/obtiene el enlace de reclutamiento del peleón                 |
 
@@ -264,7 +265,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 - `/b/:slug/level-up` — elegir entre 2 mejoras.
 - `/fight/:id` — repetición del combate, con botón para copiar enlace y **menú de compartir nativo (Web Share API) / copiar en escritorio**.
 - `/claim/:token` — recuperar luchador.
-- `/ranking` — **ranking global** con tabla responsive: en móvil lista densa de 3 columnas (puesto, nombre, nivel+récord) y barra fija al pie con el puesto propio; en desktop tabla de 4 columnas con fila propia destacada.
+- `/ranking` — las tablas de hoy por tramo de nivel y, con `?ver=siempre`, el **ranking global** con tabla responsive: en móvil lista densa de 3 columnas (puesto, nombre, nivel+récord) y barra fija al pie con el puesto propio; en desktop tabla de 4 columnas con fila propia destacada.
 - `/legal` — **página legal** (términos, privacidad, contacto).
 - `/reclutar/:slug` — **página de reclutamiento**: muestra el peleón del maestro y botón para crear el propio (da +1 pelea diaria al maestro, tope +6).
 

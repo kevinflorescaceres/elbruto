@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import type { BruteProfile } from '@camorra/shared';
+import type { BruteProfile, Rankings } from '@camorra/shared';
 import {
   peleonDeHoy,
   razonDeHoy,
   cifrasDeHoy,
+  etiquetaPropia,
   esperaDeRenovar,
+  textoGanadas,
+  textoMiTramo,
   textoMotivo,
   textoPodio,
   textoRacha,
   textoSelector,
+  textoTramo,
   tituloPelear,
+  tramoInicial,
   turnoElegido,
-  victoriasParaPodio,
-  type FilaHoy,
 } from './portada.js';
 
 function p(slug: string, extra: Partial<BruteProfile> = {}): BruteProfile {
@@ -121,42 +124,53 @@ describe('textos de «A pelear»', () => {
   });
 });
 
-const f = (slug: string, rank: number, wins: number, losses = 0): FilaHoy => ({
-  appearance: { gender: 'male' } as FilaHoy['appearance'],
-  slug,
-  rank,
-  wins,
-  losses,
-  name: slug,
-  level: 1,
+type Mio = Rankings['mios'][number];
+const mio = (parcial: Partial<Mio> = {}): Mio => ({
+  slug: 'yo',
+  name: 'yo',
+  level: 3,
+  tramo: 'bajo',
+  rank: null,
+  wins: 0,
+  losses: 0,
+  faltan: null,
+  appearance: { gender: 'female' } as Mio['appearance'],
+  ...parcial,
 });
 
-describe('victoriasParaPodio', () => {
-  const ranking = [f('a', 1, 5), f('b', 2, 4), f('c', 3, 3, 1), f('d', 4, 2)];
-
-  it('sin pelear hoy no hay cuenta', () => {
-    expect(victoriasParaPodio({ ranking, mios: [] })).toBeNull();
+describe('las tablas por tramo', () => {
+  it('el nombre de cada tramo y las ganadas', () => {
+    expect(textoTramo({ desde: 1, hasta: 8 })).toBe('Niveles 1-8');
+    expect(textoTramo({ desde: 9, hasta: null })).toBe('Nivel 9 o más');
+    expect([0, 1, 5].map(textoGanadas)).toEqual(['0 ganadas', '1 ganada', '5 ganadas']);
   });
 
-  it('en el podio, 0', () => {
-    expect(victoriasParaPodio({ ranking, mios: [f('b', 2, 4)] })).toBe(0);
+  it('mi fila bajo la tabla dice que falta, o por que no tengo puesto', () => {
+    expect(etiquetaPropia(mio({ faltan: 2 }))).toBe('a 2 victorias del podio');
+    expect(etiquetaPropia(mio({ faltan: null }))).toBe('tu peleona');
+    expect(etiquetaPropia(mio({ wins: 2, faltan: null }))).toBe('ya entran dos tuyos');
   });
 
-  it('hay que pasar al tercero', () => {
-    expect(victoriasParaPodio({ ranking, mios: [f('d', 4, 2, 2)] })).toBe(2);
+  it('como voy en cada tramo', () => {
+    expect(textoMiTramo([mio({ tramo: 'alto' })], 'bajo')).toBeNull();
+    expect(textoMiTramo([mio({ faltan: 1 })], 'bajo')).toBe('a 1 del podio');
+    expect(textoMiTramo([mio()], 'bajo')).toBe('sin pelear');
+    const segundo = mio({ rank: 2, wins: 3, faltan: 0 });
+    expect(textoMiTramo([mio({ rank: 6, wins: 1, faltan: 2 }), segundo], 'bajo')).toBe('vas 2.º');
+    expect(textoMiTramo([mio({ rank: 6, wins: 1, faltan: 2 })], 'bajo')).toBe('a 2 del podio');
+    expect(textoMiTramo([mio({ rank: 6, wins: 1 })], 'bajo')).toBe('vas 6.º');
+    expect(textoMiTramo([mio({ losses: 7 })], 'bajo')).toBe('sin puesto');
   });
 
-  it('con menos derrotas que el tercero basta empatarle', () => {
-    expect(victoriasParaPodio({ ranking, mios: [f('d', 4, 2, 0)] })).toBe(1);
-    expect(victoriasParaPodio({ ranking, mios: [f('x', 9, 1, 0)] })).toBe(2);
-  });
-
-  it('nunca menos de una si esta fuera', () => {
-    expect(victoriasParaPodio({ ranking, mios: [f('x', 5, 3, 2)] })).toBe(1);
-  });
-
-  it('con el podio sin llenar, una victoria basta', () => {
-    expect(victoriasParaPodio({ ranking: [f('a', 1, 2)], mios: [f('x', 2, 0, 3)] })).toBe(1);
+  it('se abre en la del ultimo visto, la del mejor de los mios o la mas movida', () => {
+    const tramos: Rankings['tramos'] = [
+      { id: 'bajo', desde: 1, hasta: 8, participantes: 2, filas: [] },
+      { id: 'alto', desde: 9, hasta: null, participantes: 5, filas: [] },
+    ];
+    const mios = [mio({ slug: 'a' }), mio({ slug: 'b', tramo: 'alto' })];
+    expect(tramoInicial({ tramos, mios }, 'b')).toBe('alto');
+    expect(tramoInicial({ tramos, mios }, null)).toBe('bajo');
+    expect(tramoInicial({ tramos, mios: [] }, 'x')).toBe('alto');
   });
 });
 

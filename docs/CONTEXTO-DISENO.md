@@ -476,6 +476,9 @@ de verdad ocupa en pantalla, no a la de la pantalla entera.
 
 ### El ranking
 
+Tres vistas en un filtro: las tablas de hoy (niveles 1-8 y 9 o más, con caras y «N ganadas») y la de
+siempre, que es la que sigue.
+
 Un panel con todas las filas; cada fila entera es el enlace. En el móvil, tres columnas
 (puesto, nombre con elipsis, nivel y récord apilados) y la barra del puesto propio fija al pie;
 por encima de 48rem, cuatro columnas y la barra al pie del contenido. Los tres primeros llevan

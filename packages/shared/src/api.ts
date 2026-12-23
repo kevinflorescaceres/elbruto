@@ -414,6 +414,44 @@ export const hoySchema = z.object({
   cierraA: z.iso.datetime(),
 });
 
+// --- GET /api/rankings: las tablas del dia, una por tramo de nivel ---
+export const filaTramoSchema = z.object({
+  /** Nulo: sin victorias hoy, o ya salen por delante los que caben de su dueno. */
+  rank: z.number().int().positive().nullable(),
+  name: z.string(),
+  slug: z.string(),
+  level: z.number().int().positive(),
+  /** Solo atacando, y lo que cuenta para la tabla. */
+  wins: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+  appearance: appearanceSchema,
+});
+
+const tramoIdSchema = z.enum(['bajo', 'alto']);
+
+export const rankingsSchema = z.object({
+  tramos: z.array(
+    z.object({
+      id: tramoIdSchema,
+      desde: z.number().int().positive(),
+      hasta: z.number().int().positive().nullable(),
+      /** Los que han atacado hoy, tengan puesto o no. */
+      participantes: z.number().int().nonnegative(),
+      filas: z.array(filaTramoSchema),
+    }),
+  ),
+  /** Todos los peleones de quien pregunta, tambien los que no han peleado. */
+  mios: z.array(
+    filaTramoSchema.extend({
+      tramo: tramoIdSchema,
+      /** Victorias que faltan para el podio; 0 dentro, nulo si hoy ya no llega. */
+      faltan: z.number().int().nonnegative().nullable(),
+    }),
+  ),
+  /** Cuando se cierra el dia. */
+  cierraA: z.iso.datetime(),
+});
+
 // --- POST /api/reports (PLAN.md §11) ---
 export const reportBody = z.object({
   slug: z.string().min(1),
@@ -453,6 +491,8 @@ export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
+export type Rankings = z.infer<typeof rankingsSchema>;
+export type FilaTramo = z.infer<typeof filaTramoSchema>;
 export type Recomendada = z.infer<typeof recomendadaSchema>;
 export type Recomendadas = z.infer<typeof recomendadasSchema>;
 export type Destacada = z.infer<typeof destacadaSchema>;

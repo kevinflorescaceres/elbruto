@@ -51,6 +51,12 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-23',
     puntos: [
       {
+        tipo: 'nuevo',
+        sujeto: 'Rankings por nivel',
+        texto:
+          'la tabla del día se divide en niveles 1-8 y 9 o más. Cuentan las peleas que ganas atacando, una por rival, y entran tus dos mejores peleones.',
+      },
+      {
         tipo: 'cambio',
         sujeto: 'Buscar pelea en el móvil',
         texto:

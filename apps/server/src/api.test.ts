@@ -1857,7 +1857,7 @@ describe('recomendadas', () => {
 describe('arena: tarjeta del rival', () => {
   const fuerte = { endurance: 200, strength: 200, agility: 200, speed: 200 };
 
-  it('opponents trae el puesto de hoy de quien ha peleado hoy, y nulo para bots y para quien no', async () => {
+  it('opponents trae el puesto de hoy de quien ha ganado atacando, y nulo para los demas', async () => {
     const mine = await newFighter('mirador');
     const ganador = await newFighter('ganahoy');
     const perdedor = await newFighter('pierdehoy');
@@ -1874,7 +1874,7 @@ describe('arena: tarjeta del rival', () => {
     const puesto = (slug: string) =>
       res.body.opponents.find((o: any) => o.slug === slug)?.puestoHoy;
     expect(puesto(ganador.slug)).toBe(1);
-    expect(puesto(perdedor.slug)).toBe(2);
+    expect(puesto(perdedor.slug)).toBeNull();
     expect(puesto(quieto.slug)).toBeNull();
     // El bot puede no salir si la gente llena la tanda; si sale, sin puesto.
     if (res.body.opponents.some((o: any) => o.slug === bot)) expect(puesto(bot)).toBeNull();

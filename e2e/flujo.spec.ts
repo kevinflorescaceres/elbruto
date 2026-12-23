@@ -224,8 +224,12 @@ test('el ciclo completo se juega en el navegador', async ({ browser }) => {
 
   // La portada ya cuenta las peleas de hoy: su fila sale marcada en la tabla.
   await paginaMia.goto('/');
-  await expect(paginaMia.getByRole('heading', { name: 'Los que más pegan hoy' })).toBeVisible();
+  await expect(paginaMia.getByRole('heading', { name: 'Niveles 1-8' })).toBeVisible();
   await expect(paginaMia.locator('.rk-fila.mia')).toContainText(propio);
+  await paginaMia.getByRole('button', { name: 'Cómo se sube en la tabla' }).click();
+  await expect(paginaMia.getByRole('dialog', { name: 'Cómo se sube' })).toBeVisible();
+  await paginaMia.keyboard.press('Escape');
+  await expect(paginaMia.getByRole('dialog')).toHaveCount(0);
   await paginaMia.goBack();
 
   // La repeticion es publica: se ve sin la cookie del dueno.

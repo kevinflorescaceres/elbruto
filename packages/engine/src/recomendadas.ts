@@ -27,7 +27,7 @@ export interface DatosRecomendadas {
    * antes pasa a serlo al reclamarlo con su enlace o al entrar en la cuenta.
    */
   peleas: readonly { rival: string; nivelRival: number; gano: boolean; propio: boolean }[];
-  /** La tabla del dia, en orden de puesto. */
+  /** Su tabla del dia, la de su tramo, en orden de puesto y solo los que tienen uno. */
   tabla: readonly { slug: string; level: number; rank: number; wins: number; propio: boolean }[];
   /** Los que ya se ofrecen en otro sitio de la pantalla. La gratis sale igual. */
   excluir: readonly string[];
@@ -48,8 +48,8 @@ function revancha(
 }
 
 /**
- * El mas cercano por encima en la tabla de hoy, no el primero: ganarle acerca a su
- * puesto, y al lider no le llueven los ataques de todos (defender tambien suma).
+ * El mas cercano por encima en la tabla de hoy, no el primero: es al que tiene a tiro,
+ * y al lider no le llueven los ataques de todos.
  */
 function porEncima({ slug, nivel, tabla }: DatosRecomendadas, vetados: ReadonlySet<string>) {
   const mio = tabla.find((f) => f.slug === slug)?.rank ?? Infinity;

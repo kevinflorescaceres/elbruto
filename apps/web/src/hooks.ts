@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   queryOptions,
   useIsMutating,
@@ -9,6 +9,7 @@ import {
 import { useNavigate } from 'react-router';
 import { EVENTO_PENDIENTES, leerPendientes, type EnlacePendiente } from './enlacesPendientes.js';
 import { api } from './api.js';
+import { esperaDeRenovar } from './portada.js';
 
 /**
  * Fresco 5 s: el que llega dentro del HTML (main.tsx) no se vuelve a pedir al montar
@@ -107,10 +108,38 @@ export function usePelear(slug: string) {
       // Mientras se ve el combate, para que el modal del final no crezca al llegar.
       if (!result.leveledUp) void queryClient.prefetchQuery(consultaRecomendadas(slug, []));
       await Promise.all(
-        [['brute', slug], ['fights', slug], ['avisos'], ['me'], ['hoy']].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+        [['brute', slug], ['fights', slug], ['avisos'], ['me'], ['hoy'], ['rankings']].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
         ),
       );
     },
   });
+}
+
+/** Al cierre cambia el dia: se insiste hasta tener la tabla nueva, y con ella todo lo demas. */
+export function useRenovarAlCierre(cierraA: string | undefined) {
+  const queryClient = useQueryClient();
+  const anterior = useRef(cierraA);
+  useEffect(() => {
+    if (cierraA === undefined) return;
+    if (anterior.current !== undefined && anterior.current !== cierraA) {
+      // Las peleas que quedan, las recomendadas y los ataques tambien eran de ayer.
+      for (const clave of ['me', 'recomendadas', 'avisos'])
+        void queryClient.invalidateQueries({ queryKey: [clave] });
+    }
+    anterior.current = cierraA;
+    let id: ReturnType<typeof setTimeout>;
+    const programar = (intento: number) => {
+      const espera = esperaDeRenovar(new Date(cierraA).getTime(), Date.now(), intento);
+      // setTimeout no acepta mas de ~24 dias; el cierre esta a menos de uno.
+      if (espera > 2 * 24 * 60 * 60 * 1000) return;
+      id = setTimeout(() => {
+        for (const clave of ['rankings', 'hoy'])
+          void queryClient.invalidateQueries({ queryKey: [clave] });
+        programar(intento + 1);
+      }, espera);
+    };
+    programar(0);
+    return () => clearTimeout(id);
+  }, [cierraA, queryClient]);
 }

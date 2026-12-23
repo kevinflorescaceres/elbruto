@@ -9,3 +9,4 @@ export * from './equipos.js';
 export * from './emparejamiento.js';
 export * from './recomendadas.js';
 export * from './rachas.js';
+export * from './tablas.js';

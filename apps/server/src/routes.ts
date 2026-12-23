@@ -52,7 +52,7 @@ import {
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
-import { tablaDelDia } from './hoy.js';
+import { tablasDeHoy } from './rankings.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
@@ -486,14 +486,13 @@ export function registerRoutes(
       ORDER BY "isBot" ASC, random() LIMIT ${ARENA_RIVALES}`;
 
     const ids = opponents.map((o) => o.id);
-    // ponytail: la tabla del dia recorre todas las peleas de hoy en cada tanda; con mucho
-    // trafico, guardarla al terminar cada pelea (como las destacadas de hoy.ts).
-    const [rows, tabla, rachas] = await Promise.all([
+    const [rows, tablas, rachas] = await Promise.all([
       prisma.brute.findMany({ where: { id: { in: ids } }, include: bruteInclude }),
-      tablaDelDia(),
+      tablasDeHoy(),
       prisma.rachaRival.findMany({ where: { desdeId: row.id, contraId: { in: ids } } }),
     ]);
-    const puestoPorSlug = new Map(tabla.map((f) => [f.slug, f.rank]));
+    // El puesto de cada uno en su propia tabla, la de su tramo.
+    const puestoPorId = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
     // Una racha a 0 no dice nada: se muestra igual que no haberse cruzado nunca.
     const rachaPorId = new Map(
       rachas.filter((r) => r.racha !== 0).map((r) => [r.contraId, r.racha]),
@@ -507,7 +506,7 @@ export function registerRoutes(
         .filter((r) => r !== undefined)
         .map((rival) => ({
           ...rowToProfile(rival),
-          puestoHoy: puestoPorSlug.get(rival.slug) ?? null,
+          puestoHoy: puestoPorId.get(rival.id) ?? null,
           rachaContigo: rachaPorId.get(rival.id) ?? null,
         })),
     };

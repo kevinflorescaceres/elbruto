@@ -1,0 +1,192 @@
+/** Las tablas del dia por tramo de nivel. Las reglas se prueban en el motor (tablas.test.ts). */
+import type { FastifyInstance } from 'fastify';
+import { ATAQUES_DE_TABLA } from '@camorra/engine';
+import { FIGHTS_PER_DAY, type Rankings } from '@camorra/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from './app.js';
+import { gameDay, prisma } from './db.js';
+import { Browser, TRUNCATE_ALL, unique } from './testing.js';
+
+let app: FastifyInstance;
+
+const FUERTE = { endurance: 200, strength: 200, agility: 200, speed: 200 };
+const FLOJO = { endurance: 3, strength: 3, agility: 3, speed: 3 };
+
+interface Jugador {
+  browser: Browser;
+  slug: string;
+}
+
+async function crear(prefijo: string, datos: object = {}, browser = new Browser(app)) {
+  const res = await browser.call('POST', '/api/brutes', { name: unique(prefijo), gender: 'male' });
+  expect(res.status).toBe(201);
+  const slug = res.body.brute.slug as string;
+  await prisma.brute.update({ where: { slug }, data: datos });
+  return { browser, slug };
+}
+
+async function pelear(yo: Jugador, contra: string): Promise<string> {
+  const res = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
+    opponentSlug: contra,
+  });
+  expect(res.status).toBe(200);
+  return res.body.fightId as string;
+}
+
+async function rankings(browser = new Browser(app)): Promise<Rankings> {
+  const res = await browser.call('GET', '/api/rankings');
+  expect(res.status).toBe(200);
+  return res.body as Rankings;
+}
+
+const tramo = (r: Rankings, id: 'bajo' | 'alto') => r.tramos.find((t) => t.id === id)!;
+
+beforeAll(async () => {
+  app = await buildApp({ globalLimit: 100_000, createLimit: 100_000 });
+});
+afterAll(async () => {
+  await app.close();
+  await prisma.$disconnect();
+});
+beforeEach(async () => {
+  await prisma.$executeRawUnsafe(TRUNCATE_ALL);
+});
+
+describe('GET /api/rankings', () => {
+  it('el tope del motor es el de peleas de cualquiera', () => {
+    expect(ATAQUES_DE_TABLA).toBe(FIGHTS_PER_DAY);
+  });
+
+  it('cuenta solo los ataques, una victoria por rival, y los bots valen de rival', async () => {
+    const yo = await crear('yo', FUERTE);
+    const rival = await crear('rival', FLOJO);
+    const bot = await crear('bot', { ...FLOJO, isBot: true, keeperId: null });
+    await pelear(yo, rival.slug);
+    await pelear(yo, rival.slug);
+    await pelear(yo, bot.slug);
+
+    const r = await rankings(yo.browser);
+    expect(tramo(r, 'bajo')).toMatchObject({ desde: 1, hasta: 8, participantes: 1 });
+    expect(tramo(r, 'bajo').filas).toEqual([
+      expect.objectContaining({ rank: 1, slug: yo.slug, wins: 2, losses: 0 }),
+    ]);
+    expect(tramo(r, 'alto')).toMatchObject({ desde: 9, hasta: null, participantes: 0, filas: [] });
+    expect(r.mios).toEqual([
+      expect.objectContaining({ slug: yo.slug, rank: 1, tramo: 'bajo', faltan: 0 }),
+    ]);
+    expect(new Date(r.cierraA).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('ganar defendiendo no da puesto', async () => {
+    const yo = await crear('atacante', FLOJO);
+    const muro = await crear('muro', FUERTE);
+    await pelear(yo, muro.slug);
+
+    const r = await rankings(muro.browser);
+    expect(tramo(r, 'bajo').filas).toEqual([]);
+    expect(r.mios[0]).toMatchObject({ slug: muro.slug, rank: null, wins: 0, losses: 0 });
+
+    const arena = await yo.browser.call('GET', `/api/brutes/${yo.slug}/opponents`);
+    expect(arena.body.opponents).toEqual([
+      expect.objectContaining({ slug: muro.slug, puestoHoy: null }),
+    ]);
+  });
+
+  it('los de otro dia no cuentan', async () => {
+    const yo = await crear('ayer', FUERTE);
+    const rival = await crear('ayerrival', FLOJO);
+    const id = await pelear(yo, rival.slug);
+    const createdAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    await prisma.fight.update({ where: { id }, data: { createdAt } });
+    expect(tramo(await rankings(), 'bajo')).toMatchObject({ participantes: 0, filas: [] });
+  });
+
+  it('los de nivel 9 van en la suya, y mios trae tambien a los que no han peleado', async () => {
+    const grande = await crear('grande', { ...FUERTE, level: 9 });
+    const quieto = await crear('quieto', {}, grande.browser);
+    const rival = await crear('otro', { ...FLOJO, level: 9 });
+    await pelear(grande, rival.slug);
+
+    const r = await rankings(grande.browser);
+    expect(tramo(r, 'alto').filas.map((f) => f.slug)).toEqual([grande.slug]);
+    expect(r.mios).toEqual([
+      expect.objectContaining({ slug: grande.slug, tramo: 'alto', rank: 1 }),
+      expect.objectContaining({
+        slug: quieto.slug,
+        tramo: 'bajo',
+        rank: null,
+        wins: 0,
+        losses: 0,
+        faltan: 1,
+      }),
+    ]);
+  });
+
+  it('sin cookie no hay mios ni se crea guardian', async () => {
+    expect((await rankings()).mios).toEqual([]);
+    expect(await prisma.keeper.count()).toBe(0);
+  });
+});
+
+describe('quien va por delante', () => {
+  async function recomendados(yo: Jugador) {
+    const res = await yo.browser.call('GET', `/api/brutes/${yo.slug}/recomendadas?excluir=`);
+    expect(res.status).toBe(200);
+    return res.body.recomendadas as {
+      motivo: string;
+      puesto: number | null;
+      rival: { slug: string };
+    }[];
+  }
+
+  it('se recomienda a uno de mi tabla, nunca al de la otra aunque pueda atacarle', async () => {
+    const yo = await crear('ocho', { level: 8 });
+    const vecino = await crear('vecino', { ...FUERTE, level: 9 });
+    const saco = await crear('saco', { ...FLOJO, level: 9 });
+    await pelear(vecino, saco.slug);
+    // Que la gratis no sea el vecino: no saldria por su puesto y no se probaria nada.
+    const { id } = await prisma.brute.findUniqueOrThrow({ where: { slug: saco.slug } });
+    await prisma.brute.update({
+      where: { slug: yo.slug },
+      data: { rivalDiaId: id, rivalDia: gameDay() },
+    });
+    expect((await recomendados(yo)).filter((r) => r.motivo === 'puesto')).toEqual([]);
+
+    const mio = await crear('demitabla', { ...FUERTE, level: 7 });
+    const bot = await crear('saquito', { ...FLOJO, level: 7, isBot: true, keeperId: null });
+    await pelear(mio, bot.slug);
+    const salen = await recomendados(yo);
+    const suya = salen.find((r) => r.rival.slug === mio.slug);
+    expect(suya).toMatchObject({ motivo: 'puesto', puesto: 1 });
+  });
+
+  it('la gratis no toca contra uno ya vencido hoy, que no sumaria, salvo que no haya otro', async () => {
+    const yo = await crear('ganador', FUERTE);
+    const vencidos = [await crear('va', FLOJO), await crear('vb', FLOJO)];
+    for (const v of vencidos) await pelear(yo, v.slug);
+    await prisma.levelUpChoice.deleteMany();
+    const gratis = async () => {
+      await prisma.brute.update({ where: { slug: yo.slug }, data: { rivalDia: null } });
+      return (await recomendados(yo)).find((r) => r.motivo === 'gratis')?.rival.slug;
+    };
+    expect(vencidos.map((v) => v.slug)).toContain(await gratis());
+    // De otro nivel que los demas: se prefiere igual a repetir.
+    const nuevo = await crear('nuevo', { ...FLOJO, level: 3 });
+    expect(await gratis()).toBe(nuevo.slug);
+  });
+
+  it('la arena dice el puesto de cada rival en su propia tabla', async () => {
+    const yo = await crear('mirón', { level: 8 });
+    const vecino = await crear('vecino', { ...FUERTE, level: 9 });
+    const saco = await crear('saco', { ...FLOJO, level: 9 });
+    await pelear(vecino, saco.slug);
+    const arena = await yo.browser.call('GET', `/api/brutes/${yo.slug}/opponents`);
+    const puestos = Object.fromEntries(
+      arena.body.opponents.map((o: { slug: string; puestoHoy: number | null }) => [
+        o.slug,
+        o.puestoHoy,
+      ]),
+    );
+    expect(puestos).toEqual({ [vecino.slug]: 1, [saco.slug]: null });
+  });
+});

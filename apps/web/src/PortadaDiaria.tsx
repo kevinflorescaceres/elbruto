@@ -2,32 +2,29 @@
  * La portada de quien ya juega, de arriba abajo: quien te ataco, a quien le toca
  * pelear, quien gana hoy y el dia en numeros, con las peleas que ver.
  */
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { AvisoPeleas, BruteProfile, Destacada, Hoy, Me } from '@camorra/shared';
+import type { AvisoPeleas, BruteProfile, Destacada, Hoy, Me, Rankings } from '@camorra/shared';
 import { ListaVacia } from './Esqueleto.js';
-import { FilaRanking } from './FilaRanking.js';
-import { segun } from './genero.js';
 import { HoyEnNumeros } from './HoyEnNumeros.js';
 import { MientrasNoEstabas } from './MientrasNoEstabas.js';
 import {
-  esperaDeRenovar,
   peleonDeHoy,
   razonDeHoy,
-  textoPodio,
   tituloPelear,
+  tramoInicial,
   turnoElegido,
-  victoriasParaPodio,
   type Turno,
 } from './portada.js';
 import { RachaDias } from './RachaDias.js';
 import { rivalesConRevancha } from './recibidas.js';
-import { usePeleando } from './hooks.js';
+import { usePeleando, useRenovarAlCierre } from './hooks.js';
 import { EsperaRecomendadas, Recomendadas, useRecomendadas } from './Recomendadas.js';
 import { SelectorPeleon } from './SelectorPeleon.js';
+import { TablaTramo } from './TablaTramo.js';
 import { TarjetaPeleon } from './TarjetaPeleon.js';
 import { Boton } from './ui.js';
+import { recordarVisto, ultimoVisto } from './ultimoVisto.js';
 
 function TextoDestacada({ d }: { d: Destacada }) {
   const ganador = <strong>{d.ganador.name}</strong>;
@@ -72,35 +69,28 @@ export function Destacadas({ destacadas }: { destacadas: Destacada[] }) {
   );
 }
 
+/** Las filas de la tabla en la portada; en /ranking caben mas. */
+const FILAS = 5;
+
+/** La tabla de hoy del tramo del peleon elegido: cambia con el. */
 function RankingDelDia({
-  hoy,
-  brutes,
-  sinPeleas,
+  rankings,
+  elegido,
   error,
   reintentar,
 }: {
-  hoy: Hoy | undefined;
-  brutes: BruteProfile[];
-  /** A ninguno le quedan: no se le piden victorias que ya no puede ganar. */
-  sinPeleas: boolean;
+  rankings: Rankings | undefined;
+  elegido: string | null;
   error: boolean;
   reintentar: () => void;
 }) {
-  const mios = new Set(brutes.map((b) => b.slug));
-  const propio = hoy?.mios[0];
-  // El mejor de los mios, si no cabe en la tabla: aparte y rotulado, como en /ranking.
-  const fuera = propio !== undefined && !hoy?.ranking.some((f) => f.slug === propio.slug);
-  return (
-    <section className="hoy-bloque" aria-labelledby="hoy-ranking">
-      {/* El enlace al ranking general, a la altura del titulo: es otra tabla, no un pie de esta. */}
-      <div className="hoy-cabecera">
-        <h2 id="hoy-ranking">Los que más pegan hoy</h2>
-        <Link to="/ranking" className="hoy-enlace">
-          El ranking de siempre
-        </Link>
-      </div>
-      {hoy === undefined ? (
-        error ? (
+  if (rankings === undefined)
+    return (
+      <section className="hoy-bloque" aria-labelledby="hoy-ranking">
+        <div className="hoy-cabecera">
+          <h2 id="hoy-ranking">La tabla de hoy</h2>
+        </div>
+        {error ? (
           <div className="fila">
             <p>No se ha podido cargar la tabla de hoy.</p>
             <Boton onClick={reintentar}>Reintentar</Boton>
@@ -110,44 +100,28 @@ function RankingDelDia({
             <p className="solo-lector" role="status">
               Cargando…
             </p>
-            <ListaVacia filas={10} />
+            <ListaVacia filas={FILAS} />
           </>
-        )
-      ) : hoy.ranking.length === 0 ? (
-        <p className="apagado">Nadie ha ganado todavía hoy. Estrena el día.</p>
-      ) : (
-        <>
-          <div className="rk-panel">
-            {hoy.ranking.map((fila) => (
-              <FilaRanking
-                key={fila.slug}
-                fila={fila}
-                mia={mios.has(fila.slug)}
-                cara={fila.appearance}
-              />
-            ))}
-          </div>
-          {fuera && (
-            <div className="rk-panel hoy-propia">
-              <FilaRanking
-                fila={propio}
-                mia
-                cara={propio.appearance}
-                etiqueta={
-                  (sinPeleas ? null : textoPodio(victoriasParaPodio(hoy))) ??
-                  segun(propio.appearance.gender, 'Tu peleón', 'Tu peleona')
-                }
-              />
-            </div>
-          )}
-        </>
-      )}
-    </section>
+        )}
+      </section>
+    );
+  const id = tramoInicial(rankings, elegido);
+  const tramo = rankings.tramos.find((t) => t.id === id);
+  if (tramo === undefined) return null;
+  return (
+    <TablaTramo
+      tramo={tramo}
+      mios={rankings.mios}
+      filas={FILAS}
+      elegido={elegido ?? undefined}
+      cierraA={rankings.cierraA}
+    >
+      <Link to="/ranking" className="hoy-enlace">
+        Ver rankings
+      </Link>
+    </TablaTramo>
   );
 }
-
-/** El ultimo peleon que se vio aqui: al volver de una pelea se sigue con el. */
-let ultimoVisto: string | null = null;
 
 /** Con quien se sale y contra quien: el selector, las recomendadas y la tarjeta del elegido. */
 function APelear({
@@ -216,37 +190,11 @@ function APelear({
   );
 }
 
-/** Al cierre cambia el dia: se insiste hasta tener la tabla nueva, y con ella todo lo demas. */
-function useRenovarAlCierre(cierraA: string | undefined) {
-  const queryClient = useQueryClient();
-  const anterior = useRef(cierraA);
-  useEffect(() => {
-    if (cierraA === undefined) return;
-    if (anterior.current !== undefined && anterior.current !== cierraA) {
-      // Las peleas que quedan, las recomendadas y los ataques tambien eran de ayer.
-      for (const clave of ['me', 'recomendadas', 'avisos'])
-        void queryClient.invalidateQueries({ queryKey: [clave] });
-    }
-    anterior.current = cierraA;
-    let id: ReturnType<typeof setTimeout>;
-    const programar = (intento: number) => {
-      const espera = esperaDeRenovar(new Date(cierraA).getTime(), Date.now(), intento);
-      // setTimeout no acepta mas de ~24 dias; el cierre esta a menos de uno.
-      if (espera > 2 * 24 * 60 * 60 * 1000) return;
-      id = setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: ['hoy'] });
-        programar(intento + 1);
-      }, espera);
-    };
-    programar(0);
-    return () => clearTimeout(id);
-  }, [cierraA, queryClient]);
-}
-
 export function PortadaDiaria({
   brutes,
   dias,
   hoy,
+  rankings,
   aviso,
   avisoListo,
   error,
@@ -256,6 +204,8 @@ export function PortadaDiaria({
   brutes: BruteProfile[];
   dias: Me['dias'];
   hoy: Hoy | undefined;
+  /** Las tablas de hoy. `error` y `reintentar` son los suyos. */
+  rankings: Rankings | undefined;
   /** Los ataques recibidos; sin ellos (cargando, sin red), no hay seccion. */
   aviso: AvisoPeleas | undefined;
   /** Ya llegaron o ya fallaron: hasta entonces no se sabe que rivales recomendar. */
@@ -264,18 +214,23 @@ export function PortadaDiaria({
   reintentar: () => void;
   crearOtro?: ReactNode;
 }) {
-  useRenovarAlCierre(hoy?.cierraA);
+  useRenovarAlCierre(rankings?.cierraA);
   const [elegido, setElegido] = useState<string | null>(null);
   const [recordado] = useState(ultimoVisto);
-  const turno = turnoElegido(brutes, elegido, recordado, hoy?.mios[0]?.slug);
+  const turno = turnoElegido(
+    brutes,
+    elegido,
+    recordado,
+    rankings?.mios.find((m) => m.wins + m.losses > 0)?.slug,
+  );
   const slug = turno?.brute.slug ?? null;
   useEffect(() => {
-    ultimoVisto = slug;
+    recordarVisto(slug);
   }, [slug]);
   const recomendadas = useRecomendadas(
     turno?.brute,
     // Hasta tener la tabla (o saber que no llega) puede cambiar a quien le toca.
-    avisoListo && (hoy !== undefined || error)
+    avisoListo && (rankings !== undefined || error)
       ? rivalesConRevancha(aviso?.peleas ?? [], brutes, slug ?? '')
       : null,
   );
@@ -298,13 +253,7 @@ export function PortadaDiaria({
           nadiePuede={nadiePuede}
         />
       )}
-      <RankingDelDia
-        sinPeleas={nadiePuede && !quedaGratis}
-        hoy={hoy}
-        brutes={brutes}
-        error={error}
-        reintentar={reintentar}
-      />
+      <RankingDelDia rankings={rankings} elegido={slug} error={error} reintentar={reintentar} />
       {hoy !== undefined && <HoyEnNumeros hoy={hoy} />}
       {hoy !== undefined && <Destacadas destacadas={hoy.destacadas} />}
     </>

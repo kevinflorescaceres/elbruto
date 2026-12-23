@@ -7,9 +7,25 @@ test('mientras llega el ranking se ve su forma, con el titulo puesto', async ({ 
     await retenida;
     await ruta.continue();
   });
-  await page.goto('/ranking');
+  await page.goto('/ranking?ver=siempre');
 
   await expect(page.getByRole('heading', { name: 'Los más temidos' })).toBeVisible();
+  await expect(page.locator('.esqueleto .rk-fila').first()).toBeVisible();
+
+  soltar();
+  await expect(page.locator('.esqueleto')).toHaveCount(0);
+});
+
+test('las tablas de hoy tambien esperan con su forma', async ({ page }) => {
+  let soltar = (): void => undefined;
+  const retenida = new Promise<void>((seguir) => (soltar = seguir));
+  await page.route('**/api/rankings', async (ruta) => {
+    await retenida;
+    await ruta.continue();
+  });
+  await page.goto('/ranking');
+
+  await expect(page.getByRole('heading', { name: 'Los que más pegan hoy' })).toBeVisible();
   await expect(page.locator('.esqueleto .rk-fila').first()).toBeVisible();
 
   soltar();

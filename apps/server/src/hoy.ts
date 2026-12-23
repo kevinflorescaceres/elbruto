@@ -42,6 +42,8 @@ interface PeleaSql {
 /**
  * La tabla del dia entera: todos los que no son bots y han peleado hoy, con su puesto.
  * Cada pelea cuenta para los dos lados: defender y ganar tambien es ganar.
+ * Solo para `/api/hoy`: las pestanas con la web anterior la siguen pidiendo. La que se ve
+ * ahora sale de `rankings.ts`; quitar esta tras un despliegue.
  * El orden es el de la tabla; el slug solo deshace empates para que sea estable.
  */
 export function tablaDelDia(): Promise<FilaSql[]> {

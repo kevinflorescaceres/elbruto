@@ -390,8 +390,9 @@ export function Home() {
   );
   // Quien ya tiene peleones y no viene por un enlace de otro, viene a jugar.
   const veterano = misPeleones.length > 0 && reclutamiento.tipo === 'ninguno';
-  // Lo de hoy: la tabla del dia, el cierre y las peleas que ver. Solo para quien ya juega.
+  // Lo de hoy: las tablas, el cierre, las cifras y las peleas que ver. Solo para quien ya juega.
   const hoy = useQuery({ queryKey: ['hoy'], queryFn: api.hoy, enabled: veterano });
+  const rankings = useQuery({ queryKey: ['rankings'], queryFn: api.rankings, enabled: veterano });
   // Quien ataco a los mios. A la vez que `me`, sin esperar a saber que portada toca: la
   // seccion va la primera y al llegar tarde empujaria la pagina. Sin refrescar al volver
   // a la pestana: ya estan vistas y las de otro dia se irian a media lectura.
@@ -513,10 +514,11 @@ export function Home() {
             brutes={misPeleones}
             dias={me.data?.dias ?? { seguidos: 0, mejor: 0, jugoHoy: false }}
             hoy={hoy.data}
+            rankings={rankings.data}
             aviso={ataques.data}
             avisoListo={!ataques.isPending}
-            error={hoy.isError}
-            reintentar={() => void hoy.refetch()}
+            error={rankings.isError}
+            reintentar={() => void rankings.refetch()}
             crearOtro={crearOtro}
           />
           {/* Con varios, la lista y «Crear otro» estan en «Mis peleones». Sin peleas, ya lo
