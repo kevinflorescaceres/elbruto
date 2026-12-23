@@ -273,3 +273,71 @@ describe('POST /api/avisos/peleas/vistas', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('POST /api/avisos/peleas/descartadas', () => {
+  const RUTA = '/api/avisos/peleas?hoy=1';
+
+  const descartar = (browser: Browser, hasta: string | null) =>
+    browser.call('POST', '/api/avisos/peleas/descartadas', { hasta });
+
+  /** Un ataque de hoy, ya descartado en la portada de quien lo recibio. */
+  async function descartado() {
+    const a = await jugador();
+    const b = await jugador();
+    await atacar(a, b.slug);
+    const { hasta } = await aviso(b.browser, RUTA);
+    const res = await descartar(b.browser, hasta);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    return { a, b };
+  }
+
+  it('quita las de hoy de la portada y solo vuelven las nuevas', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    await atacar(a, b.slug);
+    const { hasta } = await aviso(b.browser, RUTA);
+    // Entra con la portada abierta, antes de pulsar: no se la lleva el descarte.
+    const segunda = await atacar(a, b.slug);
+    expect((await descartar(b.browser, hasta)).status).toBe(200);
+
+    expect((await aviso(b.browser, RUTA)).peleas.map((p) => p.id)).toEqual([segunda]);
+  });
+
+  it('desde no resucita lo descartado', async () => {
+    const { b } = await descartado();
+    const desde = haceDias(3).toISOString();
+    expect((await aviso(b.browser, `${RUTA}&desde=${desde}`)).total).toBe(0);
+  });
+
+  it('tampoco salen en el modal, aunque no constaran como vistas', async () => {
+    const { b } = await descartado();
+    expect((await aviso(b.browser)).total).toBe(0);
+  });
+
+  it('no retrocede', async () => {
+    const { b } = await descartado();
+    expect((await descartar(b.browser, haceDias(3).toISOString())).status).toBe(200);
+    expect((await aviso(b.browser, RUTA)).total).toBe(0);
+  });
+
+  it('marcar vistas no descarta', async () => {
+    const a = await jugador();
+    const b = await jugador();
+    await atacar(a, b.slug);
+    const { hasta } = await aviso(b.browser);
+    await b.browser.call('POST', '/api/avisos/peleas/vistas', { hasta });
+    expect((await aviso(b.browser, RUTA)).total).toBe(1);
+  });
+
+  it('sin cookie: ok y no crea guardian', async () => {
+    const res = await descartar(new Browser(app), new Date().toISOString());
+    expect(res.status).toBe(200);
+    expect(await prisma.keeper.count()).toBe(0);
+  });
+
+  it('con un cuerpo malo: 400', async () => {
+    const b = await jugador();
+    expect((await descartar(b.browser, 'ayer')).status).toBe(400);
+  });
+});

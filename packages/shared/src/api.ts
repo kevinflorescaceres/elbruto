@@ -226,7 +226,8 @@ export const fightListSchema = z.object({
 // --- GET /api/avisos/peleas ---
 /**
  * Para la portada: `?hoy=1` suma a las no vistas todas las recibidas hoy, y `desde`, las
- * que este navegador ya estaba ensenando, para que no se vayan a media lectura.
+ * que este navegador ya estaba ensenando, para que no se vayan a media lectura. Las
+ * descartadas con «Ya lo vi» no salen nunca.
  */
 export const avisoPeleasQuery = z.object({
   hoy: z.literal('1').optional(),
@@ -260,7 +261,7 @@ export const avisoPeleasSchema = z.object({
   hasta: z.string().nullable(),
 });
 
-// --- POST /api/avisos/peleas/vistas ---
+// --- POST /api/avisos/peleas/vistas y /descartadas ---
 export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 
 // --- GET /api/brutes/:slug/opponents ---

@@ -7412,6 +7412,17 @@ body:has(main.ancha) .pie-suelto {
   margin-bottom: 0;
 }
 
+/* «Ya lo vi»: 44 px para el dedo, pero a la altura del titulo y sin separarlo de la lista. */
+.hoy-cabecera .boton-texto {
+  margin-block: calc(-1 * var(--e-2));
+  font-size: var(--t-meta);
+}
+
+/* Recibe el foco al quitar la seccion de arriba (tabindex -1); no es un control. */
+#hoy-pelear:focus {
+  outline: none;
+}
+
 /* Los enlaces de al lado de un titulo: pequenos, pero con 24 px de alto para el dedo (WCAG 2.5.8). */
 .hoy-enlace {
   display: inline-flex;
