@@ -85,7 +85,8 @@ siguientes: contra el campo, una segunda arma rinde 13-16 puntos menos que 3 de 
 **Lo que el v3 mide sin contar para el veredicto** (antes se daba por supuesto): las categorías a niveles 5, 10 y 20 con
 una sola arma (aviso si salen de [40, 60]; el nivel 1 sí cuenta); la elección con peleones que cogen el elemento el
 25 % o el 75 % de las veces y no a cara o cruz (aviso si sale de [35, 65]); las victorias contra −1 a +3 niveles
-(`porDiferencia`); y la sensación con bichos y en 2v2. Las categorías y el lado A cerca de su borde también se repiten.
+(`porDiferencia`); subir siempre con el mismo plan
+(`porEstrategia`, aviso fuera de [40, 60]: un elemento suelto puede ser justo y repetirlo no); y la sensación con bichos y en 2v2. Las categorías y el lado A cerca de su borde también se repiten.
 
 **Cómo se mide el equilibrio entre categorías:** cara a cara, con ambos armados y armas de
 distinta clase. Medir "tener arma contra no tenerla" da 86% para cualquier categoría,

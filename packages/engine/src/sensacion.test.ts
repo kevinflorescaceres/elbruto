@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createBrute, growTo } from './brute.js';
 import { mulberry32 } from './prng.js';
-import { crecerEligiendo, medir, porCategoria, porDiferencia } from './sensacion.js';
+import { crecerEligiendo, medir, porCategoria, porDiferencia, porEstrategia } from './sensacion.js';
 import type { Brute } from './types.js';
 
 const elementos = (b: Brute): number => b.weapons.length + b.skills.length + b.pets.length;
@@ -48,5 +48,13 @@ describe('medir', () => {
     const acciones = (conBichos: boolean): number =>
       medir(300, 20, conBichos).find((m) => m.nombre === 'acciones por combate')?.valor ?? 0;
     expect(acciones(true)).toBeGreaterThan(acciones(false));
+  });
+});
+
+describe('porEstrategia', () => {
+  it('mide las cinco, y a nivel 1 ninguna ha elegido nada: ganan lo mismo', () => {
+    const tasas = [...porEstrategia(200, 1).values()];
+    expect(tasas).toHaveLength(5);
+    expect(new Set(tasas).size).toBe(1);
   });
 });

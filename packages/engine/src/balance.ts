@@ -30,6 +30,7 @@ import {
   medirEquipos,
   porCategoria,
   porDiferencia,
+  porEstrategia,
   salidasNivel1,
   valorDeTresPuntos,
 } from './sensacion.js';
@@ -55,6 +56,9 @@ const NIVELES_PUNTO = [1, 3, 5, 8, 10, 20];
 const NIVELES_SENSACION = [1, 10, 15, 20, 30];
 const NIVELES_CATEGORIA = [5, 10, 20];
 const NIVELES_DIFERENCIA = [3, 8, 15];
+const NIVELES_ESTRATEGIA = [10, 20, 30];
+/** Seguir un plan no debe ganar siempre ni condenarte. Aviso, por ahora. */
+const BANDA_ESTRATEGIA: [number, number] = [40, 60];
 const NIVELES_2V2 = [5, 10, 20];
 /** Poblaciones que se alejan del 50/50 de `growTo`: cada cuanto se elige el elemento. */
 const POBLACIONES = [25, 75];
@@ -391,6 +395,22 @@ for (const id of enCampo[0]?.keys() ?? []) {
   const difs = enCampo.map((t) => t.get(id) ?? Number.NaN);
   console.log(`  ${nombre(id).padEnd(28)}${difs.map((d) => puntos(d).padStart(8)).join('')}`);
 }
+
+// --- 4b. Repetir siempre la misma eleccion (avisos) ---
+
+console.log('\nSubir siempre con el mismo plan, contra quien elige al azar (50% = da lo mismo):\n');
+console.log(`  ${''.padEnd(28)}${NIVELES_ESTRATEGIA.map((n) => `niv ${n}`.padStart(8)).join('')}`);
+const estrategias = NIVELES_ESTRATEGIA.map((n) => porEstrategia(2000 * POR, n));
+for (const plan of estrategias[0]?.keys() ?? []) {
+  const celdas = NIVELES_ESTRATEGIA.map((nivel, k) => {
+    const tasa = estrategias[k]?.get(plan) ?? Number.NaN;
+    const mal = fuera(tasa, BANDA_ESTRATEGIA);
+    if (mal) avisos.push(`estrategia «${plan}», nivel ${nivel} = ${porcentaje(tasa)}`);
+    return `${porcentaje(tasa)}${mal ? '*' : ' '}`.padStart(8);
+  });
+  console.log(`  ${plan.padEnd(28)}${celdas.join('')}`);
+}
+console.log(`\n  * fuera de [${BANDA_ESTRATEGIA[0]}, ${BANDA_ESTRATEGIA[1]}]`);
 
 // --- 5. Lo que valen tres puntos de cada estadistica (informa) ---
 

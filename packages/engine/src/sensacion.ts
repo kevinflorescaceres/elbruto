@@ -418,6 +418,40 @@ export function porDiferencia(combates: number, nivel: number, diferencia: numbe
   return (ganados / combates) * 100;
 }
 
+/**
+ * Como elige al subir de nivel un jugador con un plan: lo que busca, siempre que sale,
+ * y si no, puntos. `growTo` elige a cara o cruz, y asi no se ve si repetir la misma
+ * eleccion rompe el juego aunque cada elemento suelto sea justo.
+ */
+const ESTRATEGIAS: Readonly<Record<string, readonly LevelUpOption['type'][]>> = {
+  'solo puntos': [],
+  'arma si sale': ['weapon'],
+  'mana si sale': ['skill'],
+  'bicho si sale': ['pet'],
+  'nunca puntos si hay otra': ['weapon', 'skill', 'pet'],
+};
+
+/** % de victorias de cada estrategia contra peleones de su nivel que eligen al azar. */
+export function porEstrategia(combates: number, nivel: number): Map<string, number> {
+  const tabla = new Map<string, number>();
+  for (const [nombre, busca] of Object.entries(ESTRATEGIAS)) {
+    const rng = mulberry32(0xe57 + nivel);
+    let ganados = 0;
+    for (let i = 0; i < combates; i++) {
+      let yo = createBrute(`plan-${i}`);
+      while (yo.level < nivel) {
+        const [puntos, otra] = rollLevelUpOptions(yo);
+        yo = applyLevelUpOption(yo, busca.includes(otra.type) ? otra : puntos);
+        yo = { ...yo, level: yo.level + 1 };
+      }
+      const rival = growTo(createBrute(`plan-rival-${i}`), nivel, rng);
+      if (gana(yo, rival, randInt(rng, 0, 2 ** 30), i % 2 === 0)) ganados += 1;
+    }
+    tabla.set(nombre, (ganados / combates) * 100);
+  }
+  return tabla;
+}
+
 /** La sensacion del 2v2, por combate. Sin objetivos: los de §3 son del 1v1. */
 export interface SensacionEquipos {
   acciones: number;
