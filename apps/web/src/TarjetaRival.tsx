@@ -5,6 +5,9 @@ import { Arma } from './art/Arma.js';
 import { Bicho } from './art/Bicho.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
 import { Cinta } from './Cinta.js';
+import { explicaCinta } from './competencia.js';
+import { PistaToque } from './PistaToque.js';
+import { selloDeRacha } from './rachas.js';
 import { textoHistorial } from './rivalDetalle.js';
 import { SelloRacha } from './SelloRacha.js';
 import { cifraEnCombate, cuenta, ESTADISTICAS, record } from './ui.js';
@@ -52,8 +55,16 @@ export function TarjetaRival({
           {yo !== undefined && (
             <span className="rival-xp">+{xpPorPelea(yo.level, rival.level, true)} XP si ganas</span>
           )}
-          <SelloRacha racha={rival.racha} />
-          <Cinta cinta={rival.cinta} />
+          {selloDeRacha(rival.racha) !== null && (
+            <PistaToque texto={`Lleva ${rival.racha} victorias seguidas`} tabIndex={enTab}>
+              <SelloRacha racha={rival.racha} />
+            </PistaToque>
+          )}
+          {rival.cinta !== null && (
+            <PistaToque texto={explicaCinta(rival.cinta)} tabIndex={enTab}>
+              <Cinta cinta={rival.cinta} />
+            </PistaToque>
+          )}
           {puesto !== null && (
             <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
               <b>{puesto}.º</b> <small>del día</small>

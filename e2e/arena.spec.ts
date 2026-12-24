@@ -201,6 +201,7 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
       // El caso mas alto: con sello de racha, marca de gigante, puesto, historial y
       // mas armas y manas de las que caben (salen tres y «y N más»).
       racha: 7,
+      cinta: 'oro',
       level: 4,
       puestoHoy: 7,
       rachaContigo: -3,
@@ -224,6 +225,24 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   // El lector oye primero a quien elige; los sellos y el resto vienen despues.
   await expect(tarjetas.first()).toHaveAccessibleName(/^Tanda1 1 Matasiete Bravo/);
   await page.screenshot({ path: 'test-results/arena-tarjeta-360.png' });
+
+  // Los sellos se explican al tocarlos, junto al sello y sin elegir ni salir de la pantalla.
+  for (const [nombre, foto] of [
+    ['Lleva 7 victorias seguidas', 'racha'],
+    ['Quedó 1.º en la competencia de ayer', 'cinta'],
+  ] as const) {
+    const sello = primera.getByRole('button', { name: nombre, exact: true });
+    await sello.click();
+    const pista = primera.locator('.pista-toque:popover-open');
+    await expect(pista).toHaveText(nombre);
+    await expect(pista).toBeInViewport({ ratio: 1 });
+    const [s, p] = [await sello.boundingBox(), await pista.boundingBox()];
+    expect(Math.abs(s!.y - (p!.y + p!.height))).toBeLessThan(24);
+    await page.screenshot({ path: `test-results/arena-pista-${foto}.png` });
+    await page.keyboard.press('Escape');
+    await expect(pista).toHaveCount(0);
+  }
+  await expect(page.getByRole('dialog', { name: 'Elige rival' })).toBeVisible();
 
   // El equipo, en popovers: armas dibujadas, mañas en oro, y se cierra con Escape.
   await primera.getByRole('button', { name: '5 armas', exact: true }).click();

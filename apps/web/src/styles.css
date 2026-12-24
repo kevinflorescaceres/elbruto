@@ -7583,6 +7583,80 @@ body:has(main.ancha) .pie-suelto {
   }
 }
 
+/*
+ * La pista que se abre al tocar (PistaToque.tsx): sellos y cintas que no son un enlace.
+ * El boton no se nota, solo envuelve la pieza. Sin anclas en el navegador, sale al pie.
+ */
+.toca-pista {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* En la tarjeta del rival, el contenido deja pasar los toques. */
+  pointer-events: auto;
+}
+
+/* Mas sitio para el dedo, sin pisar al sello de al lado. */
+.toca-pista::after {
+  content: '';
+  position: absolute;
+  inset: -2px calc(-1 * var(--e-2));
+}
+
+.toca-pista > * {
+  margin: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  button.toca-pista:hover:not(:disabled, [aria-disabled='true']) {
+    background: none;
+    color: inherit;
+  }
+}
+
+.pista-toque {
+  position: fixed;
+  inset: auto 0 var(--e-6);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(17rem, calc(100vw - 2 * var(--e-4)));
+  margin: 0 auto;
+  padding: var(--e-2) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+  color: var(--tinta);
+  font-size: var(--t-apoyo);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  pointer-events: auto;
+}
+
+@supports (position-area: top) {
+  /* Solo hay una abierta a la vez: basta un nombre de ancla. */
+  .toca-pista:has(+ .pista-toque:popover-open) {
+    anchor-name: --pista-toque;
+  }
+
+  .pista-toque {
+    position-anchor: --pista-toque;
+    position-area: top;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    margin: var(--e-2);
+  }
+}
+
 /* El metal de la racha de victorias: la cifra y el escalon pasan del oro a bronce (3), plata (5) u oro (10). */
 .rachas-pizarra[data-metal='bronce'] {
   --metal: var(--bronce);

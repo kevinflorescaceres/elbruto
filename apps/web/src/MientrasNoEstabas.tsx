@@ -13,6 +13,7 @@ import { Cara } from './Cara.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { cuando, RachaCortada } from './historial.js';
 import { useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
+import { PistaToque } from './PistaToque.js';
 import { ATAQUES_VISIBLES, conRevancha, recordarAtaques, type PeleaRecibida } from './recibidas.js';
 import { Boton } from './ui.js';
 
@@ -34,7 +35,13 @@ function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }
           <span className={gane ? 'resultado gana' : 'resultado pierde'}>
             {gane ? 'Ganaste' : 'Perdiste'}
           </span>
-          {rachaCortada !== null && <RachaCortada racha={rachaCortada} />}
+          {rachaCortada !== null && (
+            <PistaToque
+              texto={`${mio.name} llevaba ${rachaCortada} victorias seguidas. Se cortó en esta pelea.`}
+            >
+              <RachaCortada racha={rachaCortada} />
+            </PistaToque>
+          )}
           <time dateTime={pelea.createdAt}>{cuando(pelea.createdAt)}</time>
           <Link to={`/fight/${pelea.id}`}>Ver pelea</Link>
         </p>

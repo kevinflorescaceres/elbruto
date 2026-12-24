@@ -98,9 +98,12 @@ test('en la portada van en su seccion, sin ventana, y no se van al recargar', as
   const yo = await jugador(mio, 'Atacado');
   const el = await jugador(suyo, 'Atacante');
   await atacar(suyo, el.slug, yo.slug);
-  // Perdida, salga lo que salga: la revancha solo se ofrece si perdiste.
+  // Perdida, salga lo que salga: la revancha solo se ofrece si perdiste. Y con una racha que cortar.
   const pelea = await prisma.fight.findFirstOrThrow({ where: { bruteB: { slug: yo.slug } } });
-  await prisma.fight.update({ where: { id: pelea.id }, data: { winnerId: pelea.bruteAId } });
+  await prisma.fight.update({
+    where: { id: pelea.id },
+    data: { winnerId: pelea.bruteAId, rachaAntesB: 4 },
+  });
 
   const pagina = await mio.newPage();
   const seccion = pagina.getByRole('region', { name: 'Mientras no estabas' });
@@ -113,6 +116,18 @@ test('en la portada van en su seccion, sin ventana, y no se van al recargar', as
 
   await pagina.reload();
   await expect(seccion).toBeVisible();
+
+  // En el telefono la racha cortada son palotes y una cifra: se explica al tocarla.
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  const texto = `${yo.name} llevaba 4 victorias seguidas. Se cortó en esta pelea.`;
+  await seccion.getByRole('button', { name: texto }).click();
+  const pista = seccion.locator('.pista-toque:popover-open');
+  await expect(pista).toHaveText(texto);
+  await expect(pista).toBeInViewport({ ratio: 1 });
+  await pagina.screenshot({ path: 'test-results/portada-pista-racha.png' });
+  // Tocar fuera la cierra.
+  await pagina.mouse.click(5, 400);
+  await expect(pista).toHaveCount(0);
 
   const pedido = pagina.waitForResponse('**/api/avisos/peleas');
   await pagina.goto('/ranking');
