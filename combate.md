@@ -65,7 +65,7 @@ Combate entre dos luchadores nivel 1 sin mascotas:
 | --------------------------------------------------- | ---------------- |
 | Impactos totales en el combate                      | 12 a 25          |
 | Acciones totales (incluye fallos y cambios de arma) | 15 a 20; 17 a 23 desde el nivel 10 y 19 a 26 desde el 20 |
-| Daño medio por impacto                              | 5 a 12           |
+| Golpes para tumbar (vida / daño medio por impacto)  | 6 a 13           |
 | Duración de la animación                            | 25 a 45 segundos |
 | Combates que llegan al tope de turnos               | < 0.5%           |
 | Acciones con combo (2+ impactos)                    | 10% a 25%        |

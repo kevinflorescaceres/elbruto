@@ -71,16 +71,21 @@ La tabla de "quien lo tiene contra quien no" sale sesgada: quien tiene más elem
 estadísticas, y casi todo cae por debajo del 50%. Las armas bajan al ~42% a nivel 10-20 por diseño:
 a esas alturas ya llevas varias y solo se empuña una.
 
-**Veredicto (v2):** sale con 1 si una elección frente a 3 puntos, una categoría de arma, el tope de turnos o el
+**Veredicto (v3):** sale con 1 si una elección frente a 3 puntos, una categoría de arma, el tope de turnos o el
 lado A (1v1 y 2v2) salen de su banda. La tabla sesgada se imprime pero no cuenta, y la sensación (niveles 1, 10, 15,
 20 y 30) son avisos. Cada elección se mide con 6000 combates (±1,2), y la que cae a menos de 2 puntos del borde, por
 dentro o por fuera, se repite con otra semilla y 15000 y cuenta la media de las dos. `pnpm balance --completo`
 multiplica todas las muestras por 10 (unos 4 minutos, a mano antes de un cambio de motor; CI tarda unos 45 s).
 También son avisos las **salidas de nivel 1** (`salidasNivel1`): cada maña de salida y cada estadística en 5 o más en
 [40, 60], y como mucho 10 puntos entre la mejor y la peor estadística alta. Informa además, sin contar: la elección
-contra el campo (`frenteAPuntosEnCampo`, el mismo rival al azar para las dos versiones; 0 = justo) y lo que vale un
-punto de cada estadística por nivel (`valorDePunto`). La primera arma vale mucho más que las
+contra el campo (`frenteAPuntosEnCampo`, el mismo rival al azar para las dos versiones; 0 = justo) y lo que valen
+tres puntos de cada estadística por nivel (`valorDeTresPuntos`). La primera arma vale mucho más que las
 siguientes: contra el campo, una segunda arma rinde 13-16 puntos menos que 3 de estadística.
+
+**Lo que el v3 mide sin contar para el veredicto** (antes se daba por supuesto): las categorías a niveles 5, 10 y 20 con
+una sola arma (aviso si salen de [40, 60]; el nivel 1 sí cuenta); la elección con peleones que cogen el elemento el
+25 % o el 75 % de las veces y no a cara o cruz (aviso si sale de [35, 65]); las victorias contra −1 a +3 niveles
+(`porDiferencia`); y la sensación con bichos y en 2v2. Las categorías y el lado A cerca de su borde también se repiten.
 
 **Cómo se mide el equilibrio entre categorías:** cara a cara, con ambos armados y armas de
 distinta clase. Medir "tener arma contra no tenerla" da 86% para cualquier categoría,
