@@ -137,6 +137,9 @@ function ComoVa() {
           <p>Te ofrecen dos mejoras y te quedas con una. La suerte propone; tú decides.</p>
         </li>
       </ol>
+      <p className="llegada-reglas">
+        <Link to="/como-se-juega">Ver todas las reglas</Link>
+      </p>
     </section>
   );
 }

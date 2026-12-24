@@ -72,6 +72,7 @@ it('las paginas que pinta el frontend responden 200, y lo inventado 404', async 
     '/legal',
     '/novedades',
     '/glosario',
+    '/como-se-juega',
     '/claim',
     '/entrar',
   ]) {

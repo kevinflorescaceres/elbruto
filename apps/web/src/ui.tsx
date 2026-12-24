@@ -132,7 +132,7 @@ function Mas({ novedad }: { novedad: boolean }) {
   const { abierto, alternar, boton, caja } = useDesplegable<HTMLLIElement>();
   const idLista = useId();
   const { pathname } = useLocation();
-  const aqui = /^\/(2v2|glosario|novedades|opciones)(\/|$)/.test(pathname);
+  const aqui = /^\/(2v2|como-se-juega|glosario|novedades|opciones)(\/|$)/.test(pathname);
 
   return (
     <li ref={caja} className="barra-mas">
@@ -153,6 +153,9 @@ function Mas({ novedad }: { novedad: boolean }) {
       <ul id={idLista} className={abierto ? 'mas-enlaces abierto' : 'mas-enlaces'}>
         <li>
           <NavLink to="/2v2">2v2</NavLink>
+        </li>
+        <li>
+          <NavLink to="/como-se-juega">Cómo se juega</NavLink>
         </li>
         <li>
           <NavLink to="/glosario">Glosario</NavLink>
@@ -463,6 +466,9 @@ function PiePortada() {
               </li>
               <li>
                 <NavLink to="/2v2">2v2</NavLink>
+              </li>
+              <li>
+                <NavLink to="/como-se-juega">Cómo se juega</NavLink>
               </li>
               <li>
                 <NavLink to="/glosario">Glosario</NavLink>

@@ -7674,6 +7674,125 @@ body:has(main.ancha) .pie-suelto {
   padding-left: 1.25em;
 }
 
+/* --- Las reglas (ComoSeJuega.tsx) --- */
+
+.reglas {
+  max-width: 44rem;
+}
+
+/* Cuatro saltos en una fila a 360 px. */
+@media (max-width: 47.99rem) {
+  .reglas .glosario-saltos {
+    gap: var(--e-3);
+    font-size: var(--t-apoyo);
+  }
+}
+
+.reglas section {
+  margin-bottom: var(--e-10);
+  scroll-margin-top: calc(var(--alto-barra, 0px) + var(--e-16));
+}
+
+/* Cada parte, con su pizarra: se ve donde empieza al pasar rapido. */
+.reglas h2 {
+  margin-bottom: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: 6px;
+  background: var(--pizarra);
+  box-shadow: inset 0 0 0 3px var(--pizarra-marco);
+  color: var(--tiza);
+}
+
+.reglas h3 {
+  margin-top: var(--e-6);
+  color: var(--acento);
+}
+
+@media (min-width: 48rem) {
+  .reglas h2 {
+    font-size: var(--t-h1);
+  }
+}
+
+.reglas section > ul {
+  display: grid;
+  gap: var(--e-2);
+  padding-left: 1.25em;
+}
+
+.reglas-tabla {
+  margin: var(--e-4) 0;
+}
+
+.reglas-tabla :is(th, td) {
+  padding: var(--e-2) var(--e-3) var(--e-2) 0;
+  border-bottom: 1px solid var(--linea);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.reglas-tabla :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.reglas-tabla thead th {
+  border-bottom: var(--borde) solid var(--tinta);
+  color: var(--apagado);
+  font-size: var(--t-meta);
+}
+
+.reglas-tabla tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.reglas-cifra {
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.reglas-rival {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e-3);
+}
+
+/* La cara crece con el nivel: se ve quien te saca ventaja antes de leer. */
+.reglas-rival .cara {
+  justify-self: center;
+  width: 34px;
+  height: 34px;
+}
+
+.reglas-xp tr:nth-child(2) .cara {
+  width: 42px;
+  height: 42px;
+}
+
+.reglas-xp tr:nth-child(3) .cara {
+  width: 50px;
+  height: 50px;
+}
+
+.reglas-xp tr:nth-child(4) .cara {
+  width: 64px;
+  height: 64px;
+}
+
+.reglas-nota {
+  display: block;
+  color: var(--apagado);
+  font-size: var(--t-meta);
+}
+
+.llegada-reglas {
+  margin: var(--e-6) 0 0;
+}
+
 /* --- La competencia de hoy (Competencia.tsx, Cajon.tsx, MiSituacion.tsx) --- */
 
 /* Las solapas, pegadas al cajon: es la tabla de la que cuelga la escena. */

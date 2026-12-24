@@ -13,7 +13,7 @@ import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, cuenta, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute, usePelear } from '../hooks.js';
 import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
-import { Modal } from '../Modal.js';
+import { EnlaceCerrando, Modal } from '../Modal.js';
 import { useCarrusel, useMovil } from '../useCarrusel.js';
 import { leerOpciones } from '../opciones.js';
 import { idTarjetaRival, TarjetaRival } from '../TarjetaRival.js';
@@ -81,9 +81,11 @@ function AyudaPeleas() {
           ))}
         </dl>
         <p>
-          Todas gastan una pelea del día, menos la primera contra tu rival del día. Si ganas, te
-          llevas de 2 a 5 de experiencia según el nivel del rival; si pierdes, 2, o 1 si es de menos
-          nivel que tú. Perder esa primera da 1 más.
+          Todas gastan una pelea, menos la primera contra tu rival del día. Mientras más nivel tenga
+          tu rival, más experiencia te da ganarle, y si pierdes igual te llevas algo.
+        </p>
+        <p>
+          <EnlaceCerrando to="/como-se-juega#experiencia">Ver cuánta da cada uno</EnlaceCerrando>
         </p>
       </Modal>
     </>

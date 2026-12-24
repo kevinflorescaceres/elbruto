@@ -3,8 +3,7 @@
  * Lo baja `NovedadesAlEntrar`, que vive en `Pagina`: lo apagan el combate y /novedades con `sinAvisos`, y el
  * jugador desde /opciones. Cerrarlo de cualquier forma las da por vistas.
  */
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
 import {
   ETIQUETA,
   formatearFecha,
@@ -13,7 +12,7 @@ import {
   type PuntoNovedad,
 } from './novedades.js';
 import { leerVista, marcarVista } from './novedadesVista.js';
-import { Modal, useCerrarModal, useCerrarModalYa } from './Modal.js';
+import { EnlaceCerrando, Modal, useCerrarModal } from './Modal.js';
 
 /** Una vez por carga de la app como mucho: cada pagina monta su `Pagina`. */
 let yaMostrado = false;
@@ -28,6 +27,12 @@ function Puntos({ puntos }: { puntos: readonly PuntoNovedad[] | undefined }) {
           <span>
             {p.sujeto !== undefined && <strong>{p.sujeto}: </strong>}
             {p.texto}
+            {p.enlace !== undefined && (
+              <>
+                {' '}
+                <EnlaceCerrando to={p.enlace.a}>{p.enlace.texto}</EnlaceCerrando>
+              </>
+            )}
           </span>
         </li>
       ))}
@@ -118,16 +123,6 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
         <EnlaceCerrando to="/opciones">Opciones</EnlaceCerrando>.
       </p>
     </Modal>
-  );
-}
-
-/** Un enlace que cierra el modal antes de navegar: si no, el cierre se pierde al desmontar. */
-function EnlaceCerrando({ to, children }: { to: string; children: ReactNode }) {
-  const cerrar = useCerrarModalYa();
-  return (
-    <Link to={to} onClick={cerrar}>
-      {children}
-    </Link>
   );
 }
 
