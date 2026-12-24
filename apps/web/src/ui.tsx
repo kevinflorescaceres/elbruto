@@ -20,11 +20,11 @@ import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
-import { Modal } from './Modal.js';
 import { IconoMenu } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedadesVista.js';
 import { NovedadesAlEntrar } from './NovedadesAlEntrar.js';
 import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
+import { PistaToque } from './PistaToque.js';
 import { resincronizarPush } from './push.js';
 import { useMovil } from './useCarrusel.js';
 
@@ -593,7 +593,7 @@ export function cifraEnCombate(
 
 /**
  * Que hace cada estadistica. `corto` va junto a la cifra donde se decide (la
- * subida de nivel); `largo`, en la ficha. Las cuentas son las de `simulate.ts`
+ * subida de nivel); `largo`, al tocarla en la ficha: cabe en una pista, asi que breve. Las cuentas son las de `simulate.ts`
  * y `maxHpFor`: si cambian alli, hay que cambiarlas aqui.
  */
 export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string; largo: string }> =
@@ -610,7 +610,7 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
     agility: {
       corto: 'esquivas, aciertas y contraatacas más',
       largo:
-        'Esquivas más y aciertas más, contra los Reflejos del rival: cada punto que le sacas es un 2,5% más de esquivar sus golpes y un 2,5% menos de que esquive los tuyos. Y cuando esquivas, a veces le devuelves el golpe: más cuantos más Reflejos le sacas. Con las arrojadizas, además, pegas más.',
+        'Esquivas más y aciertas más: un 2,5% por cada punto que le sacas al rival. Al esquivar, a veces le devuelves el golpe. Con las arrojadizas, además, pegas más.',
     },
     speed: {
       corto: 'actúas y encadenas más',
@@ -619,48 +619,30 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
     },
   };
 
-/** La leyenda de las cifras, plegada: quien ya lo sabe no tiene por que leerla. */
-/**
- * La leyenda de las cifras, en un modal (una hoja en el movil): desplegada en la
- * pagina empujaba hacia abajo todo lo de debajo.
- */
-export function QueHaceCadaCifra() {
-  const [abierto, setAbierto] = useState(false);
-  return (
+/** Etiqueta encima y cifra grande debajo. Con `explica`, tocarla dice que hace. */
+export function Estadistica({
+  etiqueta,
+  valor,
+  explica,
+}: {
+  etiqueta: string;
+  valor: number | string;
+  explica?: string | undefined;
+}) {
+  const cifra = (
     <>
-      <button
-        type="button"
-        className="que-hace-abrir"
-        aria-haspopup="dialog"
-        onClick={() => setAbierto(true)}
-      >
-        ¿Qué hace cada cifra?
-      </button>
-      <Modal
-        abierto={abierto}
-        alCerrar={() => setAbierto(false)}
-        titulo="Qué hace cada cifra"
-        className="modal-hoja que-hace"
-      >
-        <dl>
-          {ESTADISTICAS.map(([etiqueta, campo]) => (
-            <div key={campo}>
-              <dt>{etiqueta}</dt>
-              <dd>{QUE_HACE[campo].largo}</dd>
-            </div>
-          ))}
-        </dl>
-      </Modal>
+      <span className="apagado">{etiqueta}</span> <strong>{valor}</strong>
     </>
   );
-}
-
-/** Etiqueta encima y cifra grande debajo. */
-export function Estadistica({ etiqueta, valor }: { etiqueta: string; valor: number | string }) {
   return (
     <div className="estadistica">
-      <span className="apagado">{etiqueta}</span>
-      <strong>{valor}</strong>
+      {explica === undefined ? (
+        cifra
+      ) : (
+        <PistaToque texto={explica} describe>
+          {cifra}
+        </PistaToque>
+      )}
     </div>
   );
 }
@@ -668,11 +650,18 @@ export function Estadistica({ etiqueta, valor }: { etiqueta: string; valor: numb
 /** Las cifras de la ficha, con el Aguante que cuenta en combate (la Vida ya lo hacia). */
 export function EstadisticasEnCombate({
   brute,
+  explicadas = false,
 }: {
   brute: Record<Campo, number> & { pets: readonly string[] };
+  explicadas?: boolean;
 }) {
   return ESTADISTICAS.map(([etiqueta, campo]) => (
-    <Estadistica key={campo} etiqueta={etiqueta} valor={cifraEnCombate(brute, campo)} />
+    <Estadistica
+      key={campo}
+      etiqueta={etiqueta}
+      valor={cifraEnCombate(brute, campo)}
+      explica={explicadas ? QUE_HACE[campo].largo : undefined}
+    />
   ));
 }
 

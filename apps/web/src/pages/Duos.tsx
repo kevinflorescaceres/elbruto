@@ -12,6 +12,7 @@ import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
 import { unirNombres } from '../combate.js';
 import { cuando } from '../historial.js';
+import { Ayuda } from '../PistaToque.js';
 import { Boton, Confirmar, Pagina, Tarjeta, TarjetaBoton } from '../ui.js';
 
 type Equipo = readonly [string, string];
@@ -192,11 +193,13 @@ function Retar({ peleones, nivelMinimo }: { peleones: DuoBrute[]; nivelMinimo: n
 
       {equipo !== null && (
         <>
-          <h2>A quién retas</h2>
-          <p className="apagado">
-            Parejas que suman más o menos vuestro nivel. Si el rival tiene más de dos, pelean dos de
-            ellos al azar.
-          </p>
+          <div className="con-ayuda">
+            <h2>A quién retas</h2>
+            <Ayuda
+              nombre="Qué parejas salen"
+              texto="Parejas que suman más o menos vuestro nivel. Si el rival tiene más de dos peleones, pelean dos de ellos al azar."
+            />
+          </div>
           {rivales.isPending && <p className="apagado">Buscando…</p>}
           {rivales.error && (
             <p className="error">

@@ -51,7 +51,15 @@ export function TarjetaRival({
         </div>
         <span className="rival-record">{record(rival.wins, rival.losses)}</span>
         <div className="rival-grande-sellos">
-          {gigante && <span className="marca-gigante">+{rival.level - yo.level} niveles</span>}
+          {gigante && (
+            <PistaToque
+              texto={`Es un gigante. Vas en desventaja, pero ganarle da ${xpPorPelea(yo.level, rival.level, true)} de experiencia, lo máximo.`}
+              tabIndex={enTab}
+              describe
+            >
+              <span className="marca-gigante">+{rival.level - yo.level} niveles</span>
+            </PistaToque>
+          )}
           {yo !== undefined && (
             <span className="rival-xp">+{xpPorPelea(yo.level, rival.level, true)} XP si ganas</span>
           )}
@@ -66,9 +74,11 @@ export function TarjetaRival({
             </PistaToque>
           )}
           {puesto !== null && (
-            <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
-              <b>{puesto}.º</b> <small>del día</small>
-            </span>
+            <PistaToque texto={`Va ${puesto}.º en la competencia de hoy`} tabIndex={enTab} describe>
+              <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
+                <b>{puesto}.º</b> <small>del día</small>
+              </span>
+            </PistaToque>
           )}
         </div>
         <div className="rival-figura">

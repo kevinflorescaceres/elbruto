@@ -12,6 +12,9 @@
   `web.test.ts` cruza las dos listas y falla si falta una; las rutas `/dev/` quedan fuera a propósito.
 - **Cada página, menos la portada, va en su trozo con `paginaAparte`** (`src/pagina.tsx`), no con `lazy` a
   secas: entrando directo, `lazy` pasa por la pantalla de espera y la página tarda unos 300 ms más.
+- **Explicar algo en una frase:** `PistaToque` (un sello, una cifra) o `Ayuda` (un «?»), de `PistaToque.tsx`: se abren al
+  tocar, sin JS propio. Nunca dentro de un enlace, un `<label>` u otro botón. Varias reglas, en un modal; lo que frena o
+  compromete al jugador, siempre a la vista.
 - Estilos: un `styles.css` y ya. Sin framework de CSS.
 - **Diseño con `/impeccable`.** Su proyecto es `apps/web`: desde la raíz, pásale `--target` con un archivo de
   ahí (`impeccable context --target apps/web/src/pages/Fight.tsx`), o preguntará qué app usar. Lee el

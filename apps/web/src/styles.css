@@ -2824,52 +2824,18 @@ details.novedad-categoria[open] summary {
   min-height: var(--toque);
 }
 
-/* La leyenda de las cifras: un boton con su «?» bajo ellas abre un modal. */
-.que-hace-abrir {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--e-2);
-  min-height: var(--toque);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--tinta);
-  font: inherit;
-  font-size: var(--t-apoyo);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ayuda-abrir::before,
-.que-hace-abrir::before {
+.ayuda-abrir::before {
   content: '?' / '';
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border: 2px solid currentcolor;
   border-radius: 50%;
   font-family: var(--letra-titulo);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
-}
-
-/* Junto al titulo acompana, no compite: un poco menor que en la ficha. */
-.ayuda-abrir::before {
-  width: 18px;
-  height: 18px;
-  font-size: 12px;
-}
-
-/* Sin el rojo de los botones: subraya, como un enlace. */
-@media (hover: hover) {
-  .que-hace-abrir:hover:not(:disabled) {
-    background: none;
-    color: var(--tinta);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 
 .que-hace {
@@ -6468,10 +6434,6 @@ main.ancha,
   color: var(--tiza-suave);
 }
 
-.ficha-cifras .que-hace-abrir {
-  margin-top: var(--e-1);
-}
-
 .ficha-xp-cab {
   display: flex;
   flex-wrap: wrap;
@@ -7583,6 +7545,55 @@ body:has(main.ancha) .pie-suelto {
   }
 }
 
+/* El «?» sobre papel: el oro es para la madera. */
+.ayuda-abrir.en-papel {
+  color: var(--tinta);
+}
+
+.ayuda-abrir.en-papel:focus-visible {
+  outline-color: var(--acento);
+}
+
+@media (hover: hover) {
+  .ayuda-abrir.en-papel:hover:not(:disabled) {
+    color: var(--acento);
+  }
+}
+
+/* Un titulo, una frase o un boton con su «?» al lado. */
+.con-ayuda {
+  display: flex;
+  align-items: center;
+}
+
+.con-ayuda :is(h2, p) {
+  margin-block: 0;
+}
+
+/* El aire de encima, el de cualquier apartado. */
+* + .con-ayuda:has(> h2) {
+  margin-block: var(--e-10) var(--e-3);
+}
+
+.ficha-recluta .con-ayuda {
+  margin-bottom: var(--e-3);
+}
+
+.ajuste-fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+
+.ajuste + .ajuste-fila {
+  margin-top: var(--e-4);
+}
+
+.ajuste-fila > .ayuda-abrir {
+  margin-block: 0;
+}
+
 /*
  * La pista que se abre al tocar (PistaToque.tsx): sellos y cintas que no son un enlace.
  * El boton no se nota, solo envuelve la pieza. Sin anclas en el navegador, sale al pie.
@@ -7612,6 +7623,27 @@ body:has(main.ancha) .pie-suelto {
 .toca-pista > * {
   margin: 0;
   pointer-events: none;
+}
+
+/* Las cifras de la ficha: la celda entera se toca, y el punteado lo dice. */
+.pizarra-cifras .toca-pista {
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--toque);
+}
+
+.pizarra-cifras .toca-pista::after {
+  inset: 0;
+}
+
+.pizarra-cifras .toca-pista .apagado {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.pizarra-cifras .toca-pista:focus-visible {
+  outline-color: var(--oro);
 }
 
 @media (hover: hover) {
@@ -7644,7 +7676,7 @@ body:has(main.ancha) .pie-suelto {
 
 @supports (position-area: top) {
   /* Solo hay una abierta a la vez: basta un nombre de ancla. */
-  .toca-pista:has(+ .pista-toque:popover-open) {
+  button:has(+ .pista-toque:popover-open) {
     anchor-name: --pista-toque;
   }
 

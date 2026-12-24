@@ -106,7 +106,12 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'nuevo',
         sujeto: 'Sellos y cintas',
         texto:
-          'en el teléfono, toca la racha o la cinta de un rival en la arena y te dice qué es. También la racha que te cortaron, en la portada.',
+          'en el teléfono, toca la racha, la cinta o el puesto de un rival en la arena y te dice qué es. También la racha que te cortaron, en la portada.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Cifras de la ficha',
+        texto: 'toca la Vida, la Fuerza o cualquier otra y te dice qué hace.',
       },
     ],
   },
