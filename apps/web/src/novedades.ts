@@ -50,6 +50,91 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-25',
+    titulo: 'Cambio de motor',
+    categorias: [
+      {
+        titulo: 'Armas',
+        puntos: [
+          {
+            tipo: 'nuevo',
+            sujeto: 'Un arma segura',
+            texto:
+              'todos empiezan a puños. En el nivel 3 te toca un arma por sorpresa, y en el 5 eliges una de dos. Son aparte de la mejora. Si tu peleón ya pasó esos niveles, ya tiene las suyas.',
+            enlace: { a: '/como-se-juega#subir', texto: 'Ver qué toca al subir' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Puntos con cada arma',
+            texto:
+              'cada arma también te da puntos: 1 las dos primeras y 2 de la tercera en adelante. Las ligeras dan Ritmo, las medias y las pesadas Fuerza, las largas Aguante y las de tirar Reflejos. Las que ya tenías también cuentan.',
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Cómo usa sus armas',
+            texto:
+              'en la armería eliges con cuál empieza y si cambia nunca, a veces o mucho. También puedes marcar los puños, para que los use aunque lleve armas.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Cambiar de arma',
+            texto:
+              'ya no pierde el turno: saca otra y pega de una vez, un 30\u00a0% más fuerte. Las largas y las pesadas quedan en el suelo al cambiar.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Lanzar',
+            texto:
+              'de las de mano, antes solo se lanzaba la Hachuela. Ahora se lanzan todas, unas más que otras. Pega más, pero se queda sin ella el resto de la pelea.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Armas rotas',
+            texto: 'casi todas se rompen más que antes, así que conviene llevar otra.',
+          },
+        ],
+      },
+      {
+        titulo: 'Mañas',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'Cuántas lleva',
+            texto:
+              'puede tener muchas, pero lleva hasta 3 al combate, 4 desde el nivel 25 y 5 desde el 50. En la armería eliges cuáles.',
+            enlace: { a: '/como-se-juega#subir', texto: 'Ver cómo funciona' },
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Levantamuertos',
+            texto: 'cura el 40\u00a0% de la vida. Antes, el 50.',
+          },
+          { tipo: 'cambio', sujeto: 'Mano Zurda y Callo Viejo', texto: 'bajan de 15 a 12\u00a0%.' },
+          { tipo: 'cambio', sujeto: 'Segundo aire', texto: 'da 8 de Ritmo. Antes, 12.' },
+        ],
+      },
+      {
+        titulo: 'Pelea',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'Vida',
+            texto:
+              'todos tienen más. Desde el nivel 11 sube el doble por nivel, para que las peleas largas den tiempo a usar varias armas.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Ritmo',
+            texto:
+              'los golpes encadenados dependen de la diferencia con tu rival. Si tienes más Ritmo encadenas más, y si él tiene más, menos. Antes contaba solo el tuyo.',
+          },
+          { tipo: 'cambio', sujeto: 'Puños', texto: 'encadenan más golpes que cualquier arma.' },
+        ],
+      },
+    ],
+    cierre: 'Los combates de antes se siguen viendo como fueron.',
+  },
+  {
     fecha: '2026-12-24',
     puntos: [
       {
