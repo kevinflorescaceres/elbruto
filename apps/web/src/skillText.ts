@@ -1,10 +1,16 @@
 import type { Pet, Skill, Weapon, WeaponCategory } from '@camorra/engine';
-import { intervaloDeBicho } from '@camorra/engine';
+import { getWeapon, intervaloDeBicho, PUNTO_DE_ARMA, puntosDeArma } from '@camorra/engine';
 import { ESTADISTICAS } from './ui.js';
 
 const STAT_NAMES: Record<string, string> = Object.fromEntries(
   ESTADISTICAS.map(([etiqueta, campo]) => [campo, etiqueta]),
 );
+
+/** «+2 de Fuerza»: lo que suma esta arma a quien ya lleva `weapons`. */
+export function puntoDe(id: string, weapons: string[]): string {
+  const campo = PUNTO_DE_ARMA[getWeapon(id).category];
+  return `+${puntosDeArma({ weapons })} de ${STAT_NAMES[campo] ?? campo}`;
+}
 
 /**
  * Que hace una mania, en una frase. Sale del `effect` del motor, asi que si

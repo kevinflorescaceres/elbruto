@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPet, getSkill, getWeapon, PETS, SKILLS } from '@camorra/engine';
-import { cadencia, describePet, describeSkill, describeWeapon } from './skillText.js';
+import { cadencia, describePet, describeSkill, describeWeapon, puntoDe } from './skillText.js';
 
 describe('describeSkill', () => {
   it('describe cada maña del catalogo con una frase acabada en punto', () => {
@@ -60,5 +60,13 @@ describe('cadencia', () => {
 
   it('por defecto sigue en femenino, como las armas', () => {
     expect(cadencia(80)).toBe('rápida');
+  });
+});
+
+describe('puntoDe', () => {
+  it('cada clase suma en lo suyo, y desde la tercera arma el doble', () => {
+    expect(puntoDe('tranca', [])).toBe('+1 de Fuerza');
+    expect(puntoDe('chaira', ['tranca'])).toMatch(/^\+1 de /);
+    expect(puntoDe('tranca', ['chaira', 'chuzo'])).toBe('+2 de Fuerza');
   });
 });

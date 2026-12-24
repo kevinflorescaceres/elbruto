@@ -69,6 +69,8 @@ test('debajo: la mejora se prueba, las dudas se abren y el final lleva al nombre
   await page.goto('/');
   const mejora = page.getByRole('group', { name: 'Ejemplo de mejora' }).getByRole('button');
   await expect(mejora).toHaveCount(2);
+  // El arma dice tambien los puntos que trae.
+  await expect(mejora.last()).toContainText(/ · \+1 de (Fuerza|Reflejos|Ritmo|Aguante)/);
   await mejora.first().click();
   await expect(mejora.first()).toHaveAttribute('aria-pressed', 'true');
   await page.getByText('¿Hace falta cuenta?').click();

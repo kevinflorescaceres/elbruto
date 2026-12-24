@@ -32,7 +32,7 @@ import { useManejo } from '../manejo.js';
 import type { ArmaVista } from '../art/parts.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
-import { describeSkill, describeWeapon } from '../skillText.js';
+import { describeSkill, describeWeapon, puntoDe } from '../skillText.js';
 
 // Los mismos nombres que la ficha: antes era una copia aparte y podian divergir.
 const STAT_NAMES: Record<string, string> = Object.fromEntries(
@@ -62,12 +62,6 @@ type Indice = 0 | 1;
  * puede no dar vida.
  */
 type Cifras = Record<Campo, number> & { pets: readonly string[]; weapons: string[] };
-
-/** «+2 de Fuerza»: lo que suma esta arma a quien ya lleva `weapons`. */
-function puntoDe(id: string, weapons: string[]): string {
-  const campo = PUNTO_DE_ARMA[getWeapon(id).category];
-  return `+${puntosDeArma({ weapons })} de ${STAT_NAMES[campo] ?? campo}`;
-}
 
 /** Las cifras con esa arma ya elegida: la mejora de al lado se cuenta desde ahi. */
 function conArma<T extends Cifras>(ahora: T, id: string): T {
