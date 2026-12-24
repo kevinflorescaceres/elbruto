@@ -12,6 +12,7 @@ import {
 import {
   appearanceSchema,
   FIGHTS_PER_DAY,
+  MAX_PUPIL_BONUS,
   manejoSchema,
   type BruteProfile,
   type DetalleRachas,
@@ -42,8 +43,6 @@ export function gameDay(now: Date = new Date()): string {
  * Cada pupilo reclutado da al maestro una pelea diaria mas, hasta este tope
  * (PLAN.md, fases futuras). Es la recompensa por traer gente.
  */
-export const MAX_PUPIL_BONUS = 3;
-
 export const fightsPerDay = (pupils: number): number =>
   FIGHTS_PER_DAY + Math.min(pupils, MAX_PUPIL_BONUS);
 

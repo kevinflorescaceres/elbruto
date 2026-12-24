@@ -20,6 +20,8 @@ export interface PuntoNovedad {
    */
   sujeto?: string;
   texto: string;
+  /** Al final del texto: donde se explica entero. No sale en el release de GitHub. */
+  enlace?: { a: string; texto: string };
 }
 
 /** Un apartado de una entrada larga, como un cambio de motor. Un solo nivel. */
@@ -52,45 +54,53 @@ export const NOVEDADES: readonly Novedad[] = [
     puntos: [
       {
         tipo: 'nuevo',
+        sujeto: 'Cómo se juega',
+        texto:
+          'ahora hay una página donde están todas las reglas, con un día de ejemplo para que se entienda.',
+        enlace: { a: '/como-se-juega', texto: 'Ver las reglas' },
+      },
+      {
+        tipo: 'nuevo',
         sujeto: 'Competencia del día',
         texto:
-          'cada día, un podio para los niveles 1-8 y otro para el 9 o más. Cuentan las peleas que ganas atacando, una por rival, y entran tus dos mejores peleones. El ranking de siempre queda en su propia página.',
+          'gana el que gane más peleas en el día. Hay una para los niveles 1 a 8 y otra del 9 para arriba. Solo cuentan las peleas donde atacas tú, y no sirve ganarle dos veces al mismo. El ranking histórico ahora está en su propia página.',
+        enlace: { a: '/como-se-juega#competencia', texto: 'Ver cómo funciona' },
       },
       {
         tipo: 'nuevo',
         sujeto: 'Cintas',
         texto:
-          'los tres primeros de cada competencia llevan una cinta de oro, plata o bronce todo el día siguiente, y su ficha guarda los podios que han hecho.',
+          'los tres primeros llevan una cinta de oro, plata o bronce todo el día siguiente. También queda en la ficha cuántos podios has hecho.',
       },
       {
         tipo: 'cambio',
-        sujeto: 'Experiencia según el rival',
+        sujeto: 'Experiencia',
         texto:
-          'ganarle a uno de tu nivel da 3; a uno que te saca un nivel, 4; a un gigante, 5; y a uno que va un nivel por detrás, 2. Perder da 2, o 1 si el rival es de menos nivel. Cada rival muestra cuánto da ganarle.',
+          'mientras más nivel tenga tu rival, más te da ganarle. Son 2 si tiene un nivel menos que tú, 3 si es de tu nivel, 4 si tiene uno más y 5 si es un gigante. Si pierdes te llevas 2, o 1 si tenía menos nivel que tú.',
+        enlace: { a: '/como-se-juega#experiencia', texto: 'Ver la tabla' },
       },
       {
         tipo: 'cambio',
         sujeto: 'Subir de nivel',
         texto:
-          'pasar del nivel 2 al 3 pide ahora 15 de experiencia, y del 3 al 4, 20: cinco más que antes. Los demás niveles no cambian.',
+          'al principio cuesta un poco más. Para pasar del 2 al 3 necesitas 15 de experiencia y del 3 al 4, 20, cinco más que antes. El resto sigue igual.',
       },
       {
         tipo: 'cambio',
-        sujeto: 'Punto de más',
+        sujeto: 'La pelea gratis',
         texto:
-          'si pierdes la pelea gratis contra tu rival del día, el final muestra el punto extra junto a la experiencia, en arcoíris.',
+          'si la pierdes te llevas 1 más de experiencia, y ahora se nota al final de la pelea, en arcoíris.',
       },
       {
         tipo: 'cambio',
         sujeto: 'Rival del día',
         texto:
-          'si tu peleón sube de nivel antes de usar su pelea gratis, le toca otro rival, a la altura de su nuevo nivel.',
+          'si subes de nivel antes de usar la gratis, te toca otro rival, de tu nuevo nivel o uno más.',
       },
       {
         tipo: 'cambio',
         sujeto: 'Pelea al azar',
-        texto:
-          'ahora es el dado que va junto a «Buscar pelea», y también lo tienes en Mis peleones.',
+        texto: 'ahora es el dado que está al lado de «Buscar pelea». También está en Mis peleones.',
       },
     ],
   },

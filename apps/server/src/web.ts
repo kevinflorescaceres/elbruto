@@ -32,6 +32,7 @@ const RUTAS: [RegExp, string | null][] = [
   [/^\/2v2\/[\w-]+$/, 'DuoFight'],
   [/^\/novedades$/, 'Novedades'],
   [/^\/glosario$/, 'Glosario'],
+  [/^\/como-se-juega$/, 'ComoSeJuega'],
   [/^\/opciones$/, 'Opciones'],
   [/^\/b\/[\w-]+$/, 'Brute'],
   // Un modal: entrando directo, debajo va la ficha.

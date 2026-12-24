@@ -92,6 +92,10 @@ const GlosarioPage = paginaAparte(
   () => import('./pages/Glosario.js'),
   (m) => m.GlosarioPage,
 );
+const ComoSeJuegaPage = paginaAparte(
+  () => import('./pages/ComoSeJuega.js'),
+  (m) => m.ComoSeJuegaPage,
+);
 const DuosPage = paginaAparte(
   () => import('./pages/Duos.js'),
   (m) => m.DuosPage,
@@ -188,6 +192,7 @@ const rutas = createRoutesFromElements(
     <Route path="/2v2/:id" element={<DuoFightPage />} />
     <Route path="/novedades" element={<NovedadesPage />} />
     <Route path="/glosario" element={<GlosarioPage />} />
+    <Route path="/como-se-juega" element={<ComoSeJuegaPage />} />
     <Route path="/legal" element={<LegalPage />} />
     <Route path="/opciones" element={<OpcionesPage />} />
     {DevCombatePage !== null && <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />}

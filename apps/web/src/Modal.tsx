@@ -24,6 +24,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { Link } from 'react-router';
 
 const CerrarModal = createContext({
   cerrar: (_luego?: () => void) => {},
@@ -247,5 +248,15 @@ export function Modal({
         {pie !== undefined && <div className="modal-pie">{pie}</div>}
       </CerrarModal.Provider>
     </dialog>
+  );
+}
+
+/** Un enlace que cierra el modal antes de navegar: si no, el cierre se pierde al desmontar. */
+export function EnlaceCerrando({ to, children }: { to: string; children: ReactNode }) {
+  const cerrar = useCerrarModalYa();
+  return (
+    <Link to={to} onClick={cerrar}>
+      {children}
+    </Link>
   );
 }
