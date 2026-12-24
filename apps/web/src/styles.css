@@ -2824,52 +2824,18 @@ details.novedad-categoria[open] summary {
   min-height: var(--toque);
 }
 
-/* La leyenda de las cifras: un boton con su «?» bajo ellas abre un modal. */
-.que-hace-abrir {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--e-2);
-  min-height: var(--toque);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--tinta);
-  font: inherit;
-  font-size: var(--t-apoyo);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ayuda-abrir::before,
-.que-hace-abrir::before {
+.ayuda-abrir::before {
   content: '?' / '';
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border: 2px solid currentcolor;
   border-radius: 50%;
   font-family: var(--letra-titulo);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
-}
-
-/* Junto al titulo acompana, no compite: un poco menor que en la ficha. */
-.ayuda-abrir::before {
-  width: 18px;
-  height: 18px;
-  font-size: 12px;
-}
-
-/* Sin el rojo de los botones: subraya, como un enlace. */
-@media (hover: hover) {
-  .que-hace-abrir:hover:not(:disabled) {
-    background: none;
-    color: var(--tinta);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 
 .que-hace {
@@ -6468,10 +6434,6 @@ main.ancha,
   color: var(--tiza-suave);
 }
 
-.ficha-cifras .que-hace-abrir {
-  margin-top: var(--e-1);
-}
-
 .ficha-xp-cab {
   display: flex;
   flex-wrap: wrap;
@@ -7580,6 +7542,150 @@ body:has(main.ancha) .pie-suelto {
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
   .pista {
     transform: translate(-50%, 0);
+  }
+}
+
+/* El «?» sobre papel: el oro es para la madera. */
+.ayuda-abrir.en-papel {
+  color: var(--tinta);
+}
+
+.ayuda-abrir.en-papel:focus-visible {
+  outline-color: var(--acento);
+}
+
+@media (hover: hover) {
+  .ayuda-abrir.en-papel:hover:not(:disabled) {
+    color: var(--acento);
+  }
+}
+
+/* Un titulo, una frase o un boton con su «?» al lado. */
+.con-ayuda {
+  display: flex;
+  align-items: center;
+}
+
+.con-ayuda :is(h2, p) {
+  margin-block: 0;
+}
+
+/* El aire de encima, el de cualquier apartado. */
+* + .con-ayuda:has(> h2) {
+  margin-block: var(--e-10) var(--e-3);
+}
+
+.ficha-recluta .con-ayuda {
+  margin-bottom: var(--e-3);
+}
+
+.ajuste-fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+
+.ajuste + .ajuste-fila {
+  margin-top: var(--e-4);
+}
+
+.ajuste-fila > .ayuda-abrir {
+  margin-block: 0;
+}
+
+/*
+ * La pista que se abre al tocar (PistaToque.tsx): sellos y cintas que no son un enlace.
+ * El boton no se nota, solo envuelve la pieza. Sin anclas en el navegador, sale al pie.
+ */
+.toca-pista {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* En la tarjeta del rival, el contenido deja pasar los toques. */
+  pointer-events: auto;
+}
+
+/* Mas sitio para el dedo, sin pisar al sello de al lado. */
+.toca-pista::after {
+  content: '';
+  position: absolute;
+  inset: -2px calc(-1 * var(--e-2));
+}
+
+.toca-pista > * {
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Las cifras de la ficha: la celda entera se toca, y el punteado lo dice. */
+.pizarra-cifras .toca-pista {
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--toque);
+}
+
+.pizarra-cifras .toca-pista::after {
+  inset: 0;
+}
+
+.pizarra-cifras .toca-pista .apagado {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.pizarra-cifras .toca-pista:focus-visible {
+  outline-color: var(--oro);
+}
+
+@media (hover: hover) {
+  button.toca-pista:hover:not(:disabled, [aria-disabled='true']) {
+    background: none;
+    color: inherit;
+  }
+}
+
+.pista-toque {
+  position: fixed;
+  inset: auto 0 var(--e-6);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(17rem, calc(100vw - 2 * var(--e-4)));
+  margin: 0 auto;
+  padding: var(--e-2) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+  color: var(--tinta);
+  font-size: var(--t-apoyo);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  pointer-events: auto;
+}
+
+@supports (position-area: top) {
+  /* Solo hay una abierta a la vez: basta un nombre de ancla. */
+  button:has(+ .pista-toque:popover-open) {
+    anchor-name: --pista-toque;
+  }
+
+  .pista-toque {
+    position-anchor: --pista-toque;
+    position-area: top;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    margin: var(--e-2);
   }
 }
 

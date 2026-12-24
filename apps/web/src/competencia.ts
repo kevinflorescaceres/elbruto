@@ -17,6 +17,10 @@ export const puestoDeAyer = (cinta: Cinta): string => `${PUESTO_DE_CINTA[cinta]}
 
 export const textoCinta = (cinta: Cinta): string => `Cinta de ${cinta}: ${puestoDeAyer(cinta)}`;
 
+/** Lo mismo con todas sus letras, para quien toca la cinta. */
+export const explicaCinta = (cinta: Cinta): string =>
+  `Quedó ${PUESTO_DE_CINTA[cinta]} en la competencia de ayer`;
+
 /** «3 oros, 1 plata y 2 bronces», o nada si nunca ha hecho podio. */
 export function textoPodios(podios: Record<Cinta, number>): string | null {
   const partes = (['oro', 'plata', 'bronce'] as const)

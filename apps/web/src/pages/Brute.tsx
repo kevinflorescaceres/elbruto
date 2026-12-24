@@ -22,9 +22,8 @@ import type { Gesto } from '../escenaFicha.js';
 import { Cinta } from '../Cinta.js';
 import { textoPodios } from '../competencia.js';
 import { Cuenta } from '../Cuenta.js';
-import type { BruteProfile } from '@camorra/shared';
+import { MAX_PUPIL_BONUS, type BruteProfile } from '@camorra/shared';
 import {
-  QueHaceCadaCifra,
   Barra,
   Boton,
   BuscarPelea,
@@ -37,6 +36,7 @@ import {
   useVolverAPortada,
 } from '../ui.js';
 import { cuando, RachaCortada, Resultado } from '../historial.js';
+import { Ayuda } from '../PistaToque.js';
 import { RachasFicha } from '../RachasFicha.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
@@ -624,10 +624,15 @@ export function BrutePage() {
         Recluta gente
       </h2>
       <Tarjeta hundida className="ficha-recluta">
-        <p className="apagado">
-          Cada peleón que entre con tu enlace te da <strong>una pelea diaria más</strong>, hasta
-          tres. A quien recluta no le cuesta nada.
-        </p>
+        <div className="con-ayuda">
+          <p>
+            <strong>+1 pelea diaria</strong> por recluta, hasta {MAX_PUPIL_BONUS}.
+          </p>
+          <Ayuda
+            nombre="Cómo se recluta"
+            texto="Cuenta cada peleón que entre con tu enlace. A quien entra no le quita nada: empieza igual que todos."
+          />
+        </div>
         <code className="enlace-url">{enlaceRecluta}</code>
         <div className="fila enlace-recluta">
           <CompartirEnlace
@@ -745,10 +750,13 @@ export function BrutePage() {
               Cifras
             </h2>
             <div className="pizarra pizarra-cifras">
-              <Estadistica etiqueta="Vida" valor={b.maxHp} />
-              <EstadisticasEnCombate brute={b} />
+              <Estadistica
+                etiqueta="Vida"
+                valor={b.maxHp}
+                explica="Los golpes que aguanta: si llega a cero, pierde. Sube con el Aguante y con el nivel."
+              />
+              <EstadisticasEnCombate brute={b} explicadas />
             </div>
-            <QueHaceCadaCifra />
           </section>
 
           <section className="ficha-xp" aria-labelledby="xp-titulo">

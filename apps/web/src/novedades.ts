@@ -102,6 +102,17 @@ export const NOVEDADES: readonly Novedad[] = [
         sujeto: 'Pelea al azar',
         texto: 'ahora es el dado que está al lado de «Buscar pelea». También está en Mis peleones.',
       },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Sellos y cintas',
+        texto:
+          'en el teléfono, toca la racha, la cinta o el puesto de un rival en la arena y te dice qué es. También la racha que te cortaron, en la portada.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Cifras de la ficha',
+        texto: 'toca la Vida, la Fuerza o cualquier otra y te dice qué hace.',
+      },
     ],
   },
   {

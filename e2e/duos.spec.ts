@@ -62,6 +62,10 @@ test('un 2v2 se reta, se ve y queda en el historial de los dos', async ({ browse
   await pagina.goto('/2v2');
   // Con justo dos, van los dos sin elegir.
   await expect(pagina.getByText('Tienes justo dos peleones listos')).toBeVisible();
+  await pagina.getByRole('button', { name: 'Qué parejas salen' }).click();
+  await expect(pagina.locator('.pista-toque:popover-open')).toContainText('más o menos');
+  await pagina.screenshot({ path: 'test-results/pista-duos.png' });
+  await pagina.keyboard.press('Escape');
   const rival = pagina.getByRole('button', { name: new RegExp(suyos[0] ?? '') });
   await expect(rival).toBeVisible();
   await rival.click();

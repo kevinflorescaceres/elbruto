@@ -5,6 +5,9 @@ import { Arma } from './art/Arma.js';
 import { Bicho } from './art/Bicho.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
 import { Cinta } from './Cinta.js';
+import { explicaCinta } from './competencia.js';
+import { PistaToque } from './PistaToque.js';
+import { selloDeRacha } from './rachas.js';
 import { textoHistorial } from './rivalDetalle.js';
 import { SelloRacha } from './SelloRacha.js';
 import { cifraEnCombate, cuenta, ESTADISTICAS, record } from './ui.js';
@@ -48,16 +51,34 @@ export function TarjetaRival({
         </div>
         <span className="rival-record">{record(rival.wins, rival.losses)}</span>
         <div className="rival-grande-sellos">
-          {gigante && <span className="marca-gigante">+{rival.level - yo.level} niveles</span>}
+          {gigante && (
+            <PistaToque
+              texto={`Es un gigante. Vas en desventaja, pero ganarle da ${xpPorPelea(yo.level, rival.level, true)} de experiencia, lo máximo.`}
+              tabIndex={enTab}
+              describe
+            >
+              <span className="marca-gigante">+{rival.level - yo.level} niveles</span>
+            </PistaToque>
+          )}
           {yo !== undefined && (
             <span className="rival-xp">+{xpPorPelea(yo.level, rival.level, true)} XP si ganas</span>
           )}
-          <SelloRacha racha={rival.racha} />
-          <Cinta cinta={rival.cinta} />
+          {selloDeRacha(rival.racha) !== null && (
+            <PistaToque texto={`Lleva ${rival.racha} victorias seguidas`} tabIndex={enTab}>
+              <SelloRacha racha={rival.racha} />
+            </PistaToque>
+          )}
+          {rival.cinta !== null && (
+            <PistaToque texto={explicaCinta(rival.cinta)} tabIndex={enTab}>
+              <Cinta cinta={rival.cinta} />
+            </PistaToque>
+          )}
           {puesto !== null && (
-            <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
-              <b>{puesto}.º</b> <small>del día</small>
-            </span>
+            <PistaToque texto={`Va ${puesto}.º en la competencia de hoy`} tabIndex={enTab} describe>
+              <span className="rival-puesto" data-rango={rangoPuesto(puesto)}>
+                <b>{puesto}.º</b> <small>del día</small>
+              </span>
+            </PistaToque>
           )}
         </div>
         <div className="rival-figura">

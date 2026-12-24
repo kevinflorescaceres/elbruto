@@ -3,6 +3,7 @@
  * boton «Avísame» junto a «Por hoy se acabó». El estado es de este navegador.
  */
 import { useEffect, useState } from 'react';
+import { Ayuda } from './PistaToque.js';
 import {
   activarPush,
   desactivarPush,
@@ -107,21 +108,27 @@ export function AvisarPeleas({ modo }: { modo: 'casilla' | 'boton' }) {
   }
 
   return (
-    <label className="ajuste">
-      <input
-        type="checkbox"
-        checked={estado === 'activo'}
-        disabled={ocupado || porQue !== null}
-        onChange={(e) => void (e.target.checked ? activar() : desactivar())}
-      />
-      <span>
-        <strong>Avisarme cuando vuelvan mis peleas</strong>
-        <span className="apagado">
-          {porQue ??
-            'A medianoche, si ayer peleaste, te llega un aviso a este dispositivo aunque no tengas Camorra abierto.'}
+    // El «?» va fuera de la etiqueta: dentro, tocarlo seria tambien tocar la casilla.
+    <div className="ajuste-fila">
+      <label className="ajuste">
+        <input
+          type="checkbox"
+          checked={estado === 'activo'}
+          disabled={ocupado || porQue !== null}
+          onChange={(e) => void (e.target.checked ? activar() : desactivar())}
+        />
+        <span>
+          <strong>Avisarme cuando vuelvan mis peleas</strong>
+          <span className="apagado">{porQue ?? 'A medianoche, si ayer peleaste.'}</span>
+          {errorRed}
         </span>
-        {errorRed}
-      </span>
-    </label>
+      </label>
+      {porQue === null && (
+        <Ayuda
+          nombre="Cómo llega el aviso"
+          texto="Te llega a este dispositivo aunque no tengas Camorra abierto."
+        />
+      )}
+    </div>
   );
 }
