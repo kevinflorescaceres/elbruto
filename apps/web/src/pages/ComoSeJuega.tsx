@@ -2,14 +2,17 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import {
   ATAQUES_DE_TABLA,
+  NIVEL_ARMA_A_ELEGIR,
+  NIVEL_ARMA_SORPRESA,
   PELEONES_POR_PERSONA,
   TRAMOS,
   createBrute,
+  puntosDeArma,
   xpForLevel,
 } from '@camorra/engine';
 import { FIGHTS_PER_DAY, MAX_PUPIL_BONUS } from '@camorra/shared';
 import { Cara } from '../Cara.js';
-import { EJEMPLO, EXPERIENCIA, NIVEL_EJEMPLO, TOTAL } from '../reglasDelDia.js';
+import { CUPOS_DE_MANAS, EJEMPLO, EXPERIENCIA, NIVEL_EJEMPLO, TOTAL } from '../reglasDelDia.js';
 import { Pagina, useVolverAPortada } from '../ui.js';
 
 /** Los de la tabla, del mas debil al mas fuerte. La cara crece con el nivel (styles.css). */
@@ -20,7 +23,7 @@ const RIVALES = ['Eulalia', 'Ramona', 'Nicanor', 'Baltasar'].map((n, i) =>
 const CUANTOS: Record<number, string> = { 2: 'dos', 3: 'tres' };
 
 /**
- * Las reglas del dia a dia: peleas, experiencia y competencia. Los numeros salen del motor; si
+ * Las reglas del dia a dia: peleas, experiencia, que toca al subir y competencia. Los numeros salen del motor; si
  * cambia una regla, el texto que la cuenta va en el mismo PR.
  */
 export function ComoSeJuegaPage() {
@@ -45,13 +48,15 @@ export function ComoSeJuegaPage() {
       volver={volver}
       cabecera={{
         titulo: 'Cómo se juega',
-        bajada: 'Cuántas peleas tienes, cuánta experiencia dan y cómo funciona la competencia.',
+        bajada:
+          'Cuántas peleas tienes, cuánta experiencia dan, qué te toca al subir y cómo funciona la competencia.',
       }}
     >
       <div className="reglas">
         <nav className="glosario-saltos fila" aria-label="Secciones de las reglas">
           <Link to={{ hash: 'peleas' }}>Peleas</Link>
           <Link to={{ hash: 'experiencia' }}>Experiencia</Link>
+          <Link to={{ hash: 'subir' }}>Subir</Link>
           <Link to={{ hash: 'competencia' }}>Competencia</Link>
           <Link to={{ hash: 'ejemplo' }}>Ejemplo</Link>
         </nav>
@@ -113,6 +118,35 @@ export function ComoSeJuegaPage() {
           <p>
             Del nivel 1 al 2 necesitas {xpForLevel(1)}, y del 2 al 3, {xpForLevel(2)}. Desde el 3
             son {xpForLevel(3)} por nivel, y del 6 para arriba va subiendo de a poco.
+          </p>
+        </section>
+
+        <section id="subir">
+          <h2>Al subir de nivel</h2>
+          <p>Te ofrecen dos mejoras y te quedas con una. Una de las dos siempre es de puntos.</p>
+          <ul>
+            <li>
+              Todos empiezan a puños. En el nivel {NIVEL_ARMA_SORPRESA} te toca un arma por
+              sorpresa, y en el {NIVEL_ARMA_A_ELEGIR} eliges una de dos. Son aparte de la mejora.
+            </li>
+            <li>
+              Cada arma también te da puntos: {puntosDeArma({ weapons: [] })} las dos primeras y{' '}
+              {puntosDeArma({ weapons: ['', ''] })} de la tercera en adelante.
+            </li>
+          </ul>
+          <h3>¿Tengo que usar todas mis armas?</h3>
+          <p>
+            No. En la armería, que está en la ficha de tu peleón, eliges cuáles lleva. Si lleva dos
+            o más, también eliges con cuál empieza y cuánto cambia. Al cambiar, las largas y las
+            pesadas quedan en el suelo.
+          </p>
+          <h3>¿Y las mañas?</h3>
+          <p>
+            Puede tener muchas, pero no usarlas todas a la vez.{' '}
+            {CUPOS_DE_MANAS.map(({ desde, cuantas }, i) =>
+              i === 0 ? `Lleva hasta ${cuantas}. ` : `Desde el nivel ${desde} son ${cuantas}. `,
+            )}
+            El resto queda apagado, y en la armería eliges cuáles.
           </p>
         </section>
 

@@ -8008,10 +8008,10 @@ body:has(main.ancha) .pie-suelto {
   max-width: 44rem;
 }
 
-/* Cuatro saltos en una fila a 360 px. */
+/* Cinco saltos en una fila a 360 px. */
 @media (max-width: 47.99rem) {
   .reglas .glosario-saltos {
-    gap: var(--e-3);
+    gap: 0 var(--e-2);
     font-size: var(--t-apoyo);
   }
 }
