@@ -133,3 +133,17 @@ export function candadoActivo(
   if (cuenta != null) return false;
   return sinGuardar(slug, lista);
 }
+
+/**
+ * Los enlaces que hay que ensenar. El de un peleon que ya esta en la cuenta sobra: vuelve
+ * entrando en ella, y el servidor no deja sacarlo de alli con el enlace. Los que se dejaron
+ * fuera al entrar siguen: su enlace es lo unico que los recupera. Sin `me` se ensenan todos.
+ */
+export function porGuardar(
+  lista: EnlacePendiente[],
+  me: { account: { email: string } | null; brutes: { slug: string }[] } | undefined,
+): EnlacePendiente[] {
+  if (me === undefined || me.account === null) return lista;
+  const enCuenta = new Set(me.brutes.map((b) => b.slug));
+  return lista.filter((e) => !enCuenta.has(e.slug));
+}

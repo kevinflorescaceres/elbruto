@@ -16,7 +16,7 @@ import { HeroPortada } from '../HeroPortada.js';
 import { Llegada } from '../Llegada.js';
 import { Modal } from '../Modal.js';
 import { describeSkill } from '../skillText.js';
-import { quitarPendiente } from '../enlacesPendientes.js';
+import { porGuardar, quitarPendiente } from '../enlacesPendientes.js';
 import { ataquesDesde } from '../recibidas.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
 import { peleonDeHoy } from '../portada.js';
@@ -411,7 +411,7 @@ export function Home() {
         : null;
   const crearOtro = <Boton onClick={() => setCreando(true)}>Crear otro</Boton>;
 
-  const enlaces = pendientes.map((enlace) => (
+  const enlaces = porGuardar(pendientes, me.data).map((enlace) => (
     <EnlaceRecuperacion
       key={enlace.slug}
       enlace={enlace}

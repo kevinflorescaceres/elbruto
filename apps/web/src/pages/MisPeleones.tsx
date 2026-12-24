@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { CrearAqui } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { Esqueleto } from '../Esqueleto.js';
-import { quitarPendiente } from '../enlacesPendientes.js';
+import { porGuardar, quitarPendiente } from '../enlacesPendientes.js';
 import { useMe, usePendientes } from '../hooks.js';
 import { Modal } from '../Modal.js';
 import { Ayuda } from '../PistaToque.js';
@@ -61,13 +61,13 @@ export function MisPeleonesPage() {
           />
         </div>
       </div>
-      {/* Al crearlo lleva a la portada, que lo presenta y pide guardar su enlace. */}
+      {/* Al crearlo lleva a la portada, que lo presenta y, sin cuenta, pide guardar su enlace. */}
       <Modal abierto={creando} alCerrar={() => setCreando(false)} titulo="Otro peleón" foco="campo">
         <CrearAqui titulo={null} aviso={null} />
       </Modal>
       <MisPeleones brutes={brutes} principal sinTitulo />
-      {/* Sin guardar su enlace no pueden pelear: como en la portada, se guarda aqui mismo. */}
-      {pendientes.map((enlace) => (
+      {/* Sin cuenta ni enlace guardado no pueden pelear: como en la portada, se guarda aqui mismo. */}
+      {porGuardar(pendientes, me.data).map((enlace) => (
         <EnlaceRecuperacion
           key={enlace.slug}
           enlace={enlace}

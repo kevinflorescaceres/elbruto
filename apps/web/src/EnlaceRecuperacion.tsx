@@ -29,7 +29,8 @@ export function EnlaceRecuperacion({
   const texto = useRef<HTMLElement>(null);
   const { cuenta, sabido } = useCuenta();
   const conCuenta = cuenta !== null;
-  // Con cuenta, guardarlo es opcional: no compite con «Buscar pelea».
+  // Con cuenta solo sale el de un peleon que se quedo fuera de ella (`porGuardar`): no compite
+  // con «Buscar pelea».
   const tipo = guardado || conCuenta ? 'secundario' : 'principal';
 
   // Si el portapapeles falla (sin permiso, http), al menos queda seleccionado.
@@ -79,27 +80,21 @@ export function EnlaceRecuperacion({
       <p className="apagado">
         {conCuenta ? (
           <>
-            Por si algún día lo quieres fuera de tu cuenta: con él se recupera a{' '}
-            <strong>{enlace.nombre}</strong> en cualquier navegador. No se vuelve a enseñar.
+            <strong>{enlace.nombre}</strong> está fuera de tu cuenta: este enlace es la única forma
+            de recuperarlo. No se vuelve a enseñar.
           </>
         ) : (
           <>
-            Es la única forma de recuperar a <strong>{enlace.nombre}</strong> si cambias de móvil
-            o se borra el navegador. No se vuelve a enseñar
+            Es la única forma de recuperar a <strong>{enlace.nombre}</strong> si cambias de móvil o
+            se borra el navegador. No se vuelve a enseñar
             {guardado ? '.' : ', así que se guarda antes de la primera pelea.'}
           </>
         )}
       </p>
-      {sabido && (
+      {sabido && !conCuenta && (
         <p className="apagado">
-          {cuenta === null ? (
-            <>
-              ¿Juegas en varios dispositivos? <Link to="/cuenta?modo=crear">Crea una cuenta</Link> y no te
-              hará falta.
-            </>
-          ) : (
-            'Ya está en tu cuenta; guárdalo solo si quieres.'
-          )}
+          ¿Juegas en varios dispositivos? <Link to="/cuenta?modo=crear">Crea una cuenta</Link> y no
+          te hará falta.
         </p>
       )}
       <code ref={texto} className="enlace-url">

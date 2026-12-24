@@ -40,9 +40,17 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   await movil.getByRole('main').getByRole('link', { name: 'Mis peleones' }).click();
   await expect(movil).toHaveURL(/\/mis-peleones$/);
   await expect(movil.getByRole('link', { name: 'Buscar pelea' })).toBeVisible();
-  await expect(movil.getByText('Ya está en tu cuenta; guárdalo solo si quieres.')).toBeVisible();
-  // Con cuenta la tarjeta no dice que el enlace sea la unica forma de recuperarlo.
-  await expect(movil.getByText('Es la única forma de recuperar')).toHaveCount(0);
+  // Ya esta en la cuenta: su enlace no se pide, ni el de otro creado con ella.
+  await expect(movil.getByText('Guarda este enlace')).toHaveCount(0);
+  await movil.getByRole('button', { name: 'Crear otro' }).click();
+  const segundo = `Segundo ${aleatorio()}`;
+  await movil.getByLabel('Nombre del peleón').fill(segundo);
+  await movil.getByRole('radio', { name: 'Hombre' }).click();
+  await movil.getByRole('button', { name: `Crear a ${segundo}` }).click();
+  await expect(movil).toHaveURL(/\/$/);
+  await expect(movil.getByText(segundo).first()).toBeVisible();
+  await expect(movil.getByRole('link', { name: 'Buscar pelea' }).first()).toBeVisible();
+  await expect(movil.getByText('Guarda este enlace')).toHaveCount(0);
 
   // En el ordenador, que ya tenia uno propio sin cuenta.
   const local = `Casero ${aleatorio()}`;
