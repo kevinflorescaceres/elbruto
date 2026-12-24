@@ -45,6 +45,8 @@ function perfil(b: Brute): FightReplay['snapshotA'] {
     rank: null,
     racha: null,
     rachas: null,
+    cinta: null,
+    podios: null,
     pupils: 0,
     master: null,
   };

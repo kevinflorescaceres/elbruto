@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FilaTramo, Rankings } from '@camorra/shared';
-import { miDelTramo, podioDe, porNivel, situacion } from './competencia.js';
+import {
+  miDelTramo,
+  podioDe,
+  porNivel,
+  situacion,
+  textoCinta,
+  textoPodios,
+} from './competencia.js';
 
 type Mio = Rankings['mios'][number];
 const mio = (parcial: Partial<Mio> = {}): Mio => ({
@@ -15,6 +22,7 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   quedan: 7,
   gratis: true,
   appearance: { gender: 'female' } as Mio['appearance'],
+  cinta: null,
   ...parcial,
 });
 
@@ -70,7 +78,7 @@ describe('situacion', () => {
     [{ rank: 6, wins: 1, faltan: null, quedan: 1 }, 'Va 6.º. Hoy ya no llega al podio.', false],
     [{ faltan: null, quedan: 0 }, 'Hoy ya no llega al podio.', false],
   ])('%o', (parcial, texto, puedeSubir) => {
-    expect(situacion(mio(parcial), [])).toEqual({ texto, puedeSubir });
+    expect(situacion(mio(parcial), [])).toMatchObject({ texto, puedeSubir });
   });
 
   it('con dos mios ya en la tabla, dice que no caben mas, haya ganado o no', () => {
@@ -78,7 +86,7 @@ describe('situacion', () => {
     const enLaOtra = dos.map((m): Mio => ({ ...m, tramo: 'alto' }));
     const texto = 'Ya van dos tuyos en la tabla, y solo entran dos.';
     for (const wins of [0, 1])
-      expect(situacion(mio({ wins }), dos)).toEqual({ texto, puedeSubir: false });
+      expect(situacion(mio({ wins }), dos)).toMatchObject({ texto, puedeSubir: false });
     expect(situacion(mio(), enLaOtra).texto).toBe('Hoy ya no llega al podio.');
   });
 });
@@ -96,4 +104,31 @@ describe('porNivel', () => {
     ]);
     expect(porNivel([])).toEqual([]);
   });
+});
+
+describe('los premios', () => {
+  it('la cinta dice de que puesto es y que fue ayer', () => {
+    expect(textoCinta('oro')).toBe('Cinta de oro: 1.º ayer');
+    expect(textoCinta('plata')).toBe('Cinta de plata: 2.º ayer');
+    expect(textoCinta('bronce')).toBe('Cinta de bronce: 3.º ayer');
+  });
+
+  it('los podios, solo los que tiene', () => {
+    expect(textoPodios({ oro: 0, plata: 0, bronce: 0 })).toBeNull();
+    expect(textoPodios({ oro: 1, plata: 0, bronce: 0 })).toBe('1 oro');
+    expect(textoPodios({ oro: 0, plata: 2, bronce: 1 })).toBe('2 platas y 1 bronce');
+    expect(textoPodios({ oro: 3, plata: 1, bronce: 2 })).toBe('3 oros, 1 plata y 2 bronces');
+  });
+});
+
+it('en corto, para el movil', () => {
+  const corto = (p: Partial<Mio>) => situacion(mio(p), [mio(p)]).corto;
+  expect(corto({ rank: 1, wins: 5, faltan: 0, quedan: 3 })).toBe('Va 1.º · quedan 3');
+  expect(corto({ rank: 1, wins: 5, faltan: 0, quedan: 0 })).toBe('Va 1.º · sin ataques');
+  expect(corto({ rank: 7, wins: 1, faltan: 2, quedan: 1, gratis: true })).toBe(
+    'Va 7.º · queda la gratis',
+  );
+  expect(corto({ faltan: 1 })).toBe('Sin puesto · quedan 7');
+  expect(corto({ rank: 6, faltan: null, quedan: 1 })).toBe('Va 6.º · hoy no llega');
+  expect(corto({ faltan: null, quedan: 0 })).toBe('Hoy ya no llega');
 });

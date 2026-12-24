@@ -1,5 +1,5 @@
 /** Lo que decide que se ve en /competencia y /ranking, sin React. */
-import { PELEONES_POR_PERSONA, PODIO, type TramoId } from '@camorra/engine';
+import { PELEONES_POR_PERSONA, PODIO, type Cinta, type TramoId } from '@camorra/engine';
 import type { FilaTramo, Rankings } from '@camorra/shared';
 import { textoPodio } from './portada.js';
 
@@ -8,6 +8,23 @@ type Mio = Rankings['mios'][number];
 /** Los puestos del podio, del primero al tercero. Nulo: libre. */
 export function podioDe(filas: readonly FilaTramo[]): (FilaTramo | null)[] {
   return Array.from({ length: PODIO }, (_, i) => filas[i] ?? null);
+}
+
+const PUESTO_DE_CINTA: Record<Cinta, string> = { oro: '1.º', plata: '2.º', bronce: '3.º' };
+
+/** Lo que se lee en la cinta. Dice «ayer»: el puesto de hoy va en su propia ficha. */
+export const puestoDeAyer = (cinta: Cinta): string => `${PUESTO_DE_CINTA[cinta]} ayer`;
+
+export const textoCinta = (cinta: Cinta): string => `Cinta de ${cinta}: ${puestoDeAyer(cinta)}`;
+
+/** «3 oros, 1 plata y 2 bronces», o nada si nunca ha hecho podio. */
+export function textoPodios(podios: Record<Cinta, number>): string | null {
+  const partes = (['oro', 'plata', 'bronce'] as const)
+    .filter((c) => podios[c] > 0)
+    .map((c) => `${podios[c]} ${c}${podios[c] === 1 ? '' : 's'}`);
+  const ultima = partes.pop();
+  if (ultima === undefined) return null;
+  return partes.length === 0 ? ultima : `${partes.join(', ')} y ${ultima}`;
 }
 
 /** De quien se cuenta como va: el ultimo visto o, si no es de este tramo, el mejor de ahi. */
@@ -34,25 +51,45 @@ export function situacion(
   mios: readonly Mio[],
 ): {
   texto: string;
+  /** Para el movil, donde el tramo ya dice arriba cuanto le falta. */
+  corto: string;
   puedeSubir: boolean;
 } {
-  const { rank, faltan, quedan, tramo } = mio;
+  const { rank, faltan, quedan, gratis, tramo } = mio;
   const conPuesto = mios.filter((m) => m.tramo === tramo && m.rank !== null).length;
   if (rank === null && faltan === null && conPuesto >= PELEONES_POR_PERSONA)
-    return { texto: 'Ya van dos tuyos en la tabla, y solo entran dos.', puedeSubir: false };
+    return {
+      texto: 'Ya van dos tuyos en la tabla, y solo entran dos.',
+      corto: 'Ya van dos tuyos',
+      puedeSubir: false,
+    };
   const va = rank === null ? null : `Va ${rank}.º`;
+  const cuantos = quedan > 1 ? `quedan ${quedan}` : gratis ? 'queda la gratis' : 'queda 1';
   if (faltan === 0)
     return quedan === 0
-      ? { texto: `${va} y ya no le quedan ataques que cuenten.`, puedeSubir: false }
-      : { texto: `${va}. ${leQuedan(mio)} para defenderlo.`, puedeSubir: true };
+      ? {
+          texto: `${va} y ya no le quedan ataques que cuenten.`,
+          corto: `${va} · sin ataques`,
+          puedeSubir: false,
+        }
+      : {
+          texto: `${va}. ${leQuedan(mio)} para defenderlo.`,
+          corto: `${va} · ${cuantos}`,
+          puedeSubir: true,
+        };
   const lejos = textoPodio(faltan);
   if (lejos === null)
     return {
       texto: `${va === null ? '' : `${va}. `}Hoy ya no llega al podio.`,
+      corto: va === null ? 'Hoy ya no llega' : `${va} · hoy no llega`,
       puedeSubir: false,
     };
   const donde = va === null ? `A${lejos.slice(1)}` : `${va}, ${lejos}`;
-  return { texto: `${donde}. ${leQuedan(mio)}.`, puedeSubir: true };
+  return {
+    texto: `${donde}. ${leQuedan(mio)}.`,
+    corto: `${va ?? 'Sin puesto'} · ${cuantos}`,
+    puedeSubir: true,
+  };
 }
 
 /** Las filas seguidas del mismo nivel, juntas. El ranking ya viene ordenado por nivel. */

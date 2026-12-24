@@ -1,7 +1,8 @@
 /** Una fila de tabla: la de siempre (/ranking) y las de hoy (/competencia y la portada). */
 import { Link } from 'react-router';
-import type { Appearance } from '@camorra/engine';
+import type { Appearance, Cinta as Metal } from '@camorra/engine';
 import { Cara } from './Cara.js';
+import { Cinta } from './Cinta.js';
 import { SelloRacha } from './SelloRacha.js';
 import { segun } from './genero.js';
 import { textoGanadas } from './portada.js';
@@ -15,6 +16,7 @@ export interface Fila {
   wins: number;
   losses: number;
   racha?: number | null;
+  cinta?: Metal | null;
 }
 
 /**
@@ -73,7 +75,7 @@ export function FilaRanking({
       )}
       <span className="rk-nombre rk-con-sello">
         <span className="rk-nombre-texto">
-          {fila.name}
+          {fila.name} <Cinta cinta={fila.cinta ?? null} compacta />
           {etiqueta !== undefined && (
             <span className="apagado rk-etiqueta">
               <span className="rk-punto"> · </span>

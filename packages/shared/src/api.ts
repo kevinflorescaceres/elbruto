@@ -43,6 +43,9 @@ export const detalleRachasSchema = z.object({
   bestiaNegra: z.array(rachaContraSchema),
 });
 
+/** La del podio de ayer. Se lleva un dia y no da ninguna ventaja. */
+export const cintaSchema = z.enum(['oro', 'plata', 'bronce']);
+
 /** Ficha publica de un luchador. */
 export const bruteProfileSchema = statsSchema.extend({
   name: z.string(),
@@ -70,6 +73,17 @@ export const bruteProfileSchema = statsSchema.extend({
   racha: z.number().int().nullable(),
   /** Detalle de rachas; solo lo llena GET /api/brutes/:slug, y no para bots. */
   rachas: detalleRachasSchema.nullable(),
+  /** Nula si no lleva, o si no se ha calculado para esta respuesta. */
+  cinta: cintaSchema.nullable().default(null),
+  /** Cuantas veces ha quedado en cada puesto; solo en GET /api/brutes/:slug, y no para bots. */
+  podios: z
+    .object({
+      oro: z.number().int().nonnegative(),
+      plata: z.number().int().nonnegative(),
+      bronce: z.number().int().nonnegative(),
+    })
+    .nullable()
+    .default(null),
   /** Cuantos ha reclutado. Cada uno le da una pelea diaria mas. */
   pupils: z.number().int().nonnegative(),
   /** Quien lo recluto a el, si alguien lo hizo. */
@@ -426,6 +440,7 @@ export const filaTramoSchema = z.object({
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
   appearance: appearanceSchema,
+  cinta: cintaSchema.nullable().default(null),
 });
 
 const tramoIdSchema = z.enum(['bajo', 'alto']);
@@ -439,6 +454,11 @@ export const rankingsSchema = z.object({
       /** Los que han atacado hoy, tengan puesto o no. */
       participantes: z.number().int().nonnegative(),
       filas: z.array(filaTramoSchema),
+      /** El primero de ayer. Nulo si no hubo, o si ya no existe. */
+      ganoAyer: z
+        .object({ name: z.string(), slug: z.string(), appearance: appearanceSchema })
+        .nullable()
+        .default(null),
     }),
   ),
   /** Todos los peleones de quien pregunta, tambien los que no han peleado. */

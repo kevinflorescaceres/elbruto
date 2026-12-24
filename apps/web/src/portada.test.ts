@@ -137,6 +137,7 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   quedan: 7,
   gratis: true,
   appearance: { gender: 'female' } as Mio['appearance'],
+  cinta: null,
   ...parcial,
 });
 
@@ -166,8 +167,8 @@ describe('las tablas por tramo', () => {
 
   it('se abre en la del ultimo visto, la del mejor de los mios o la mas movida', () => {
     const tramos: Rankings['tramos'] = [
-      { id: 'bajo', desde: 1, hasta: 8, participantes: 2, filas: [] },
-      { id: 'alto', desde: 9, hasta: null, participantes: 5, filas: [] },
+      { id: 'bajo', desde: 1, hasta: 8, participantes: 2, filas: [], ganoAyer: null },
+      { id: 'alto', desde: 9, hasta: null, participantes: 5, filas: [], ganoAyer: null },
     ];
     const mios = [mio({ slug: 'a' }), mio({ slug: 'b', tramo: 'alto' })];
     expect(tramoInicial({ tramos, mios }, 'b')).toBe('alto');

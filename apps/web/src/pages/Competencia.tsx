@@ -10,6 +10,7 @@ import type { Rankings } from '@camorra/shared';
 import { api } from '../api.js';
 import { AyudaRanking } from '../AyudaRanking.js';
 import { Cajon } from '../Cajon.js';
+import { Campeon } from '../Cinta.js';
 import { podioDe } from '../competencia.js';
 import { Cuenta } from '../Cuenta.js';
 import { ListaVacia } from '../Esqueleto.js';
@@ -104,21 +105,25 @@ function Tabla({ tramo, mios }: { tramo: Rankings['tramos'][number]; mios: Ranki
   const resto = tramo.filas.slice(PODIO);
   return (
     <section className="competencia" aria-label={textoTramo(tramo)}>
-      <Cajon puestos={podioDe(tramo.filas)} mios={suyos} />
+      {/* Encima y no en medio: el podio y los demas puestos son una sola tabla. */}
       <MiSituacion tramo={tramo.id} mios={mios} />
-      {resto.length > 0 && (
-        <div className="rk-panel">
-          {resto.map((fila) => (
-            <FilaRanking
-              key={fila.slug}
-              fila={fila}
-              mia={suyos.has(fila.slug)}
-              cara={fila.appearance}
-              dato="dia"
-            />
-          ))}
-        </div>
-      )}
+      <div className="puestos">
+        <Campeon quien={tramo.ganoAyer} />
+        <Cajon puestos={podioDe(tramo.filas)} mios={suyos} />
+        {resto.length > 0 && (
+          <div className="rk-panel">
+            {resto.map((fila) => (
+              <FilaRanking
+                key={fila.slug}
+                fila={fila}
+                mia={suyos.has(fila.slug)}
+                cara={fila.appearance}
+                dato="dia"
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

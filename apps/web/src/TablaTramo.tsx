@@ -2,6 +2,7 @@
 import { useId, type ReactNode } from 'react';
 import type { Rankings } from '@camorra/shared';
 import { AyudaRanking } from './AyudaRanking.js';
+import { Campeon } from './Cinta.js';
 import { Cuenta } from './Cuenta.js';
 import { FilaRanking } from './FilaRanking.js';
 import { etiquetaPropia, textoTramo } from './portada.js';
@@ -53,21 +54,24 @@ export function TablaTramo({
           {children}
         </p>
       </div>
-      {visibles.length === 0 ? (
-        <p className="apagado">Nadie ha ganado todavía hoy. Estrena el día.</p>
-      ) : (
-        <div className="rk-panel">
-          {visibles.map((fila) => (
-            <FilaRanking
-              key={fila.slug}
-              fila={fila}
-              mia={suyos.has(fila.slug)}
-              cara={fila.appearance}
-              dato="dia"
-            />
-          ))}
-        </div>
-      )}
+      <div className="puestos">
+        <Campeon quien={tramo.ganoAyer} />
+        {visibles.length === 0 ? (
+          <p className="apagado">Nadie ha ganado todavía hoy. Estrena el día.</p>
+        ) : (
+          <div className="rk-panel">
+            {visibles.map((fila) => (
+              <FilaRanking
+                key={fila.slug}
+                fila={fila}
+                mia={suyos.has(fila.slug)}
+                cara={fila.appearance}
+                dato="dia"
+              />
+            ))}
+          </div>
+        )}
+      </div>
       {fuera && (
         <div className="rk-panel hoy-propia">
           <FilaRanking

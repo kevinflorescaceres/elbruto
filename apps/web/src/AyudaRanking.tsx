@@ -1,4 +1,4 @@
-/** El «?» junto al titulo de una tabla del dia: como se sube, en cuatro lineas. */
+/** El «?» junto al titulo de una tabla del dia: como se sube y que se gana. */
 import { useState } from 'react';
 import { ATAQUES_DE_TABLA } from '@camorra/engine';
 import { Modal } from './Modal.js';
@@ -25,6 +25,7 @@ export function AyudaRanking() {
           <li>Valen tus {ATAQUES_DE_TABLA} primeras y la gratis.</li>
           <li>Si hay empate, va primero quien venció a rivales de más nivel que el suyo.</li>
           <li>Entran tus dos mejores peleones.</li>
+          <li>Los tres primeros llevan una cinta todo el día siguiente.</li>
         </ul>
       </Modal>
     </>

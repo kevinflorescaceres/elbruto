@@ -27,7 +27,8 @@ import {
   prisma,
   rowToProfile,
 } from './db.js';
-import { tablasDeHoy, tramoDe } from './rankings.js';
+import { cintasDeAyer } from './podios.js';
+import { tablasDeHoy, tramoDe } from './tablas.js';
 import { bruteInclude, loadOwnBrute } from './routes.js';
 import { z } from 'zod';
 
@@ -158,14 +159,19 @@ export function registerRecomendadas(app: FastifyInstance): void {
       excluir,
     });
 
-    const rivales = await prisma.brute.findMany({
-      where: { slug: { in: elegidas.map((e) => e.slug) } },
-      include: bruteInclude,
-    });
+    const [rivales, cintas] = await Promise.all([
+      prisma.brute.findMany({
+        where: { slug: { in: elegidas.map((e) => e.slug) } },
+        include: bruteInclude,
+      }),
+      cintasDeAyer(),
+    ]);
     return {
       recomendadas: elegidas.flatMap(({ slug: elegido, motivo, puesto }) => {
         const rival = rivales.find((r) => r.slug === elegido);
-        return rival === undefined ? [] : [{ motivo, puesto, rival: rowToProfile(rival) }];
+        if (rival === undefined) return [];
+        const cinta = cintas.get(rival.id);
+        return [{ motivo, puesto, rival: rowToProfile(rival, { cinta }) }];
       }),
     };
   });

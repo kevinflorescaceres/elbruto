@@ -1,48 +1,24 @@
 /**
  * Las tablas del dia, una por tramo de nivel. Quien va en cual, que cuenta y en que
- * orden lo decide el motor; aqui solo se leen los ataques de hoy.
+ * orden lo decide el motor; los ataques se leen en `tablas.ts`.
  */
 import type { FastifyInstance } from 'fastify';
 import {
   ataquesQueQuedan,
   faltanParaPodio,
   TRAMOS,
-  tablasDelDia,
-  tramoDeNivel,
-  type AtaqueDelDia,
+  type Cinta,
   type FilaTabla,
   type TramoId,
 } from '@camorra/engine';
 import { appearanceSchema, type FilaTramo, type Rankings } from '@camorra/shared';
-import { inicioDelDia, nextReset, prisma } from './db.js';
+import { nextReset, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
+import { cintasDe, podioDeAyer } from './podios.js';
+import { tablasDeHoy, tramoDe } from './tablas.js';
 
 /** Filas de cada tabla. */
 export const RANKINGS_MAX = 10;
-
-export type Tablas = Record<TramoId, FilaTabla[]>;
-
-/**
- * En las filas, `peleon` es el id.
- * ponytail: lee los ataques de hoy en cada visita; con mucho trafico, guardar la tabla al
- * terminar cada pelea.
- */
-export async function tablasDeHoy(): Promise<Tablas> {
-  // Los niveles, los de la pelea. Sin traer los snapshots enteros ni el log.
-  const ataques = await prisma.$queryRaw<AtaqueDelDia[]>`
-    SELECT f."bruteAId" AS peleon, a."keeperId" AS dueno, f."bruteBId" AS rival,
-      (f."snapshotA"->>'level')::int AS nivel, (f."snapshotB"->>'level')::int AS "nivelRival",
-      f."winnerId" = f."bruteAId" AS gano, f."rivalDelDia" AS gratis
-    FROM "Fight" f JOIN "Brute" a ON a.id = f."bruteAId"
-    WHERE f."createdAt" >= ${inicioDelDia()} AND NOT a."isBot"
-    ORDER BY f."createdAt", f.id`;
-  return tablasDelDia(ataques);
-}
-
-/** La tabla de un peleon: donde ya ataco hoy o, si no, la de su nivel. */
-export function tramoDe(tablas: Tablas, { id, level }: { id: string; level: number }): TramoId {
-  return TRAMOS.find((t) => tablas[t.id].some((f) => f.peleon === id))?.id ?? tramoDeNivel(level);
-}
 
 const DATOS_FILA = {
   id: true,
@@ -62,7 +38,11 @@ interface Peleon {
   appearance: unknown;
 }
 
-const aFila = (b: Peleon, f: FilaTabla | undefined): FilaTramo => ({
+const aFila = (
+  b: Peleon,
+  f: FilaTabla | undefined,
+  cintas: ReadonlyMap<string, Cinta>,
+): FilaTramo => ({
   rank: f?.rank ?? null,
   name: b.name,
   slug: b.slug,
@@ -70,17 +50,27 @@ const aFila = (b: Peleon, f: FilaTabla | undefined): FilaTramo => ({
   wins: f?.wins ?? 0,
   losses: f?.losses ?? 0,
   appearance: appearanceSchema.parse(b.appearance),
+  cinta: cintas.get(b.id) ?? null,
 });
 
 export function registerRankings(app: FastifyInstance): void {
   app.get('/api/rankings', async (request): Promise<Rankings> => {
     const keeperId = await currentKeeperId(request);
-    const tablas = await tablasDeHoy();
+    const [tablas, podio] = await Promise.all([tablasDeHoy(), podioDeAyer()]);
+    const cintas = cintasDe(podio);
+    const ganadores = podio.filter((p) => p.puesto === 1);
     const primeras = (id: TramoId) =>
       tablas[id].filter((f) => f.rank !== null).slice(0, RANKINGS_MAX);
     const [enTabla, mios] = await Promise.all([
       prisma.brute.findMany({
-        where: { id: { in: TRAMOS.flatMap((t) => primeras(t.id)).map((f) => f.peleon) } },
+        where: {
+          id: {
+            in: [
+              ...TRAMOS.flatMap((t) => primeras(t.id)).map((f) => f.peleon),
+              ...ganadores.map((g) => g.bruteId),
+            ],
+          },
+        },
         select: DATOS_FILA,
       }),
       keeperId === null
@@ -93,13 +83,20 @@ export function registerRankings(app: FastifyInstance): void {
     ]);
     const porId = new Map(enTabla.map((b) => [b.id, b]));
 
+    const ganoAyer = (tramo: TramoId) => {
+      const b = porId.get(ganadores.find((g) => g.tramo === tramo)?.bruteId ?? '');
+      if (b === undefined) return null;
+      return { name: b.name, slug: b.slug, appearance: appearanceSchema.parse(b.appearance) };
+    };
+
     return {
       tramos: TRAMOS.map((t) => ({
         ...t,
         participantes: tablas[t.id].length,
+        ganoAyer: ganoAyer(t.id),
         filas: primeras(t.id).flatMap((f) => {
           const b = porId.get(f.peleon);
-          return b === undefined ? [] : [aFila(b, f)];
+          return b === undefined ? [] : [aFila(b, f, cintas)];
         }),
       })),
       // Primero los que tienen puesto; los demas quedan por nivel.
@@ -108,7 +105,7 @@ export function registerRankings(app: FastifyInstance): void {
           const tramo = tramoDe(tablas, b);
           const fila = tablas[tramo].find((f) => f.peleon === b.id);
           return {
-            ...aFila(b, fila),
+            ...aFila(b, fila, cintas),
             tramo,
             faltan: faltanParaPodio(tablas[tramo], b.id, b.keeperId),
             ...ataquesQueQuedan(tablas[tramo], b.id),

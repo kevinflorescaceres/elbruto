@@ -25,6 +25,14 @@ export const ATAQUES_DE_TABLA = 6;
 export const PELEONES_POR_PERSONA = 2;
 export const PODIO = 3;
 
+const CINTAS = ['oro', 'plata', 'bronce'] as const;
+/** El premio del podio: se lleva todo el dia siguiente y no da ninguna ventaja. */
+export type Cinta = (typeof CINTAS)[number];
+
+export function cintaDePuesto(puesto: number): Cinta | null {
+  return CINTAS[puesto - 1] ?? null;
+}
+
 export function tramoDeNivel(nivel: number): TramoId {
   return nivel < TRAMOS[1].desde ? 'bajo' : 'alto';
 }

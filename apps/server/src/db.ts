@@ -1,7 +1,14 @@
 /** Cliente Prisma y traduccion entre fila de BD y tipos del motor. */
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, type Brute as BruteRow } from '@prisma/client';
-import { combatStats, maxHpFor, outfitPending, xpForLevel, type Brute } from '@camorra/engine';
+import {
+  combatStats,
+  maxHpFor,
+  outfitPending,
+  xpForLevel,
+  type Brute,
+  type Cinta,
+} from '@camorra/engine';
 import {
   appearanceSchema,
   FIGHTS_PER_DAY,
@@ -15,11 +22,20 @@ const connectionString =
 
 export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
+// Crearlos es lo caro (decimas de milisegundo), y se usan varias veces por peticion.
+const timeZone = process.env.GAME_TIMEZONE ?? 'America/Santiago';
+const FECHA = new Intl.DateTimeFormat('en-CA', { timeZone });
+const HORA = new Intl.DateTimeFormat('en-GB', {
+  timeZone,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
 /** Dia de juego "YYYY-MM-DD" en GAME_TIMEZONE. en-CA ya da ese formato. */
 export function gameDay(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: process.env.GAME_TIMEZONE ?? 'America/Santiago',
-  }).format(now);
+  return FECHA.format(now);
 }
 
 /**
@@ -38,13 +54,7 @@ export const fightsPerDay = (pupils: number): number =>
  * horario se desvia una hora. Si molesta, hace falta una libreria de zonas.
  */
 export function nextReset(now: Date = new Date()): Date {
-  const partes = new Intl.DateTimeFormat('en-GB', {
-    timeZone: process.env.GAME_TIMEZONE ?? 'America/Santiago',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).format(now);
+  const partes = HORA.format(now);
 
   const [h = 0, m = 0, sec = 0] = partes.split(':').map(Number);
   const faltan = 86400 - (h * 3600 + m * 60 + sec);
@@ -62,6 +72,31 @@ export const inicioDelDia = (now: Date = new Date()): Date =>
  */
 export const ayerDeJuego = (now: Date = new Date()): string =>
   gameDay(new Date(inicioDelDia(now).getTime() - 12 * 60 * 60 * 1000));
+
+/**
+ * De cuando a cuando va un dia de juego; `hasta` ya es del siguiente. Exacto tambien en los
+ * cambios de hora: lo que se guarda al cerrar no se puede corregir despues.
+ */
+export function limitesDelDia(dia: string): { desde: Date; hasta: Date } {
+  return { desde: comienzoDe(dia), hasta: comienzoDe(diaSiguiente(dia)) };
+}
+
+/** Las 00:00 de ese dia o, la noche en que el reloj se adelanta y no existen, la 01:00. */
+function comienzoDe(dia: string): Date {
+  // 16:00 UTC es mediodia en Chile, con horario de verano o sin el.
+  const mediodia = Date.parse(`${dia}T16:00:00Z`);
+  // Desde la vispera y desde el propio dia: con cambio de hora, una de las dos se queda corta.
+  const vispera = nextReset(new Date(mediodia - 24 * 60 * 60 * 1000));
+  const propio = inicioDelDia(new Date(mediodia));
+  return vispera > propio ? vispera : propio;
+}
+
+/** "YYYY-MM-DD" del dia de despues. Solo calendario: no lo mueve ningun horario. */
+export function diaSiguiente(dia: string): string {
+  const fecha = new Date(`${dia}T00:00:00Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + 1);
+  return fecha.toISOString().slice(0, 10);
+}
 
 export const fightsLeftToday = (
   row: Pick<BruteRow, 'fightsToday' | 'lastFightDay'>,
@@ -103,6 +138,8 @@ export function toProfile(
     rank?: number | null;
     racha: number | null;
     rachas: DetalleRachas | null;
+    cinta: Cinta | null;
+    podios: Record<Cinta, number> | null;
     pupils: number;
     master: { name: string; slug: string } | null;
   },
@@ -144,7 +181,12 @@ export function rowToProfile(
    * Objeto y no un numero suelto a proposito: `brutes.map(rowToProfile)` pasaba
    * el indice del array aqui y el primer peleon salia con el puesto 0.
    */
-  opciones: { rank?: number; rachas?: DetalleRachas } = {},
+  opciones: {
+    rank?: number;
+    rachas?: DetalleRachas;
+    cinta?: Cinta | undefined;
+    podios?: Record<Cinta, number>;
+  } = {},
 ): BruteProfile {
   const pupils = row._count?.pupils ?? 0;
   return toProfile(toEngineBrute(row), {
@@ -156,6 +198,8 @@ export function rowToProfile(
     rank: opciones.rank ?? null,
     racha: row.isBot ? null : row.racha,
     rachas: opciones.rachas ?? null,
+    cinta: opciones.cinta ?? null,
+    podios: opciones.podios ?? null,
     pupils,
     master: row.master ?? null,
   });
@@ -172,6 +216,8 @@ export const snapshotToProfile = (brute: Brute): BruteProfile =>
     rank: null,
     racha: null,
     rachas: null,
+    cinta: null,
+    podios: null,
     pupils: 0,
     master: null,
   });
