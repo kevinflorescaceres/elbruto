@@ -78,7 +78,7 @@ export const appearanceSchema = z.object({
 /** Lo que el dueno decide sobre sus armas. Con valores por defecto: lo guardado sigue valiendo si crece. */
 export const manejoSchema = z.object({
   enCasa: z.array(z.string().max(40)).max(100).default([]),
-  // Sin elegir, el motor pone los suyos (`buildFighter`): la mejor, a veces y sin punos.
+  // Sin elegir, el motor pone los suyos (`MANEJO_INICIAL`): al azar, a veces y sin punos.
   /** 'mejor', 'azar', 'punos' o el id de un arma. */
   partida: z.string().max(40).optional(),
   rotacion: z.enum(['nunca', 'aveces', 'mucho']).optional(),

@@ -69,15 +69,14 @@ describe('armas en casa', () => {
 });
 
 describe('normalizarManejo', () => {
-  it('empezar con un arma ajena es empezar con la mejor', () => {
-    const b = conArmas('Normal', ['chaira']);
-    const partida = (p: string) => normalizarManejo(b, { enCasa: [], partida: p }).partida;
-    expect(['azar', 'punos', 'chaira', 'tranca'].map(partida)).toEqual([
-      'azar',
-      'punos',
-      'chaira',
-      'mejor',
-    ]);
+  it('empezar con algo que no lleva es empezar con la mejor', () => {
+    const b = conArmas('Normal', ['chaira', 'vara']);
+    const partida = (p: string, punos = false) =>
+      normalizarManejo(b, { enCasa: ['vara'], partida: p, punos }).partida;
+    expect(['azar', 'mejor', 'chaira'].map((p) => partida(p))).toEqual(['azar', 'mejor', 'chaira']);
+    // Ajena, en casa y los punos sin activar.
+    expect(['tranca', 'vara', 'punos'].map((p) => partida(p))).toEqual(['mejor', 'mejor', 'mejor']);
+    expect(partida('punos', true)).toBe('punos');
   });
 
   it('quita lo que no tiene y lo repetido', () => {

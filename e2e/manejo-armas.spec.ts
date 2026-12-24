@@ -117,6 +117,8 @@ test('con tres mañas prendidas, la cuarta espera a que se apague otra', async (
   await page.goto(`/b/${slug}`);
   await page.getByRole('button', { name: /Ver la armería/ }).click();
   await armeria.getByRole('tab', { name: /Mañas/ }).click();
+  // Con el raton encima la letra quedaba del color del fondo.
+  await expect(armeria.getByRole('tab', { name: /Mañas/ })).toHaveCSS('color', 'rgb(36, 31, 28)');
   await expect(armeria.getByText('Lleva 3 de 4 al combate.')).toBeVisible({ timeout: 20_000 });
 
   const cuarta = armeria.getByRole('button', { name: /Levantamuertos/ });
@@ -135,4 +137,82 @@ test('con tres mañas prendidas, la cuarta espera a que se apague otra', async (
   await guardado;
   await expect(armeria.getByText('Lleva 3 de 4 al combate.')).toBeVisible();
   await expect(cuarta).not.toContainText('Apagada');
+});
+
+test('se elige con qué empieza y cuánto cambia, y los puños cuentan si se marcan', async ({
+  page,
+}) => {
+  const nombre = `Partida ${Math.random().toString(36).slice(2, 7)}`;
+  await page.goto('/');
+  await page.getByLabel('Nombre del peleón').fill(nombre);
+  await page.getByRole('radio', { name: 'Hombre' }).click();
+  await page.getByRole('button', { name: `Crear a ${nombre}` }).click();
+  await expect(page.getByRole('heading', { name: `Aquí está ${nombre}` })).toBeVisible();
+  const { slug } = await prisma.brute.update({
+    where: { slug: nombre.toLowerCase().replace(' ', '-') },
+    data: { weapons: ['chaira', 'verduguillo'] },
+  });
+
+  const armeria = page.getByRole('dialog', { name: 'Armería' });
+  const casilla = armeria.getByRole('checkbox', { name: /^Llevar al combate/ });
+  const frase = armeria.locator('.como-las-usa .como-frase');
+  const empieza = armeria.getByRole('group', { name: 'Empieza con' });
+  const cual = armeria.getByRole('group', { name: 'Con cuál empieza' });
+  const cambia = armeria.getByRole('group', { name: 'Cambia de arma' });
+  const abrir = async () => {
+    await page.goto(`/b/${slug}`);
+    await page.getByRole('button', { name: /Ver la armería/ }).click();
+  };
+  const alGuardar = async (accion: () => Promise<unknown>) => {
+    const guardado = page.waitForResponse(
+      (r) => r.url().endsWith('/manejo') && r.request().method() === 'POST' && r.ok(),
+    );
+    await accion();
+    await guardado;
+  };
+
+  await abrir();
+  await expect(frase).toHaveText('Empieza con una al azar y cambia a veces', { timeout: 20_000 });
+  await expect(empieza).toBeHidden();
+  await frase.click();
+  await expect(cambia.getByRole('radio', { name: 'A veces' })).toBeChecked();
+  await expect(cual).toBeHidden();
+  await alGuardar(() => empieza.getByRole('radio', { name: 'Una fija' }).check());
+  await alGuardar(() => cual.getByRole('radio', { name: 'Pica' }).check());
+  await alGuardar(() => cambia.getByRole('radio', { name: 'Nunca' }).check());
+  await expect(frase).toHaveText('Empieza con Pica y nunca cambia');
+
+  await abrir();
+  await expect(frase).toHaveText('Empieza con Pica y nunca cambia', { timeout: 20_000 });
+
+  // Con una sola no hay entre que elegir, y no sale.
+  await armeria.getByRole('button', { name: 'Pica' }).click();
+  await alGuardar(() => casilla.click());
+  await expect(frase).toBeHidden();
+
+  // Los punos cuentan. La que se quedo en casa ya no es la primera: empieza con la mejor.
+  await armeria.getByRole('button', { name: 'Puños' }).click();
+  await expect(casilla).not.toBeChecked();
+  await alGuardar(() => casilla.click());
+  await expect(armeria.getByText('Lleva 1 de 2 al combate, y los puños.')).toBeVisible();
+  await expect(frase).toHaveText('Empieza con la mejor y nunca cambia');
+  await frase.click();
+  await alGuardar(() => empieza.getByRole('radio', { name: 'Una fija' }).check());
+  await alGuardar(() => cual.getByRole('radio', { name: 'Puños' }).check());
+  await abrir();
+  await expect(frase).toHaveText('Empieza a puños y nunca cambia', { timeout: 20_000 });
+
+  // En el escritorio se ven todas: una regla del selector de peleones escondia de la sexta en adelante.
+  await prisma.brute.update({
+    where: { slug },
+    data: {
+      weapons: ['chaira', 'verduguillo', 'jifero', 'chuzo', 'tranca', 'garrafa', 'cuchillos'],
+    },
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await abrir();
+  await frase.click();
+  // Siete: la Pica sigue en casa y los puños cuentan.
+  await expect(cual.getByRole('radio')).toHaveCount(7);
+  for (const pieza of await cual.locator('label').all()) await expect(pieza).toBeVisible();
 });

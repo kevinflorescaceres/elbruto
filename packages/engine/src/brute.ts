@@ -410,20 +410,27 @@ export function armasQueLleva({ weapons, manejo }: Pick<Brute, 'weapons' | 'mane
   return manejo === undefined ? weapons : weapons.filter((id) => !manejo.enCasa.includes(id));
 }
 
-/** Con que puede empezar aparte de un arma suya. */
-const PARTIDAS: readonly string[] = ['mejor', 'azar', FISTS.id];
+/** Lo que hace quien no ha tocado nada (motor 9). */
+export const MANEJO_INICIAL = { partida: 'azar', rotacion: 'aveces', punos: false } as const;
+
+/** Entre que puede elegir en el combate: las que lleva y, si los activo, los punos. */
+export function piezasDelCombate(brute: Pick<Brute, 'weapons' | 'manejo'>): string[] {
+  const armas = armasQueLleva(brute);
+  return brute.manejo?.punos === true ? [...armas, FISTS.id] : armas;
+}
 
 /**
- * El ajuste, sin armas ni manas que no tiene ni repetidas. Empezar con un arma ajena es
- * empezar con la mejor. Las manas que no caben quedan apagadas a la vista: si no, al apagar
+ * El ajuste, sin armas ni manas que no tiene ni repetidas. Empezar con algo que no lleva es
+ * empezar con la mejor, como hace el combate. Las manas que no caben quedan apagadas a la vista: si no, al apagar
  * otra se prenderia sola una que el dueno no eligio.
  */
 export function normalizarManejo(
   { weapons, skills, level }: Pick<Brute, 'weapons' | 'skills' | 'level'>,
-  { enCasa, apagadas, ...resto }: ManejoArmas,
+  manejo: ManejoArmas,
 ): ManejoArmas {
-  const { partida } = resto;
-  const vale = partida === undefined || PARTIDAS.includes(partida) || weapons.includes(partida);
+  const { enCasa, apagadas, ...resto } = manejo;
+  const { partida = MANEJO_INICIAL.partida } = resto;
+  const vale = ['mejor', 'azar', ...piezasDelCombate({ weapons, manejo })].includes(partida);
   const activas = manasActivas({
     skills,
     level,

@@ -111,7 +111,7 @@ export interface Appearance {
 export interface ManejoArmas {
   /** Las que no lleva al combate. Se guardan estas y no las otras: un arma nueva se lleva sola. */
   enCasa: string[];
-  /** Con que empieza: la mejor (por defecto), una al azar, un arma concreta o a punos. */
+  /** Con que empieza: una al azar (por defecto), la mejor, un arma concreta o a punos. */
   partida?: string;
   /** Cada cuanto cambia de arma teniendo una en la mano. Por defecto, a veces. */
   rotacion?: Rotacion;
