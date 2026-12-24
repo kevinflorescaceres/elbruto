@@ -25,9 +25,9 @@ Estos valores están documentados públicamente y conviene respetarlos tal cual.
 ### Vida
 
 - **Vida base: 50.**
-- En este proyecto la base es 40, cada punto de resistencia (endurance) da +5 y cada nivel +3 (ver §4.1).
-- La resistencia que dejan los bichos no baja de 0. La vida mínima posible de un luchador es 43.
-- En la práctica un luchador nivel 1 tiene alrededor de **58 de vida** (base 40 + 3 puntos de resistencia + 3 del nivel).
+- En este proyecto la base es 50, cada punto de resistencia (endurance) da +5 y cada nivel +4, u 8 desde el 11 (ver §4.1).
+- La resistencia que dejan los bichos no baja de 0. La vida mínima posible de un luchador es 54.
+- En la práctica un luchador nivel 1 tiene alrededor de **69 de vida** (base 50 + 3 puntos de resistencia + 4 del nivel).
 
 ### Estadísticas iniciales
 
@@ -91,7 +91,7 @@ vida entre el daño medio de un impacto; los impactos totales son el doble (`dur
 ### 4.1 Vida
 
 ```
-maxHp = floor(40 + endurance * 5 + level * 3 + max(0, level - 10) * 5)
+maxHp = floor(50 + endurance * 5 + level * 4 + max(0, level - 10) * 4)
 ```
 
 Ver `maxHpFor` en `packages/engine/src/brute.ts`.
@@ -101,11 +101,12 @@ Ver `maxHpFor` en `packages/engine/src/brute.ts`.
 Tras un impacto exitoso, tirar de nuevo:
 
 ```
-comboChance = weapon.comboRate + speed * 3   // en porcentaje
+entre peleones:       comboChance = weapon.comboRate + 9 + (attacker.speed - defender.speed) * 3   // en porcentaje
+con un bicho en juego: comboChance = weapon.comboRate + attacker.speed * 3
 comboChance = clamp(comboChance, 0, 45)
 ```
 
-Cada estadística tiene un papel: Reflejos es que no te toquen y acertar; Ritmo, pegar más veces. Los bichos encadenan con su velocidad, como los peleones (ver §4.8). Resuello sube la velocidad en pleno combate, y con ella el combo.
+Cada estadística tiene un papel: Reflejos es que no te toquen y acertar; Ritmo, pegar más veces y que no te lo hagan a ti. A ritmos iguales manda el arma, a cualquier nivel. Ver `comboDe` en `simulate.ts`; los bichos, en §4.8. Resuello sube la velocidad en pleno combate, y con ella el combo.
 
 - Máximo 3 impactos por acción.
 - Cada impacto adicional hace **70% del daño** del anterior.
@@ -119,7 +120,7 @@ Cada estadística tiene un papel: Reflejos es que no te toquen y acertar; Ritmo,
   - larga: 4–7 (verduguillo 7, vara 6, chuzo 4)
   - pesada: 0
   - arrojadiza: 0
-  - puños: 12
+  - puños: 22, para que el nivel 1 sea a combos
 
 ### 4.3 Intervalo y turnos consecutivos
 
@@ -199,11 +200,11 @@ Resolver en este orden y registrar el evento correspondiente:
 
 Verificar que estén los cuatro casos y que cada uno emita su evento:
 
-- **Arma de partida** (`manejo.partida`): la mejor contra ese rival (por defecto), una al azar o una concreta; si ya no se lleva, la mejor. Los puños solo cuentan como arma si su dueño los activa (`manejo.punos`).
+- **Arma de partida** (`manejo.partida`): una al azar (por defecto), la mejor contra ese rival o una concreta; si ya no se lleva, la mejor. Los puños solo cuentan como arma si su dueño los activa (`manejo.punos`).
 - **Rotar** con un arma en la mano (`manejo.rotacion`): peso 0 («No la suelta»), 14 («A veces», por defecto) o 30 («Cambia mucho») frente a 60 de atacar. Se sortea entre las otras según `weaponScore`. Las **largas y pesadas caen al suelo** siempre y se pierden (`weaponLost` con `reason: 'soltada'`); las demás se guardan con los tiros que les queden.
 - **Sacar un arma no gasta el turno**: se saca (`drawWeapon`) y se ataca con ella, y ese ataque pega ×1,3 por sorpresa (`SORPRESA`).
 - **Lanzar** el arma de mano: `throwWeight` es su peso en el sorteo de cada turno (tabla de abajo). Solo si queda otra arma y nunca con «No la suelta». Pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`.
-- **Qué arma se empuña**: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
+- **La mejor arma** (partida «la mejor» y reponer tras quedarse sin arma): la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
 - **Arrojadizas con stock:** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Camote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
@@ -224,7 +225,8 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
   | Tranca de Portón | 19 | 6 |
 
 - Quien se queda sin arma y lleva otras saca la mejor en su siguiente acción con peso 60, elija la rotación que elija.
-- **Cada arma trae 1 punto** de estadística al elegirla, según su clase (`PUNTO_DE_ARMA`): rápida, velocidad; media y pesada, fuerza; larga, aguante; arrojadiza, agilidad.
+- **Armas garantizadas** (`armasQueTocan`), de mano, de una clase que no tenga y aparte de la mejora: a **nivel 3** una por sorpresa, sin pesadas (`armaSorpresa`); a **nivel 5** elige una de dos, con pesadas (`armasAElegir`). Salen del nombre y el nivel.
+- **Cada arma trae puntos** de estadística al recibirla (`puntosDeArma`): 1 las dos primeras y 2 desde la tercera. Van a la estadística de su clase (`PUNTO_DE_ARMA`): rápida, velocidad; media y pesada, fuerza; larga, aguante; arrojadiza, agilidad.
 
 ### 4.8 Mascotas
 
@@ -252,7 +254,7 @@ Las pasivas no son bonus estáticos sino **disparos condicionales** que se arman
 | **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 12% menos de daño (`armor: 12`). |
 | **Pies Ligeros**  | pasiva  | Tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo (`afterDodge`). |
 | **Brazo de Fragua** | pasiva | Su primer ataque pega x2,5, y si lo esquivan o lo paran se pierde (`firstBlow: 2.5`). |
-| **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +12 de velocidad el resto del combate (`secondWind`). |
+| **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +8 de velocidad el resto del combate (`secondWind`). |
 | **Mano Zurda**    | pasiva  | 12% de bloquear un impacto (`block: 12`).                                        |
 | **Revire**        | pasiva  | 20% de contraatacar **tras encajar un golpe** (`counter: 20`).                   |
 

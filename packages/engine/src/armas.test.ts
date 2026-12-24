@@ -307,7 +307,8 @@ group('lanzar (motor 7)', () => {
 group('eleccion de arma', () => {
   /** El arma con que sale A a pelear: la que la eleccion ve mejor. */
   const deSalida = (stats: Partial<Brute>, weapons: string[]): string => {
-    const a = { ...peleon(weapons, 'eleccion-a'), ...stats };
+    const manejo = { enCasa: [], partida: 'mejor' };
+    const a = { ...peleon(weapons, 'eleccion-a'), ...stats, manejo };
     const spawn = simulate(a, peleon([], 'eleccion-b'), 1).log.find(
       (e) => e.type === 'spawn' && e.id === 'A',
     );

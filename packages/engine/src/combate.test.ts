@@ -1,8 +1,9 @@
 import { describe as group, expect, it } from 'vitest';
 import { createBrute, growTo } from './brute.js';
+import { getWeapon } from './catalog.js';
 import { porCategoria } from './sensacion.js';
 import { mulberry32 } from './prng.js';
-import { simulate } from './simulate.js';
+import { comboDe, simulate } from './simulate.js';
 import type { FightEvent } from './types.js';
 
 /** Criterios de aceptacion de COMBATE.md §6. */
@@ -38,6 +39,22 @@ group('combos', () => {
         anterior = event.amount;
       }
     }
+  });
+
+  it('entre peleones cuenta la diferencia de ritmo: a ritmos iguales manda el arma', () => {
+    const con = (speed: number, isPet = false) => ({ speed, isPet });
+    const [chaira, tranca] = [getWeapon('chaira'), getWeapon('tranca')];
+    for (const ritmo of [3, 14, 32]) {
+      expect(comboDe(chaira, con(ritmo), con(ritmo))).toBe(28);
+      expect(comboDe(tranca, con(ritmo), con(ritmo))).toBe(9);
+    }
+    // Tres por punto de diferencia, entre 0 y 45.
+    expect(comboDe(tranca, con(18), con(14))).toBe(21);
+    expect(comboDe(tranca, con(10), con(14))).toBe(0);
+    expect(comboDe(chaira, con(30), con(14))).toBe(45);
+    // Con un bicho de por medio, solo el ritmo de quien pega.
+    expect(comboDe(tranca, con(5), con(0, true))).toBe(15);
+    expect(comboDe(tranca, con(7, true), con(20))).toBe(21);
   });
 });
 

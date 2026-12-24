@@ -109,7 +109,7 @@ const saca = (log: FightEvent[]): string[] =>
 describe('arma de partida (motor 9)', () => {
   it('empieza con la elegida, o con la mejor si ya no la lleva', () => {
     const armas = ['chaira', 'vara', 'tranca'];
-    const mejor = armaInicial(pelea(conManejo(armas, {}), 1));
+    const mejor = armaInicial(pelea(conManejo(armas, { partida: 'mejor' }), 1));
     for (const id of armas) {
       expect(armaInicial(pelea(conManejo(armas, { partida: id }), 1))).toBe(id);
       const enCasa = { partida: id, enCasa: [id] };
@@ -121,6 +121,12 @@ describe('arma de partida (motor 9)', () => {
     expect(armaInicial(pelea(conManejo(armas, { partida: 'punos', punos: true }), 1))).toBe(
       'punos',
     );
+  });
+
+  it('sin ajuste empieza con una al azar', () => {
+    const b = conArmas('Sin Ajuste', ['chaira', 'vara']);
+    const vistas = new Set(Array.from({ length: 60 }, (_, s) => armaInicial(pelea(b, s))));
+    expect(vistas).toEqual(new Set(['chaira', 'vara']));
   });
 
   it('al azar salen todas las que lleva, y los punos solo si estan activos', () => {
@@ -250,12 +256,22 @@ describe('el punto de cada arma (motor 9)', () => {
     const con = applyLevelUpOption(b, { type: 'weapon', id: 'chaira' });
     expect(con).toMatchObject({ weapons: ['chaira'], speed: b.speed + 1, strength: b.strength });
   });
+
+  it('desde la tercera suma dos', () => {
+    const puntos = (tiene: string[]): number => {
+      const b = conArmas('Punto', tiene);
+      return applyLevelUpOption(b, { type: 'weapon', id: 'tranca' }).strength - b.strength;
+    };
+    expect(puntos(['chaira'])).toBe(1);
+    expect(puntos(['chaira', 'vara'])).toBe(2);
+    expect(puntos(['chaira', 'vara', 'porra', 'cascote'])).toBe(2);
+  });
 });
 
 describe('la vida por nivel (motor 9)', () => {
-  it('sube 3 por nivel hasta el 10 y 8 desde el 11', () => {
-    expect(maxHpFor(4, 1)).toBe(63);
-    expect(maxHpFor(4, 10) - maxHpFor(4, 9)).toBe(3);
+  it('sube 4 por nivel hasta el 10 y 8 desde el 11', () => {
+    expect(maxHpFor(4, 1)).toBe(74);
+    expect(maxHpFor(4, 10) - maxHpFor(4, 9)).toBe(4);
     expect(maxHpFor(4, 11) - maxHpFor(4, 10)).toBe(8);
   });
 });

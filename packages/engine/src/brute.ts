@@ -1,7 +1,16 @@
 /** Creacion de luchadores y progresion. Todo puro y derivado del nombre (PLAN.md §6). */
 import { FISTS, getWeapon, PUNTO_DE_ARMA, PETS, SKILLS, WEAPONS } from './catalog.js';
 import { hashString, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
-import type { Appearance, Brute, Gender, LevelUpOption, ManejoArmas, Stat } from './types.js';
+import type {
+  Appearance,
+  Brute,
+  Gender,
+  LevelUpOption,
+  ManejoArmas,
+  Stat,
+  Weapon,
+  WeaponCategory,
+} from './types.js';
 
 export const STATS: readonly Stat[] = ['endurance', 'strength', 'agility', 'speed'];
 
@@ -87,11 +96,15 @@ export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 
  * por aguante (motor 8; era 30 + 6): a nivel 1 un punto de aguante valia el
  * triple que uno de agilidad. Las dos rectas se cruzan en aguante 10, asi que
  * arriba cambia poco. Con 2 o 2,5 por nivel los combates se quedaban cortos
- * desde el nivel 10 (`duracionObjetivo`). Desde el 11, 5 mas por nivel (motor 9): las
- * peleas deben alargarse al subir, y en una larga hacen falta varias armas.
+ * desde el nivel 10 (`duracionObjetivo`).
+ *
+ * Motor 9: 8 por nivel desde el 11, que las peleas deben alargarse al subir y en una larga
+ * hacen falta varias armas. Y base 50 y 4 por nivel hasta el 10 (eran 40 y 3): con un arma
+ * garantizada a nivel 3 y otra a nivel 5, las de nivel 3 a 10 se quedaban en 11 acciones. Va
+ * en la base, y no solo desde el 3, para no agrandar el salto entre el 2 y el 3.
  */
 export const maxHpFor = (endurance: number, level: number): number =>
-  Math.floor(40 + endurance * 5 + level * 3 + Math.max(0, level - 10) * 5);
+  Math.floor(50 + endurance * 5 + level * 4 + Math.max(0, level - 10) * 4);
 
 /**
  * XP para pasar de `level` al siguiente, por tramos. El primero sale en dos o tres
@@ -267,8 +280,73 @@ export function manasActivas({
 export const cabeOtraMana = ({ skills, level }: Pick<Brute, 'skills' | 'level'>): boolean =>
   skills.length < cupoDeManas(level);
 
-function rollOption(rng: Rng, brute: Brute): LevelUpOption {
-  const freeWeapons = WEAPONS.filter((w) => !brute.weapons.includes(w.id));
+/** Los puntos que trae la siguiente arma: uno las dos primeras, dos desde la tercera (motor 9). */
+export const puntosDeArma = ({ weapons }: Pick<Brute, 'weapons'>): 1 | 2 =>
+  weapons.length >= 2 ? 2 : 1;
+
+/** A que nivel toca un arma por sorpresa, y a cual se elige una de dos (motor 9). */
+export const NIVEL_ARMA_SORPRESA = 3;
+export const NIVEL_ARMA_A_ELEGIR = 5;
+
+/**
+ * Armas de mano que le tocan a este nivel, cada una de una clase distinta. Primero la clase
+ * y luego el arma: si no, saldrian mas las clases con mas armas. Evita las clases que ya
+ * tiene mientras quede otra.
+ */
+function armasQueTocan(
+  { slug, level, weapons }: Brute,
+  clases: readonly WeaponCategory[],
+  cuantas: number,
+): string[] {
+  const rng = mulberry32(hashString(`${slug}:arma:${level}`));
+  const suyas = new Set(weapons.map((id) => getWeapon(id).category));
+  const salen: Weapon[] = [];
+  while (salen.length < cuantas) {
+    const libres = WEAPONS.filter(
+      (w) =>
+        clases.includes(w.category) &&
+        !weapons.includes(w.id) &&
+        !salen.some((s) => s.category === w.category),
+    );
+    const nuevas = libres.filter((w) => !suyas.has(w.category));
+    const entre = nuevas.length > 0 ? nuevas : libres;
+    if (entre.length === 0) break;
+    const clase = pick(rng, [...new Set(entre.map((w) => w.category))]);
+    salen.push(
+      pick(
+        rng,
+        entre.filter((w) => w.category === clase),
+      ),
+    );
+  }
+  return salen.map((w) => w.id);
+}
+
+/** El arma que recibe al llegar a nivel 3. Sin pesadas: a ese nivel ganaban el 56%. */
+export function armaSorpresa(brute: Brute): string | null {
+  if (brute.level !== NIVEL_ARMA_SORPRESA) return null;
+  return armasQueTocan(brute, ['rapida', 'media', 'larga'], 1)[0] ?? null;
+}
+
+/** Las dos entre las que elige al llegar a nivel 5. */
+export function armasAElegir(brute: Brute): [string, string] | null {
+  if (brute.level !== NIVEL_ARMA_A_ELEGIR) return null;
+  const [a, b] = armasQueTocan(brute, ['rapida', 'media', 'larga', 'pesada'], 2);
+  return a === undefined || b === undefined ? null : [a, b];
+}
+
+/** Quien crece sin jugador (bots y medidas) recibe la de este nivel; de las dos, la primera. */
+export function entregarArma(brute: Brute): Brute {
+  const id = armaSorpresa(brute) ?? armasAElegir(brute)?.[0];
+  return id === undefined ? brute : applyLevelUpOption(brute, { type: 'weapon', id });
+}
+
+function rollOption(rng: Rng, brute: Brute, reservadas: readonly string[]): LevelUpOption {
+  const freeWeapons = WEAPONS.filter(
+    (w) => !brute.weapons.includes(w.id) && !reservadas.includes(w.id),
+  );
+  // Las reservadas son dos entre las que se queda una: cuentan como un arma mas.
+  const armas = brute.weapons.length + (reservadas.length > 0 ? 1 : 0);
   const freeSkills = SKILLS.filter((s) => !brute.skills.includes(s.id));
   const freePets = PETS.filter((p) => !brute.pets.includes(p.id) && puedePagar(brute, p.id));
 
@@ -279,9 +357,9 @@ function rollOption(rng: Rng, brute: Brute): LevelUpOption {
         freeWeapons.length > 0
           ? { type: 'weapon', id: pick(rng, freeWeapons).id }
           : rollStatOption(rng),
-      // El arma N-esima casi no aporta: solo se empuna una. Pasado el tercer
-      // arma el peso baja para que la eleccion siga significando algo (`pnpm balance`).
-      weight: freeWeapons.length === 0 ? 0 : brute.weapons.length < 3 ? 35 : 10,
+      // Desde la tercera salen la mitad: aunque cada una sea justa, quien las coge todas
+      // gasta en armas niveles que otros gastan en puntos o manas.
+      weight: freeWeapons.length === 0 ? 0 : armas < 3 ? 35 : 17,
     },
     {
       value:
@@ -304,16 +382,20 @@ function rollOption(rng: Rng, brute: Brute): LevelUpOption {
 /**
  * Las 2 opciones del nivel `brute.level`. Determinista: mismo luchador y mismo
  * nivel dan siempre las mismas opciones, asi el servidor puede regenerarlas.
+ * `reservadas`: las armas que ya salen a elegir en ese nivel (`armasAElegir`).
  */
-export function rollLevelUpOptions(brute: Brute): [LevelUpOption, LevelUpOption] {
+export function rollLevelUpOptions(
+  brute: Brute,
+  reservadas: readonly string[] = [],
+): [LevelUpOption, LevelUpOption] {
   const rng = mulberry32(hashString(`${brute.slug}:lvl:${brute.level}`));
   // Siempre una de estadistica (COMBATE.md §2): asi nunca te obligan a llevarte
   // un arma o un bicho que no quieres.
   const first = rollStatOption(rng);
 
-  let second = rollOption(rng, brute);
+  let second = rollOption(rng, brute, reservadas);
   for (let i = 0; i < 20 && optionKey(second) === optionKey(first); i++) {
-    second = rollOption(rng, brute);
+    second = rollOption(rng, brute, reservadas);
   }
   if (optionKey(second) === optionKey(first)) {
     second = { type: 'stat', gains: { endurance: 2 } };
@@ -360,7 +442,11 @@ export function applyLevelUpOption(brute: Brute, option: LevelUpOption): Brute {
   switch (option.type) {
     case 'weapon': {
       const punto = PUNTO_DE_ARMA[getWeapon(option.id).category];
-      return { ...brute, weapons: [...brute.weapons, option.id], [punto]: brute[punto] + 1 };
+      return {
+        ...brute,
+        weapons: [...brute.weapons, option.id],
+        [punto]: brute[punto] + puntosDeArma(brute),
+      };
     }
     case 'skill':
       return { ...brute, skills: [...brute.skills, option.id] };
@@ -379,13 +465,21 @@ export function applyLevelUpOption(brute: Brute, option: LevelUpOption): Brute {
  * trae su mejora y solo cabe una pendiente. Lo que sobre queda guardado y sube
  * el siguiente nivel en la proxima pelea. Asi un cambio de `xpForLevel` que
  * deje a alguien con XP de sobra no le hace saltarse mejoras.
+ *
+ * `arma`: la que recibe por sorpresa en ese nivel. El peleon devuelto ya la lleva.
  */
-export function addXp(brute: Brute, amount: number): { brute: Brute; levelsGained: number } {
+export function addXp(
+  brute: Brute,
+  amount: number,
+): { brute: Brute; levelsGained: number; arma: string | null } {
   const next = { ...brute, xp: brute.xp + amount };
-  if (next.xp < xpForLevel(next.level)) return { brute: next, levelsGained: 0 };
+  if (next.xp < xpForLevel(next.level)) return { brute: next, levelsGained: 0, arma: null };
+  const subido = { ...next, xp: next.xp - xpForLevel(next.level), level: next.level + 1 };
+  const arma = armaSorpresa(subido);
   return {
-    brute: { ...next, xp: next.xp - xpForLevel(next.level), level: next.level + 1 },
+    brute: arma === null ? subido : applyLevelUpOption(subido, { type: 'weapon', id: arma }),
     levelsGained: 1,
+    arma,
   };
 }
 
@@ -401,7 +495,7 @@ export function growTo(brute: Brute, targetLevel: number, rng: Rng): Brute {
     const elegida = options[randInt(rng, 0, 1)] ?? options[0];
     const sobra = elegida.type === 'skill' && !cabeOtraMana(next);
     next = applyLevelUpOption(next, sobra ? options[0] : elegida);
-    next = { ...next, level: next.level + 1 };
+    next = entregarArma({ ...next, level: next.level + 1 });
   }
   return next;
 }

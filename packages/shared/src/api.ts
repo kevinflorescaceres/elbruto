@@ -320,8 +320,13 @@ export const startFightResponse = z.object({
 export const levelUpSchema = z.object({
   level: z.number().int().positive(),
   options: z.tuple([levelUpOptionSchema, levelUpOptionSchema]),
+  /** A nivel 5, las dos armas entre las que elige ademas de la mejora; si no, vacio. */
+  armas: z.array(z.string()).max(2),
+  /** El arma que recibio por sorpresa al llegar a este nivel. Ya la lleva. */
+  recibida: z.string().nullable(),
 });
-export const levelUpBody = z.object({ choiceIndex: z.union([z.literal(0), z.literal(1)]) });
+const indice = z.union([z.literal(0), z.literal(1)]);
+export const levelUpBody = z.object({ choiceIndex: indice, armaIndex: indice.optional() });
 export const levelUpResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/outfit ---

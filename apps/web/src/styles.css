@@ -1038,11 +1038,22 @@ time {
   bottom: 0;
   z-index: 1;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
   margin: var(--e-4) calc(var(--e-4) * -1) 0;
   padding: var(--e-3) var(--e-4);
   background: color-mix(in srgb, var(--papel) 92%, transparent);
   border-top: var(--borde) solid var(--tinta);
+}
+
+.confirmar p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirmar p:empty {
+  display: none;
 }
 
 .confirmar .boton {
@@ -3659,6 +3670,29 @@ details.novedad-categoria[open] summary {
 
 .subida-opciones .rejilla {
   grid-template-columns: 1fr;
+}
+
+/* A nivel 5 van dos grupos: el segundo titulo se separa del primero. */
+.subida-opciones .rejilla + h2 {
+  margin-top: var(--e-6);
+}
+
+/* El arma que le toca sin elegir, a nivel 3: no es un boton, no lleva tarjeta. */
+.subida-recibida {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  margin-bottom: var(--e-6);
+  padding-bottom: var(--e-4);
+  border-bottom: 1px solid var(--linea);
+}
+
+.subida-recibida > .arma {
+  flex: none;
+}
+
+.subida-recibida p {
+  margin: 0;
 }
 
 .opcion {

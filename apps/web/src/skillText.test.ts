@@ -13,7 +13,7 @@ describe('describeSkill', () => {
 
   it('usa los numeros del catalogo y los nombres visibles de las aptitudes', () => {
     expect(describeSkill(getSkill('resuello'))).toBe(
-      'Por debajo del 30% de vida, +12 de Ritmo el resto de la pelea.',
+      'Por debajo del 30% de vida, +8 de Ritmo el resto de la pelea.',
     );
     expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen un 12% menos');
     expect(describeSkill(getSkill('revire'))).toContain('20%');

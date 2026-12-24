@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getPet, PETS, SKILLS, WEAPONS } from './catalog.js';
+import { getPet, getWeapon, PETS, SKILLS, WEAPONS } from './catalog.js';
 import {
   addXp,
   applyLevelUpOption,
+  armasAElegir,
+  armaSorpresa,
   createBrute,
   cupoDeManas,
   growTo,
@@ -192,6 +194,94 @@ describe('armas nuevas en el reparto', () => {
         if (!['garrafa', 'cuchillos', 'vara'].includes(id)) vistas.delete(id);
     }
     expect([...vistas].sort()).toEqual(['cuchillos', 'garrafa', 'vara']);
+  });
+});
+
+describe('armas que se entregan (motor 9)', () => {
+  const clase = (id: string) => getWeapon(id).category;
+  const nombres = Array.from({ length: 400 }, (_, i) => `entrega-${i}`);
+  const deNivel = (n: string, level: number, weapons: string[] = []): Brute => ({
+    ...createBrute(n),
+    level,
+    weapons,
+  });
+
+  it('a nivel 3 toca una de mano que no es pesada, y salen las ocho', () => {
+    const vistas = new Set(nombres.map((n) => armaSorpresa(deNivel(n, 3)) ?? ''));
+    expect(vistas.size).toBe(8);
+    for (const id of vistas) expect(['rapida', 'media', 'larga']).toContain(clase(id));
+  });
+
+  it('a nivel 5 se elige entre dos de clases distintas, que no tiene, con pesadas', () => {
+    const clases = new Set<string>();
+    for (const n of nombres) {
+      const [a, b] = armasAElegir(deNivel(n, 5, ['porra'])) ?? ['', ''];
+      expect(clase(a)).not.toBe(clase(b));
+      for (const id of [a, b]) {
+        expect(['media', 'arrojadiza']).not.toContain(clase(id));
+        clases.add(clase(id));
+      }
+    }
+    expect(clases).toEqual(new Set(['rapida', 'larga', 'pesada']));
+  });
+
+  it('con armas de todas las clases siguen saliendo, y ninguna repetida', () => {
+    const suyas = ['chaira', 'porra', 'vara', 'tranca'];
+    for (const n of nombres) {
+      expect(suyas).not.toContain(armaSorpresa(deNivel(n, 3, suyas)));
+      const dos = armasAElegir(deNivel(n, 5, suyas)) ?? [];
+      expect(new Set([...suyas, ...dos]).size).toBe(6);
+    }
+  });
+
+  it('en los demas niveles no toca nada', () => {
+    for (const level of [1, 2, 4, 6, 20]) {
+      expect(armaSorpresa(deNivel('Garbanzo', level))).toBeNull();
+      expect(armasAElegir(deNivel('Garbanzo', level))).toBeNull();
+    }
+    expect(armasAElegir(deNivel('Garbanzo', 3))).toBeNull();
+    expect(armaSorpresa(deNivel('Garbanzo', 5))).toBeNull();
+  });
+
+  it('addXp entrega el arma al llegar a nivel 3, con su punto, y la dice', () => {
+    const b = { ...deNivel('Garbanzo', 2), xp: xpForLevel(2) - 1 };
+    const sube = addXp(b, 1);
+    expect(sube.arma).toBe(armaSorpresa({ ...b, level: 3 }));
+    expect(sube.brute.weapons).toEqual([sube.arma]);
+    const suma = (x: Brute) => STATS.reduce((s, k) => s + x[k], 0);
+    expect(suma(sube.brute)).toBe(suma(b) + 1);
+    expect(addXp(b, 0).arma).toBeNull();
+    // La de nivel 5 la elige el jugador.
+    const cinco = addXp({ ...deNivel('Garbanzo', 4), xp: xpForLevel(4) }, 0);
+    expect(cinco.arma).toBeNull();
+    expect(cinco.brute.weapons).toEqual([]);
+  });
+
+  it('la mejora no ofrece un arma que ya sale a elegir', () => {
+    for (const n of nombres) {
+      const b = deNivel(n, 5, ['porra']);
+      const dos = armasAElegir(b) ?? [];
+      for (const o of rollLevelUpOptions(b, dos)) {
+        if (o.type === 'weapon') expect(dos).not.toContain(o.id);
+      }
+    }
+  });
+
+  it('growTo recibe las suyas: una desde el nivel 3 y dos desde el 5', () => {
+    for (const n of nombres.slice(0, 100)) {
+      expect(growTo(createBrute(n), 3, mulberry32(1)).weapons.length).toBeGreaterThanOrEqual(1);
+      expect(growTo(createBrute(n), 5, mulberry32(1)).weapons.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('desde la tercera arma sale la mitad, no menos', () => {
+    const ofrecidas = (weapons: string[]): number =>
+      nombres.filter((n) =>
+        rollLevelUpOptions(deNivel(n, 10, weapons)).some((o) => o.type === 'weapon'),
+      ).length / nombres.length;
+    expect(ofrecidas(['chaira', 'porra'])).toBeGreaterThan(0.29);
+    expect(ofrecidas(['chaira', 'porra', 'vara'])).toBeGreaterThan(0.15);
+    expect(ofrecidas(['chaira', 'porra', 'vara'])).toBeLessThan(0.28);
   });
 });
 

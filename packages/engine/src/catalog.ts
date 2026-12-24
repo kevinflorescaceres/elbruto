@@ -22,8 +22,9 @@ import type { Pet, Skill, Stat, Weapon, WeaponCategory } from './types.js';
  */
 
 /**
- * El punto que trae cada arma al elegirla (motor 9), segun su clase. Sin el, cada arma
- * costaba 3 puntos enteros y quien cogia armas perdia siempre: solo se empuna una.
+ * La estadistica que sube cada arma al recibirla (motor 9), segun su clase; cuanto, en
+ * `puntosDeArma`. Sin eso, cada arma costaba 3 puntos enteros y quien cogia armas perdia
+ * siempre: solo se empuna una a la vez.
  */
 export const PUNTO_DE_ARMA: Readonly<Record<WeaponCategory, Stat>> = {
   rapida: 'speed',
@@ -43,7 +44,9 @@ export const FISTS: Weapon = {
   damage: 6,
   accuracyBonus: 4,
   interval: 66,
-  comboRate: 12,
+  // 22 y no 12 (motor 9): que el nivel 1 sea a combos. Subir el dano acortaba la pelea y
+  // dejaba los punos casi como un arma.
+  comboRate: 22,
   strengthScale: 60,
   reach: 1,
   throwWeight: 0,
@@ -292,7 +295,7 @@ export const SKILLS: readonly Skill[] = [
     id: 'resuello',
     name: 'Segundo aire',
     type: 'pasiva',
-    effect: { kind: 'secondWind', below: 30, speed: 12 },
+    effect: { kind: 'secondWind', below: 30, speed: 8 },
   },
   {
     id: 'mano-zurda',

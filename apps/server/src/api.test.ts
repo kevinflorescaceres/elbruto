@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { xpForLevel } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
 import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
@@ -467,6 +468,52 @@ describe('ciclo completo', () => {
     const history = await new Browser(app).call('GET', `/api/brutes/${mine.slug}/fights`);
     expect(history.body.fights.length).toBeGreaterThan(0);
     expect(history.body.fights[0].opponent.slug).toBe(theirs.slug);
+  });
+
+  /** Lo deja a un paso de subir desde `level` y pelea: gane o pierda, sube. */
+  async function subirDesde(level: number, weapons: string[]) {
+    const yo = await newFighter('armado');
+    const rival = await newFighter('saco');
+    const antes = await prisma.brute.update({
+      where: { slug: yo.slug },
+      data: { level, xp: xpForLevel(level) - 1, weapons },
+    });
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { level } });
+    const res = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
+      opponentSlug: rival.slug,
+    });
+    expect(res.body.leveledUp).toBe(true);
+    const mejora = await yo.browser.call('GET', `/api/brutes/${yo.slug}/level-up`);
+    return { yo, antes, mejora: mejora.body, url: `/api/brutes/${yo.slug}/level-up` };
+  }
+  const suma = (b: Record<'endurance' | 'strength' | 'agility' | 'speed', number>) =>
+    b.endurance + b.strength + b.agility + b.speed;
+
+  it('al llegar a nivel 3 recibe un arma, ya puesta y con su punto', async () => {
+    const { yo, antes, mejora } = await subirDesde(2, []);
+    const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    expect(mejora.recibida).toBeTruthy();
+    expect(mejora.armas).toEqual([]);
+    expect(ahora.weapons).toEqual([mejora.recibida]);
+    expect(suma(ahora)).toBe(suma(antes) + 1);
+  });
+
+  it('al llegar a nivel 5 elige arma y mejora a la vez, y sin arma no se gasta nada', async () => {
+    const { yo, antes, mejora, url } = await subirDesde(4, ['porra']);
+    expect(mejora.recibida).toBeNull();
+    expect(mejora.armas).toHaveLength(2);
+
+    const sinArma = await yo.browser.call('POST', url, { choiceIndex: 0 });
+    expect(sinArma.status).toBe(400);
+    expect((await yo.browser.call('GET', url)).status).toBe(200);
+
+    const hecho = await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 });
+    expect(hecho.status).toBe(200);
+    const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    expect(ahora.weapons).toEqual(['porra', mejora.armas[1]]);
+    // Tres de la mejora y uno del arma, que es la segunda.
+    expect(suma(ahora)).toBe(suma(antes) + 4);
+    expect((await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 })).status).toBe(404);
   });
 
   it('el historial dice quien ataco', async () => {

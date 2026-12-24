@@ -149,7 +149,8 @@ Fight
 - XP para subir, por tramos: 5 en el nivel 1, 15 en el 2, 20 del 3 al 5, `2N + 10` del 6 al 9 y `2N + 9` desde el 10. Una pelea sube como mucho un nivel; el sobrante queda para la siguiente. _(Ajustado el 2026-11-28: con `level * 5` el nivel 21 pedía unos 117 días de juego, y pasó a unos 67. El 2026-12-24, con la XP según el rival, bajó a entre 36 y 47 estimados, y los niveles 2 y 3 subieron de 10 y 15 a 15 y 20.)_
 - Al subir de nivel se ofrecen 2 opciones distintas. **La primera es siempre de estadística**, para no obligar a llevarse un arma o un bicho que no se quiere.
 - Opción de estadística: **+3 a una**, o **+2 y +1** repartidos entre dos.
-- La segunda opción se sortea ponderada: arma 35%, habilidad 35%, mascota 10%, estadística 20%. A partir de la cuarta arma, el peso de "arma" baja a 10%: solo se empuña una, así que la quinta no aporta.
+- La segunda opción se sortea ponderada: arma 35%, habilidad 35%, mascota 10%, estadística 20%. Con tres armas o más, el peso de "arma" baja a 17: cada una es una elección justa, pero quien las coge todas gasta en armas los niveles que otros gastan en puntos o mañas.
+- Aparte de la mejora, a nivel 3 toca un arma por sorpresa y a nivel 5 se elige una de dos (`combate.md` §4.7).
 - No se ofrece nada que el luchador ya tenga. Con una elección pendiente no se puede pelear.
 - Peleas diarias: 6. El reinicio ocurre a medianoche según `GAME_TIMEZONE`.
 
@@ -183,7 +184,7 @@ Las reglas las fija `COMBATE.md`, que manda sobre esta sección donde haya confl
 - **Callo Viejo:** cada impacto que recibe hace 2 menos de daño (armadura persistente).
 - **Pies Ligeros:** tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo.
 - **Brazo de Fragua:** el primer ataque pega x2,5; si lo esquivan o lo paran, se pierde _(motor 8: era x2 al primer golpe que conectaba)_.
-- **Resuello:** al bajar del 30% de vida, suma +12 de velocidad el resto del combate.
+- **Resuello:** al bajar del 30% de vida, suma +8 de velocidad el resto del combate.
 - **Mano Zurda:** 15% de bloquear un impacto.
 - **Revire:** 20% de contraatacar **tras encajar un golpe** (no tras esquivar).
 

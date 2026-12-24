@@ -8,6 +8,9 @@ import {
   getSkill,
   getWeapon,
   manasActivas,
+  maxHpFor,
+  PUNTO_DE_ARMA,
+  puntosDeArma,
   type LevelUpOption,
 } from '@camorra/engine';
 import {
@@ -19,6 +22,8 @@ import {
   TarjetaBoton,
   TusCifras,
 } from '../ui.js';
+import type { BruteProfile } from '@camorra/shared';
+import { Arma } from '../art/Arma.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
 import { Escenario } from '../Escenario.js';
@@ -49,13 +54,30 @@ interface Opcion {
 }
 
 type Campo = (typeof ESTADISTICAS)[number][1];
+type Indice = 0 | 1;
 
 /**
  * Las cifras de ahora, para ensenar cuanto cambia cada camino. El Aguante se
  * cuenta con los bichos pagados, como en la ficha: con un jabali, sumar Aguante
  * puede no dar vida.
  */
-type Cifras = Record<Campo, number> & { pets: readonly string[] };
+type Cifras = Record<Campo, number> & { pets: readonly string[]; weapons: string[] };
+
+/** «+2 de Fuerza»: lo que suma esta arma a quien ya lleva `weapons`. */
+function puntoDe(id: string, weapons: string[]): string {
+  const campo = PUNTO_DE_ARMA[getWeapon(id).category];
+  return `+${puntosDeArma({ weapons })} de ${STAT_NAMES[campo] ?? campo}`;
+}
+
+/** Las cifras con esa arma ya elegida: la mejora de al lado se cuenta desde ahi. */
+function conArma<T extends Cifras>(ahora: T, id: string): T {
+  const campo = PUNTO_DE_ARMA[getWeapon(id).category];
+  return {
+    ...ahora,
+    weapons: [...ahora.weapons, id],
+    [campo]: ahora[campo] + puntosDeArma(ahora),
+  };
+}
 
 /** `prendidas`: las manas que lleva, si ya no le cabe otra. */
 function describeOption(
@@ -66,9 +88,10 @@ function describeOption(
   switch (option.type) {
     case 'weapon': {
       const weapon = getWeapon(option.id);
+      const punto = ahora === undefined ? '' : ` · ${puntoDe(weapon.id, ahora.weapons)}`;
       return {
         title: weapon.name,
-        detail: describeWeapon(weapon),
+        detail: `${describeWeapon(weapon)}${punto}`,
         arma: { id: weapon.id, category: weapon.category, reach: weapon.reach },
       };
     }
@@ -135,13 +158,15 @@ export function LevelUpPage() {
   });
   const brute = useBrute(slug);
   const { manejo } = useManejo(slug, true);
-  // La opcion bajo el puntero o el foco: si es un arma, el peleon se la prueba.
-  const [probando, setProbando] = useState<number | null>(null);
+  // El arma bajo el puntero o el foco: el peleon se la prueba.
+  const [probando, setProbando] = useState<ArmaVista | null>(null);
   // Tocar una opcion la elige; quedarsela es otro gesto (Confirmar).
-  const [elegida, setElegida] = useState<0 | 1 | null>(null);
+  const [elegida, setElegida] = useState<Indice | null>(null);
+  const [armaElegida, setArmaElegida] = useState<Indice | null>(null);
 
   const choose = useMutation({
-    mutationFn: (index: 0 | 1) => api.chooseLevelUp(slug, index),
+    mutationFn: ({ mejora, arma }: { mejora: Indice; arma: Indice | null }) =>
+      api.chooseLevelUp(slug, mejora, arma ?? undefined),
     onSuccess: async () => {
       setElegido(true);
       await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
@@ -170,19 +195,60 @@ export function LevelUpPage() {
     );
 
   const b = brute.data;
-  const cupo = cupoDeManas(pending.data.level);
+  const { level, armas, recibida } = pending.data;
+  const cupo = cupoDeManas(level);
   // Mientras carga el ajuste, o si falla, cuentan las que irian prendidas sin el.
   const activas =
-    b === undefined
-      ? 0
-      : manasActivas({ ...b, level: pending.data.level, ...(manejo && { manejo }) }).length;
+    b === undefined ? 0 : manasActivas({ ...b, level, ...(manejo && { manejo }) }).length;
+
+  const deArmas = armas.map((id) => describeOption({ type: 'weapon', id }, b, null));
+  // La mejora se cuenta con el arma ya puesta. Sin elegirla todavia, solo que habra una mas.
+  const suya = armaElegida === null ? undefined : armas[armaElegida];
+  const luego =
+    b === undefined || armas.length === 0
+      ? b
+      : suya !== undefined
+        ? conArma(b, suya)
+        : { ...b, weapons: [...b.weapons, ...armas.slice(0, 1)] };
   const opciones = pending.data.options.map((o) =>
-    describeOption(o, b, activas >= cupo ? activas : null),
+    describeOption(o, luego, activas >= cupo ? activas : null),
   );
   const enLaMano =
-    (probando === null ? undefined : opciones[probando]?.arma) ??
+    probando ??
     (elegida === null ? undefined : opciones[elegida]?.arma) ??
-    (b && armaVisible(b.weapons));
+    (armaElegida === null ? undefined : deArmas[armaElegida]?.arma) ??
+    (b && armaVisible(recibida === null ? b.weapons : [recibida]));
+
+  const faltaArma = armas.length > 0 && armaElegida === null;
+  const nombres = [
+    armaElegida === null ? undefined : deArmas[armaElegida]?.title,
+    elegida === null ? undefined : opciones[elegida]?.title,
+  ].filter((t) => t !== undefined);
+
+  const caminos = (
+    lista: Opcion[],
+    actual: Indice | null,
+    elegir: (i: Indice) => void,
+    tituladoPor?: string,
+  ) => (
+    <div className="rejilla" role="group" aria-labelledby={tituladoPor}>
+      {lista.map((opcion, index) => (
+        <TarjetaBoton
+          key={index}
+          disabled={choose.isPending}
+          seleccionada={actual === index}
+          onClick={() => elegir(index as Indice)}
+          alPasar={(dentro) =>
+            setProbando((antes) =>
+              dentro ? (opcion.arma ?? null) : antes?.id === opcion.arma?.id ? null : antes,
+            )
+          }
+        >
+          <Camino opcion={opcion} brute={b} />
+        </TarjetaBoton>
+      ))}
+    </div>
+  );
 
   return (
     <Pagina volver={b === undefined ? undefined : { a: `/b/${slug}`, texto: b.name }}>
@@ -199,47 +265,54 @@ export function LevelUpPage() {
             />
           )}
           {/* El cartel cuelga sobre el escenario, como los rotulos del combate. */}
-          <h1 className="cartel subida-titulo">Nivel {pending.data.level}</h1>
+          <h1 className="cartel subida-titulo">Nivel {level}</h1>
         </div>
         <div className="subida-opciones">
-          <p className="subida-voz">Dos caminos. Uno se queda por el camino.</p>
-          {b !== undefined && <TusCifras brute={b} />}
-          <div className="rejilla">
-            {opciones.map(({ title, detail, arma, bicho, aviso }, index) => (
-              <TarjetaBoton
-                key={index}
-                disabled={choose.isPending}
-                seleccionada={elegida === index}
-                onClick={() => setElegida(index as 0 | 1)}
-                alPasar={(dentro) =>
-                  setProbando((actual) => (dentro ? index : actual === index ? null : actual))
-                }
-              >
-                <span className="opcion">
-                  {/* Tu peleon en todas: con el arma nueva en la mano, o como esta. Si
-                      solo la tuviera el arma, tiraria de la vista mas que la otra. */}
-                  {b !== undefined && (
-                    <span className="opcion-figura" aria-hidden>
-                      {/* El bicho, detras de su dueno y a su escala, como en el combate:
-                          antes se compraba sin haberlo visto nunca. */}
-                      {bicho !== undefined && <Bicho id={bicho} escala={ALTO_FIGURA / 136} />}
-                      <Fighter
-                        appearance={b.appearance}
-                        slug={b.slug}
-                        weapon={arma ?? armaVisible(b.weapons)}
-                        height={ALTO_FIGURA}
-                      />
-                    </span>
-                  )}
-                  <span className="opcion-texto">
-                    <strong className="opcion-titulo">{title}</strong>
-                    <span className="apagado">{detail}</span>
-                    {aviso !== undefined && <strong className="opcion-aviso">{aviso}</strong>}
-                  </span>
-                </span>
-              </TarjetaBoton>
-            ))}
-          </div>
+          {recibida !== null && (
+            <section className="subida-recibida" aria-labelledby="arma-recibida">
+              <Arma id={recibida} escala={1.4} />
+              <div className="opcion-texto">
+                <h2 id="arma-recibida">Te ha tocado un arma: {getWeapon(recibida).name}</h2>
+                <p className="apagado">
+                  {describeWeapon(getWeapon(recibida))}
+                  {b !== undefined &&
+                    ` · ${puntoDe(
+                      recibida,
+                      b.weapons.filter((id) => id !== recibida),
+                    )}, ya sumado`}
+                </p>
+              </div>
+            </section>
+          )}
+          {armas.length > 0 && (
+            <>
+              <h2 id="elige-arma">Elige un arma</h2>
+              {caminos(deArmas, armaElegida, setArmaElegida, 'elige-arma')}
+            </>
+          )}
+          {(armas.length > 0 || recibida !== null) && <h2 id="elige-mejora">Elige una mejora</h2>}
+          {armas.length === 0 && (
+            <p className="subida-voz">Dos caminos. Uno se queda por el camino.</p>
+          )}
+          {b !== undefined && (
+            // Con el arma ya elegida, contada: si no, decia Fuerza 3 y debajo «4 → 7».
+            <TusCifras
+              brute={
+                suya === undefined || luego === undefined
+                  ? b
+                  : {
+                      ...luego,
+                      maxHp: maxHpFor(aguanteEnCombate(luego.endurance, b.pets), b.level),
+                    }
+              }
+            />
+          )}
+          {caminos(
+            opciones,
+            elegida,
+            setElegida,
+            armas.length > 0 || recibida !== null ? 'elige-mejora' : undefined,
+          )}
           {choose.error && (
             <p className="error" role="alert">
               {choose.error instanceof ApiError
@@ -247,13 +320,54 @@ export function LevelUpPage() {
                 : 'No se ha podido guardar. Revisa la conexión y vuelve a probar.'}
             </p>
           )}
-          {elegida !== null && (
-            <Confirmar disabled={choose.isPending} onClick={() => choose.mutate(elegida)}>
-              {choose.isPending ? 'Guardando…' : `Quedarme con ${opciones[elegida]?.title ?? ''}`}
+          {(elegida !== null || armaElegida !== null) && (
+            <Confirmar
+              disabled={choose.isPending || faltaArma || elegida === null}
+              falta={
+                faltaArma
+                  ? 'Falta elegir el arma.'
+                  : elegida === null
+                    ? 'Falta elegir la mejora.'
+                    : undefined
+              }
+              onClick={() => {
+                if (elegida !== null) choose.mutate({ mejora: elegida, arma: armaElegida });
+              }}
+            >
+              {choose.isPending ? 'Guardando…' : `Quedarme con ${nombres.join(' y ')}`}
             </Confirmar>
           )}
         </div>
       </section>
     </Pagina>
+  );
+}
+
+/** Una opcion por dentro: el peleon con ella y lo que da. */
+function Camino({ opcion, brute }: { opcion: Opcion; brute: BruteProfile | undefined }) {
+  const { title, detail, arma, bicho, aviso } = opcion;
+  return (
+    <span className="opcion">
+      {/* Tu peleon en todas: con el arma nueva en la mano, o como esta. Si
+          solo la tuviera el arma, tiraria de la vista mas que la otra. */}
+      {brute !== undefined && (
+        <span className="opcion-figura" aria-hidden>
+          {/* El bicho, detras de su dueno y a su escala, como en el combate:
+              antes se compraba sin haberlo visto nunca. */}
+          {bicho !== undefined && <Bicho id={bicho} escala={ALTO_FIGURA / 136} />}
+          <Fighter
+            appearance={brute.appearance}
+            slug={brute.slug}
+            weapon={arma ?? armaVisible(brute.weapons)}
+            height={ALTO_FIGURA}
+          />
+        </span>
+      )}
+      <span className="opcion-texto">
+        <strong className="opcion-titulo">{title}</strong>
+        <span className="apagado">{detail}</span>
+        {aviso !== undefined && <strong className="opcion-aviso">{aviso}</strong>}
+      </span>
+    </span>
   );
 }

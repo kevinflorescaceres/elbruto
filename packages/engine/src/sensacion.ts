@@ -5,6 +5,7 @@
 import {
   applyLevelUpOption,
   createBrute,
+  entregarArma,
   growTo,
   puedePagar,
   rollLevelUpOptions,
@@ -291,7 +292,7 @@ export function crecerEligiendo(brute: Brute, nivel: number, rng: Rng, porcentaj
     const [puntos, otra] = rollLevelUpOptions(next);
     const coge = randInt(rng, 1, 100) <= porcentaje && !leSobra(next, otra);
     next = applyLevelUpOption(next, coge ? otra : puntos);
-    next = { ...next, level: next.level + 1 };
+    next = entregarArma({ ...next, level: next.level + 1 });
   }
   return next;
 }
@@ -473,7 +474,7 @@ export function porEstrategia(combates: number, nivel: number): Map<string, numb
         const [puntos, otra] = rollLevelUpOptions(yo);
         const coge = busca.includes(otra.type) && !leSobra(yo, otra);
         yo = applyLevelUpOption(yo, coge ? otra : puntos);
-        yo = { ...yo, level: yo.level + 1 };
+        yo = entregarArma({ ...yo, level: yo.level + 1 });
       }
       const rival = growTo(createBrute(`plan-rival-${i}`), nivel, rng);
       if (gana(yo, rival, randInt(rng, 0, 2 ** 30), i % 2 === 0)) ganados += 1;

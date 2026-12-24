@@ -168,8 +168,9 @@ export const api = {
   bajaPush: (endpoint: string) => call(okResponse, '/push/baja', post({ endpoint })),
 
   levelUp: (slug: string) => call(levelUpSchema, `/brutes/${slug}/level-up`),
-  chooseLevelUp: (slug: string, choiceIndex: 0 | 1) =>
-    call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex })),
+  /** `armaIndex`, solo a nivel 5: cual de las dos armas se queda. */
+  chooseLevelUp: (slug: string, choiceIndex: 0 | 1, armaIndex?: 0 | 1) =>
+    call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex, armaIndex })),
   chooseOutfit: (slug: string, keep: 'old' | 'new') =>
     call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
 

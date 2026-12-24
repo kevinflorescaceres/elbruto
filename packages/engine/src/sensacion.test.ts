@@ -7,12 +7,12 @@ import type { Brute } from './types.js';
 const elementos = (b: Brute): number => b.weapons.length + b.skills.length + b.pets.length;
 
 describe('crecerEligiendo', () => {
-  it('con 0 solo se queda la mana de salida y con 100 lleva mas que a cara o cruz', () => {
+  it('con 0 solo lleva la mana de salida y las dos armas entregadas, y con 100 mas que a cara o cruz', () => {
     let azar = 0;
     let siempre = 0;
     for (let i = 0; i < 50; i++) {
       const nuevo = createBrute(`crece-${i}`);
-      expect(elementos(crecerEligiendo(nuevo, 12, mulberry32(i), 0))).toBe(1);
+      expect(elementos(crecerEligiendo(nuevo, 12, mulberry32(i), 0))).toBe(3);
       siempre += elementos(crecerEligiendo(nuevo, 12, mulberry32(i), 100));
       azar += elementos(growTo(nuevo, 12, mulberry32(i)));
     }

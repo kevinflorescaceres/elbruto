@@ -228,7 +228,8 @@ function buildFighter(brute: Brute, side: Side, id: string): Combatant {
     weapon: FISTS,
     aPunos: false,
     manejo: {
-      partida: brute.manejo?.partida ?? 'mejor',
+      // Al azar y no «la mejor»: con ella, el 98% de las peleas abria con la misma.
+      partida: brute.manejo?.partida ?? 'azar',
       rotacion: brute.manejo?.rotacion ?? 'aveces',
       punos: brute.manejo?.punos ?? false,
     },
@@ -288,6 +289,7 @@ const DODGE_ENTRE_PELEONES = 26;
 const DODGE_PER_AGILITY = 3;
 const DODGE_POR_DIFERENCIA = 2.5;
 const COMBO_POR_PUNTO = 3;
+const COMBO_ENTRE_PELEONES = 9;
 
 export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Combatant): number {
   // Techo 36 y no el 40 del documento: con 40, a nivel 10 los fallos se iban al
@@ -340,10 +342,23 @@ function aporteDe(weapon: Weapon, attacker: Combatant): number {
  * Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. Sale del ritmo, la
  * velocidad (motor 8; era la agilidad): la agilidad se queda con esquivar y acertar, y
  * el ritmo con pegar mas veces, mas a menudo y seguidas. Es el ritmo de ese momento,
- * asi que Resuello tambien sube el combo. Los bichos tambien tienen el suyo.
+ * asi que Resuello tambien sube el combo.
+ *
+ * Entre peleones (motor 9) cuenta la DIFERENCIA de ritmo, como la esquiva: con el propio
+ * solo, a nivel 30 el 93% de las armas de mano estaba en el tope, y una tranca encadenaba
+ * igual que una chaira. A ritmos iguales sale lo de antes con 3 de ritmo. Los bichos no
+ * suben el suyo: si ataca o defiende uno, sigue la de siempre.
  */
-function comboDe(weapon: Weapon, attacker: Combatant): number {
-  return clamp(weapon.comboRate + attacker.speed * COMBO_POR_PUNTO, 0, MAX_COMBO_CHANCE);
+export function comboDe(
+  weapon: Weapon,
+  attacker: Pick<Combatant, 'speed' | 'isPet'>,
+  defender: Pick<Combatant, 'speed' | 'isPet'>,
+): number {
+  const deRitmo =
+    attacker.isPet || defender.isPet
+      ? attacker.speed * COMBO_POR_PUNTO
+      : COMBO_ENTRE_PELEONES + (attacker.speed - defender.speed) * COMBO_POR_PUNTO;
+  return clamp(weapon.comboRate + deRitmo, 0, MAX_COMBO_CHANCE);
 }
 
 /**
@@ -354,7 +369,7 @@ function comboDe(weapon: Weapon, attacker: Combatant): number {
  */
 export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Combatant): number {
   const dano = weapon.damage + (aporteDe(weapon, attacker) * weapon.strengthScale) / 100;
-  const c = soloSeLanza(weapon) ? 0 : comboDe(weapon, attacker) / 100;
+  const c = soloSeLanza(weapon) ? 0 : comboDe(weapon, attacker, defender) / 100;
   // Hasta 3 impactos: el segundo con probabilidad c y el tercero con c*c, cada
   // uno al 70% del anterior.
   const impactos = 1 + c + c * c;
@@ -530,7 +545,7 @@ function resolveAttack(
   const combo =
     lanzado || suelto
       ? 0
-      : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
+      : comboDe(weapon, attacker, defender) + (quiebro !== null && cargado ? quiebro.combo : 0);
   const varied = Math.floor((base * randInt(state.rng, 80, 120)) / 100);
   // Un golpe pesado pasa por encima del acolchado: la dureza no lo amortigua.
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
