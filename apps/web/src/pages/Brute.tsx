@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
   armasQueLleva,
+  cupoDeManas,
   manasActivas,
   getPet,
   getSkill,
@@ -211,7 +212,11 @@ function Desafio({ rival }: { rival: BruteProfile }) {
       )}
       {!puedePelear(mio) && (
         <p className="ficha-con-aviso">
-          {mio.pendingLevelUp ? 'Tiene una mejora sin elegir.' : 'No le quedan peleas hoy.'}
+          {mio.pendingManas
+            ? 'Tiene que elegir sus mañas.'
+            : mio.pendingLevelUp
+              ? 'Tiene una mejora sin elegir.'
+              : 'No le quedan peleas hoy.'}
         </p>
       )}
       <Modal
@@ -409,11 +414,15 @@ export function BrutePage() {
             <p className="apagado">Comprobando…</p>
           ) : b.pendingLevelUp ? (
             <>
-              <p>Tienes una mejora sin elegir. Hasta que la elijas no puedes pelear.</p>
+              <p>
+                {b.pendingManas
+                  ? `Tienes ${b.skills.length} mañas y ahora caben ${cupoDeManas(b.level)}. Hasta que elijas cuáles se quedan no puedes pelear.`
+                  : 'Tienes una mejora sin elegir. Hasta que la elijas no puedes pelear.'}
+              </p>
               {/* Un enlace con forma de boton, no un boton dentro de un enlace: anidados
                     son dos paradas de tabulador y un lector de pantalla los anuncia dos veces. */}
               <Link to={`/b/${slug}/level-up`} className="boton principal">
-                Elegir mejora
+                {b.pendingManas ? 'Elegir mañas' : 'Elegir mejora'}
               </Link>
             </>
           ) : (

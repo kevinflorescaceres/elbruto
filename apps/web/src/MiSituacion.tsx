@@ -46,7 +46,9 @@ export function MiSituacion({ tramo, mios }: { tramo: TramoId; mios: readonly Mi
         <span className="mi-situacion-corto">{corto}</span>
         <span className="mi-situacion-largo">
           {texto}
-          {puedeSubir && brute?.pendingLevelUp === true && ' Antes, elige su mejora.'}
+          {puedeSubir &&
+            brute?.pendingLevelUp === true &&
+            (brute.pendingManas ? ' Antes, elige sus mañas.' : ' Antes, elige su mejora.')}
         </span>
         {deAqui.length > 1 && <span className="solo-lector"> (cambiar)</span>}
       </span>
@@ -125,7 +127,7 @@ function Accion({ brute, mio: { quedan, gratis } }: { brute: BruteProfile; mio: 
   if (brute.pendingLevelUp)
     return (
       <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
-        Elegir mejora
+        {brute.pendingManas ? 'Elegir mañas' : 'Elegir mejora'}
       </Link>
     );
   // Con reclutas puede tener mas peleas, pero en la arena ya no sumaria.

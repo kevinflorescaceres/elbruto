@@ -280,6 +280,31 @@ export function manasActivas({
 export const cabeOtraMana = ({ skills, level }: Pick<Brute, 'skills' | 'level'>): boolean =>
   skills.length < cupoDeManas(level);
 
+/** Lo que gana por cada mana que deja: lo mismo que habria ganado eligiendo puntos al subir. */
+const PUNTOS_POR_MANA_DEJADA = 3;
+
+/**
+ * La eleccion unica de quien tenia mas manas de las que caben al salir el motor 9: se queda
+ * con las que elige y cada punto va a su cifra mas baja. Las demas se van: apagadas, se
+ * prenderian al nivel 25 con sus puntos ya cobrados. Nulo si no elige justo las que caben.
+ */
+export function dejarManas(brute: Brute, quedan: readonly string[]): Brute | null {
+  const skills = brute.skills.filter((id) => quedan.includes(id));
+  const cupo = cupoDeManas(brute.level);
+  if (skills.length !== cupo || quedan.length !== cupo) return null;
+
+  const cifras = ['endurance', 'strength', 'agility', 'speed'] as const;
+  const { manejo, ...resto } = brute;
+  const next: Brute = { ...resto, skills };
+  for (let i = (brute.skills.length - cupo) * PUNTOS_POR_MANA_DEJADA; i > 0; i--) {
+    next[cifras.reduce((menor, c) => (next[c] < next[menor] ? c : menor))] += 1;
+  }
+  if (manejo === undefined) return next;
+  // Las elegidas van todas prendidas.
+  const { apagadas: _, ...armas } = manejo;
+  return { ...next, manejo: armas };
+}
+
 /** Los puntos que trae la siguiente arma: uno las dos primeras, dos desde la tercera (motor 9). */
 export const puntosDeArma = ({ weapons }: Pick<Brute, 'weapons'>): 1 | 2 =>
   weapons.length >= 2 ? 2 : 1;

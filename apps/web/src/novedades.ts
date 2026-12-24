@@ -105,6 +105,12 @@ export const NOVEDADES: readonly Novedad[] = [
             enlace: { a: '/como-se-juega#subir', texto: 'Ver cómo funciona' },
           },
           {
+            tipo: 'nuevo',
+            sujeto: 'Si ya tenías de más',
+            texto:
+              'eliges cuáles se quedan y ganas 3 puntos por cada una que dejes. Hasta que elijas, ese peleón no puede pelear.',
+          },
+          {
             tipo: 'cambio',
             sujeto: 'Levantamuertos',
             texto: 'cura el 40\u00a0% de la vida. Antes, el 50.',

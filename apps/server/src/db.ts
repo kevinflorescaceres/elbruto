@@ -134,6 +134,7 @@ export function toProfile(
     isBot: boolean;
     fightsLeftToday: number;
     pendingLevelUp: boolean;
+    pendingManas?: boolean;
     rank?: number | null;
     racha: number | null;
     rachas: DetalleRachas | null;
@@ -163,13 +164,14 @@ export function toProfile(
     nextResetAt: nextReset().toISOString(),
     rank: extra.rank ?? null,
     ...extra,
+    pendingManas: extra.pendingManas ?? false,
   };
 }
 
 /** Ficha a partir de una fila, con los contadores ya resueltos. */
 /** Lo que la ficha necesita saber y no vive en la fila del luchador. */
 export type BruteRowConExtras = BruteRow & {
-  levelUpChoice?: unknown | null;
+  levelUpChoice?: { dejarManas: boolean } | null;
   _count?: { pupils: number };
   master?: { name: string; slug: string } | null;
 };
@@ -194,6 +196,7 @@ export function rowToProfile(
     isBot: row.isBot,
     fightsLeftToday: fightsLeftToday(row, pupils),
     pendingLevelUp: row.levelUpChoice != null,
+    pendingManas: row.levelUpChoice?.dejarManas === true,
     rank: opciones.rank ?? null,
     racha: row.isBot ? null : row.racha,
     rachas: opciones.rachas ?? null,

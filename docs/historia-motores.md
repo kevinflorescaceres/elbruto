@@ -116,5 +116,9 @@ quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien c
   el golpe, no evitar el siguiente. Kevin eligió ritmo contra ritmo.
 - **Segundo Aire, de 12 a 8 de ritmo.** Con el combo por diferencia, sus 12 también le quitaban 36 puntos de combo al
   rival: a nivel 1 ganaba el 66%. Con 8, el 58%, lo mismo que antes.
+- **Quien ya tenía más mañas de las que caben** (seis peleones el 2026-12-24) elige cuáles se quedan y gana 3 puntos por
+  cada una que deja (`dejarManas`). Sin compensar, el de seis mañas ganaba el 4% a su nivel. Darle los puntos sin
+  quitarle las mañas igualaba hasta el nivel 24, pero al 25 se le prendía una ya cobrada: el 67% contra quien eligió
+  puntos desde el principio, y el 78% a nivel 51.
 - **Mejorar mañas**, pendiente: una mejora pequeña da el 39-46% contra 3 puntos y una grande (Mano Zurda 15 a 27,
   Levantamuertos 50 a 85) el 44-53%, pero a nivel 50 quien vive de mañas sube del 70 al 77% contra quien solo sube puntos.

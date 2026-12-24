@@ -26,6 +26,7 @@ import type { BruteProfile } from '@camorra/shared';
 import { Arma } from '../art/Arma.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
+import { DejarManas } from '../DejarManas.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
 import { useManejo } from '../manejo.js';
@@ -189,6 +190,31 @@ export function LevelUpPage() {
     );
 
   const b = brute.data;
+  if ('dejarManas' in pending.data) {
+    if (b === undefined)
+      return (
+        <Pagina esperando>
+          <Esqueleto forma="lista" />
+        </Pagina>
+      );
+    return (
+      <Pagina volver={{ a: `/b/${slug}`, texto: b.name }}>
+        <section className="subida">
+          <div className="subida-cabecera">
+            <Escenario
+              className="subida-escena"
+              alto={140}
+              figuras={[{ appearance: b.appearance, slug: b.slug, weapon: armaVisible(b.weapons) }]}
+            />
+            <h1 className="cartel subida-titulo">Tus mañas</h1>
+          </div>
+          <div className="subida-opciones">
+            <DejarManas brute={b} />
+          </div>
+        </section>
+      </Pagina>
+    );
+  }
   const { level, armas, recibida } = pending.data;
   const cupo = cupoDeManas(level);
   // Mientras carga el ajuste, o si falla, cuentan las que irian prendidas sin el.

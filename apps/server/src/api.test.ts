@@ -2,11 +2,11 @@
  * Criterio de "listo" de la Fase 2: crear un luchador, pelear, subir de nivel y
  * ver el combate, solo con llamadas HTTP.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { xpForLevel } from '@camorra/engine';
+import { SKILLS, xpForLevel } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
 import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
@@ -1310,6 +1310,89 @@ describe('atuendos', () => {
     const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
     expect(res.status).toBe(200);
     expect(res.body.brute.appearance.outfit).toBe(f.nuevo);
+  });
+});
+
+describe('mañas de más al salir el motor 9', () => {
+  const seis = SKILLS.slice(0, 6).map((sk) => sk.id);
+  const cifras = { endurance: 8, strength: 5, agility: 7, speed: 3 };
+
+  /** Corre la parte de la migracion que marca a los que tienen de mas. */
+  async function migrar() {
+    const carpeta = new URL('../prisma/migrations/', import.meta.url);
+    const nombre = readdirSync(carpeta).find((d) => d.endsWith('_dejar_manas'));
+    const sql = readFileSync(new URL(`${nombre}/migration.sql`, carpeta), 'utf8');
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('INSERT INTO')));
+  }
+
+  async function cargado(prefix: string, skills = seis, level = 9) {
+    const f = await newFighter(prefix);
+    await prisma.brute.update({ where: { slug: f.slug }, data: { skills, level, ...cifras } });
+    return f;
+  }
+
+  const estado = async (f: { browser: Browser; slug: string }) => {
+    const { pendingLevelUp, pendingManas } = (await f.browser.call('GET', `/api/brutes/${f.slug}`))
+      .body;
+    return { pendingLevelUp, pendingManas };
+  };
+
+  it('la migración marca a los jugadores que pasan del cupo de su nivel, y a nadie más', async () => {
+    const pasa = await cargado('pasa');
+    const justo = await cargado('justo', seis.slice(0, 3));
+    const alto = await cargado('alto', seis.slice(0, 4), 25);
+    const bot = await crearBot(unique('botmanas'), 9);
+    await prisma.brute.update({ where: { slug: bot }, data: { skills: seis } });
+    await migrar();
+    expect(await estado(pasa)).toEqual({ pendingLevelUp: true, pendingManas: true });
+    expect(await estado(justo)).toEqual({ pendingLevelUp: false, pendingManas: false });
+    expect(await estado(alto)).toEqual({ pendingLevelUp: false, pendingManas: false });
+    expect(await prisma.levelUpChoice.count({ where: { brute: { slug: bot } } })).toBe(0);
+  });
+
+  it('no pelea hasta elegir, cobra los puntos una sola vez y solo elige su dueño', async () => {
+    const f = await cargado('elige');
+    const otro = await newFighter('miron');
+    await migrar();
+    const url = `/api/brutes/${f.slug}`;
+    const quedan = seis.slice(3);
+
+    const pelea = await f.browser.call('POST', `${url}/fights`, { opponentSlug: otro.slug });
+    expect(pelea.status).toBe(409);
+    expect((await f.browser.call('GET', `${url}/level-up`)).body).toEqual({ dejarManas: true });
+    expect((await f.browser.call('POST', `${url}/level-up`, { choiceIndex: 0 })).status).toBe(409);
+    expect((await otro.browser.call('POST', `${url}/manas`, { quedan })).status).toBe(403);
+    // Una eleccion mala no gasta nada.
+    const mala = await f.browser.call('POST', `${url}/manas`, { quedan: seis.slice(0, 2) });
+    expect(mala.status).toBe(400);
+
+    const dos = await Promise.all([
+      f.browser.call('POST', `${url}/manas`, { quedan }),
+      f.browser.call('POST', `${url}/manas`, { quedan }),
+    ]);
+    expect(dos.map((r) => r.status).sort()).toEqual([200, 409]);
+    const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: f.slug } });
+    expect(ahora.skills).toEqual(quedan);
+    expect(ahora).toMatchObject({ endurance: 8, strength: 8, agility: 8, speed: 8 });
+    expect(await estado(f)).toEqual({ pendingLevelUp: false, pendingManas: false });
+  });
+
+  it('la mejora que ya tenía pendiente espera detrás', async () => {
+    const f = await cargado('ambas');
+    const options = [
+      { type: 'stat', gains: { strength: 3 } },
+      { type: 'weapon', id: 'cascote' },
+    ];
+    await prisma.levelUpChoice.create({
+      data: { brute: { connect: { slug: f.slug } }, level: 9, options },
+    });
+    await migrar();
+    const url = `/api/brutes/${f.slug}`;
+    expect((await f.browser.call('GET', `${url}/level-up`)).body).toEqual({ dejarManas: true });
+    const res = await f.browser.call('POST', `${url}/manas`, { quedan: seis.slice(0, 3) });
+    expect(res.body.brute).toMatchObject({ pendingLevelUp: true, pendingManas: false });
+    expect((await f.browser.call('GET', `${url}/level-up`)).body.options).toEqual(options);
+    expect((await f.browser.call('POST', `${url}/level-up`, { choiceIndex: 0 })).status).toBe(200);
   });
 });
 

@@ -7,6 +7,7 @@ import {
   armaSorpresa,
   createBrute,
   cupoDeManas,
+  dejarManas,
   growTo,
   manasActivas,
   normalizarManejo,
@@ -319,6 +320,38 @@ describe('cupo de manas (motor 9)', () => {
 
   it('caben 3, 4 desde el nivel 25 y 5 desde el 50', () => {
     expect([1, 24, 25, 49, 50, 100].map(cupoDeManas)).toEqual([3, 3, 4, 4, 5, 5]);
+  });
+
+  describe('dejarManas', () => {
+    const cifras = { endurance: 8, strength: 5, agility: 7, speed: 3 };
+    const seis = SKILLS.slice(0, 6).map((s) => s.id);
+    const b = { ...createBrute('Muchas'), ...cifras, level: 9, skills: seis };
+    const [uno = '', dos = '', tres = '', cuatro = ''] = seis;
+
+    it('se quedan las elegidas, en su orden, y 3 puntos por cada otra van a lo mas bajo', () => {
+      const next = dejarManas(b, [cuatro, dos, uno]);
+      expect(next?.skills).toEqual([uno, dos, cuatro]);
+      expect(next).toMatchObject({ endurance: 8, strength: 8, agility: 8, speed: 8 });
+      expect(b.skills).toHaveLength(6);
+      expect(b.speed).toBe(3);
+    });
+
+    it('no vale con menos, con mas, repetidas ni ajenas', () => {
+      expect(dejarManas(b, [uno, dos])).toBeNull();
+      expect(dejarManas(b, [uno, dos, tres, cuatro])).toBeNull();
+      expect(dejarManas(b, [uno, dos, dos])).toBeNull();
+      expect(dejarManas(b, [uno, dos, 'nada'])).toBeNull();
+    });
+
+    it('las elegidas quedan prendidas, y lo de las armas no se toca', () => {
+      const next = dejarManas({ ...b, manejo: { enCasa: [], punos: true, apagadas: [uno] } }, [
+        uno,
+        dos,
+        tres,
+      ]);
+      expect(next?.manejo).toEqual({ enCasa: [], punos: true });
+      expect(next && manasActivas(next)).toEqual([uno, dos, tres]);
+    });
   });
 
   it('con el cupo lleno siguen saliendo, menos, y otra vez como siempre al abrirse un hueco', () => {

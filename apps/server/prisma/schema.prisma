@@ -178,6 +178,9 @@ model LevelUpChoice {
   armas    String[] @default([])
   /// El arma que recibio por sorpresa a nivel 3. Ya la lleva: es para ensenarsela.
   recibida String?
+  /// Tenia mas manas de las que caben al salir el motor 9: antes de nada elige cuales se
+  /// quedan. `options` va vacia si no habia ademas una mejora pendiente.
+  dejarManas Boolean @default(false)
 
   createdAt DateTime @default(now())
 }

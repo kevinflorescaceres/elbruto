@@ -6,6 +6,7 @@ import { randomInt } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  dejarManas,
   actualizarRachas,
   addXp,
   applyLevelUpOption,
@@ -36,6 +37,7 @@ import {
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  manasBody,
   manejoSchema,
   reclutasSchema,
   type Reclutas,
@@ -699,6 +701,7 @@ export function registerRoutes(
     const { slug } = slugParams.parse(request.params);
     const row = await loadOwnBrute(request, slug);
     if (row.levelUpChoice === null) throw new HttpError(404, 'No tienes ninguna mejora pendiente');
+    if (row.levelUpChoice.dejarManas) return { dejarManas: true };
     const { level, options, armas, recibida } = row.levelUpChoice;
     return { level, options: parseOptions(options), armas, recibida };
   });
@@ -712,6 +715,9 @@ export function registerRoutes(
       const row = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
       if (row?.levelUpChoice == null)
         throw new HttpError(404, 'No tienes ninguna mejora pendiente');
+
+      if (row.levelUpChoice.dejarManas)
+        throw new HttpError(409, 'Antes tienes que elegir qué mañas se quedan. Recarga la página.');
 
       const { armas } = row.levelUpChoice;
       const arma = armaIndex === undefined ? undefined : armas[armaIndex];
@@ -730,6 +736,39 @@ export function registerRoutes(
       const saved = await tx.brute.update({
         where: { id: row.id },
         data: fuerzaYEquipo(updated),
+        include: bruteInclude,
+      });
+      return { brute: rowToProfile(saved) };
+    });
+  });
+
+  // --- Mañas: la eleccion unica de quien tenia mas de las que caben ---
+
+  app.post('/api/brutes/:slug/manas', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    const { quedan } = manasBody.parse(request.body);
+    const { id } = await loadOwnBrute(request, slug);
+
+    return prisma.$transaction(async (tx) => {
+      // Quita la marca lo primero: dos pestanas a la vez no cobran los puntos dos veces.
+      const { count } = await tx.levelUpChoice.updateMany({
+        where: { bruteId: id, dejarManas: true },
+        data: { dejarManas: false },
+      });
+      if (count === 0) throw new HttpError(409, 'Este peleón ya eligió sus mañas');
+
+      const row = await tx.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude });
+      const elegido = dejarManas(toEngineBrute(row), quedan);
+      if (elegido === null) throw new HttpError(400, 'Elige justo las mañas que caben');
+
+      // Detras puede haber una mejora de verdad: esa se queda esperando.
+      await tx.levelUpChoice.deleteMany({ where: { bruteId: id, options: { equals: [] } } });
+      const saved = await tx.brute.update({
+        where: { id },
+        data: {
+          ...fuerzaYEquipo(elegido),
+          ...(elegido.manejo && { manejo: asJson(elegido.manejo) }),
+        },
         include: bruteInclude,
       });
       return { brute: rowToProfile(saved) };

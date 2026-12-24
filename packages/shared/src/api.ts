@@ -63,6 +63,8 @@ export const bruteProfileSchema = statsSchema.extend({
   isBot: z.boolean(),
   fightsLeftToday: z.number().int().nonnegative(),
   pendingLevelUp: z.boolean(),
+  /** Lo que le espera es elegir que manas se quedan (las tenia de antes del motor 9). */
+  pendingManas: z.boolean().default(false),
   /** Creado antes de los atuendos y con uno nuevo: su dueno elige, una vez, si lo estrena. */
   pendingOutfit: z.boolean(),
   /** Cuando vuelven las peleas. ISO, para que el cliente cuente hacia atras. */
@@ -325,9 +327,16 @@ export const levelUpSchema = z.object({
   /** El arma que recibio por sorpresa al llegar a este nivel. Ya la lleva. */
   recibida: z.string().nullable(),
 });
+/** En vez de la mejora: antes tiene que elegir que manas se quedan. */
+export const pendienteSchema = z.union([z.object({ dejarManas: z.literal(true) }), levelUpSchema]);
 const indice = z.union([z.literal(0), z.literal(1)]);
 export const levelUpBody = z.object({ choiceIndex: indice, armaIndex: indice.optional() });
 export const levelUpResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/brutes/:slug/manas ---
+/** Las manas que se quedan. Las demas se cambian por puntos. */
+export const manasBody = z.object({ quedan: z.array(z.string().max(40)).max(10) });
+export const manasResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/outfit ---
 /** `new` estrena el atuendo que sale del nombre; `old` sigue con el jubón. */

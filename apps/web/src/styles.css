@@ -3677,6 +3677,17 @@ details.novedad-categoria[open] summary {
   margin-top: var(--e-6);
 }
 
+/* Lo que gana quien deja manas: las cifras que suben, en una linea. */
+.dejar-suben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-4);
+  margin: 0 0 var(--e-4);
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
 /* El arma que le toca sin elegir, a nivel 3: no es un boton, no lleva tarjeta. */
 .subida-recibida {
   display: flex;

@@ -849,7 +849,7 @@ export function Confirmar({
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
-  /** Que queda por hacer, si no se puede confirmar todavia: en el boton apagado no se leia. */
+  /** Que falta para poder confirmar (en el boton apagado no se leia), o que pasa si confirma. */
   falta?: string | undefined;
 }) {
   return (
