@@ -1,5 +1,6 @@
 /** Las cuentas de /como-se-juega. Salen del motor: la pagina no puede decir otra cosa que el juego. */
 import {
+  cupoDeManas,
   GIGANTE_DESDE,
   NIVELES_ARRIBA,
   tablasDelDia,
@@ -22,6 +23,11 @@ export const EXPERIENCIA = [
   { rival: 'Un nivel más', diferencia: 1 },
   { rival: `Un gigante (${GIGANTE_DESDE} o ${NIVELES_ARRIBA} más)`, diferencia: GIGANTE_DESDE },
 ].map((r) => ({ ...r, ganar: xp(r.diferencia, true), perder: xp(r.diferencia, false) }));
+
+/** Cuantas manas puede llevar y desde que nivel. */
+export const CUPOS_DE_MANAS = Array.from({ length: 100 }, (_, i) => i + 1)
+  .filter((n) => n === 1 || cupoDeManas(n) !== cupoDeManas(n - 1))
+  .map((desde) => ({ desde, cuantas: cupoDeManas(desde) }));
 
 interface PeleaEjemplo {
   rival: string;

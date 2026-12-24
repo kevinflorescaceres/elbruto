@@ -7,7 +7,7 @@
  *
  * Los numeros son valores iniciales: los ajusta `pnpm balance` (PLAN.md §6).
  */
-import type { Pet, Skill, Weapon } from './types.js';
+import type { Pet, Skill, Stat, Weapon, WeaponCategory } from './types.js';
 
 /**
  * Valores de partida de COMBATE.md §4.3 y §4.5, por categoria, con variacion
@@ -21,6 +21,19 @@ import type { Pet, Skill, Weapon } from './types.js';
  *   arrojadiza        70      7      0      normal
  */
 
+/**
+ * La estadistica que sube cada arma al recibirla (motor 9), segun su clase; cuanto, en
+ * `puntosDeArma`. Sin eso, cada arma costaba 3 puntos enteros y quien cogia armas perdia
+ * siempre: solo se empuna una a la vez.
+ */
+export const PUNTO_DE_ARMA: Readonly<Record<WeaponCategory, Stat>> = {
+  rapida: 'speed',
+  media: 'strength',
+  larga: 'endurance',
+  pesada: 'strength',
+  arrojadiza: 'agility',
+};
+
 /** Arma por defecto. No se ofrece al subir de nivel: todos pelean con ella. */
 export const FISTS: Weapon = {
   id: 'punos',
@@ -31,7 +44,9 @@ export const FISTS: Weapon = {
   damage: 6,
   accuracyBonus: 4,
   interval: 66,
-  comboRate: 12,
+  // 22 y no 12 (motor 9): que el nivel 1 sea a combos. Subir el dano acortaba la pelea y
+  // dejaba los punos casi como un arma.
+  comboRate: 22,
   strengthScale: 60,
   reach: 1,
   throwWeight: 0,
@@ -51,9 +66,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 19,
     strengthScale: 60,
     reach: 1,
-    throwWeight: 0,
+    throwWeight: 7,
     stock: null,
-    breakChance: 1,
+    breakChance: 8,
   },
   {
     id: 'puntilla',
@@ -65,9 +80,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 16,
     strengthScale: 62,
     reach: 1,
-    throwWeight: 0,
+    throwWeight: 13,
     stock: null,
-    breakChance: 1,
+    breakChance: 9,
   },
   // Medias: el termino medio en todo.
   {
@@ -80,9 +95,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 12,
     strengthScale: 75,
     reach: 1,
-    throwWeight: 0,
+    throwWeight: 7,
     stock: null,
-    breakChance: 2,
+    breakChance: 12,
   },
   {
     id: 'porra',
@@ -94,9 +109,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 8,
     strengthScale: 85,
     reach: 2,
-    throwWeight: 0,
+    throwWeight: 10,
     stock: null,
-    breakChance: 4,
+    breakChance: 14,
   },
   // Largas: alcance y contraataque.
   {
@@ -109,9 +124,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 7,
     strengthScale: 80,
     reach: 3,
-    throwWeight: 0,
+    throwWeight: 16,
     stock: null,
-    breakChance: 2,
+    breakChance: 12,
   },
   {
     id: 'chuzo',
@@ -123,9 +138,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 4,
     strengthScale: 95,
     reach: 4,
-    throwWeight: 0,
+    throwWeight: 16,
     stock: null,
-    breakChance: 5,
+    breakChance: 16,
   },
   {
     id: 'vara',
@@ -137,10 +152,10 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 6,
     strengthScale: 75,
     reach: 4,
-    throwWeight: 0,
+    throwWeight: 4,
     stock: null,
     // Madera verde y flexible: dobla antes de partirse.
-    breakChance: 1,
+    breakChance: 8,
   },
   // Pesadas: un golpe hace mucho, pero llega tarde y se ve venir.
   {
@@ -153,9 +168,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 110,
     reach: 2,
-    throwWeight: 0,
+    throwWeight: 18,
     stock: null,
-    breakChance: 30,
+    breakChance: 28,
   },
   {
     id: 'tranca',
@@ -167,12 +182,11 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 0,
     strengthScale: 130,
     reach: 2,
-    throwWeight: 0,
+    throwWeight: 6,
     stock: null,
-    breakChance: 8,
+    breakChance: 19,
   },
-  // La unica de mano que tambien se lanza: pega x1.25 al lanzarla, pero se queda
-  // en el suelo el resto del combate (motor 7).
+  // La que mas se lanza de las de mano (hasta el motor 9 era la unica).
   {
     id: 'hachuela',
     name: 'Hachuela',
@@ -183,9 +197,9 @@ export const WEAPONS: readonly Weapon[] = [
     comboRate: 9,
     strengthScale: 80,
     reach: 2,
-    throwWeight: 12,
+    throwWeight: 20,
     stock: null,
-    breakChance: 2,
+    breakChance: 12,
   },
   // Arrojadizas: solo se lanzan, traen un numero de tiros por combate (`stock`) y
   // el dano va con la mana. Las de un tiro revientan contra el rival.
@@ -262,7 +276,7 @@ export const SKILLS: readonly Skill[] = [
     id: 'callo-viejo',
     name: 'Callo Viejo',
     type: 'pasiva',
-    effect: { kind: 'armor', amount: 15 },
+    effect: { kind: 'armor', amount: 12 },
   },
   {
     id: 'pies-ligeros',
@@ -281,13 +295,13 @@ export const SKILLS: readonly Skill[] = [
     id: 'resuello',
     name: 'Segundo aire',
     type: 'pasiva',
-    effect: { kind: 'secondWind', below: 30, speed: 12 },
+    effect: { kind: 'secondWind', below: 30, speed: 8 },
   },
   {
     id: 'mano-zurda',
     name: 'Mano Zurda',
     type: 'pasiva',
-    effect: { kind: 'block', chance: 15 },
+    effect: { kind: 'block', chance: 12 },
   },
   {
     id: 'revire',
@@ -300,7 +314,7 @@ export const SKILLS: readonly Skill[] = [
     id: 'trago-largo',
     name: 'Levantamuertos',
     type: 'activa',
-    effect: { kind: 'heal', percent: 50 },
+    effect: { kind: 'heal', percent: 40 },
   },
   {
     // Se llamo Zurriagazo hasta el motor 8: en Chile no se entendia. El id se queda.
@@ -375,8 +389,8 @@ export const getPet = (id: string): Pet => required(PETS_BY_ID, id, 'Mascota');
 
 /**
  * La arrojadiza es municion: atacar es lanzarla, gasta `stock` y no se rompe por
- * impacto. Cualquier otra arma es de pelea, y que se lance o no lo dice su
- * `throwWeight` (hoy solo la Hachuela; con el tiempo, todas con su peso).
+ * impacto. Cualquier otra arma es de pelea, y cada cuanto se lanza lo dice su
+ * `throwWeight` (todas desde el motor 9; antes, solo la Hachuela).
  * `catalog.test.ts` fija que `stock` cuadra con la categoria.
  */
 export const soloSeLanza = (weapon: Weapon): boolean => weapon.category === 'arrojadiza';

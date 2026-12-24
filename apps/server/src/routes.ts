@@ -6,9 +6,11 @@ import { randomInt } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  dejarManas,
   actualizarRachas,
   addXp,
   applyLevelUpOption,
+  armasAElegir,
   chooseOutfit,
   RACHA_VISIBLE,
   rachaCortada,
@@ -23,6 +25,7 @@ import {
   rollLevelUpOptions,
   simulate,
   xpPorPelea,
+  type Brute,
   type LevelUpOption,
   xpExtraRivalDelDia,
 } from '@camorra/engine';
@@ -34,6 +37,7 @@ import {
   feedbackBody,
   levelUpBody,
   levelUpOptionSchema,
+  manasBody,
   manejoSchema,
   reclutasSchema,
   type Reclutas,
@@ -159,6 +163,20 @@ export async function loadOwnBrute(request: FastifyRequest, slug: string) {
 
 const parseOptions = (value: unknown): [LevelUpOption, LevelUpOption] =>
   z.tuple([levelUpOptionSchema, levelUpOptionSchema]).parse(value);
+
+/** Lo que cambia una mejora o un arma recibida, para guardarlo. */
+const fuerzaYEquipo = ({
+  endurance,
+  strength,
+  agility,
+  speed,
+  weapons,
+  skills,
+  pets,
+}: Brute): Pick<
+  Brute,
+  'endurance' | 'strength' | 'agility' | 'speed' | 'weapons' | 'skills' | 'pets'
+> => ({ endurance, strength, agility, speed, weapons, skills, pets });
 
 /**
  * Tope de denuncias y de opiniones por hora entre todos los jugadores. Cada una
@@ -631,6 +649,8 @@ export function registerRoutes(
           lastFightDay: today,
           // Al subir de nivel toca otro rival del dia: `rivalDeHoy` lo elige sin repetir a este.
           rivalDia: grown.levelsGained > 0 ? null : undefined,
+          // El arma por sorpresa del nivel 3 entra ya, con sus puntos.
+          ...(grown.arma !== null && fuerzaYEquipo(grown.brute)),
           ...rachas.a,
         },
       });
@@ -655,11 +675,14 @@ export function registerRoutes(
 
       if (grown.levelsGained > 0) {
         // addXp sube como mucho un nivel por pelea: nunca hay dos mejoras pendientes.
+        const armas = armasAElegir(grown.brute) ?? [];
         await tx.levelUpChoice.create({
           data: {
             bruteId: me.id,
             level: grown.brute.level,
-            options: asJson(rollLevelUpOptions(grown.brute)),
+            options: asJson(rollLevelUpOptions(grown.brute, armas)),
+            armas,
+            recibida: grown.arma,
           },
         });
       }
@@ -678,12 +701,14 @@ export function registerRoutes(
     const { slug } = slugParams.parse(request.params);
     const row = await loadOwnBrute(request, slug);
     if (row.levelUpChoice === null) throw new HttpError(404, 'No tienes ninguna mejora pendiente');
-    return { level: row.levelUpChoice.level, options: parseOptions(row.levelUpChoice.options) };
+    if (row.levelUpChoice.dejarManas) return { dejarManas: true };
+    const { level, options, armas, recibida } = row.levelUpChoice;
+    return { level, options: parseOptions(options), armas, recibida };
   });
 
   app.post('/api/brutes/:slug/level-up', async (request) => {
     const { slug } = slugParams.parse(request.params);
-    const { choiceIndex } = levelUpBody.parse(request.body);
+    const { choiceIndex, armaIndex } = levelUpBody.parse(request.body);
     await loadOwnBrute(request, slug);
 
     return prisma.$transaction(async (tx) => {
@@ -691,20 +716,58 @@ export function registerRoutes(
       if (row?.levelUpChoice == null)
         throw new HttpError(404, 'No tienes ninguna mejora pendiente');
 
+      if (row.levelUpChoice.dejarManas)
+        throw new HttpError(409, 'Antes tienes que elegir qué mañas se quedan. Recarga la página.');
+
+      const { armas } = row.levelUpChoice;
+      const arma = armaIndex === undefined ? undefined : armas[armaIndex];
+      // Tambien una pagina abierta de antes de que hubiera armas que elegir.
+      if (armas.length > 0 && arma === undefined)
+        throw new HttpError(400, 'Falta elegir el arma. Recarga la página y vuelve a probar.');
+
       const chosen = parseOptions(row.levelUpChoice.options)[choiceIndex];
-      const updated = applyLevelUpOption(toEngineBrute(row), chosen);
+      const brute = toEngineBrute(row);
+      // Primero el arma: si la mejora es otra, cuenta como una mas y trae los puntos que toca.
+      const armado =
+        arma === undefined ? brute : applyLevelUpOption(brute, { type: 'weapon', id: arma });
+      const updated = applyLevelUpOption(armado, chosen);
 
       await tx.levelUpChoice.delete({ where: { id: row.levelUpChoice.id } });
       const saved = await tx.brute.update({
         where: { id: row.id },
+        data: fuerzaYEquipo(updated),
+        include: bruteInclude,
+      });
+      return { brute: rowToProfile(saved) };
+    });
+  });
+
+  // --- Mañas: la eleccion unica de quien tenia mas de las que caben ---
+
+  app.post('/api/brutes/:slug/manas', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    const { quedan } = manasBody.parse(request.body);
+    const { id } = await loadOwnBrute(request, slug);
+
+    return prisma.$transaction(async (tx) => {
+      // Quita la marca lo primero: dos pestanas a la vez no cobran los puntos dos veces.
+      const { count } = await tx.levelUpChoice.updateMany({
+        where: { bruteId: id, dejarManas: true },
+        data: { dejarManas: false },
+      });
+      if (count === 0) throw new HttpError(409, 'Este peleón ya eligió sus mañas');
+
+      const row = await tx.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude });
+      const elegido = dejarManas(toEngineBrute(row), quedan);
+      if (elegido === null) throw new HttpError(400, 'Elige justo las mañas que caben');
+
+      // Detras puede haber una mejora de verdad: esa se queda esperando.
+      await tx.levelUpChoice.deleteMany({ where: { bruteId: id, options: { equals: [] } } });
+      const saved = await tx.brute.update({
+        where: { id },
         data: {
-          endurance: updated.endurance,
-          strength: updated.strength,
-          agility: updated.agility,
-          speed: updated.speed,
-          weapons: updated.weapons,
-          skills: updated.skills,
-          pets: updated.pets,
+          ...fuerzaYEquipo(elegido),
+          ...(elegido.manejo && { manejo: asJson(elegido.manejo) }),
         },
         include: bruteInclude,
       });

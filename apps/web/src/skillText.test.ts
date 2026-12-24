@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPet, getSkill, getWeapon, PETS, SKILLS } from '@camorra/engine';
-import { cadencia, describePet, describeSkill, describeWeapon } from './skillText.js';
+import { cadencia, describePet, describeSkill, describeWeapon, puntoDe } from './skillText.js';
 
 describe('describeSkill', () => {
   it('describe cada maña del catalogo con una frase acabada en punto', () => {
@@ -13,9 +13,9 @@ describe('describeSkill', () => {
 
   it('usa los numeros del catalogo y los nombres visibles de las aptitudes', () => {
     expect(describeSkill(getSkill('resuello'))).toBe(
-      'Por debajo del 30% de vida, +12 de Ritmo el resto de la pelea.',
+      'Por debajo del 30% de vida, +8 de Ritmo el resto de la pelea.',
     );
-    expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen un 15% menos');
+    expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen un 12% menos');
     expect(describeSkill(getSkill('revire'))).toContain('20%');
   });
 
@@ -31,7 +31,7 @@ describe('describeWeapon', () => {
     expect(describeWeapon(getWeapon('botija'))).toMatch(/ · un solo uso$/);
     expect(describeWeapon(getWeapon('cuchillos'))).toMatch(/ · 5 lanzamientos$/);
     expect(describeWeapon(getWeapon('banqueta'))).toMatch(/ · frágil$/);
-    expect(describeWeapon(getWeapon('hachuela'))).toMatch(/ · se puede lanzar$/);
+    expect(describeWeapon(getWeapon('hachuela'))).toMatch(/ · se lanza a menudo$/);
     expect(describeWeapon(getWeapon('chaira'))).toBe('Arma ligera · 6 de daño · muy rápida');
   });
 });
@@ -60,5 +60,13 @@ describe('cadencia', () => {
 
   it('por defecto sigue en femenino, como las armas', () => {
     expect(cadencia(80)).toBe('rápida');
+  });
+});
+
+describe('puntoDe', () => {
+  it('cada clase suma en lo suyo, y desde la tercera arma el doble', () => {
+    expect(puntoDe('tranca', [])).toBe('+1 de Fuerza');
+    expect(puntoDe('chaira', ['tranca'])).toMatch(/^\+1 de /);
+    expect(puntoDe('tranca', ['chaira', 'chuzo'])).toBe('+2 de Fuerza');
   });
 });

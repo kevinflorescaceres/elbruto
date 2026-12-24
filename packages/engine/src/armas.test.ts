@@ -245,10 +245,25 @@ group('lanzar (motor 7)', () => {
     expect(tiros).toBeGreaterThan(SEMILLAS);
   });
 
+  it('sin otra arma, o con «No la suelta», la de mano no se lanza nunca (motor 9)', () => {
+    let conOtra = 0;
+    for (let seed = 0; seed < SEMILLAS; seed++) {
+      const tira = (armas: string[], rotacion: 'nunca' | 'aveces'): boolean => {
+        const a = { ...peleon(armas, `arm-a-${seed}`), manejo: { enCasa: [], rotacion } };
+        const { log } = simulate(a, peleon([], `arm-b-${seed}`), seed);
+        return log.some((e) => e.type === 'throwWeapon' && e.id === 'A');
+      };
+      expect(tira(['puntilla'], 'aveces'), `semilla ${seed}`).toBe(false);
+      expect(tira(['puntilla', 'hachuela'], 'nunca'), `semilla ${seed}`).toBe(false);
+      if (tira(['puntilla', 'hachuela'], 'aveces')) conOtra += 1;
+    }
+    expect(conOtra).toBeGreaterThan(SEMILLAS / 5);
+  });
+
   it('la hachuela lanzada no se acerca, no se rompe y se queda en el suelo', () => {
     let lanzadas = 0;
     for (let seed = 0; seed < SEMILLAS; seed++) {
-      const { log } = combate(['hachuela'], seed);
+      const { log } = combate(['hachuela', 'jifero'], seed);
       const i = log.findIndex((e) => e.type === 'throwWeapon' && e.weapon === 'hachuela');
       if (i === -1) continue;
       lanzadas++;
@@ -265,7 +280,7 @@ group('lanzar (motor 7)', () => {
         `semilla ${seed}`,
       ).toBe(false);
     }
-    expect(lanzadas).toBeGreaterThan(SEMILLAS / 3);
+    expect(lanzadas).toBeGreaterThan(SEMILLAS / 5);
   });
 
   it('la hachuela lanzada pega mas que de un golpe en la mano', () => {
@@ -273,7 +288,7 @@ group('lanzar (motor 7)', () => {
     // Solo el primero: los del combo valen el 70% del anterior.
     const danos = { tiro: [] as number[], golpe: [] as number[] };
     for (let seed = 0; seed < SEMILLAS * 2; seed++) {
-      const { log } = combate(['hachuela'], seed);
+      const { log } = combate(['hachuela', 'jifero'], seed);
       log.forEach((e, i) => {
         if (e.type !== 'attack' || e.id !== 'A' || e.weapon !== 'hachuela') return;
         const lanzada = log[i - 1]?.type === 'throwWeapon';
@@ -292,7 +307,8 @@ group('lanzar (motor 7)', () => {
 group('eleccion de arma', () => {
   /** El arma con que sale A a pelear: la que la eleccion ve mejor. */
   const deSalida = (stats: Partial<Brute>, weapons: string[]): string => {
-    const a = { ...peleon(weapons, 'eleccion-a'), ...stats };
+    const manejo = { enCasa: [], partida: 'mejor' };
+    const a = { ...peleon(weapons, 'eleccion-a'), ...stats, manejo };
     const spawn = simulate(a, peleon([], 'eleccion-b'), 1).log.find(
       (e) => e.type === 'spawn' && e.id === 'A',
     );
@@ -308,6 +324,6 @@ group('eleccion de arma', () => {
   });
 });
 
-it('ENGINE_VERSION es 8', () => {
-  expect(ENGINE_VERSION).toBe(8);
+it('ENGINE_VERSION es 9', () => {
+  expect(ENGINE_VERSION).toBe(9);
 });

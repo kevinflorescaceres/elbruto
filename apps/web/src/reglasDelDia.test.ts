@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
-import { ATAQUES_DE_TABLA, xpForLevel } from '@camorra/engine';
-import { EJEMPLO, EXPERIENCIA, NIVEL_EJEMPLO, TOTAL } from './reglasDelDia.js';
+import { describe, expect, it } from 'vitest';
+import { ATAQUES_DE_TABLA, puntosDeArma, xpForLevel } from '@camorra/engine';
+import { CUPOS_DE_MANAS, EJEMPLO, EXPERIENCIA, NIVEL_EJEMPLO, TOTAL } from './reglasDelDia.js';
 
 // Si esto cambia, cambian las reglas: repasa tambien los textos de ComoSeJuega.tsx.
 it('la tabla de experiencia', () => {
@@ -33,4 +33,19 @@ it('el dia de ejemplo', () => {
 
 it('lo que se gana y no cuenta dice por que, y nada mas', () => {
   for (const p of EJEMPLO) expect(p.porque !== undefined, p.rival).toBe(p.gano && !p.cuenta);
+});
+
+describe('al subir de nivel', () => {
+  it('las mañas que caben, como lo cuenta la pagina', () => {
+    expect(CUPOS_DE_MANAS).toEqual([
+      { desde: 1, cuantas: 3 },
+      { desde: 25, cuantas: 4 },
+      { desde: 50, cuantas: 5 },
+    ]);
+  });
+
+  it('la pagina dice «las dos primeras» y «de la tercera en adelante»', () => {
+    const conArmas = (n: number) => puntosDeArma({ weapons: Array<string>(n).fill('') });
+    expect([0, 1, 2, 3].map(conArmas)).toEqual([1, 1, 2, 2]);
+  });
 });

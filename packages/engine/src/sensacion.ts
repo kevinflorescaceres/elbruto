@@ -2,12 +2,19 @@
  * Mide los objetivos de sensacion de COMBATE.md §3. Son objetivos propios del
  * proyecto, no datos de nadie: se ajustan las constantes hasta entrar en rango.
  */
-import { applyLevelUpOption, createBrute, growTo, puedePagar } from './brute.js';
+import {
+  applyLevelUpOption,
+  createBrute,
+  entregarArma,
+  growTo,
+  puedePagar,
+  rollLevelUpOptions,
+} from './brute.js';
 import { PETS, SKILLS, WEAPONS } from './catalog.js';
 import { mulberry32, pick, randInt, type Rng } from './prng.js';
-import { simulate } from './simulate.js';
-import { STATS } from './brute.js';
-import type { Brute, FightEvent, FightResult, LevelUpOption, Stat } from './types.js';
+import { simulate, simulateTeams } from './simulate.js';
+import { cabeOtraMana, STATS } from './brute.js';
+import type { Brute, FightEvent, FightResult, LevelUpOption, Rotacion, Stat } from './types.js';
 
 export interface Medida {
   nombre: string;
@@ -90,19 +97,35 @@ export function medirCombate(result: FightResult): Bruto {
 }
 
 /**
- * Cuanto debe durar un combate segun el nivel. Que se alargue al subir es
- * normal: hay mas vida, mas armas y mas manas en juego. 15 a 20 a nivel bajo
- * (COMBATE.md §3; con 20 a 40 el aviso saltaba sin nada que arreglar), y un
- * tramo mas largo desde el nivel 10 y otro desde el 20.
+ * Cuanto debe durar un combate segun el nivel (COMBATE.md §3), en acciones y en golpes
+ * para tumbar. Hasta el nivel 10, corto; desde ahi se alarga con cada tramo (motor 9),
+ * para que haya que usar varias armas. Hasta el motor 8 se pedia que no se alargara.
  */
-export function accionesObjetivo(level: number): { min: number; max: number } {
-  if (level >= 20) return { min: 19, max: 26 };
-  if (level >= 10) return { min: 17, max: 23 };
-  return { min: 15, max: 20 };
+const DURACION: readonly { desde: number; acciones: [number, number]; golpes: [number, number] }[] =
+  [
+    { desde: 100, acciones: [35, 55], golpes: [16, 27] },
+    { desde: 50, acciones: [26, 40], golpes: [13, 23] },
+    { desde: 30, acciones: [20, 31], golpes: [11, 18] },
+    { desde: 20, acciones: [17, 26], golpes: [9, 16] },
+    { desde: 15, acciones: [15, 23], golpes: [8, 14] },
+    { desde: 1, acciones: [14, 20], golpes: [6, 13] },
+  ];
+
+export function duracionObjetivo(level: number): {
+  acciones: [number, number];
+  golpes: [number, number];
+} {
+  const tramo = DURACION.find((t) => level >= t.desde);
+  if (tramo === undefined) throw new Error(`Nivel sin objetivo de duracion: ${level}`);
+  return tramo;
 }
 
-/** Combate entre dos luchadores del nivel dado, sin mascotas (COMBATE.md §3). */
-export function medir(combates: number, level: number): Medida[] {
+/**
+ * Combate entre dos luchadores del nivel dado, sin mascotas (COMBATE.md §3). Con
+ * `conBichos` cada uno lleva los que le hayan tocado al subir, como en el juego: los
+ * objetivos son los mismos, pero estan pensados para la pelea sin bichos.
+ */
+export function medir(combates: number, level: number, conBichos = false): Medida[] {
   const rng = mulberry32(0x5e5a);
   const suma: Bruto = {
     impactos: 0,
@@ -115,14 +138,22 @@ export function medir(combates: number, level: number): Medida[] {
     tope: false,
   };
   let topes = 0;
+  let vida = 0;
   let rachas = 0;
 
   for (let i = 0; i < combates; i++) {
     // growTo, no un `level` puesto a mano: si no, serian peleones de nivel 1 con
     // la vida de nivel 10 y las metricas no medirian nada real.
-    const a = { ...growTo(createBrute(`sens-${level}-${i}-a`), level, rng), pets: [] };
-    const b = { ...growTo(createBrute(`sens-${level}-${i}-b`), level, rng), pets: [] };
-    const m = medirCombate(simulate(a, b, randInt(rng, 0, 2 ** 30)));
+    const crecido = (lado: string): Brute => {
+      const brute = growTo(createBrute(`sens-${level}-${i}-${lado}`), level, rng);
+      return conBichos ? brute : { ...brute, pets: [] };
+    };
+    const a = crecido('a');
+    const b = crecido('b');
+    const r = simulate(a, b, randInt(rng, 0, 2 ** 30));
+    const m = medirCombate(r);
+    // Solo la de los peleones: los bichos traen su propia vida.
+    for (const e of r.log) if (e.type === 'spawn' && !e.isPet) vida += e.maxHp;
 
     suma.impactos += m.impactos;
     suma.acciones += m.acciones;
@@ -135,19 +166,29 @@ export function medir(combates: number, level: number): Medida[] {
   }
 
   const media = (v: number): number => v / combates;
+  const { acciones, golpes } = duracionObjetivo(level);
   return [
-    { nombre: 'impactos por combate', valor: media(suma.impactos), min: 12, max: 25, unidad: '' },
     {
-      nombre: 'acciones por combate',
-      valor: media(suma.acciones),
-      ...accionesObjetivo(level),
+      nombre: 'impactos por combate',
+      valor: media(suma.impactos),
+      min: golpes[0] * 2,
+      max: golpes[1] * 2,
       unidad: '',
     },
     {
-      nombre: 'dano medio por impacto',
-      valor: suma.impactos > 0 ? suma.dano / suma.impactos : 0,
-      min: 5,
-      max: 12,
+      nombre: 'acciones por combate',
+      valor: media(suma.acciones),
+      min: acciones[0],
+      max: acciones[1],
+      unidad: '',
+    },
+    {
+      // La vida media entre el dano medio de un impacto. Hasta el v2 se miraba el dano
+      // solo, en [5, 12]: sube con el nivel a la par que la vida y avisaba sin motivo.
+      nombre: 'golpes para tumbar',
+      valor: suma.dano > 0 ? vida / (2 * combates) / (suma.dano / suma.impactos) : 0,
+      min: golpes[0],
+      max: golpes[1],
       unidad: '',
     },
     {
@@ -179,16 +220,21 @@ export function medir(combates: number, level: number): Medida[] {
  * Victorias por categoria de arma, con AMBOS armados y con armas de distinta
  * clase. Medir "tener arma contra no tenerla" no sirve: a nivel 1 eso da 86%
  * para cualquier categoria, porque mide que un arma vale mas que una mania, no
- * que una categoria domine a otra.
+ * que una categoria domine a otra. Por encima del nivel 1 se les quitan las armas que
+ * tengan y se les da una sola: si llevaran varias no se sabria cual se mide.
  */
-export function porCategoria(combates: number): Map<string, { con: number; gana: number }> {
-  const rng = mulberry32(0xca7);
+export function porCategoria(
+  combates: number,
+  nivel = 1,
+  semilla = 0xca7,
+): Map<string, { con: number; gana: number }> {
+  const rng = mulberry32(semilla);
   const tabla = new Map<string, { con: number; gana: number }>();
 
   for (let i = 0; i < combates; i++) {
     // El nivel 1 empieza sin arma: se le pone una a cada uno para medir esto.
-    const a = armado(createBrute(`cat-${i}-a`), rng);
-    const b = armado(createBrute(`cat-${i}-b`), rng);
+    const a = armado(growTo(createBrute(`cat-${i}-a`), nivel, rng), rng);
+    const b = armado(growTo(createBrute(`cat-${i}-b`), nivel, rng), rng);
     const ganaA = simulate(a, b, randInt(rng, 0, 2 ** 30)).winner === 'A';
 
     for (const [brute, gano] of [
@@ -211,7 +257,7 @@ export function porCategoria(combates: number): Map<string, { con: number; gana:
 }
 
 const armado = (brute: Brute, rng: Rng): Brute =>
-  applyLevelUpOption(brute, { type: 'weapon', id: pick(rng, WEAPONS).id });
+  applyLevelUpOption({ ...brute, weapons: [] }, { type: 'weapon', id: pick(rng, WEAPONS).id });
 
 const categoriaDe = (id: string | undefined): string | undefined =>
   id === undefined ? undefined : WEAPONS.find((w) => w.id === id)?.category;
@@ -225,6 +271,30 @@ function puntosAlAzar(rng: Rng): LevelUpOption {
     STATS.filter((s) => s !== primera),
   );
   return { type: 'stat', gains: { [primera]: 2, [segunda]: 1 } };
+}
+
+/** Peleones que se prueban por combate: a nivel 20 casi todos llevan el cupo de manas lleno. */
+const INTENTOS = 20;
+
+/** Una mana que se quedaria apagada: medirla seria medir un nivel tirado. */
+const leSobra = (brute: Brute, opcion: LevelUpOption): boolean =>
+  opcion.type === 'skill' && !cabeOtraMana(brute);
+
+/**
+ * `growTo`, pero eligiendo el elemento (arma, mana o bicho) el `porcentaje` de las
+ * veces que se ofrece uno. `growTo` elige a cara o cruz, que es un supuesto: asi se ve
+ * si un veredicto depende de el.
+ */
+export function crecerEligiendo(brute: Brute, nivel: number, rng: Rng, porcentaje: number): Brute {
+  let next = brute;
+  while (next.level < nivel) {
+    // La primera opcion siempre es de puntos; la segunda puede ser un elemento.
+    const [puntos, otra] = rollLevelUpOptions(next);
+    const coge = randInt(rng, 1, 100) <= porcentaje && !leSobra(next, otra);
+    next = applyLevelUpOption(next, coge ? otra : puntos);
+    next = entregarArma({ ...next, level: next.level + 1 });
+  }
+  return next;
 }
 
 /**
@@ -242,6 +312,8 @@ export function frenteAPuntos(
   nivel: number,
   semilla = 0xe1e,
   ids: readonly string[] = IDS_DEL_CATALOGO,
+  /** Cada cuanto elige el elemento al crecer; sin el, a cara o cruz con `growTo`. */
+  eligeElemento?: number,
 ): Map<string, number> {
   const tabla = new Map<string, number>();
   for (const id of ids) {
@@ -249,11 +321,16 @@ export function frenteAPuntos(
     const opcion = opcionDe(id);
     let jugados = 0;
     let ganados = 0;
-    for (let i = 0; jugados < combates && i < combates * 3; i++) {
-      const base = growTo(createBrute(`elige-${nivel}-${i}`), nivel, rng);
+    for (let i = 0; jugados < combates && i < combates * INTENTOS; i++) {
+      const nuevo = createBrute(`elige-${nivel}-${i}`);
+      const base =
+        eligeElemento === undefined
+          ? growTo(nuevo, nivel, rng)
+          : crecerEligiendo(nuevo, nivel, rng, eligeElemento);
       if ([...base.weapons, ...base.skills, ...base.pets].includes(id)) continue;
       // Un bicho que no puede pagar no se le ofrece: medirlo seria medir una eleccion que no existe.
       if (opcion.type === 'pet' && !puedePagar(base, id)) continue;
+      if (leSobra(base, opcion)) continue;
       const con = applyLevelUpOption(base, opcion);
       const sin = applyLevelUpOption(base, puntosAlAzar(rng));
       // Lado alterno: el lado A no lleva ventaja, pero asi ni se plantea.
@@ -307,11 +384,12 @@ export function frenteAPuntosEnCampo(combates: number, nivel: number): Map<strin
     const opcion = opcionDe(id);
     let jugados = 0;
     let diferencia = 0;
-    for (let i = 0; jugados < combates && i < combates * 3; i++) {
+    for (let i = 0; jugados < combates && i < combates * INTENTOS; i++) {
       const base = growTo(createBrute(`campo-${nivel}-${i}`), nivel, rng);
       if ([...base.weapons, ...base.skills, ...base.pets].includes(id)) continue;
       // Un bicho que no puede pagar no se le ofrece: medirlo seria medir una eleccion que no existe.
       if (opcion.type === 'pet' && !puedePagar(base, id)) continue;
+      if (leSobra(base, opcion)) continue;
       const con = applyLevelUpOption(base, opcion);
       const sin = applyLevelUpOption(base, puntosAlAzar(rng));
       const rival = growTo(createBrute(`campo-rival-${nivel}-${i}`), nivel, rng);
@@ -328,19 +406,20 @@ export function frenteAPuntosEnCampo(combates: number, nivel: number): Map<strin
 }
 
 /**
- * Lo que vale UN punto de cada estadistica: el mismo peleon con y sin el punto,
- * contra el mismo rival al azar de su nivel y con la misma semilla. Devuelve los
- * puntos de victoria que gana. Sirve para ver si una estadistica vale mucho mas
- * que otra, que ninguna otra tabla mide.
+ * Lo que valen TRES puntos de cada estadistica, que es lo que se ofrece al subir: el
+ * mismo peleon con y sin ellos, contra el mismo rival al azar de su nivel y con la
+ * misma semilla. Devuelve los puntos de victoria que gana. Sirve para ver si una
+ * estadistica vale mucho mas que otra, que ninguna otra tabla mide. Hasta el v2 se
+ * sumaba uno solo: con ±3 de ruido y los topes, la diferencia casi no se veia.
  */
-export function valorDePunto(combates: number, nivel: number): Map<Stat, number> {
+export function valorDeTresPuntos(combates: number, nivel: number): Map<Stat, number> {
   const tabla = new Map<Stat, number>();
   for (const stat of STATS) {
     const rng = mulberry32(0x9e7 + nivel);
     let diferencia = 0;
     for (let i = 0; i < combates; i++) {
       const base = growTo(createBrute(`punto-${nivel}-${i}`), nivel, rng);
-      const mas = applyLevelUpOption(base, { type: 'stat', gains: { [stat]: 1 } });
+      const mas = applyLevelUpOption(base, { type: 'stat', gains: { [stat]: 3 } });
       const rival = growTo(createBrute(`punto-rival-${nivel}-${i}`), nivel, rng);
       const semilla = randInt(rng, 0, 2 ** 30);
       const aLaIzquierda = i % 2 === 0;
@@ -351,6 +430,123 @@ export function valorDePunto(combates: number, nivel: number): Map<Stat, number>
     tabla.set(stat, (diferencia / combates) * 100);
   }
   return tabla;
+}
+
+/**
+ * % de victorias de un peleon de `nivel` contra rivales `diferencia` niveles por
+ * encima (o por debajo, en negativo). El emparejamiento real cruza niveles
+ * (`puedeAtacar`), y las demas medidas solo comparan peleones del mismo.
+ */
+export function porDiferencia(combates: number, nivel: number, diferencia: number): number {
+  const rng = mulberry32(0xd1f + nivel * 100 + diferencia);
+  let ganados = 0;
+  for (let i = 0; i < combates; i++) {
+    const yo = growTo(createBrute(`dif-${nivel}-${i}`), nivel, rng);
+    const rival = growTo(createBrute(`dif-rival-${nivel}-${i}`), nivel + diferencia, rng);
+    if (gana(yo, rival, randInt(rng, 0, 2 ** 30), i % 2 === 0)) ganados += 1;
+  }
+  return (ganados / combates) * 100;
+}
+
+/**
+ * Como elige al subir de nivel un jugador con un plan: lo que busca, siempre que sale,
+ * y si no, puntos. `growTo` elige a cara o cruz, y asi no se ve si repetir la misma
+ * eleccion rompe el juego aunque cada elemento suelto sea justo.
+ */
+const ESTRATEGIAS: Readonly<Record<string, readonly LevelUpOption['type'][]>> = {
+  'solo puntos': [],
+  'arma si sale': ['weapon'],
+  // Solo si le cabe prendida: con el cupo lleno, cada mana de mas es un nivel tirado.
+  'mana si cabe': ['skill'],
+  'bicho si sale': ['pet'],
+  'nunca puntos si hay otra': ['weapon', 'skill', 'pet'],
+};
+
+/** % de victorias de cada estrategia contra peleones de su nivel que eligen al azar. */
+export function porEstrategia(combates: number, nivel: number): Map<string, number> {
+  const tabla = new Map<string, number>();
+  for (const [nombre, busca] of Object.entries(ESTRATEGIAS)) {
+    const rng = mulberry32(0xe57 + nivel);
+    let ganados = 0;
+    for (let i = 0; i < combates; i++) {
+      let yo = createBrute(`plan-${i}`);
+      while (yo.level < nivel) {
+        const [puntos, otra] = rollLevelUpOptions(yo);
+        const coge = busca.includes(otra.type) && !leSobra(yo, otra);
+        yo = applyLevelUpOption(yo, coge ? otra : puntos);
+        yo = entregarArma({ ...yo, level: yo.level + 1 });
+      }
+      const rival = growTo(createBrute(`plan-rival-${i}`), nivel, rng);
+      if (gana(yo, rival, randInt(rng, 0, 2 ** 30), i % 2 === 0)) ganados += 1;
+    }
+    tabla.set(nombre, (ganados / combates) * 100);
+  }
+  return tabla;
+}
+
+/** Lo que hace la rotacion con quien lleva dos armas o mas. */
+export interface EfectoRotacion {
+  /** % que gana «a veces» y «mucho» contra el mismo peleon con «nunca». */
+  aveces: number;
+  mucho: number;
+  /** % de peleas en las que quien rota a veces ataca con una sola arma. */
+  unaSola: number;
+}
+
+export function medirRotacion(combates: number, nivel: number): EfectoRotacion {
+  const rng = mulberry32(0x707a + nivel);
+  let [jugados, aveces, mucho, unaSola] = [0, 0, 0, 0];
+  for (let i = 0; jugados < combates && i < combates * 20; i++) {
+    const base = growTo(createBrute(`rota-${nivel}-${i}`), nivel, rng);
+    if (base.weapons.length < 2) continue;
+    const con = (rotacion: Rotacion): Brute => ({ ...base, manejo: { enCasa: [], rotacion } });
+    const semilla = randInt(rng, 0, 2 ** 30);
+    const aLaIzquierda = i % 2 === 0;
+    jugados += 1;
+    if (gana(con('mucho'), con('nunca'), semilla, aLaIzquierda)) mucho += 1;
+    const [a, b] = aLaIzquierda ? [con('aveces'), con('nunca')] : [con('nunca'), con('aveces')];
+    const r = simulate(a, b, semilla);
+    const yo = aLaIzquierda ? 'A' : 'B';
+    if (r.winner === yo) aveces += 1;
+    const usadas = new Set(
+      r.log.flatMap((e) => (e.type === 'attack' && e.id === yo ? [e.weapon] : [])),
+    );
+    // Los punos de quien se quedo sin arma, o la patada, no son otra arma.
+    usadas.delete('punos');
+    if (usadas.size <= 1) unaSola += 1;
+  }
+  const pct = (v: number): number => (v / jugados) * 100;
+  return { aveces: pct(aveces), mucho: pct(mucho), unaSola: pct(unaSola) };
+}
+
+/** La sensacion del 2v2, por combate. Sin objetivos: los de §3 son del 1v1. */
+export interface SensacionEquipos {
+  acciones: number;
+  impactos: number;
+  combo: number;
+  fallos: number;
+}
+
+export function medirEquipos(combates: number, nivel: number): SensacionEquipos {
+  const rng = mulberry32(0x2e2 + nivel);
+  const suma = { acciones: 0, impactos: 0, conCombo: 0, ataques: 0, fallados: 0 };
+  for (let i = 0; i < combates; i++) {
+    const uno = (n: string): Brute => growTo(createBrute(`eq-${nivel}-${i}-${n}`), nivel, rng);
+    const m = medirCombate(
+      simulateTeams([uno('a0'), uno('a1')], [uno('b0'), uno('b1')], randInt(rng, 0, 2 ** 30)),
+    );
+    suma.acciones += m.acciones;
+    suma.impactos += m.impactos;
+    suma.conCombo += m.conCombo;
+    suma.ataques += m.ataques;
+    suma.fallados += m.fallados;
+  }
+  return {
+    acciones: suma.acciones / combates,
+    impactos: suma.impactos / combates,
+    combo: (suma.conCombo / suma.acciones) * 100,
+    fallos: (suma.fallados / suma.ataques) * 100,
+  };
 }
 
 /** Lo que gana un peleon recien creado segun lo que le toco al crearlo. */

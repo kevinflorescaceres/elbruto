@@ -75,3 +75,50 @@ Al subir de motor, la historia va aquí y en esos dos archivos queda solo la reg
   dentro o por fuera. Repetir solo lo que salía fuera dejaba pasar lo que entraba por suerte: el Camote a nivel 8
   daba 35,4% al repetir con 3000 combates y 33,8% con 15000.
 - **Objetivo de acciones totales** (`combate.md` §3), de 20-40 a 15-20 a nivel 1.
+
+## Motor 9
+
+Para que valga la pena llevar varias armas. Con el motor 8, a nivel 10 el 43% de las peleas se hacían con una sola, y
+quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien cogía siempre mañas, el 78% a nivel 30.
+
+- **Manejo:** arma de partida, rotación y puños los elige el dueño. Antes, `drawWeapon` pedía siempre la mejor, que ya
+  estaba en la mano, y no se rotaba nunca. Sacar un arma gastaba el turno y descartaba la anterior.
+- **Rotar no bastaba:** daba variedad, pero coger armas solo mejoraba 2 o 3 puntos. Lo que lo arregló fue la
+  **sorpresa** (×1,3 al sacar) y, sobre todo, **1 punto con cada arma**: cada una costaba 3 y solo se empuña una.
+- **Rotura**, de 1-8% (30 la Banqueta) a 8-28%. Sola casi no mueve las victorias: hace más útil la segunda arma y peor
+  la primera. Se subió por variedad.
+- **Lanzar** cualquier arma: neutro en balance. Las dos condiciones evitan quedarse a puños sin haberlo elegido.
+- **Vida**, 8 por nivel desde el 11 (eran 3). Con 3 o 4 el balance era el mismo; cambia la duración (unos 48 s a nivel 30 y 61 s a nivel 50). El objetivo de no alargar la pelea con el nivel se quitó.
+- **Mañas:** sueltas eran justas hasta nivel 50; lo que rompía era acumularlas, y más en peleas largas. Se probó a bajar
+  Levantamuertos (50 a 35), Mano Zurda y Callo Viejo (15 a 10): a nivel 50 seguían ganando el 66%. Se optó por un cupo
+  (3, 4 desde el nivel 25, 5 desde el 50) y un punto medio: Levantamuertos 40, Mano Zurda y Callo Viejo 12.
+- **El cupo cuenta las prendidas**, no las que tienes: si te salen tres flojas, tiene que poder llegar la que esperas.
+  Cambiar una floja por una buena gana del 42 al 55% contra los 3 puntos (niveles 10 a 30, antes del recorte); coger
+  todas las que salen, el 17% a nivel 20. Por eso `growTo` no coge una que no le cabe, y la pantalla de subida lo avisa.
+- **Armas garantizadas a nivel 3 y 5.** Rotar no servía de nada a nivel bajo: a nivel 5 solo el 15% tenía dos armas.
+  Dar una pesada a nivel 3 descompensaba (56% entre peleones de una sola arma, y las demás 47-49%); a nivel 5 ya no
+  (52-53% las parejas con pesada, 46-48% las demás). El precio es un escalón: el de nivel 2 le gana al de 3 el 13% (era
+  el 25%), y el de 4 al de 5, el 20% (era el 28%).
+- **Partida al azar por defecto.** Con «la mejor», el 98% de las peleas a nivel 10 abría con la misma arma que la
+  anterior; al azar, el 32%, y las victorias no cambian.
+- **2 puntos desde la tercera arma.** Con 1, la 4.ª y la 5.ª ganaban el 43-46% contra los 3 puntos; con 2, el 47-53%.
+  Dar 2 con todas hundía a quien solo sube puntos (35% a nivel 20).
+- **Peso desde la tercera**, de 10 a 17. Quitar la rebaja (35), antes de la entrega y de los 2 puntos, dejaba a quien
+  coge siempre armas en el 32% a nivel 30.
+- **Puños, combo de 12 a 22.** Subir el daño a 7 u 8 acortaba el nivel 1 y los dejaba casi como un arma (45-48%).
+- **Vida**, de `40 + 3 por nivel` a `50 + 4` hasta el nivel 10. Con todos armados, las peleas de nivel 3 a 10 bajaban a
+  11-12 acciones; ahora, 13-15. Va en la base de todos: solo desde el nivel 3 agrandaba el escalón con el 2.
+- **Combo por diferencia de ritmo**, como la esquiva. Con el ritmo propio solo, el 66% de las armas de mano estaba en el
+  tope de 45 a nivel 20 y el 93% a nivel 30: una Tranca encadenaba igual que un Afilador y el ritmo dejaba de valer.
+  Ahora encadena el 20-22% de los golpes que entran desde el nivel 10 (era el 30-36%). Bajar a 2 por punto solo retrasaba
+  el tope. Se probó a frenarlo con otra estadística del rival: Reflejos ya es la que más vale (18 puntos de victorias por 3
+  puntos a nivel 10, contra 9 de Aguante), y Aguante era la que mejor igualaba las cuatro, pero su nombre dice resistir
+  el golpe, no evitar el siguiente. Kevin eligió ritmo contra ritmo.
+- **Segundo Aire, de 12 a 8 de ritmo.** Con el combo por diferencia, sus 12 también le quitaban 36 puntos de combo al
+  rival: a nivel 1 ganaba el 66%. Con 8, el 58%, lo mismo que antes.
+- **Quien ya tenía más mañas de las que caben** (seis peleones el 2026-12-24) elige cuáles se quedan y gana 3 puntos por
+  cada una que deja (`dejarManas`). Sin compensar, el de seis mañas ganaba el 4% a su nivel. Darle los puntos sin
+  quitarle las mañas igualaba hasta el nivel 24, pero al 25 se le prendía una ya cobrada: el 67% contra quien eligió
+  puntos desde el principio, y el 78% a nivel 51.
+- **Mejorar mañas**, pendiente: una mejora pequeña da el 39-46% contra 3 puntos y una grande (Mano Zurda 15 a 27,
+  Levantamuertos 50 a 85) el 44-53%, pero a nivel 50 quien vive de mañas sube del 70 al 77% contra quien solo sube puntos.

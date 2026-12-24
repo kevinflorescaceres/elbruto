@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
   armasQueLleva,
+  cupoDeManas,
+  manasActivas,
   getPet,
   getSkill,
   getWeapon,
@@ -46,7 +48,14 @@ import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { Modal, useCerrarModalYa } from '../Modal.js';
-import { CuantasLleva, FalloAlGuardar, LlevarArma, useManejo } from '../manejo.js';
+import {
+  ComoLasUsa,
+  CuantasLleva,
+  FalloAlGuardar,
+  LlevarArma,
+  LlevarMana,
+  useManejo,
+} from '../manejo.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
@@ -59,6 +68,12 @@ const EscenaFichaLienzo = lazy(() =>
 /** Px por unidad de dibujo de las piezas del armero y de los bichos de la perrera. */
 const ESCALA_ARMERO = 1.7;
 const ESCALA_PERRERA = 0.9;
+
+/** Lo que tiene, delante: entre lo que falta habia que ir a buscarlo. */
+const primeroLoSuyo = <T extends { id: string }>(catalogo: readonly T[], suyo: string[]): T[] => [
+  ...catalogo.filter((x) => suyo.includes(x.id)),
+  ...catalogo.filter((x) => !suyo.includes(x.id)),
+];
 
 function Denuncia({ slug, gender }: { slug: string; gender?: Gender }) {
   const [open, setOpen] = useState(false);
@@ -197,7 +212,11 @@ function Desafio({ rival }: { rival: BruteProfile }) {
       )}
       {!puedePelear(mio) && (
         <p className="ficha-con-aviso">
-          {mio.pendingLevelUp ? 'Tiene una mejora sin elegir.' : 'No le quedan peleas hoy.'}
+          {mio.pendingManas
+            ? 'Tiene que elegir sus mañas.'
+            : mio.pendingLevelUp
+              ? 'Tiene una mejora sin elegir.'
+              : 'No le quedan peleas hoy.'}
         </p>
       )}
       <Modal
@@ -395,11 +414,15 @@ export function BrutePage() {
             <p className="apagado">Comprobando…</p>
           ) : b.pendingLevelUp ? (
             <>
-              <p>Tienes una mejora sin elegir. Hasta que la elijas no puedes pelear.</p>
+              <p>
+                {b.pendingManas
+                  ? `Tienes ${b.skills.length} mañas y ahora caben ${cupoDeManas(b.level)}. Hasta que elijas cuáles se quedan no puedes pelear.`
+                  : 'Tienes una mejora sin elegir. Hasta que la elijas no puedes pelear.'}
+              </p>
               {/* Un enlace con forma de boton, no un boton dentro de un enlace: anidados
                     son dos paradas de tabulador y un lector de pantalla los anuncia dos veces. */}
               <Link to={`/b/${slug}/level-up`} className="boton principal">
-                Elegir mejora
+                {b.pendingManas ? 'Elegir mañas' : 'Elegir mejora'}
               </Link>
             </>
           ) : (
@@ -425,14 +448,18 @@ export function BrutePage() {
     </>
   );
 
+  // Con armas y sin marcarlos no cuentan: encendidos parecia que si.
+  const punosSinMarcar =
+    mine && b.weapons.length > 0 && manejo.manejo !== undefined && manejo.manejo.punos !== true;
   const armas = (
     <>
-      {mine && <CuantasLleva weapons={b.weapons} {...manejo} />}
+      {mine && <ComoLasUsa brute={b} {...manejo} />}
+      {mine && <CuantasLleva de="armas" brute={b} {...manejo} />}
       <ul className="armero">
         <li>
           <button
             type="button"
-            className="pieza-armero tiene"
+            className={`pieza-armero tiene${punosSinMarcar ? ' en-casa' : ''}`}
             aria-pressed={elegido('arma', 'punos')}
             aria-describedby="pista-arma-punos"
             onClick={() => tocar({ tipo: 'arma', id: 'punos', tiene: true })}
@@ -440,11 +467,14 @@ export function BrutePage() {
             <span className="pieza-dibujo">
               <Arma id="punos" escala={ESCALA_ARMERO} />
             </span>
-            <span className="pieza-nombre">Puños</span>
+            <span className="pieza-nombre">
+              Puños
+              {punosSinMarcar && <span className="pieza-en-casa">Solo sin arma</span>}
+            </span>
           </button>
           <Pista id="pista-arma-punos" texto={describeWeapon(getWeapon('punos'))} />
         </li>
-        {WEAPONS.map((w) => {
+        {primeroLoSuyo(WEAPONS, b.weapons).map((w) => {
           const tiene = b.weapons.includes(w.id);
           const enCasa = mine && tiene && (manejo.manejo?.enCasa.includes(w.id) ?? false);
           return (
@@ -473,28 +503,35 @@ export function BrutePage() {
     </>
   );
 
+  const prendidas =
+    mine && manejo.manejo !== undefined ? manasActivas({ ...b, manejo: manejo.manejo }) : b.skills;
   const manas = (
-    <ul className="baraja">
-      {SKILLS.map((sk) => {
-        const tiene = b.skills.includes(sk.id);
-        return (
-          <li key={sk.id}>
-            <button
-              type="button"
-              className={tiene ? 'naipe tiene' : 'naipe falta'}
-              aria-pressed={elegido('mana', sk.id)}
-              aria-describedby={`pista-mana-${sk.id}`}
-              onClick={() => tocar({ tipo: 'mana', id: sk.id, tiene })}
-            >
-              <span className="naipe-palo">{sk.type === 'pasiva' ? 'Pasiva' : 'Activa'}</span>
-              <span className="naipe-nombre">{sk.name}</span>
-              {!tiene && <span className="solo-lector"> (no la tiene)</span>}
-            </button>
-            <Pista id={`pista-mana-${sk.id}`} texto={describeSkill(sk)} />
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {mine && <CuantasLleva de="manas" brute={b} {...manejo} />}
+      <ul className="baraja">
+        {primeroLoSuyo(SKILLS, b.skills).map((sk) => {
+          const tiene = b.skills.includes(sk.id);
+          const apagada = tiene && !prendidas.includes(sk.id);
+          return (
+            <li key={sk.id}>
+              <button
+                type="button"
+                className={`naipe ${tiene ? 'tiene' : 'falta'}${apagada ? ' en-casa' : ''}`}
+                aria-pressed={elegido('mana', sk.id)}
+                aria-describedby={`pista-mana-${sk.id}`}
+                onClick={() => tocar({ tipo: 'mana', id: sk.id, tiene })}
+              >
+                <span className="naipe-palo">{sk.type === 'pasiva' ? 'Pasiva' : 'Activa'}</span>
+                <span className="naipe-nombre">{sk.name}</span>
+                {apagada && <span className="pieza-en-casa">Apagada</span>}
+                {!tiene && <span className="solo-lector"> (no la tiene)</span>}
+              </button>
+              <Pista id={`pista-mana-${sk.id}`} texto={describeSkill(sk)} />
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 
   const bichos = (
@@ -550,9 +587,7 @@ export function BrutePage() {
         setGesto(null);
       }}
       titulo="Armería"
-      bajada={
-        mine ? 'Lo que tienes y lo que te falta.' : `Lo que tiene ${b.name} y lo que le falta.`
-      }
+      bajada={mine ? undefined : `Lo que tiene ${b.name} y lo que le falta.`}
       className="modal-hoja armeria-modal"
     >
       <div className="pestanas" role="tablist" aria-label="Armería">
@@ -608,9 +643,24 @@ export function BrutePage() {
           )}
         </div>
         <div className="armeria-elegido">
-          <Cartela seleccion={seleccion} desde={desde} mio={mine} />
-          {mine && seleccion?.tipo === 'arma' && seleccion.tiene && seleccion.id !== 'punos' && (
+          <Cartela
+            seleccion={seleccion}
+            desde={desde}
+            mio={mine}
+            vacia={
+              mine && pestana === 'arma' && b.weapons.length > 0
+                ? 'Toca un arma para ver qué hace y elegir si la lleva.'
+                : mine && pestana === 'mana' && b.skills.length > 0
+                  ? 'Toca una maña para ver qué hace y elegir si la lleva.'
+                  : 'Toca una pieza para ver qué hace.'
+            }
+          />
+          {/* Sin armas, los punos no son una eleccion. */}
+          {mine && seleccion?.tipo === 'arma' && seleccion.tiene && b.weapons.length > 0 && (
             <LlevarArma id={seleccion.id} {...manejo} />
+          )}
+          {mine && seleccion?.tipo === 'mana' && seleccion.tiene && (
+            <LlevarMana id={seleccion.id} brute={b} {...manejo} />
           )}
           {mine && <FalloAlGuardar {...manejo} />}
         </div>
@@ -829,15 +879,17 @@ function Cartela({
   seleccion,
   desde,
   mio,
+  vacia,
 }: {
   seleccion: Seleccion | null;
   desde: DesdeFicha;
   mio: boolean;
+  vacia: string;
 }) {
   if (seleccion === null)
     return (
       <p className="cartela cartela-vacia" aria-live="polite">
-        Toca una pieza para ver qué hace.
+        {vacia}
       </p>
     );
 

@@ -24,7 +24,7 @@ import { GOLPE_VIEWBOX, golpeSvg } from './art/golpe.js';
 import { FilaRanking } from './FilaRanking.js';
 import { Destacadas } from './PortadaDiaria.js';
 import { textoTramo, tramoMasMovido } from './portada.js';
-import { describeWeapon } from './skillText.js';
+import { puntoDe } from './skillText.js';
 import { Boton, ESTADISTICAS } from './ui.js';
 
 const ROSCA = createBrute('Rosca la Brava', 'female');
@@ -50,7 +50,11 @@ const EJEMPLO = ((): { nivel: number; opciones: [LevelUpOption, LevelUpOption] }
 function textoOpcion(o: LevelUpOption): { titulo: string; detalle: string } {
   if (o.type === 'weapon') {
     const arma = getWeapon(o.id);
-    return { titulo: arma.name, detalle: describeWeapon(arma) };
+    // Corto: con la descripcion entera, en el movil se salia del recuadro.
+    return {
+      titulo: arma.name,
+      detalle: `${arma.damage} de daño · ${puntoDe(arma.id, ROSCA.weapons)}`,
+    };
   }
   if (o.type !== 'stat') return { titulo: '', detalle: '' };
   const titulo = Object.entries(o.gains)

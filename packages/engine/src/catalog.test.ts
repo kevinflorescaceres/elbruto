@@ -23,9 +23,10 @@ group('armas que se gastan', () => {
       expect(w.throwWeight, w.id).toBeGreaterThanOrEqual(0);
     }
     expect(FISTS.throwWeight).toBe(0);
-    // Hoy solo la Hachuela se lanza entre las de mano.
-    const deMano = WEAPONS.filter((w) => !soloSeLanza(w) && w.throwWeight > 0);
-    expect(deMano.map((w) => w.id)).toEqual(['hachuela']);
+    // Todas se lanzan (motor 9), y la Hachuela la que mas.
+    const deMano = WEAPONS.filter((w) => !soloSeLanza(w));
+    expect(deMano.every((w) => w.throwWeight > 0)).toBe(true);
+    expect(getWeapon('hachuela').throwWeight).toBe(Math.max(...deMano.map((w) => w.throwWeight)));
   });
 
   it('breakChance va de 0 a 100', () => {
@@ -38,7 +39,8 @@ group('armas que se gastan', () => {
   it('la banqueta es la mas fragil y la vara de las que menos', () => {
     const max = Math.max(...WEAPONS.map((w) => w.breakChance));
     expect(getWeapon('banqueta').breakChance).toBe(max);
-    expect(getWeapon('vara').breakChance).toBeLessThanOrEqual(1);
+    const deMano = WEAPONS.filter((w) => !soloSeLanza(w)).map((w) => w.breakChance);
+    expect(getWeapon('vara').breakChance).toBe(Math.min(...deMano));
   });
 
   it('la botija y la garrafa son de un solo uso, los cuchillos de cinco', () => {

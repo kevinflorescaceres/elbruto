@@ -7,7 +7,13 @@
  * Vive en su propio archivo porque necesita `simulate`, que ya importa de
  * `brute.ts`: meterlo alli seria una importacion circular.
  */
-import { applyLevelUpOption, createBrute, growTo, rollLevelUpOptions } from './brute.js';
+import {
+  applyLevelUpOption,
+  createBrute,
+  entregarArma,
+  growTo,
+  rollLevelUpOptions,
+} from './brute.js';
 import { hashString, mulberry32, randInt, type Rng } from './prng.js';
 import { simulate } from './simulate.js';
 import type { Brute } from './types.js';
@@ -50,10 +56,9 @@ export function growBot(brute: Brute, targetLevel: number, rng: Rng): Brute {
     if (!rivales.has(level)) rivales.set(level, rivalesDeNivel(level));
     const contra = rivales.get(level) ?? [];
 
-    const [a, b] = rollLevelUpOptions(next).map((option) => ({
-      ...applyLevelUpOption(next, option),
-      level,
-    }));
+    const [a, b] = rollLevelUpOptions(next).map((option) =>
+      entregarArma({ ...applyLevelUpOption(next, option), level }),
+    );
     if (a === undefined || b === undefined) break;
     // A igualdad, la primera: es la de estadistica, la que nunca estorba.
     next = victorias(b, contra, rng) > victorias(a, contra, rng) ? b : a;

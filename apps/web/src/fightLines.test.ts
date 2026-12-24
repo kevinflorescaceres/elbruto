@@ -71,6 +71,16 @@ group('describe', () => {
     weapon: 'cascote',
   });
 
+  it('soltar un arma al cambiar no es romperla', () => {
+    const suelta: FightEvent = {
+      type: 'weaponLost',
+      id: 'A',
+      weapon: 'verduguillo',
+      reason: 'soltada',
+    };
+    expect(describe(suelta, nameOf)).toBe('Rufo suelta Pica.');
+  });
+
   it('weaponLost rota y agotada tienen su frase', () => {
     const rota: FightEvent = { type: 'weaponLost', id: 'A', weapon: 'banqueta', reason: 'rota' };
     const agotada: FightEvent = {

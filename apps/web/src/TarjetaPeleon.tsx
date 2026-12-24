@@ -52,9 +52,11 @@ export function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
       <div className="peleon-estado">
         {brute.pendingLevelUp ? (
           <>
-            <span className="aviso">Mejora pendiente</span>
+            <span className="aviso">
+              {brute.pendingManas ? 'Mañas por elegir' : 'Mejora pendiente'}
+            </span>
             <Link to={`/b/${brute.slug}/level-up`} className="boton principal">
-              Elegir mejora
+              {brute.pendingManas ? 'Elegir mañas' : 'Elegir mejora'}
             </Link>
           </>
         ) : quedan > 0 ? (

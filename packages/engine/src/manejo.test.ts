@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { applyLevelUpOption, armasQueLleva, createBrute, normalizarManejo } from './brute.js';
+import {
+  applyLevelUpOption,
+  armasQueLleva,
+  createBrute,
+  maxHpFor,
+  normalizarManejo,
+} from './brute.js';
 import { simulate, simulateTeams } from './simulate.js';
-import type { Brute } from './types.js';
+import { validateLog } from './validate.js';
+import type { Brute, FightEvent, ManejoArmas } from './types.js';
 
 const conArmas = (nombre: string, weapons: string[]): Brute => ({
   ...createBrute(nombre),
@@ -62,10 +69,208 @@ describe('armas en casa', () => {
 });
 
 describe('normalizarManejo', () => {
+  it('empezar con algo que no lleva es empezar con la mejor', () => {
+    const b = conArmas('Normal', ['chaira', 'vara']);
+    const partida = (p: string, punos = false) =>
+      normalizarManejo(b, { enCasa: ['vara'], partida: p, punos }).partida;
+    expect(['azar', 'mejor', 'chaira'].map((p) => partida(p))).toEqual(['azar', 'mejor', 'chaira']);
+    // Ajena, en casa y los punos sin activar.
+    expect(['tranca', 'vara', 'punos'].map((p) => partida(p))).toEqual(['mejor', 'mejor', 'mejor']);
+    expect(partida('punos', true)).toBe('punos');
+  });
+
   it('quita lo que no tiene y lo repetido', () => {
     const b = conArmas('Normal', ['chaira', 'vara']);
     expect(normalizarManejo(b, { enCasa: ['vara', 'tranca', 'vara', 'nada'] })).toEqual({
       enCasa: ['vara'],
     });
+  });
+});
+
+const SEMILLAS = 300;
+const conManejo = (weapons: string[], manejo: Partial<ManejoArmas>): Brute => ({
+  ...conArmas('Rotador', weapons),
+  // Mucha vida: que de tiempo a rotar.
+  endurance: 40,
+  skills: [],
+  manejo: { enCasa: [], ...manejo },
+});
+const pelea = (b: Brute, seed: number): FightEvent[] => {
+  const r = simulate(b, rival, seed);
+  expect(validateLog(r), `semilla ${seed}`).toEqual([]);
+  return r.log;
+};
+const armaInicial = (log: FightEvent[]): string | undefined =>
+  log.flatMap((e) => (e.type === 'spawn' && e.id === 'A' ? [e.weapon] : []))[0];
+const saca = (log: FightEvent[]): string[] =>
+  log.flatMap((e) => (e.type === 'drawWeapon' && e.id === 'A' ? [e.weapon] : []));
+
+describe('arma de partida (motor 9)', () => {
+  it('empieza con la elegida, o con la mejor si ya no la lleva', () => {
+    const armas = ['chaira', 'vara', 'tranca'];
+    const mejor = armaInicial(pelea(conManejo(armas, { partida: 'mejor' }), 1));
+    for (const id of armas) {
+      expect(armaInicial(pelea(conManejo(armas, { partida: id }), 1))).toBe(id);
+      const enCasa = { partida: id, enCasa: [id] };
+      expect(armaInicial(pelea(conManejo(armas, enCasa), 1))).not.toBe(id);
+    }
+    expect(armaInicial(pelea(conManejo(armas, { partida: 'chuzo' }), 1))).toBe(mejor);
+    // Los punos, solo si estan activos.
+    expect(armaInicial(pelea(conManejo(armas, { partida: 'punos' }), 1))).toBe(mejor);
+    expect(armaInicial(pelea(conManejo(armas, { partida: 'punos', punos: true }), 1))).toBe(
+      'punos',
+    );
+  });
+
+  it('sin ajuste empieza con una al azar', () => {
+    const b = conArmas('Sin Ajuste', ['chaira', 'vara']);
+    const vistas = new Set(Array.from({ length: 60 }, (_, s) => armaInicial(pelea(b, s))));
+    expect(vistas).toEqual(new Set(['chaira', 'vara']));
+  });
+
+  it('al azar salen todas las que lleva, y los punos solo si estan activos', () => {
+    const vistas = (punos: boolean): Set<string | undefined> => {
+      const b = conManejo(['chaira', 'vara'], { partida: 'azar', punos });
+      return new Set(Array.from({ length: 60 }, (_, s) => armaInicial(pelea(b, s))));
+    };
+    expect(vistas(false)).toEqual(new Set(['chaira', 'vara']));
+    expect(vistas(true)).toEqual(new Set(['chaira', 'vara', 'punos']));
+    expect(armaInicial(pelea(conManejo([], { partida: 'azar' }), 1))).toBe('punos');
+  });
+});
+
+describe('rotacion (motor 9)', () => {
+  const cambios = (rotacion: ManejoArmas['rotacion']): number => {
+    let n = 0;
+    for (let s = 0; s < SEMILLAS; s++)
+      n += saca(pelea(conManejo(['chaira', 'puntilla', 'jifero'], { rotacion }), s)).length;
+    return n;
+  };
+
+  it('mucho rota mas que a veces, que es lo de por defecto', () => {
+    expect(cambios('mucho')).toBeGreaterThan(cambios('aveces'));
+    expect(cambios(undefined)).toBe(cambios('aveces'));
+  });
+
+  it('nunca solo saca otra cuando se queda sin arma', () => {
+    let repone = 0;
+    for (let s = 0; s < SEMILLAS; s++) {
+      let mano = '';
+      for (const e of pelea(
+        conManejo(['banqueta', 'jifero', 'chaira'], { rotacion: 'nunca' }),
+        s,
+      )) {
+        if (e.type === 'spawn' && e.id === 'A') mano = e.weapon;
+        if (e.type === 'weaponLost' && e.id === 'A') {
+          expect(e.reason).not.toBe('soltada');
+          mano = 'punos';
+        }
+        if (e.type !== 'drawWeapon' || e.id !== 'A') continue;
+        expect(mano, `semilla ${s}`).toBe('punos');
+        mano = e.weapon;
+        repone += 1;
+      }
+    }
+    expect(repone).toBeGreaterThan(20);
+  });
+
+  it('la larga y la pesada caen al suelo y no vuelven; las demas se guardan', () => {
+    let vuelven = 0;
+    const sueltas = new Set<string>();
+    for (let s = 0; s < SEMILLAS; s++) {
+      const log = pelea(
+        conManejo(['chaira', 'jifero', 'vara', 'tranca'], { rotacion: 'mucho' }),
+        s,
+      );
+      const suelo = new Set<string>();
+      for (const e of log) {
+        if (e.type === 'weaponLost' && e.id === 'A') {
+          suelo.add(e.weapon);
+          if (e.reason === 'soltada') sueltas.add(e.weapon);
+        }
+        if (e.type === 'drawWeapon' && e.id === 'A') expect(suelo.has(e.weapon)).toBe(false);
+      }
+      const sacadas = saca(log);
+      if (new Set(sacadas).size < sacadas.length) vuelven += 1;
+    }
+    expect(sueltas).toEqual(new Set(['vara', 'tranca']));
+    expect(vuelven).toBeGreaterThan(20);
+  });
+
+  it('sacar y atacar van en el mismo turno', () => {
+    for (let s = 0; s < SEMILLAS; s++) {
+      const log = pelea(conManejo(['chaira', 'cuchillos', 'vara'], { rotacion: 'mucho' }), s);
+      log.forEach((e, i) => {
+        if (e.type !== 'drawWeapon') return;
+        const ataque = log.slice(i + 1).find((x) => x.type !== 'move');
+        expect(ataque, `semilla ${s}`).toMatchObject({ id: e.id, weapon: e.weapon });
+        expect(['attack', 'throwWeapon']).toContain(ataque?.type);
+      });
+    }
+  });
+
+  it('una arrojadiza guardada conserva sus tiros gastados', () => {
+    for (let s = 0; s < SEMILLAS; s++) {
+      const log = pelea(conManejo(['cascote', 'chaira'], { rotacion: 'mucho' }), s);
+      const tiros = log.filter(
+        (e) => e.type === 'throwWeapon' && e.id === 'A' && e.weapon === 'cascote',
+      );
+      expect(tiros.length, `semilla ${s}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('los punos activos entran en la rotacion y no se pierden nunca', () => {
+    let aPunos = 0;
+    for (let s = 0; s < SEMILLAS; s++) {
+      const log = pelea(conManejo(['chaira'], { rotacion: 'mucho', punos: true }), s);
+      if (saca(log).includes('punos')) aPunos += 1;
+      expect(log.some((e) => e.type === 'weaponLost' && e.weapon === 'punos')).toBe(false);
+    }
+    expect(aPunos).toBeGreaterThan(20);
+  });
+});
+
+describe('sorpresa al sacar un arma (motor 9)', () => {
+  it('el ataque con el que la saca pega mas que los demas con la misma', () => {
+    const danos = { saca: [] as number[], sigue: [] as number[] };
+    for (let s = 0; s < 1500; s++) {
+      const log = pelea(conManejo(['jifero', 'porra'], { rotacion: 'mucho' }), s);
+      log.forEach((e, i) => {
+        if (e.type !== 'attack' || e.id !== 'A' || e.weapon !== 'jifero') return;
+        const [previo, antes] = [log[i - 1], log[i - 2]];
+        const dano = log[i + 2];
+        if (previo?.type !== 'move' || dano?.type !== 'damage' || dano.id !== 'B') return;
+        danos[antes?.type === 'drawWeapon' ? 'saca' : 'sigue'].push(dano.amount);
+      });
+    }
+    const media = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(danos.saca.length).toBeGreaterThan(50);
+    expect(media(danos.saca) / media(danos.sigue)).toBeGreaterThan(1.15);
+  });
+});
+
+describe('el punto de cada arma (motor 9)', () => {
+  it('elegirla suma uno a la estadistica de su clase', () => {
+    const b = conArmas('Punto', []);
+    const con = applyLevelUpOption(b, { type: 'weapon', id: 'chaira' });
+    expect(con).toMatchObject({ weapons: ['chaira'], speed: b.speed + 1, strength: b.strength });
+  });
+
+  it('desde la tercera suma dos', () => {
+    const puntos = (tiene: string[]): number => {
+      const b = conArmas('Punto', tiene);
+      return applyLevelUpOption(b, { type: 'weapon', id: 'tranca' }).strength - b.strength;
+    };
+    expect(puntos(['chaira'])).toBe(1);
+    expect(puntos(['chaira', 'vara'])).toBe(2);
+    expect(puntos(['chaira', 'vara', 'porra', 'cascote'])).toBe(2);
+  });
+});
+
+describe('la vida por nivel (motor 9)', () => {
+  it('sube 4 por nivel hasta el 10 y 8 desde el 11', () => {
+    expect(maxHpFor(4, 1)).toBe(74);
+    expect(maxHpFor(4, 10) - maxHpFor(4, 9)).toBe(4);
+    expect(maxHpFor(4, 11) - maxHpFor(4, 10)).toBe(8);
   });
 });

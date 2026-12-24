@@ -24,10 +24,11 @@ import {
   fightListSchema,
   fightReplaySchema,
   levelUpResponse,
-  levelUpSchema,
+  manasResponse,
   manejoSchema,
   meSchema,
   okResponse,
+  pendienteSchema,
   nombrePropuestoSchema,
   opponentsSchema,
   outfitResponse,
@@ -167,9 +168,12 @@ export const api = {
     call(okResponse, '/push/suscripcion', post(pushSubscriptionBody.parse(sub))),
   bajaPush: (endpoint: string) => call(okResponse, '/push/baja', post({ endpoint })),
 
-  levelUp: (slug: string) => call(levelUpSchema, `/brutes/${slug}/level-up`),
-  chooseLevelUp: (slug: string, choiceIndex: 0 | 1) =>
-    call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex })),
+  levelUp: (slug: string) => call(pendienteSchema, `/brutes/${slug}/level-up`),
+  /** `armaIndex`, solo a nivel 5: cual de las dos armas se queda. */
+  chooseLevelUp: (slug: string, choiceIndex: 0 | 1, armaIndex?: 0 | 1) =>
+    call(levelUpResponse, `/brutes/${slug}/level-up`, post({ choiceIndex, armaIndex })),
+  dejarManas: (slug: string, quedan: string[]) =>
+    call(manasResponse, `/brutes/${slug}/manas`, post({ quedan })),
   chooseOutfit: (slug: string, keep: 'old' | 'new') =>
     call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
 

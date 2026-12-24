@@ -615,7 +615,7 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
     speed: {
       corto: 'actúas y encadenas más',
       largo:
-        'Actúas más a menudo: esperas menos entre una acción y la siguiente. Y encadenas más golpes seguidos (un 3% por punto).',
+        'Actúas más a menudo: esperas menos entre una acción y la siguiente. Y encadenas más golpes seguidos, contra el Ritmo del rival: cada punto que le sacas es un 3% más, y cada punto que te saca, un 3% menos.',
     },
   };
 
@@ -844,13 +844,17 @@ export function Confirmar({
   children,
   onClick,
   disabled,
+  falta,
 }: {
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  /** Que falta para poder confirmar (en el boton apagado no se leia), o que pasa si confirma. */
+  falta?: string | undefined;
 }) {
   return (
     <div className="confirmar">
+      <p role="status">{falta}</p>
       <Boton tipo="principal" onClick={onClick} disabled={disabled}>
         {children}
       </Boton>

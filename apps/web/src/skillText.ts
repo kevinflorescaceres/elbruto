@@ -1,10 +1,16 @@
 import type { Pet, Skill, Weapon, WeaponCategory } from '@camorra/engine';
-import { intervaloDeBicho } from '@camorra/engine';
+import { getWeapon, intervaloDeBicho, PUNTO_DE_ARMA, puntosDeArma } from '@camorra/engine';
 import { ESTADISTICAS } from './ui.js';
 
 const STAT_NAMES: Record<string, string> = Object.fromEntries(
   ESTADISTICAS.map(([etiqueta, campo]) => [campo, etiqueta]),
 );
+
+/** «+2 de Fuerza»: lo que suma esta arma a quien ya lleva `weapons`. */
+export function puntoDe(id: string, weapons: string[]): string {
+  const campo = PUNTO_DE_ARMA[getWeapon(id).category];
+  return `+${puntosDeArma({ weapons })} de ${STAT_NAMES[campo] ?? campo}`;
+}
 
 /**
  * Que hace una mania, en una frase. Sale del `effect` del motor, asi que si
@@ -70,6 +76,8 @@ export const CATEGORIA: Record<WeaponCategory, string> = {
   arrojadiza: 'arrojadiza',
 };
 
+/** A partir de este peso, avisa de que se lanza a menudo. */
+const SE_LANZA_MUCHO = 13;
 /** A partir de aqui un arma se rompe lo bastante como para avisar. */
 const FRAGIL = 15;
 
@@ -81,8 +89,9 @@ export function describeWeapon(weapon: Weapon): string {
     cadencia(weapon.interval),
   ];
   // De mano y lanzable: el jugador tiene que saber que puede quedarse sin ella.
-  // Cuando todas se lancen, esto avisara solo de las que se lanzan mucho.
-  if (weapon.category !== 'arrojadiza' && weapon.throwWeight > 0) partes.push('se puede lanzar');
+  // Desde el motor 9 se lanzan todas: solo avisa de las que se lanzan mucho.
+  if (weapon.category !== 'arrojadiza' && weapon.throwWeight >= SE_LANZA_MUCHO)
+    partes.push('se lanza a menudo');
   if (weapon.stock === 1) partes.push('un solo uso');
   else if (weapon.stock !== null) partes.push(`${weapon.stock} lanzamientos`);
   if (weapon.breakChance >= FRAGIL) partes.push('frágil');

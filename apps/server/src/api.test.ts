@@ -2,10 +2,11 @@
  * Criterio de "listo" de la Fase 2: crear un luchador, pelear, subir de nivel y
  * ver el combate, solo con llamadas HTTP.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { SKILLS, xpForLevel } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
 import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
@@ -467,6 +468,52 @@ describe('ciclo completo', () => {
     const history = await new Browser(app).call('GET', `/api/brutes/${mine.slug}/fights`);
     expect(history.body.fights.length).toBeGreaterThan(0);
     expect(history.body.fights[0].opponent.slug).toBe(theirs.slug);
+  });
+
+  /** Lo deja a un paso de subir desde `level` y pelea: gane o pierda, sube. */
+  async function subirDesde(level: number, weapons: string[]) {
+    const yo = await newFighter('armado');
+    const rival = await newFighter('saco');
+    const antes = await prisma.brute.update({
+      where: { slug: yo.slug },
+      data: { level, xp: xpForLevel(level) - 1, weapons },
+    });
+    await prisma.brute.update({ where: { slug: rival.slug }, data: { level } });
+    const res = await yo.browser.call('POST', `/api/brutes/${yo.slug}/fights`, {
+      opponentSlug: rival.slug,
+    });
+    expect(res.body.leveledUp).toBe(true);
+    const mejora = await yo.browser.call('GET', `/api/brutes/${yo.slug}/level-up`);
+    return { yo, antes, mejora: mejora.body, url: `/api/brutes/${yo.slug}/level-up` };
+  }
+  const suma = (b: Record<'endurance' | 'strength' | 'agility' | 'speed', number>) =>
+    b.endurance + b.strength + b.agility + b.speed;
+
+  it('al llegar a nivel 3 recibe un arma, ya puesta y con su punto', async () => {
+    const { yo, antes, mejora } = await subirDesde(2, []);
+    const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    expect(mejora.recibida).toBeTruthy();
+    expect(mejora.armas).toEqual([]);
+    expect(ahora.weapons).toEqual([mejora.recibida]);
+    expect(suma(ahora)).toBe(suma(antes) + 1);
+  });
+
+  it('al llegar a nivel 5 elige arma y mejora a la vez, y sin arma no se gasta nada', async () => {
+    const { yo, antes, mejora, url } = await subirDesde(4, ['porra']);
+    expect(mejora.recibida).toBeNull();
+    expect(mejora.armas).toHaveLength(2);
+
+    const sinArma = await yo.browser.call('POST', url, { choiceIndex: 0 });
+    expect(sinArma.status).toBe(400);
+    expect((await yo.browser.call('GET', url)).status).toBe(200);
+
+    const hecho = await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 });
+    expect(hecho.status).toBe(200);
+    const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
+    expect(ahora.weapons).toEqual(['porra', mejora.armas[1]]);
+    // Tres de la mejora y uno del arma, que es la segunda.
+    expect(suma(ahora)).toBe(suma(antes) + 4);
+    expect((await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 })).status).toBe(404);
   });
 
   it('el historial dice quien ataco', async () => {
@@ -1266,6 +1313,89 @@ describe('atuendos', () => {
   });
 });
 
+describe('mañas de más al salir el motor 9', () => {
+  const seis = SKILLS.slice(0, 6).map((sk) => sk.id);
+  const cifras = { endurance: 8, strength: 5, agility: 7, speed: 3 };
+
+  /** Corre la parte de la migracion que marca a los que tienen de mas. */
+  async function migrar() {
+    const carpeta = new URL('../prisma/migrations/', import.meta.url);
+    const nombre = readdirSync(carpeta).find((d) => d.endsWith('_dejar_manas'));
+    const sql = readFileSync(new URL(`${nombre}/migration.sql`, carpeta), 'utf8');
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('INSERT INTO')));
+  }
+
+  async function cargado(prefix: string, skills = seis, level = 9) {
+    const f = await newFighter(prefix);
+    await prisma.brute.update({ where: { slug: f.slug }, data: { skills, level, ...cifras } });
+    return f;
+  }
+
+  const estado = async (f: { browser: Browser; slug: string }) => {
+    const { pendingLevelUp, pendingManas } = (await f.browser.call('GET', `/api/brutes/${f.slug}`))
+      .body;
+    return { pendingLevelUp, pendingManas };
+  };
+
+  it('la migración marca a los jugadores que pasan del cupo de su nivel, y a nadie más', async () => {
+    const pasa = await cargado('pasa');
+    const justo = await cargado('justo', seis.slice(0, 3));
+    const alto = await cargado('alto', seis.slice(0, 4), 25);
+    const bot = await crearBot(unique('botmanas'), 9);
+    await prisma.brute.update({ where: { slug: bot }, data: { skills: seis } });
+    await migrar();
+    expect(await estado(pasa)).toEqual({ pendingLevelUp: true, pendingManas: true });
+    expect(await estado(justo)).toEqual({ pendingLevelUp: false, pendingManas: false });
+    expect(await estado(alto)).toEqual({ pendingLevelUp: false, pendingManas: false });
+    expect(await prisma.levelUpChoice.count({ where: { brute: { slug: bot } } })).toBe(0);
+  });
+
+  it('no pelea hasta elegir, cobra los puntos una sola vez y solo elige su dueño', async () => {
+    const f = await cargado('elige');
+    const otro = await newFighter('miron');
+    await migrar();
+    const url = `/api/brutes/${f.slug}`;
+    const quedan = seis.slice(3);
+
+    const pelea = await f.browser.call('POST', `${url}/fights`, { opponentSlug: otro.slug });
+    expect(pelea.status).toBe(409);
+    expect((await f.browser.call('GET', `${url}/level-up`)).body).toEqual({ dejarManas: true });
+    expect((await f.browser.call('POST', `${url}/level-up`, { choiceIndex: 0 })).status).toBe(409);
+    expect((await otro.browser.call('POST', `${url}/manas`, { quedan })).status).toBe(403);
+    // Una eleccion mala no gasta nada.
+    const mala = await f.browser.call('POST', `${url}/manas`, { quedan: seis.slice(0, 2) });
+    expect(mala.status).toBe(400);
+
+    const dos = await Promise.all([
+      f.browser.call('POST', `${url}/manas`, { quedan }),
+      f.browser.call('POST', `${url}/manas`, { quedan }),
+    ]);
+    expect(dos.map((r) => r.status).sort()).toEqual([200, 409]);
+    const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: f.slug } });
+    expect(ahora.skills).toEqual(quedan);
+    expect(ahora).toMatchObject({ endurance: 8, strength: 8, agility: 8, speed: 8 });
+    expect(await estado(f)).toEqual({ pendingLevelUp: false, pendingManas: false });
+  });
+
+  it('la mejora que ya tenía pendiente espera detrás', async () => {
+    const f = await cargado('ambas');
+    const options = [
+      { type: 'stat', gains: { strength: 3 } },
+      { type: 'weapon', id: 'cascote' },
+    ];
+    await prisma.levelUpChoice.create({
+      data: { brute: { connect: { slug: f.slug } }, level: 9, options },
+    });
+    await migrar();
+    const url = `/api/brutes/${f.slug}`;
+    expect((await f.browser.call('GET', `${url}/level-up`)).body).toEqual({ dejarManas: true });
+    const res = await f.browser.call('POST', `${url}/manas`, { quedan: seis.slice(0, 3) });
+    expect(res.body.brute).toMatchObject({ pendingLevelUp: true, pendingManas: false });
+    expect((await f.browser.call('GET', `${url}/level-up`)).body.options).toEqual(options);
+    expect((await f.browser.call('POST', `${url}/level-up`, { choiceIndex: 0 })).status).toBe(200);
+  });
+});
+
 describe('manejo de armas', () => {
   async function armado(prefix: string) {
     const f = await newFighter(prefix);
@@ -1288,6 +1418,40 @@ describe('manejo de armas', () => {
     // La Tranca no es suya: se descarta.
     expect(res.body).toEqual({ enCasa: ['verduguillo'] });
     expect((await f.browser.call('GET', url)).body).toEqual({ enCasa: ['verduguillo'] });
+  });
+
+  it('guarda con que empieza, cuanto rota y los punos, y la pelea lo usa', async () => {
+    const f = await armado('partida');
+    const b = await armado('rival');
+    const url = `/api/brutes/${f.slug}/manejo`;
+    const manejo = { enCasa: [], partida: 'punos', rotacion: 'nunca', punos: true };
+    expect((await f.browser.call('POST', url, manejo)).body).toEqual(manejo);
+    expect((await f.browser.call('GET', url)).body).toEqual(manejo);
+    // Un arma que no tiene no vale para empezar, y una rotacion inventada se rechaza.
+    const ajena = await f.browser.call('POST', url, { ...manejo, partida: 'tranca' });
+    expect(ajena.body.partida).toBe('mejor');
+    const mala = await f.browser.call('POST', url, { ...manejo, rotacion: 'siempre' });
+    expect(mala.status).toBe(400);
+
+    await f.browser.call('POST', url, manejo);
+    const pelea = await f.browser.call('POST', `/api/brutes/${f.slug}/fights`, {
+      opponentSlug: b.slug,
+    });
+    const { body } = await f.browser.call('GET', `/api/fights/${pelea.body.fightId}`);
+    expect(armasDe(body.log, 'A')[0]).toBe('punos');
+  });
+
+  it('apagar manas se guarda, y no caben mas de tres prendidas', async () => {
+    const f = await newFighter('manas');
+    const skills = ['callo-viejo', 'mano-zurda', 'revire', 'trago-largo'];
+    await prisma.brute.update({ where: { slug: f.slug }, data: { skills } });
+    const url = `/api/brutes/${f.slug}/manejo`;
+    // Prenderlas todas a la vez no cuela: la cuarta queda apagada.
+    const todas = await f.browser.call('POST', url, { enCasa: [], apagadas: [] });
+    expect(todas.body.apagadas).toEqual(['trago-largo']);
+    const cambio = { enCasa: [], apagadas: ['mano-zurda', 'zurriagazo'] };
+    expect((await f.browser.call('POST', url, cambio)).body.apagadas).toEqual(['mano-zurda']);
+    expect((await f.browser.call('GET', url)).body.apagadas).toEqual(['mano-zurda']);
   });
 
   it('solo lo ve y lo cambia su dueno, y la ficha publica no lo cuenta', async () => {

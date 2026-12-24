@@ -10,6 +10,8 @@
   (`apps/server/src/web.ts`), con el fichero de su página. Sin él la página se pinta igual, pero el servidor
   responde 404 y la dan por rota las vistas previas, los buscadores y los monitores (le pasó a `/glosario`).
   `web.test.ts` cruza las dos listas y falla si falta una; las rutas `/dev/` quedan fuera a propósito.
+- **«Cómo se juega» es el instructivo y va aparte de las novedades.** Si cambia un comportamiento que ahí se cuenta, o
+  que un jugador necesita saber, se corrige `pages/ComoSeJuega.tsx` en el mismo cambio, sin esperar a las novedades.
 - **Cada página, menos la portada, va en su trozo con `paginaAparte`** (`src/pagina.tsx`), no con `lazy` a
   secas: entrando directo, `lazy` pasa por la pantalla de espera y la página tarda unos 300 ms más.
 - **Explicar algo en una frase:** `PistaToque` (un sello, una cifra) o `Ayuda` (un «?»), de `PistaToque.tsx`: se abren al

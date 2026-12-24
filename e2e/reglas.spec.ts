@@ -16,6 +16,9 @@ test('las reglas se encuentran desde el menu y desde los «?»', async ({ page, 
   // Nada se sale por el lado en el telefono.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 
+  await page.getByRole('link', { name: 'Subir', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Al subir de nivel' })).toBeInViewport();
+
   await page.goto('/competencia');
   await page.getByRole('button', { name: 'Cómo se sube en la tabla' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Ver todas las reglas' }).click();

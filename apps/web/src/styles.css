@@ -1038,11 +1038,22 @@ time {
   bottom: 0;
   z-index: 1;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
   margin: var(--e-4) calc(var(--e-4) * -1) 0;
   padding: var(--e-3) var(--e-4);
   background: color-mix(in srgb, var(--papel) 92%, transparent);
   border-top: var(--borde) solid var(--tinta);
+}
+
+.confirmar p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirmar p:empty {
+  display: none;
 }
 
 .confirmar .boton {
@@ -3661,6 +3672,40 @@ details.novedad-categoria[open] summary {
   grid-template-columns: 1fr;
 }
 
+/* A nivel 5 van dos grupos: el segundo titulo se separa del primero. */
+.subida-opciones .rejilla + h2 {
+  margin-top: var(--e-6);
+}
+
+/* Lo que gana quien deja manas: las cifras que suben, en una linea. */
+.dejar-suben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-4);
+  margin: 0 0 var(--e-4);
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El arma que le toca sin elegir, a nivel 3: no es un boton, no lleva tarjeta. */
+.subida-recibida {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  margin-bottom: var(--e-6);
+  padding-bottom: var(--e-4);
+  border-bottom: 1px solid var(--linea);
+}
+
+.subida-recibida > .arma {
+  flex: none;
+}
+
+.subida-recibida p {
+  margin: 0;
+}
+
 .opcion {
   display: flex;
   align-items: center;
@@ -3688,6 +3733,11 @@ details.novedad-categoria[open] summary {
 .opcion-titulo {
   font-size: var(--t-h3);
   line-height: 1.2;
+}
+
+.opcion-aviso {
+  font-family: var(--letra-cuerpo);
+  font-size: var(--t-apoyo);
 }
 
 @media (min-width: 48rem) {
@@ -6648,12 +6698,13 @@ button.ficha-con strong {
 }
 
 @media (hover: hover) {
-  .pestana:hover {
+  /* Con :not(:disabled) para ganarle al boton comun, que la deja en letra clara. */
+  .pestana:hover:not(:disabled) {
     background: var(--papel);
     color: var(--tinta);
   }
 
-  .pestana[aria-selected='true']:hover {
+  .pestana[aria-selected='true']:hover:not(:disabled) {
     background: var(--papel-claro);
   }
 }
@@ -6672,6 +6723,11 @@ button.ficha-con strong {
  * anclado por el suelo, y si el texto hace la caja mas alta lo que crece es el cielo,
  * que es del color del fondo.
  */
+/* Con teclado, lo enfocado sube por encima del pie: con la casilla mide hasta unos 160 px. */
+.armeria-modal .modal-cuerpo {
+  scroll-padding-bottom: calc(160px + var(--e-4));
+}
+
 .armeria-pie {
   position: sticky;
   bottom: 0;
@@ -6722,6 +6778,11 @@ button.ficha-con strong {
   font-weight: 700;
 }
 
+.llevar-porque {
+  font-size: var(--t-apoyo);
+  font-weight: 400;
+}
+
 .fallo-manejo {
   margin: 0;
   padding: 0 var(--e-4) var(--e-2);
@@ -6735,6 +6796,171 @@ button.ficha-con strong {
 
 .cuantas-lleva p {
   margin: 0 0 var(--e-2);
+}
+
+/* Con que empieza y cuanto cambia: una frase que se abre, para no cargar la armeria. Cerrada es
+   una pieza que se pulsa, como las armas; abierta se queda quieta. */
+.como-las-usa {
+  margin-bottom: var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+  box-shadow: var(--sombra-pieza);
+  font-size: var(--t-apoyo);
+}
+
+.como-las-usa[open] {
+  box-shadow: none;
+}
+
+.como-las-usa:not([open]):active {
+  transform: translateY(2px);
+  box-shadow: var(--sombra-pieza-pulsada);
+}
+
+.como-las-usa summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  min-height: var(--toque);
+  padding: var(--e-2) var(--e-4) var(--e-2) var(--e-3);
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+
+.como-las-usa summary::-webkit-details-marker {
+  display: none;
+}
+
+.como-las-usa summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.como-las-usa[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.como-las-usa strong {
+  display: block;
+  font-family: var(--letra-titulo);
+  font-size: var(--t-cuerpo);
+}
+
+.como-frase {
+  color: var(--tinta-suave);
+}
+
+.como-opciones {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-3);
+  border-top: 1px solid var(--linea);
+}
+
+.como-las-usa fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.como-las-usa legend:not(.solo-lector) {
+  margin-bottom: var(--e-1);
+  padding: 0;
+  font-weight: 700;
+}
+
+.como-tramo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+}
+
+.como-tramo > label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--toque);
+  text-align: center;
+  cursor: pointer;
+}
+
+.como-tramo > label + label {
+  border-left: 1px solid var(--linea);
+}
+
+.como-tramo input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.como-tramo > label:has(:checked) {
+  background: var(--papel-hondo);
+  box-shadow: inset 0 -3px 0 var(--acento);
+  font-weight: 700;
+}
+
+.como-tramo > label:has(:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: -3px;
+}
+
+/* Las armas entre las que fija una: lista, no botones, para que no compita con las dos filas. */
+.como-cual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--e-3);
+}
+
+.como-cual label {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--toque);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.como-cual input {
+  flex: none;
+  width: var(--e-5);
+  height: var(--e-5);
+  margin: 0;
+  accent-color: var(--acento);
+}
+
+.como-las-usa p {
+  margin: calc(-1 * var(--e-1)) 0 0;
+  color: var(--tinta-suave);
+  font-size: var(--t-meta);
+}
+
+@media (hover: hover) {
+  .como-las-usa:not([open]):hover {
+    box-shadow: var(--sombra-pieza-alta);
+  }
+
+  .como-tramo > label:hover {
+    background: var(--papel-hondo);
+  }
+}
+
+@media (min-width: 48rem) {
+  .como-cual {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .armeria-pie .cartela {
@@ -6938,6 +7164,11 @@ body:has(main.ancha) .pie-suelto {
     var(--sombra-pieza);
 }
 
+.naipe .pieza-en-casa {
+  font-size: var(--t-marca);
+  text-align: center;
+}
+
 .naipe-palo {
   justify-self: start;
   padding-left: var(--e-1);
@@ -6989,7 +7220,8 @@ body:has(main.ancha) .pie-suelto {
 
 /* Suya, pero se queda en casa: sobre papel hondo y con el dibujo apagado. Conserva el
    borde entero: el discontinuo y la silueta negra son de lo que aun no tiene. */
-.pieza-armero.en-casa {
+.pieza-armero.en-casa,
+.naipe.en-casa {
   background: var(--papel-hondo);
   box-shadow: none;
 }
@@ -7033,7 +7265,8 @@ body:has(main.ancha) .pie-suelto {
   }
 
   /* En casa sigue apagada bajo el raton: el fondo claro es de las que lleva. */
-  .pieza-armero.en-casa:hover:not(:disabled) {
+  .pieza-armero.en-casa:hover:not(:disabled),
+  .naipe.en-casa:hover:not(:disabled) {
     background: var(--papel-hondo);
   }
 
@@ -7786,10 +8019,10 @@ body:has(main.ancha) .pie-suelto {
   max-width: 44rem;
 }
 
-/* Cuatro saltos en una fila a 360 px. */
+/* Cinco saltos en una fila a 360 px. */
 @media (max-width: 47.99rem) {
   .reglas .glosario-saltos {
-    gap: var(--e-3);
+    gap: 0 var(--e-2);
     font-size: var(--t-apoyo);
   }
 }

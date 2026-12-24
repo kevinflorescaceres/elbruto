@@ -2,9 +2,9 @@
  * Simulacion de combate. Pura y determinista: misma entrada, mismo log (PLAN.md §2).
  * El cliente solo reproduce el log; aqui se decide todo.
  */
-import { armasQueLleva, maxHpFor } from './brute.js';
+import { armasQueLleva, manasActivas, MANEJO_INICIAL, maxHpFor } from './brute.js';
 import { FISTS, getPet, getSkill, getWeapon, SKILLS, soloSeLanza } from './catalog.js';
-import { chance, clamp, mulberry32, randInt, weightedPick, type Rng } from './prng.js';
+import { chance, clamp, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
 import type {
   Brute,
   Combatant,
@@ -12,6 +12,7 @@ import type {
   FightResult,
   Pasivas,
   Pet,
+  Rotacion,
   Side,
   Skill,
   Weapon,
@@ -40,7 +41,13 @@ import type {
 // el arma larga y Revire), y la patada de la Zancadilla ni se esquiva ni se contesta.
 // Parar un golpe suma una parte de la fuerza (era solo Mano Zurda), y cada punto de
 // diferencia de agilidad vale 2,5 de esquiva y no 3.
-export const ENGINE_VERSION = 8;
+// 9: manejo de armas. El dueno elige con que empieza y cuanto rota; al rotar, las
+// largas y pesadas caen al suelo y las demas se guardan (antes se perdian todas), y
+// sacar un arma ya no gasta el turno: se saca y se ataca, y ese ataque pega x1,3. Todas
+// las armas se pueden lanzar si queda otra, y se rompen bastante mas. Cada arma trae un
+// punto de estadistica. La vida sube 5 mas por nivel desde el 11: peleas mas largas.
+// Las manas tienen cupo: 3, 4 desde el nivel 25 y 5 desde el 50.
+export const ENGINE_VERSION = 9;
 
 const MAX_TURNS = 500;
 
@@ -50,6 +57,12 @@ const MAX_COMBO_CHANCE = 45;
 const COMBO_FALLOFF = 0.7;
 /** Lanzar un arma de mano: un golpe de mas peso a cambio de quedarse sin ella. */
 const LANZAR_ARMA_DE_MANO = 1.25;
+/** Sacar un arma pilla al rival por sorpresa: ese ataque pega mas (motor 9). */
+const SORPRESA = 1.3;
+/** Peso de cambiar de arma con una en la mano, frente a 60 de atacar (motor 9). */
+const PESO_ROTAR: Readonly<Record<Rotacion, number>> = { nunca: 0, aveces: 14, mucho: 30 };
+/** Peso de echar mano de otra al quedarse sin arma. */
+const PESO_REPONER = 60;
 /** La mana de cada pasiva de disparo, para nombrarla en el log. */
 const SKILL_DE = {
   lastStand: skillDe('lastStand'),
@@ -147,7 +160,7 @@ export function combatStats(brute: Brute): CombatStats {
   let counter = 0;
   const actives: Skill[] = [];
 
-  for (const id of brute.skills) {
+  for (const id of manasActivas(brute)) {
     const skill = getSkill(id);
     if (skill.type === 'activa') {
       actives.push(skill);
@@ -213,6 +226,13 @@ function buildFighter(brute: Brute, side: Side, id: string): Combatant {
     speed,
     weapons,
     weapon: FISTS,
+    aPunos: false,
+    manejo: {
+      // Al azar y no «la mejor»: con ella, el 98% de las peleas abria con la misma.
+      partida: brute.manejo?.partida ?? MANEJO_INICIAL.partida,
+      rotacion: brute.manejo?.rotacion ?? MANEJO_INICIAL.rotacion,
+      punos: brute.manejo?.punos ?? MANEJO_INICIAL.punos,
+    },
     municion,
     armor,
     block,
@@ -238,6 +258,8 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
     speed: pet.speed,
     weapons: [],
     weapon,
+    aPunos: false,
+    manejo: { partida: 'mejor', rotacion: 'nunca', punos: false },
     municion: {},
     armor: 0,
     block: 0,
@@ -267,6 +289,7 @@ const DODGE_ENTRE_PELEONES = 26;
 const DODGE_PER_AGILITY = 3;
 const DODGE_POR_DIFERENCIA = 2.5;
 const COMBO_POR_PUNTO = 3;
+const COMBO_ENTRE_PELEONES = 9;
 
 export function dodgeChance(weapon: Weapon, defender: Combatant, attacker: Combatant): number {
   // Techo 36 y no el 40 del documento: con 40, a nivel 10 los fallos se iban al
@@ -319,10 +342,23 @@ function aporteDe(weapon: Weapon, attacker: Combatant): number {
  * Probabilidad de encadenar otro impacto, sin la de Pies Ligeros. Sale del ritmo, la
  * velocidad (motor 8; era la agilidad): la agilidad se queda con esquivar y acertar, y
  * el ritmo con pegar mas veces, mas a menudo y seguidas. Es el ritmo de ese momento,
- * asi que Resuello tambien sube el combo. Los bichos tambien tienen el suyo.
+ * asi que Resuello tambien sube el combo.
+ *
+ * Entre peleones (motor 9) cuenta la DIFERENCIA de ritmo, como la esquiva: con el propio
+ * solo, a nivel 30 el 93% de las armas de mano estaba en el tope, y una tranca encadenaba
+ * igual que una chaira. A ritmos iguales sale lo de antes con 3 de ritmo. Los bichos no
+ * suben el suyo: si ataca o defiende uno, sigue la de siempre.
  */
-function comboDe(weapon: Weapon, attacker: Combatant): number {
-  return clamp(weapon.comboRate + attacker.speed * COMBO_POR_PUNTO, 0, MAX_COMBO_CHANCE);
+export function comboDe(
+  weapon: Weapon,
+  attacker: Pick<Combatant, 'speed' | 'isPet'>,
+  defender: Pick<Combatant, 'speed' | 'isPet'>,
+): number {
+  const deRitmo =
+    attacker.isPet || defender.isPet
+      ? attacker.speed * COMBO_POR_PUNTO
+      : COMBO_ENTRE_PELEONES + (attacker.speed - defender.speed) * COMBO_POR_PUNTO;
+  return clamp(weapon.comboRate + deRitmo, 0, MAX_COMBO_CHANCE);
 }
 
 /**
@@ -333,7 +369,7 @@ function comboDe(weapon: Weapon, attacker: Combatant): number {
  */
 export function weaponScore(weapon: Weapon, attacker: Combatant, defender: Combatant): number {
   const dano = weapon.damage + (aporteDe(weapon, attacker) * weapon.strengthScale) / 100;
-  const c = soloSeLanza(weapon) ? 0 : comboDe(weapon, attacker) / 100;
+  const c = soloSeLanza(weapon) ? 0 : comboDe(weapon, attacker, defender) / 100;
   // Hasta 3 impactos: el segundo con probabilidad c y el tercero con c*c, cada
   // uno al 70% del anterior.
   const impactos = 1 + c + c * c;
@@ -357,6 +393,28 @@ function bestWeapon(fighter: Combatant, rival: Combatant): Weapon {
     }
   }
   return mejor;
+}
+
+/** Todo lo que puede empunar: lo que lleva y, si los activo, los punos. */
+const empunables = (c: Combatant): Weapon[] => (c.manejo.punos ? [...c.weapons, FISTS] : c.weapons);
+
+/** Lo que puede sacar en vez de lo que tiene en la mano. */
+const otrasArmas = (c: Combatant): Weapon[] => empunables(c).filter((w) => w.id !== c.weapon.id);
+
+/**
+ * El arma con la que empieza. Si la elegida ya no se lleva, la mejor. Solo «al azar»
+ * gasta azar.
+ */
+function armaDePartida(rng: Rng, c: Combatant, rival: Combatant): Weapon {
+  const opciones = empunables(c);
+  if (c.manejo.partida === 'azar' && opciones.length > 0) return pick(rng, opciones);
+  return opciones.find((w) => w.id === c.manejo.partida) ?? bestWeapon(c, rival);
+}
+
+/** Pone el arma en la mano. Con los punos activos, ir a punos es una eleccion. */
+function empunar(c: Combatant, weapon: Weapon): void {
+  c.weapon = weapon;
+  c.aPunos = weapon.id === FISTS.id && c.manejo.punos;
 }
 
 interface State {
@@ -487,7 +545,7 @@ function resolveAttack(
   const combo =
     lanzado || suelto
       ? 0
-      : comboDe(weapon, attacker) + (quiebro !== null && cargado ? quiebro.combo : 0);
+      : comboDe(weapon, attacker, defender) + (quiebro !== null && cargado ? quiebro.combo : 0);
   const varied = Math.floor((base * randInt(state.rng, 80, 120)) / 100);
   // Un golpe pesado pasa por encima del acolchado: la dureza no lo amortigua.
   const armadura = weapon.category === 'pesada' ? 0 : defender.armor;
@@ -556,7 +614,7 @@ function resolveAttack(
  */
 function contestar(state: State, quien: Combatant, rival: Combatant): void {
   state.log.push({ type: 'counter', id: quien.id, target: rival.id });
-  if (soloSeLanza(quien.weapon)) return throwWeapon(state, quien, rival);
+  if (soloSeLanza(quien.weapon)) return throwWeapon(state, quien, { objetivo: rival });
   resolveAttack(state, quien, rival, quien.weapon, { allowCounter: false, multiplier: 1 });
 }
 
@@ -574,43 +632,61 @@ function perderArma(
   state: State,
   actor: Combatant,
   weapon: Weapon,
-  reason: 'rota' | 'agotada',
+  reason: 'rota' | 'agotada' | 'soltada',
 ): void {
   actor.weapons = actor.weapons.filter((w) => w.id !== weapon.id);
   if (actor.weapon.id === weapon.id) actor.weapon = FISTS;
   state.log.push({ type: 'weaponLost', id: actor.id, weapon: weapon.id, reason });
 }
 
-function attack(state: State, actor: Combatant): void {
+function attack(state: State, actor: Combatant, multiplier = 1): void {
   // Una arrojadiza no se usa de cerca: atacar con ella es lanzarla, tambien en la
   // tanda de la Seguidilla, donde cada ataque gasta su tiro como cualquier otro.
-  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor);
+  if (soloSeLanza(actor.weapon)) return throwWeapon(state, actor, { multiplier });
   const target = chooseTarget(state, actor);
   if (target === undefined) return;
-  resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier: 1 });
+  resolveAttack(state, actor, target, actor.weapon, { allowCounter: true, multiplier });
 }
 
+/**
+ * Saca un arma y ataca con ella en el mismo turno (motor 9). Quien se quedo sin arma
+ * repone con la mejor que le quede; quien rota la sortea entre las otras, y las
+ * buenas salen mas.
+ */
 function drawWeapon(state: State, actor: Combatant): void {
   // Contra el primer peleon rival en pie: en 2v2, si cae uno, el arma se elige
   // contra el que queda.
   const rival = peleonesVivos(state, otroLado(actor.side))[0];
   if (rival === undefined) return attack(state, actor);
 
-  // Se echa mano de la mejor que quede, no de una al azar.
-  const next = bestWeapon(actor, rival);
+  const next = sinArma(actor)
+    ? bestWeapon(actor, rival)
+    : weightedPick(
+        state.rng,
+        otrasArmas(actor).map((w) => ({
+          value: w,
+          // El sorteo pide pesos enteros y la puntuacion ronda el 1.
+          weight: Math.max(1, Math.round(weaponScore(w, actor, rival) * 100)),
+        })),
+      );
   if (next.id === actor.weapon.id) return attack(state, actor);
 
-  // Cambiar de arma descarta la anterior (COMBATE.md §4.7): por eso el catalogo
-  // se va agotando dentro del combate y no se repite siempre la misma pelea.
-  const soltada = actor.weapon;
-  if (soltada.id !== FISTS.id && !soloSeLanza(soltada)) {
-    actor.weapons = actor.weapons.filter((w) => w.id !== soltada.id);
+  // Una larga o una pesada no se guarda en la faja: cae al suelo y se pierde para
+  // esta pelea. Las demas vuelven a su sitio y pueden salir otra vez.
+  const { category } = actor.weapon;
+  if (category === 'larga' || category === 'pesada') {
+    perderArma(state, actor, actor.weapon, 'soltada');
   }
-  actor.weapon = next;
+  empunar(actor, next);
   state.log.push({ type: 'drawWeapon', id: actor.id, weapon: next.id });
+  attack(state, actor, SORPRESA);
 }
 
-function throwWeapon(state: State, actor: Combatant, objetivo?: Combatant): void {
+function throwWeapon(
+  state: State,
+  actor: Combatant,
+  { objetivo, multiplier = 1 }: { objetivo?: Combatant; multiplier?: number } = {},
+): void {
   const thrown = actor.weapon;
   // Un contraataque va contra quien atacaba; lo demas, a sorteo.
   const target = objetivo ?? chooseTarget(state, actor);
@@ -627,7 +703,7 @@ function throwWeapon(state: State, actor: Combatant, objetivo?: Combatant): void
   }
   resolveAttack(state, actor, target, thrown, {
     allowCounter: false,
-    multiplier: deMano ? LANZAR_ARMA_DE_MANO : 1,
+    multiplier: deMano ? LANZAR_ARMA_DE_MANO : multiplier,
     lanzado: true,
   });
 
@@ -722,21 +798,34 @@ function useSkill(state: State, actor: Combatant): void {
   }
 }
 
+/** Se quedo a punos sin quererlo: se le rompio, se le agoto, la lanzo o se la quitaron. */
+const sinArma = (c: Combatant): boolean => c.weapon.id === FISTS.id && !c.aPunos;
+
+/**
+ * Lo que pesa lanzar lo que tiene en la mano. Un arma de mano solo se lanza si queda otra
+ * (si no, se iria a punos sin haberlo elegido) y nunca con «No la suelta». Una
+ * arrojadiza, siempre: es su forma de atacar.
+ */
+function pesoDeLanzar({ weapon, weapons, manejo }: Combatant): number {
+  if (soloSeLanza(weapon)) return weapon.throwWeight;
+  if (weapons.length < 2 || manejo.rotacion === 'nunca') return 0;
+  return weapon.throwWeight;
+}
+
 function act(state: State, actor: Combatant): void {
   if (actor.isPet) return attack(state, actor);
 
-  const canDraw = actor.weapons.some((w) => w.id !== actor.weapon.id);
-  const lanzar = actor.weapon.id === FISTS.id ? 0 : actor.weapon.throwWeight;
+  const pesoSacar = sinArma(actor) ? PESO_REPONER : PESO_ROTAR[actor.manejo.rotacion];
   const canSkill = actor.actives.some((s) => canUseSkill(state, actor, s));
 
   const action = weightedPick<'attack' | 'draw' | 'throw' | 'skill'>(state.rng, [
     { value: 'attack', weight: 60 },
-    // A punos y con armas encima, lo primero es echar mano de otra: para eso se
-    // llevan varias, ahora que se rompen y se agotan.
-    { value: 'draw', weight: canDraw ? (actor.weapon.id === FISTS.id ? 60 : 12) : 0 },
+    // Sin arma y con otras encima, lo primero es echar mano de una: para eso se
+    // llevan varias. Con una en la mano, lo que haya elegido su dueno.
+    { value: 'draw', weight: otrasArmas(actor).length > 0 ? pesoSacar : 0 },
     // Lanzar el arma de mano pega x1.25 pero la deja en el suelo. Con una
     // arrojadiza es lo mismo que atacar: solo la lanza un poco mas a menudo.
-    { value: 'throw', weight: lanzar },
+    { value: 'throw', weight: pesoDeLanzar(actor) },
     { value: 'skill', weight: canSkill ? 18 : 0 },
   ]);
 
@@ -808,12 +897,12 @@ function run(
     turns: 0,
   };
 
-  // Cada uno empuna su mejor arma contra ESE rival: tener un arma mejor debe
+  // Salvo que su dueno diga otra cosa, cada uno empuna su mejor arma contra ESE rival: tener un arma mejor debe
   // mejorarte, no anadir un boleto mas al sorteo. En 2v2, contra el primero del
   // otro equipo.
   for (const c of peleones) {
     const rival = peleones.find((r) => r.side !== c.side);
-    if (rival !== undefined) c.weapon = bestWeapon(c, rival);
+    if (rival !== undefined) empunar(c, armaDePartida(state.rng, c, rival));
   }
 
   // Iniciativa inicial repartida al azar: si no, el lado A siempre pega primero.

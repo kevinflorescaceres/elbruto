@@ -107,11 +107,21 @@ export interface Appearance {
   gender?: Gender;
 }
 
-/** Lo que decide el dueno sobre sus armas. Sin el, se lleva todo. */
+/** Lo que decide el dueno sobre sus armas y sus manas. Sin el, se lleva todas las armas. */
 export interface ManejoArmas {
   /** Las que no lleva al combate. Se guardan estas y no las otras: un arma nueva se lleva sola. */
   enCasa: string[];
+  /** Con que empieza: una al azar (por defecto), la mejor, un arma concreta o a punos. */
+  partida?: string;
+  /** Cada cuanto cambia de arma teniendo una en la mano. Por defecto, a veces. */
+  rotacion?: Rotacion;
+  /** Los punos cuentan como un arma mas: entran en el sorteo y en la rotacion. */
+  punos?: boolean;
+  /** Las manas apagadas. Sin ellas, van prendidas las primeras que caben (`manasActivas`). */
+  apagadas?: string[];
 }
+
+export type Rotacion = 'nunca' | 'aveces' | 'mucho';
 
 export interface Brute {
   name: string;
@@ -152,6 +162,10 @@ export interface Combatant {
   /** Armas disponibles todavia sin lanzar. */
   weapons: Weapon[];
   weapon: Weapon;
+  /** Va a punos porque quiere (motor 9), no por haberse quedado sin arma. */
+  aPunos: boolean;
+  /** Lo que decidio su dueno, con los valores por defecto ya puestos. */
+  manejo: Required<Omit<ManejoArmas, 'enCasa' | 'apagadas'>>;
   /** Tiros que le quedan a cada arrojadiza, por id. */
   municion: Record<string, number>;
   armor: number;
@@ -201,8 +215,11 @@ export type FightEvent =
   | { type: 'drawWeapon'; id: string; weapon: string }
   | { type: 'throwWeapon'; id: string; target: string; weapon: string }
   | { type: 'disarm'; id: string; target: string; weapon: string }
-  /** El arma se rompe (o revienta, si era de un tiro) o se queda sin tiros. */
-  | { type: 'weaponLost'; id: string; weapon: string; reason: 'rota' | 'agotada' }
+  /**
+   * El arma se rompe (o revienta, si era de un tiro), se queda sin tiros o, al cambiar
+   * una larga o pesada por otra (motor 9), cae al suelo.
+   */
+  | { type: 'weaponLost'; id: string; weapon: string; reason: 'rota' | 'agotada' | 'soltada' }
   | { type: 'skill'; id: string; skill: string }
   | { type: 'death'; id: string }
   | { type: 'end'; winner: Side; turns: number };
