@@ -7,7 +7,7 @@
 import { colgarCartel, colgarMedalla } from './carteles.js';
 import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
-import { mulberry32 } from '@camorra/engine';
+import { getWeapon, mulberry32 } from '@camorra/engine';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { cajaMascota, girar, MANO, type PartName } from './art/parts.js';
 import {
@@ -209,6 +209,19 @@ const DESTELLO = 0.11;
  * `throw` (art/poses.ts) llega al latigazo hacia delante en su 0.52.
  */
 const SUELTA_DEL_TIRO = 0.5;
+
+/**
+ * Con que giro sale lo lanzado y con cual llega, en radianes. Lo ligero da dos vueltas
+ * enteras y llega con el filo por delante; lo pesado, una; lo largo va de punta, como una
+ * jabalina, y la baja al llegar. La vasija voltea despacio, que pesa y va llena.
+ * `pasada`: lo que gira aun si lo esquivan, hasta quedar tumbado en el suelo.
+ */
+function giroDelTiro(weaponId: string): { de: number; a: number; pasada: number } {
+  const arma = getWeapon(weaponId);
+  if (arma.stock === 1) return { de: 0, a: Math.PI * 1.5, pasada: 0 };
+  if (arma.category === 'larga') return { de: -0.12, a: 0.12, pasada: 0.15 };
+  return { de: 0, a: Math.PI * (arma.category === 'pesada' ? 2 : 4), pasada: 2.95 };
+}
 
 /**
  * Temblor del mundo, amortiguado. La amplitud crece con el dano y tiene techo:
@@ -1182,14 +1195,21 @@ function addMove(
       const destinoY =
         target.actor.home.y * SIZE.height -
         (target.rig === null ? medidaDe(target).alto * 0.5 : arriba(70));
-      // Lo lanzado da dos vueltas enteras y llega con el filo por delante; la
-      // vasija voltea despacio, que pesa y va llena.
-      const giro = revienta ? hacia * Math.PI * 1.5 : hacia * Math.PI * 4;
+      const { de, a, pasada } = giroDelTiro(move.weapon);
+      const giro = hacia * a;
+      // Un arma de mano para al tocarlo, por delante del pecho; esquivada, sigue de largo.
+      const hasta = queda && move.falla !== true ? suyo.x - hacia * MEDIO_CUERPO * 0.6 : suyo.x;
       fromTo(
         tl,
         bala,
-        { alpha: 1, x: sitio.x, y: homeY - arriba(70), rotation: 0 },
-        { x: suyo.x, y: destinoY, rotation: giro, duration: vuelo, ease: 'none' },
+        // De la mano en el latigazo de `throw`: desde el pecho, las largas cruzaban la cara.
+        {
+          alpha: 1,
+          x: sitio.x + hacia * MEDIO_CUERPO * 1.4,
+          y: homeY - arriba(105),
+          rotation: hacia * de,
+        },
+        { x: hasta, y: destinoY, rotation: giro, duration: vuelo, ease: 'none' },
         suelta,
       );
       const llega = suelta + vuelo;
@@ -1229,7 +1249,8 @@ function addMove(
           {
             x: sueloX,
             y: pies,
-            rotation: giro + hacia * (move.falla === true ? 2.4 : 0.35),
+            // Tumbada: a mitad de vuelta quedaba de canto, como clavada en el aire.
+            rotation: giro + hacia * (move.falla === true ? pasada : 0.35),
             duration: vuelo * 0.6,
             ease: 'power2.in',
           },
