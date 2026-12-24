@@ -59,31 +59,39 @@ Estos valores están documentados públicamente y conviene respetarlos tal cual.
 
 Estos son los números a los que hay que llegar. Son objetivos propios, no datos del original: ajustar las constantes hasta cumplirlos usando el script de balance.
 
-Combate entre dos luchadores nivel 1 sin mascotas:
+Combate entre dos luchadores del mismo nivel, sin mascotas:
 
-| Métrica                                             | Objetivo         |
-| --------------------------------------------------- | ---------------- |
-| Impactos totales en el combate                      | 12 a 25          |
-| Acciones totales (incluye fallos y cambios de arma) | 15 a 20; 17 a 23 desde el nivel 10 y 19 a 26 desde el 20 |
-| Golpes para tumbar (vida / daño medio por impacto)  | 6 a 13           |
-| Duración de la animación                            | 25 a 45 segundos |
-| Combates que llegan al tope de turnos               | < 0.5%           |
-| Acciones con combo (2+ impactos)                    | 10% a 25%        |
-| Ataques que no conectan (esquiva o bloqueo)         | 20% a 35%        |
-| Racha máxima de un luchador sin que el rival actúe  | 2 a 4 acciones   |
+| Métrica                                            | Objetivo         |
+| -------------------------------------------------- | ---------------- |
+| Acciones y golpes para tumbar                      | según el nivel, abajo |
+| Combates que llegan al tope de turnos              | < 0.5%           |
+| Acciones con combo (2+ impactos)                   | 10% a 25%        |
+| Ataques que no conectan (esquiva o bloqueo)        | 20% a 35%        |
+| Racha máxima de un luchador sin que el rival actúe | 2 a 4 acciones   |
 
-Nivel 10 contra nivel 10: mismo número de impactos aproximado, no más. La progresión debe subir daño **y** vida en paralelo, para que los combates no se acorten ni se alarguen con el nivel.
+**La pelea se alarga con el nivel** (motor 9): corta hasta el 10 y desde ahí cada vez más larga, para que se necesiten
+varias armas. Hasta el motor 8 se pedía lo contrario. Una acción dura unos 2 s de animación. Golpes para tumbar es la
+vida entre el daño medio de un impacto; los impactos totales son el doble (`duracionObjetivo` en `sensacion.ts`).
+
+| Desde el nivel | Acciones | Golpes para tumbar |
+| -------------- | -------- | ------------------ |
+| 1              | 14 a 20  | 6 a 13             |
+| 15             | 15 a 23  | 8 a 14             |
+| 20             | 17 a 26  | 9 a 16             |
+| 30             | 20 a 31  | 11 a 18            |
+| 50             | 26 a 40  | 13 a 23            |
+| 100            | 35 a 55  | 16 a 27            |
 
 ---
 
-## 4. Implementación actual en el motor (ENGINE_VERSION 8)
+## 4. Implementación actual en el motor (ENGINE_VERSION 9)
 
 > **Nota:** aquí solo van las reglas vigentes. Qué cambió en cada motor, por qué y con qué medidas está en `docs/historia-motores.md`; cómo se mide el balance, en `.claude/rules/combate.md`.
 
 ### 4.1 Vida
 
 ```
-maxHp = floor(40 + endurance * 5 + level * 3)
+maxHp = floor(40 + endurance * 5 + level * 3 + max(0, level - 10) * 5)
 ```
 
 Ver `maxHpFor` en `packages/engine/src/brute.ts`.
@@ -182,7 +190,7 @@ Para armas arrojadizas, sustituir la fuerza por `agility * 0.7 + strength * 0.3`
 Resolver en este orden y registrar el evento correspondiente:
 
 1. **Esquiva:** entre peleones, `clamp(26 + (defender.agility - attacker.agility) * 2.5 - weapon.accuracyBonus, 5, 36)` por ciento (el azar tira enteros, así que el medio punto se pierde); si ataca o defiende un bicho, `clamp(17 + defender.agility * 3 - weapon.accuracyBonus, 5, 36)`. Ver `dodgeChance` en `simulate.ts`.
-2. **Bloqueo:** la pasiva **Mano Zurda** da `block: 15%`, y entre peleones se suma la **fuerza**: `clamp(defender.strength - attacker.strength, 0, 10)` (`bloqueoPorFuerza`), así que solo para por fuerza quien tiene más que su atacante. Es flojo a propósito. Con bichos, solo Mano Zurda.
+2. **Bloqueo:** la pasiva **Mano Zurda** da `block: 12%`, y entre peleones se suma la **fuerza**: `clamp(defender.strength - attacker.strength, 0, 10)` (`bloqueoPorFuerza`), así que solo para por fuerza quien tiene más que su atacante. Es flojo a propósito. Con bichos, solo Mano Zurda.
 3. **Contraataque tras esquivar:** suma tres partes. Entre peleones, los **reflejos**: `clamp(5 + (defender.agility - attacker.agility) * 2, 0, 20)` (`contraPorReflejos` en `simulate.ts`), así que con reflejos iguales es un 5% y quien tiene 3 o más puntos menos no contesta por reflejos. Un **arma larga** en la mano añade 25 (`COUNTER_LARGA`), y **Revire** su 20. Con bichos solo cuentan el arma larga y Revire.
 4. **Contraataque — Revire (pasiva):** también tras **encajar un golpe**, con su 20% (sin reflejos ni arma larga, que necesitan el hueco de la esquiva).
 5. Un contraataque no admite otro de vuelta y es un golpe normal (con su combo). Con una **arrojadiza** en la mano se **lanza** al que atacaba, como cualquier ataque con ella. Evento `counter` y después el `attack` (o `throwWeapon` y `attack`). Ver `contestar` en `simulate.ts`.
@@ -191,26 +199,32 @@ Resolver en este orden y registrar el evento correspondiente:
 
 Verificar que estén los cuatro casos y que cada uno emita su evento:
 
-- Sacar un arma del inventario (acción que consume turno). Evento `drawWeapon`.
-- Descartar el arma en mano para sacar otra.
-- Lanzar el arma en mano: cada arma lleva `throwWeight`, el peso de la acción lanzar en el sorteo de cada turno (0 = nunca). Hoy solo la Hachuela lo tiene entre las de mano; la idea es que con el tiempo todas se puedan lanzar, cada una con su peso. Lanzada pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`. Se elige como acción aparte (su `throwWeight`, 12, frente a 60 de atacar), así que se lanza en algo más de la mitad de los combates en que se empuña.
+- **Arma de partida** (`manejo.partida`): la mejor contra ese rival (por defecto), una al azar o una concreta; si ya no se lleva, la mejor. Los puños solo cuentan como arma si su dueño los activa (`manejo.punos`).
+- **Rotar** con un arma en la mano (`manejo.rotacion`): peso 0 («No la suelta»), 14 («A veces», por defecto) o 30 («Cambia mucho») frente a 60 de atacar. Se sortea entre las otras según `weaponScore`. Las **largas y pesadas caen al suelo** siempre y se pierden (`weaponLost` con `reason: 'soltada'`); las demás se guardan con los tiros que les queden.
+- **Sacar un arma no gasta el turno**: se saca (`drawWeapon`) y se ataca con ella, y ese ataque pega ×1,3 por sorpresa (`SORPRESA`).
+- **Lanzar** el arma de mano: `throwWeight` es su peso en el sorteo de cada turno (tabla de abajo). Solo si queda otra arma y nunca con «No la suelta». Pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`.
 - **Qué arma se empuña**: al empezar y al sacar otra, la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.
 - Ser desarmado por el rival: el arma cae y queda inutilizable. Evento `disarm`.
 - Sin arma en mano se pelea a puños, siempre disponibles.
 - **Arrojadizas con stock:** cada una trae `stock` tiros por combate. Con stock 1 (Botija, Garrafa) revienta contra el rival al lanzarse, acierte o no; con más (Camote 3, Cuchillos 5) se agota al gastar el último. En los dos casos se pierde el resto del combate. Evento `weaponLost` con `reason: 'rota'` (stock 1) o `'agotada'`.
 - **Rotura:** cada arma de mano tiene `breakChance` (0–100), que se tira en **cada impacto que conecta**; un bloqueo cuenta como impacto y una esquiva no. Si se rompe a mitad de combo, el combo se corta ahí. Evento `weaponLost` con `reason: 'rota'`. Si el golpe tumba al rival, no se tira.
 
-  | Arma | breakChance |
-  | --- | --- |
-  | Puños, arrojadizas, bichos | 0 |
-  | Chaira, Puntilla, Vara de Fresno | 1 |
-  | Jifero, Verduguillo, Hachuela | 2 |
-  | Porra de Corchete | 4 |
-  | Chuzo de Sereno | 5 |
-  | Tranca de Portón | 8 |
-  | Banqueta de Taberna | 30 |
+  | Arma | breakChance | throwWeight |
+  | --- | --- | --- |
+  | Puños, bichos | 0 | 0 |
+  | Afilador (`chaira`) | 8 | 7 |
+  | Puntilla | 9 | 13 |
+  | Estoque (`jifero`) | 12 | 7 |
+  | Porra de Corchete | 14 | 10 |
+  | Hachuela | 12 | 20 |
+  | Pica (`verduguillo`) | 12 | 16 |
+  | Chuzo | 16 | 16 |
+  | Vara de Fresno | 8 | 4 |
+  | Banqueta de Taberna | 28 | 18 |
+  | Tranca de Portón | 19 | 6 |
 
-- Quien se queda a puños con armas encima saca otra en su siguiente acción con peso 60 (frente a 12 cuando ya lleva arma): así llevar varias armas paga.
+- Quien se queda sin arma y lleva otras saca la mejor en su siguiente acción con peso 60, elija la rotación que elija.
+- **Cada arma trae 1 punto** de estadística al elegirla, según su clase (`PUNTO_DE_ARMA`): rápida, velocidad; media y pesada, fuerza; larga, aguante; arrojadiza, agilidad.
 
 ### 4.8 Mascotas
 
@@ -228,23 +242,25 @@ Los bichos tienen velocidad, como un peleón: muerden con un intervalo común de
 
 ### 4.9 Habilidades (pasivas de disparo)
 
+Se tienen todas las que salgan, pero solo van prendidas 3 (4 desde el nivel 25, 5 desde el 50): el dueño elige cuáles (`manasActivas`).
+
 Las pasivas no son bonus estáticos sino **disparos condicionales** que se arman/gastan durante el combate. Ver `simulate.ts` y `catalog.ts`:
 
 | Habilidad         | Tipo    | Efecto (resumen)                                                                 |
 | ----------------- | ------- | -------------------------------------------------------------------------------- |
 | **Cuero Curtido** | pasiva  | Una vez por combate, el golpe que la tumbaría la deja con 1 de vida (`lastStand`). |
-| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 15% menos de daño (`armor: 15`). |
+| **Callo Viejo**   | pasiva  | **Cada impacto** que recibe hace un 12% menos de daño (`armor: 12`). |
 | **Pies Ligeros**  | pasiva  | Tras esquivar, el siguiente ataque no se esquiva y suma +15 al combo (`afterDodge`). |
 | **Brazo de Fragua** | pasiva | Su primer ataque pega x2,5, y si lo esquivan o lo paran se pierde (`firstBlow: 2.5`). |
 | **Resuello**      | pasiva  | Al bajar del 30% de vida, suma +12 de velocidad el resto del combate (`secondWind`). |
-| **Mano Zurda**    | pasiva  | 15% de bloquear un impacto (`block: 15`).                                        |
+| **Mano Zurda**    | pasiva  | 12% de bloquear un impacto (`block: 12`).                                        |
 | **Revire**        | pasiva  | 20% de contraatacar **tras encajar un golpe** (`counter: 20`).                   |
 
 **Activas (una vez por combate):**
 
 | Habilidad    | Efecto                                      |
 | ------------ | ------------------------------------------- |
-| Trago Largo  | Cura 50% de la vida perdida (`heal: 50`).   |
+| Trago Largo  | Cura 40% de la vida máxima (`heal: 40`).   |
 | Seguidilla   | Ataca tres veces seguidas, cada ataque con su esquiva, su combo y su contra (`flurry: 3`). Su id es `zurriagazo`. |
 | Zancadilla   | **Quita el turno al rival, lo desarma y le da una patada** (`disarm` + daño a puños + salto de turno). Ver §4.10. |
 

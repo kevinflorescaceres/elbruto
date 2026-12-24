@@ -6,12 +6,12 @@ paths:
 
 ## El combate
 
-Las reglas vigentes (motor 8). `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto, y su §4 trae
+Las reglas vigentes (motor 9). `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto, y su §4 trae
 las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se probó antes: `docs/historia-motores.md`,
 **solo si vas a cambiar o deshacer una regla**. Al subir de motor, la historia va ahí, no aquí.
 
-- **Vida** `floor(40 + resistencia*5 + nivel*3)`. El término por nivel la sube en paralelo al daño, para que el
-  combate no se acorte al subir.
+- **Vida** `floor(40 + resistencia*5 + nivel*3 + max(0, nivel-10)*5)`. Desde el nivel 11 las peleas se alargan a
+  propósito (motor 9), para que se usen varias armas.
 - **Intervalo** `round(intervalo*100 / (10 + velocidad))`, con un ±18% de azar. Sin ese
   azar, dos peleones iguales alternan en lockstep y nunca encadenan dos acciones.
 - **Combos**: hasta 3 impactos, cada uno al 70% del **anterior** (no de la base), con probabilidad
@@ -33,14 +33,20 @@ las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se
   lanzarse) y el daño escala con agilidad.
 - **Lanzar**: un solo impacto, sin combo y sin acercarse (`lanzado` en `resolveAttack`). No se ata a la categoría:
   `comboRate` es el extra del arma sobre la velocidad, y un 0 no quiere decir "no encadena" (las pesadas también
-  tienen 0 y encadenan). La Hachuela es la única de mano con `throwWeight` mayor que 0 (peso de lanzar en `act()`;
-  0 = nunca, y con el tiempo todas tendrán el suyo): lanzada pega ×1,25 (`LANZAR_ARMA_DE_MANO`) y se queda en el
+  tienen 0 y encadenan). Todas las de mano tienen `throwWeight` (motor 9), pero solo se lanzan si queda otra arma
+  y nunca con «No la suelta» (`pesoDeLanzar`): lanzada pega ×1,25 (`LANZAR_ARMA_DE_MANO`) y se queda en el
   suelo el resto del combate, sin romperse.
 - **Elección de arma** (`weaponScore`): daño esperado por tiempo con la misma cuenta que el golpe (`aporteDe`,
   `comboDe`). Si cambias una, cambia la otra.
 - **Rotura**: `breakChance` se tira en cada impacto que conecta (el bloqueo cuenta, la
   esquiva no) y corta el combo. Rota o agotada, evento `weaponLost` y a puños; con armas encima,
-  sacar otra pesa 60 en vez de 12.
+  sacar otra pesa 60.
+- **Manejo de armas** (motor 9, `Brute.manejo`): partida, rotación (0 / 14 / 30) y puños. Al rotar, largas y pesadas
+  caen (`soltada`) y las demás se guardan. Se saca y se ataca en el mismo turno, ×1,3. `aPunos` separa ir a puños
+  por elección de haberse quedado sin arma.
+- **Cada arma da 1 punto** de su clase al elegirla (`PUNTO_DE_ARMA`), y de las mañas
+  que tiene lleva prendidas las que caben (`manasActivas`, `cupoDeManas`: 3, 4 desde el nivel 25, 5 desde el 50). Con el
+  cupo lleno salen la mitad (peso 17). Lo que se ofrece no mira cuáles están apagadas: apagar una volvería a tirar.
 - **Mascotas**: cuestan resistencia (2/3/6), así que tener bicho te hace más frágil.
 - **Mañas de disparo**: ninguna maña da "+N a una estadística", que ya lo da subir de nivel. Las que se disparan lo
   dicen en el log con un evento `skill`, que el lienzo pinta con su nombre flotando. Trago Largo solo se bebe por
@@ -72,8 +78,8 @@ estadísticas, y casi todo cae por debajo del 50%. Las armas bajan al ~42% a niv
 a esas alturas ya llevas varias y solo se empuña una.
 
 **Veredicto (v3):** sale con 1 si una elección frente a 3 puntos, una categoría de arma, el tope de turnos o el
-lado A (1v1 y 2v2) salen de su banda. La tabla sesgada se imprime pero no cuenta, y la sensación (niveles 1, 10, 15,
-20 y 30) son avisos. Cada elección se mide con 6000 combates (±1,2), y la que cae a menos de 2 puntos del borde, por
+lado A (1v1 y 2v2) salen de su banda. La tabla sesgada se imprime pero no cuenta, y la sensación (niveles 1 a
+100) son avisos. Cada elección se mide con 6000 combates (±1,2), y la que cae a menos de 2 puntos del borde, por
 dentro o por fuera, se repite con otra semilla y 15000 y cuenta la media de las dos. `pnpm balance --completo`
 multiplica todas las muestras por 10 (unos 4 minutos, a mano antes de un cambio de motor; CI tarda unos 45 s).
 También son avisos las **salidas de nivel 1** (`salidasNivel1`): cada maña de salida y cada estadística en 5 o más en

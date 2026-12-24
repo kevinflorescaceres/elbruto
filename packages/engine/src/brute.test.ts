@@ -4,7 +4,10 @@ import {
   addXp,
   applyLevelUpOption,
   createBrute,
+  cupoDeManas,
   growTo,
+  manasActivas,
+  normalizarManejo,
   optionKey,
   rollLevelUpOptions,
   slugify,
@@ -14,6 +17,8 @@ import {
   xpPorPelea,
 } from './brute.js';
 import { mulberry32 } from './prng.js';
+import { combatStats } from './simulate.js';
+import type { Brute } from './types.js';
 
 const NAMES = ['Garbanzo', 'La Chata', 'Pericote', 'Zurdo del Arrabal', 'Ñoño'];
 
@@ -206,5 +211,76 @@ describe('sexo', () => {
 
   it('sin sexo, createBrute crea un hombre', () => {
     expect(createBrute('Nadie').appearance.gender).toBe('male');
+  });
+});
+
+describe('cupo de manas (motor 9)', () => {
+  const conManas = (level: number, cuantas: number): Brute => ({
+    ...createBrute('Cupo'),
+    level,
+    skills: SKILLS.slice(0, cuantas).map((s) => s.id),
+  });
+  /** De cada 1000 subidas a ese nivel, en cuantas se le ofrece una mana. */
+  const ofrecidas = (level: number, cuantas: number): number =>
+    Array.from({ length: 1000 }, (_, i) => ({
+      ...conManas(level, cuantas),
+      slug: `cupo-${i}`,
+    })).filter((b) => rollLevelUpOptions(b).some((o) => o.type === 'skill')).length;
+
+  it('caben 3, 4 desde el nivel 25 y 5 desde el 50', () => {
+    expect([1, 24, 25, 49, 50, 100].map(cupoDeManas)).toEqual([3, 3, 4, 4, 5, 5]);
+  });
+
+  it('con el cupo lleno siguen saliendo, menos, y otra vez como siempre al abrirse un hueco', () => {
+    expect(ofrecidas(10, 2)).toBeGreaterThan(300);
+    expect(ofrecidas(10, 3)).toBeGreaterThan(130);
+    expect(ofrecidas(10, 3)).toBeLessThan(260);
+    expect(ofrecidas(24, 3)).toBeLessThan(260);
+    expect(ofrecidas(25, 3)).toBeGreaterThan(300);
+    expect(ofrecidas(50, 4)).toBeGreaterThan(300);
+  });
+
+  it('apagar una no cambia lo que se ofrece', () => {
+    const b = conManas(10, 3);
+    const apagada = { ...b, manejo: { enCasa: [], apagadas: [b.skills[0] ?? ''] } };
+    expect(rollLevelUpOptions(apagada)).toEqual(rollLevelUpOptions(b));
+  });
+
+  it('lleva las primeras que caben, y las que apaga dejan sitio', () => {
+    const b = conManas(10, 5);
+    const [a0 = '', a1 = '', a2 = '', a3 = ''] = b.skills;
+    expect(manasActivas(b)).toEqual([a0, a1, a2]);
+    expect(manasActivas({ ...b, manejo: { enCasa: [], apagadas: [a1] } })).toEqual([a0, a2, a3]);
+    expect(manasActivas({ ...b, level: 25 })).toHaveLength(4);
+  });
+
+  it('una nueva entra prendida si cabe, y apagada si no', () => {
+    const nueva = { type: 'skill', id: 'desjarrete' } as const;
+    expect(manasActivas(applyLevelUpOption(conManas(10, 2), nueva))).toContain('desjarrete');
+    const llena = applyLevelUpOption(conManas(10, 3), nueva);
+    expect(llena.skills).toContain('desjarrete');
+    expect(manasActivas(llena)).toEqual(conManas(10, 3).skills);
+  });
+
+  it('una apagada no cuenta en el combate', () => {
+    const b = { ...conManas(10, 0), skills: ['callo-viejo', 'mano-zurda'] };
+    expect(combatStats(b).armor).toBeGreaterThan(0);
+    const sin = combatStats({ ...b, manejo: { enCasa: [], apagadas: ['callo-viejo'] } });
+    expect(sin.armor).toBe(0);
+    expect(sin.block).toBeGreaterThan(0);
+  });
+
+  it('el ajuste guardado deja apagadas a la vista las que no caben, y quita las ajenas', () => {
+    const b = conManas(10, 5);
+    const [, a1 = '', , , a4 = ''] = b.skills;
+    expect(normalizarManejo(b, { enCasa: [], apagadas: [a1, 'nada'] }).apagadas).toEqual([a1, a4]);
+    expect(normalizarManejo(b, { enCasa: [] })).toEqual({ enCasa: [] });
+  });
+
+  it('quien crece solo no gasta niveles en manas que no le caben', () => {
+    for (let i = 0; i < 100; i++) {
+      const b = growTo(createBrute(`crece-${i}`), 20, mulberry32(i));
+      expect(b.skills.length).toBeLessThanOrEqual(3);
+    }
   });
 });

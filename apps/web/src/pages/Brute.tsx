@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
   armasQueLleva,
+  manasActivas,
   getPet,
   getSkill,
   getWeapon,
@@ -46,7 +47,7 @@ import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { Modal, useCerrarModalYa } from '../Modal.js';
-import { CuantasLleva, FalloAlGuardar, LlevarArma, useManejo } from '../manejo.js';
+import { CuantasLleva, FalloAlGuardar, LlevarArma, LlevarMana, useManejo } from '../manejo.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
@@ -427,7 +428,7 @@ export function BrutePage() {
 
   const armas = (
     <>
-      {mine && <CuantasLleva weapons={b.weapons} {...manejo} />}
+      {mine && <CuantasLleva de="armas" brute={b} {...manejo} />}
       <ul className="armero">
         <li>
           <button
@@ -473,28 +474,35 @@ export function BrutePage() {
     </>
   );
 
+  const prendidas =
+    mine && manejo.manejo !== undefined ? manasActivas({ ...b, manejo: manejo.manejo }) : b.skills;
   const manas = (
-    <ul className="baraja">
-      {SKILLS.map((sk) => {
-        const tiene = b.skills.includes(sk.id);
-        return (
-          <li key={sk.id}>
-            <button
-              type="button"
-              className={tiene ? 'naipe tiene' : 'naipe falta'}
-              aria-pressed={elegido('mana', sk.id)}
-              aria-describedby={`pista-mana-${sk.id}`}
-              onClick={() => tocar({ tipo: 'mana', id: sk.id, tiene })}
-            >
-              <span className="naipe-palo">{sk.type === 'pasiva' ? 'Pasiva' : 'Activa'}</span>
-              <span className="naipe-nombre">{sk.name}</span>
-              {!tiene && <span className="solo-lector"> (no la tiene)</span>}
-            </button>
-            <Pista id={`pista-mana-${sk.id}`} texto={describeSkill(sk)} />
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {mine && <CuantasLleva de="manas" brute={b} {...manejo} />}
+      <ul className="baraja">
+        {SKILLS.map((sk) => {
+          const tiene = b.skills.includes(sk.id);
+          const apagada = tiene && !prendidas.includes(sk.id);
+          return (
+            <li key={sk.id}>
+              <button
+                type="button"
+                className={`naipe ${tiene ? 'tiene' : 'falta'}${apagada ? ' en-casa' : ''}`}
+                aria-pressed={elegido('mana', sk.id)}
+                aria-describedby={`pista-mana-${sk.id}`}
+                onClick={() => tocar({ tipo: 'mana', id: sk.id, tiene })}
+              >
+                <span className="naipe-palo">{sk.type === 'pasiva' ? 'Pasiva' : 'Activa'}</span>
+                <span className="naipe-nombre">{sk.name}</span>
+                {apagada && <span className="pieza-en-casa">Apagada</span>}
+                {!tiene && <span className="solo-lector"> (no la tiene)</span>}
+              </button>
+              <Pista id={`pista-mana-${sk.id}`} texto={describeSkill(sk)} />
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 
   const bichos = (
@@ -611,6 +619,9 @@ export function BrutePage() {
           <Cartela seleccion={seleccion} desde={desde} mio={mine} />
           {mine && seleccion?.tipo === 'arma' && seleccion.tiene && seleccion.id !== 'punos' && (
             <LlevarArma id={seleccion.id} {...manejo} />
+          )}
+          {mine && seleccion?.tipo === 'mana' && seleccion.tiene && (
+            <LlevarMana id={seleccion.id} brute={b} {...manejo} />
           )}
           {mine && <FalloAlGuardar {...manejo} />}
         </div>

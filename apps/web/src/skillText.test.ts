@@ -15,7 +15,7 @@ describe('describeSkill', () => {
     expect(describeSkill(getSkill('resuello'))).toBe(
       'Por debajo del 30% de vida, +12 de Ritmo el resto de la pelea.',
     );
-    expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen un 15% menos');
+    expect(describeSkill(getSkill('callo-viejo'))).toContain('hacen un 12% menos');
     expect(describeSkill(getSkill('revire'))).toContain('20%');
   });
 
@@ -31,7 +31,7 @@ describe('describeWeapon', () => {
     expect(describeWeapon(getWeapon('botija'))).toMatch(/ · un solo uso$/);
     expect(describeWeapon(getWeapon('cuchillos'))).toMatch(/ · 5 lanzamientos$/);
     expect(describeWeapon(getWeapon('banqueta'))).toMatch(/ · frágil$/);
-    expect(describeWeapon(getWeapon('hachuela'))).toMatch(/ · se puede lanzar$/);
+    expect(describeWeapon(getWeapon('hachuela'))).toMatch(/ · se lanza a menudo$/);
     expect(describeWeapon(getWeapon('chaira'))).toBe('Arma ligera · 6 de daño · muy rápida');
   });
 });

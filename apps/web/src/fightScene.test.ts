@@ -401,7 +401,7 @@ group('planFight', () => {
   });
 
   it('weaponLost deja al peleon a punos, y si se rompe saltan los trozos', () => {
-    const escena = (reason: 'rota' | 'agotada', weapon: string) =>
+    const escena = (reason: 'rota' | 'agotada' | 'soltada', weapon: string) =>
       planFight({
         winner: 'A',
         seed: 1,
@@ -437,6 +437,10 @@ group('planFight', () => {
     expect(rota).toContainEqual(
       expect.objectContaining({ kind: 'toss', id: 'A', weapon: 'banqueta', rota: true }),
     );
+    // Soltada cae entera: ni trozos ni «¡Crac!».
+    const soltada = escena('soltada', 'verduguillo');
+    expect(soltada).toContainEqual({ kind: 'toss', id: 'A', weapon: 'verduguillo' });
+    expect(soltada.some((m) => m.kind === 'float' && m.text === '¡Crac!')).toBe(false);
     const agotada = escena('agotada', 'cuchillos');
     expect(agotada).toContainEqual({ kind: 'weapon', id: 'A', weapon: 'punos' });
     expect(agotada.some((m) => m.kind === 'toss')).toBe(false);

@@ -1,5 +1,5 @@
 /** Creacion de luchadores y progresion. Todo puro y derivado del nombre (PLAN.md §6). */
-import { PETS, SKILLS, WEAPONS } from './catalog.js';
+import { FISTS, getWeapon, PUNTO_DE_ARMA, PETS, SKILLS, WEAPONS } from './catalog.js';
 import { hashString, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
 import type { Appearance, Brute, Gender, LevelUpOption, ManejoArmas, Stat } from './types.js';
 
@@ -87,10 +87,11 @@ export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 
  * por aguante (motor 8; era 30 + 6): a nivel 1 un punto de aguante valia el
  * triple que uno de agilidad. Las dos rectas se cruzan en aguante 10, asi que
  * arriba cambia poco. Con 2 o 2,5 por nivel los combates se quedaban cortos
- * desde el nivel 10 (`accionesObjetivo`).
+ * desde el nivel 10 (`duracionObjetivo`). Desde el 11, 5 mas por nivel (motor 9): las
+ * peleas deben alargarse al subir, y en una larga hacen falta varias armas.
  */
 export const maxHpFor = (endurance: number, level: number): number =>
-  Math.floor(40 + endurance * 5 + level * 3);
+  Math.floor(40 + endurance * 5 + level * 3 + Math.max(0, level - 10) * 5);
 
 /**
  * XP para pasar de `level` al siguiente, por tramos. El primero sale en dos o tres
@@ -239,6 +240,33 @@ export function puedePagar(brute: Brute, petId: string): boolean {
   return (PETS.find((p) => p.id === petId)?.enduranceCost ?? Infinity) <= libre;
 }
 
+/**
+ * Cuantas manas pueden ir prendidas segun el nivel (motor 9): 3, 4 desde el 25 y 5 desde el
+ * 50. Sueltas son justas, pero se acumulan, y quien las cogia todas ganaba el 78% a nivel 30.
+ * Tener, se tienen todas las que salgan: el dueno elige cuales lleva.
+ */
+export function cupoDeManas(level: number): number {
+  if (level >= 50) return 5;
+  if (level >= 25) return 4;
+  return 3;
+}
+
+/**
+ * Las manas que lleva prendidas: las que no apago, por orden, hasta llenar el cupo. Asi una
+ * nueva entra sola si hay hueco, y si no, se queda apagada sin quitarle el sitio a otra.
+ */
+export function manasActivas({
+  skills,
+  level,
+  manejo,
+}: Pick<Brute, 'skills' | 'level' | 'manejo'>): string[] {
+  return skills.filter((id) => !manejo?.apagadas?.includes(id)).slice(0, cupoDeManas(level));
+}
+
+/** Si una mana nueva le cabria prendida, sin contar cuales apago. */
+export const cabeOtraMana = ({ skills, level }: Pick<Brute, 'skills' | 'level'>): boolean =>
+  skills.length < cupoDeManas(level);
+
 function rollOption(rng: Rng, brute: Brute): LevelUpOption {
   const freeWeapons = WEAPONS.filter((w) => !brute.weapons.includes(w.id));
   const freeSkills = SKILLS.filter((s) => !brute.skills.includes(s.id));
@@ -260,7 +288,9 @@ function rollOption(rng: Rng, brute: Brute): LevelUpOption {
         freeSkills.length > 0
           ? { type: 'skill', id: pick(rng, freeSkills).id }
           : rollStatOption(rng),
-      weight: freeSkills.length > 0 ? 35 : 0,
+      // Sin hueco siguen saliendo, la mitad: tiene que poder llegar la que se espera. Cuenta
+      // las que tiene y no las prendidas, o apagando una se volverian a tirar las opciones.
+      weight: freeSkills.length === 0 ? 0 : cabeOtraMana(brute) ? 35 : 17,
     },
     {
       value:
@@ -298,19 +328,40 @@ export function armasQueLleva({ weapons, manejo }: Pick<Brute, 'weapons' | 'mane
   return manejo === undefined ? weapons : weapons.filter((id) => !manejo.enCasa.includes(id));
 }
 
-/** El ajuste, sin armas que no tiene ni repetidas. */
+/** Con que puede empezar aparte de un arma suya. */
+const PARTIDAS: readonly string[] = ['mejor', 'azar', FISTS.id];
+
+/**
+ * El ajuste, sin armas ni manas que no tiene ni repetidas. Empezar con un arma ajena es
+ * empezar con la mejor. Las manas que no caben quedan apagadas a la vista: si no, al apagar
+ * otra se prenderia sola una que el dueno no eligio.
+ */
 export function normalizarManejo(
-  { weapons }: Pick<Brute, 'weapons'>,
-  { enCasa }: ManejoArmas,
+  { weapons, skills, level }: Pick<Brute, 'weapons' | 'skills' | 'level'>,
+  { enCasa, apagadas, ...resto }: ManejoArmas,
 ): ManejoArmas {
-  return { enCasa: weapons.filter((id) => enCasa.includes(id)) };
+  const { partida } = resto;
+  const vale = partida === undefined || PARTIDAS.includes(partida) || weapons.includes(partida);
+  const activas = manasActivas({
+    skills,
+    level,
+    manejo: { enCasa, ...(apagadas === undefined ? {} : { apagadas }) },
+  });
+  return {
+    ...resto,
+    ...(vale ? {} : { partida: 'mejor' }),
+    ...(apagadas === undefined ? {} : { apagadas: skills.filter((id) => !activas.includes(id)) }),
+    enCasa: weapons.filter((id) => enCasa.includes(id)),
+  };
 }
 
 /** Aplica una mejora. Devuelve un luchador nuevo, no muta el original. */
 export function applyLevelUpOption(brute: Brute, option: LevelUpOption): Brute {
   switch (option.type) {
-    case 'weapon':
-      return { ...brute, weapons: [...brute.weapons, option.id] };
+    case 'weapon': {
+      const punto = PUNTO_DE_ARMA[getWeapon(option.id).category];
+      return { ...brute, weapons: [...brute.weapons, option.id], [punto]: brute[punto] + 1 };
+    }
     case 'skill':
       return { ...brute, skills: [...brute.skills, option.id] };
     case 'pet':
@@ -340,13 +391,16 @@ export function addXp(brute: Brute, amount: number): { brute: Brute; levelsGaine
 
 /**
  * Sube al luchador hasta `targetLevel` eligiendo una de las 2 opciones con `rng`.
- * Lo usan el script de balance y (Fase 2) el seed de bots.
+ * Lo usan el script de balance y (Fase 2) el seed de bots. Una mana que no le cabria
+ * prendida no la coge: seria tirar el nivel, y nadie le va a apagar otra.
  */
 export function growTo(brute: Brute, targetLevel: number, rng: Rng): Brute {
   let next = brute;
   while (next.level < targetLevel) {
     const options = rollLevelUpOptions(next);
-    next = applyLevelUpOption(next, options[randInt(rng, 0, 1)] ?? options[0]);
+    const elegida = options[randInt(rng, 0, 1)] ?? options[0];
+    const sobra = elegida.type === 'skill' && !cabeOtraMana(next);
+    next = applyLevelUpOption(next, sobra ? options[0] : elegida);
     next = { ...next, level: next.level + 1 };
   }
   return next;

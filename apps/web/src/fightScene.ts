@@ -720,6 +720,9 @@ export function planFight(replay: Replayable): Scene {
       case 'turn':
         rematar();
         tiro = null;
+        // Una contra que se lanza no llega a consumirla (`yaLlega`), y el turno siguiente
+        // salia andando en el sitio.
+        respuesta = null;
         serie = { id: '', arma: 'punos', golpes: 0, impactos: 0 };
         plantado.clear();
         push(event, [{ kind: 'pulse', id: event.id }]);
@@ -950,6 +953,11 @@ export function planFight(replay: Replayable): Scene {
         const mano: Move = { kind: 'weapon', id: event.id, weapon: 'punos' };
         if (event.reason === 'agotada') {
           push(event, [mano]);
+          break;
+        }
+        // Al cambiarla por otra, la larga o la pesada cae entera al suelo (motor 9).
+        if (event.reason === 'soltada') {
+          push(event, [{ kind: 'toss', id: event.id, weapon: event.weapon }]);
           break;
         }
         if (contra !== null) {

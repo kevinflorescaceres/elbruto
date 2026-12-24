@@ -242,9 +242,9 @@ group('manas de disparo (motor 5)', () => {
         const resto = log.slice(i + 1);
         const golpe = resto.findIndex((e) => e.type === 'attack');
         expect(resto[golpe]).toMatchObject({ type: 'attack', id: 'A', weapon: 'punos' });
-        // Hasta el siguiente ataque de quien sea, o el final: como mucho un impacto de A.
+        // Hasta el siguiente ataque o turno de quien sea, o el final: como mucho un impacto de A.
         const tras = resto.slice(golpe + 1);
-        const fin = tras.findIndex((e) => e.type === 'attack' || e.type === 'counter');
+        const fin = tras.findIndex((e) => ['attack', 'counter', 'turn'].includes(e.type));
         const tramo = fin === -1 ? tras : tras.slice(0, fin);
         expect(tramo.filter((e) => e.type === 'hit' && e.id === 'A').length).toBeLessThanOrEqual(1);
         expect(tramo.some((e) => e.type === 'weaponLost' && e.id === 'A')).toBe(false);

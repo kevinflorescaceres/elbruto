@@ -107,6 +107,10 @@ export function describe(
       if (event.reason === 'agotada') {
         return quien(event.id, `se queda sin ${weaponName(event.weapon)}.`);
       }
+      // Cambia de arma y la larga o la pesada cae al suelo (motor 9).
+      if (event.reason === 'soltada') {
+        return quien(event.id, `suelta ${weaponName(event.weapon)}.`);
+      }
       return corto
         ? `${weaponName(event.weapon)} se hace añicos.`
         : `A ${nameOf(event.id)} se le rompe ${weaponName(event.weapon)}.`;

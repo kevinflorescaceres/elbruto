@@ -10,7 +10,7 @@
  * cara a cara, el tope de turnos y el lado A del 2v2. La tabla de "quien lo
  * tiene contra quien no" se sigue imprimiendo, pero no cuenta: esta sesgada
  * (quien tiene mas elementos tiene menos estadisticas). Los objetivos de
- * sensacion (niveles 1, 10, 15, 20 y 30) y las salidas de nivel 1 son avisos: los
+ * sensacion (niveles 1 a 100) y las salidas de nivel 1 son avisos: los
  * ajustamos nosotros y no rompen nada. Una eleccion a menos de 2 puntos del borde se
  * repite con otra semilla y 15000 combates, y cuenta la media; lo mismo las categorias
  * y el lado A. `--completo` multiplica todas las muestras por 10.
@@ -28,6 +28,7 @@ import {
   frenteAPuntosEnCampo,
   medir,
   medirEquipos,
+  medirRotacion,
   porCategoria,
   porDiferencia,
   porEstrategia,
@@ -53,12 +54,16 @@ const MAX_LEVEL = 30;
 const NIVELES_ELECCION = [3, 5, 8, 10, 20];
 const NIVELES_PUNTO = [1, 3, 5, 8, 10, 20];
 /** Sensacion: el principio, la beta de hoy y lo que se alcanza en uno, dos y cuatro meses de juego diario. */
-const NIVELES_SENSACION = [1, 10, 15, 20, 30];
+const NIVELES_SENSACION = [1, 10, 15, 20, 30, 50, 100];
 const NIVELES_CATEGORIA = [5, 10, 20];
 const NIVELES_DIFERENCIA = [3, 8, 15];
-const NIVELES_ESTRATEGIA = [10, 20, 30];
+const NIVELES_ESTRATEGIA = [10, 20, 30, 50];
 /** Seguir un plan no debe ganar siempre ni condenarte. Aviso, por ahora. */
 const BANDA_ESTRATEGIA: [number, number] = [40, 60];
+const NIVELES_ROTACION = [5, 10, 15, 20];
+/** Rotar es cuestion de gusto: ni premia ni castiga (motor 9). Avisos. */
+const BANDA_A_VECES: [number, number] = [47, 53];
+const BANDA_MUCHO: [number, number] = [45, 55];
 const NIVELES_2V2 = [5, 10, 20];
 /** Poblaciones que se alejan del 50/50 de `growTo`: cada cuanto se elige el elemento. */
 const POBLACIONES = [25, 75];
@@ -411,6 +416,23 @@ for (const plan of estrategias[0]?.keys() ?? []) {
   console.log(`  ${plan.padEnd(28)}${celdas.join('')}`);
 }
 console.log(`\n  * fuera de [${BANDA_ESTRATEGIA[0]}, ${BANDA_ESTRATEGIA[1]}]`);
+
+// --- 4c. Rotar de arma, con dos o mas (avisos) ---
+
+console.log('\nRotar de arma, contra el mismo peleon que no la suelta (50% = da lo mismo):\n');
+console.log(
+  `  ${'nivel'.padEnd(8)}${['a veces', 'mucho', 'una sola'].map((t) => t.padStart(10)).join('')}`,
+);
+for (const nivel of NIVELES_ROTACION) {
+  const { aveces, mucho, unaSola } = medirRotacion(4000 * POR, nivel);
+  console.log(
+    `  ${String(nivel).padEnd(8)}${[aveces, mucho, unaSola].map((t) => porcentaje(t).padStart(10)).join('')}`,
+  );
+  if (fuera(aveces, BANDA_A_VECES))
+    avisos.push(`rotar a veces, nivel ${nivel} = ${porcentaje(aveces)}`);
+  if (fuera(mucho, BANDA_MUCHO)) avisos.push(`rotar mucho, nivel ${nivel} = ${porcentaje(mucho)}`);
+}
+console.log('\n  una sola: peleas en las que quien rota a veces ataca con una sola arma');
 
 // --- 5. Lo que valen tres puntos de cada estadistica (informa) ---
 

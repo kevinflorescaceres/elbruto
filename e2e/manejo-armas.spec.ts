@@ -99,3 +99,40 @@ test('los fallos del servidor no pasan en silencio', async ({ page }) => {
   // Tampoco se puede releer: vuelve igual a lo que habia guardado.
   await expect(cuenta).toBeVisible();
 });
+
+test('con tres mañas prendidas, la cuarta espera a que se apague otra', async ({ page }) => {
+  const nombre = `Manas ${Math.random().toString(36).slice(2, 7)}`;
+  await page.goto('/');
+  await page.getByLabel('Nombre del peleón').fill(nombre);
+  await page.getByRole('radio', { name: 'Hombre' }).click();
+  await page.getByRole('button', { name: `Crear a ${nombre}` }).click();
+  await expect(page.getByRole('heading', { name: `Aquí está ${nombre}` })).toBeVisible();
+  const { slug } = await prisma.brute.update({
+    where: { slug: nombre.toLowerCase().replace(' ', '-') },
+    data: { skills: ['callo-viejo', 'mano-zurda', 'revire', 'trago-largo'] },
+  });
+
+  const armeria = page.getByRole('dialog', { name: 'Armería' });
+  const casilla = armeria.getByRole('checkbox', { name: /^Llevar al combate/ });
+  await page.goto(`/b/${slug}`);
+  await page.getByRole('button', { name: /Ver la armería/ }).click();
+  await armeria.getByRole('tab', { name: /Mañas/ }).click();
+  await expect(armeria.getByText('Lleva 3 de 4 al combate.')).toBeVisible({ timeout: 20_000 });
+
+  const cuarta = armeria.getByRole('button', { name: /Levantamuertos/ });
+  await expect(cuarta).toContainText('Apagada');
+  await cuarta.click();
+  await expect(casilla).toBeDisabled();
+  await expect(armeria.getByText('Apaga otra para prender esta.')).toBeVisible();
+
+  await armeria.getByRole('button', { name: /Mano Zurda/ }).click();
+  await casilla.click();
+  // Al apagar una no se prende sola la que esperaba.
+  await expect(armeria.getByText('Lleva 2 de 4 al combate.')).toBeVisible();
+  await cuarta.click();
+  const guardado = page.waitForResponse((r) => r.url().endsWith('/manejo') && r.ok());
+  await casilla.click();
+  await guardado;
+  await expect(armeria.getByText('Lleva 3 de 4 al combate.')).toBeVisible();
+  await expect(cuarta).not.toContainText('Apagada');
+});

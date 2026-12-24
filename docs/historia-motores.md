@@ -75,3 +75,25 @@ Al subir de motor, la historia va aquí y en esos dos archivos queda solo la reg
   dentro o por fuera. Repetir solo lo que salía fuera dejaba pasar lo que entraba por suerte: el Camote a nivel 8
   daba 35,4% al repetir con 3000 combates y 33,8% con 15000.
 - **Objetivo de acciones totales** (`combate.md` §3), de 20-40 a 15-20 a nivel 1.
+
+## Motor 9
+
+Para que valga la pena llevar varias armas. Con el motor 8, a nivel 10 el 43% de las peleas se hacían con una sola, y
+quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien cogía siempre mañas, el 78% a nivel 30.
+
+- **Manejo:** arma de partida, rotación y puños los elige el dueño. Antes, `drawWeapon` pedía siempre la mejor, que ya
+  estaba en la mano, y no se rotaba nunca. Sacar un arma gastaba el turno y descartaba la anterior.
+- **Rotar no bastaba:** daba variedad, pero coger armas solo mejoraba 2 o 3 puntos. Lo que lo arregló fue la
+  **sorpresa** (×1,3 al sacar) y, sobre todo, **1 punto con cada arma**: cada una costaba 3 y solo se empuña una.
+- **Rotura**, de 1-8% (30 la Banqueta) a 8-28%. Sola casi no mueve las victorias: hace más útil la segunda arma y peor
+  la primera. Se subió por variedad.
+- **Lanzar** cualquier arma: neutro en balance. Las dos condiciones evitan quedarse a puños sin haberlo elegido.
+- **Vida**, 5 más por nivel desde el 11. Con 3 o 4 el balance era el mismo; cambia la duración (unos 48 s a nivel 30 y 61 s a nivel 50). El objetivo de no alargar la pelea con el nivel se quitó.
+- **Mañas:** sueltas eran justas hasta nivel 50; lo que rompía era acumularlas, y más en peleas largas. Se probó a bajar
+  Levantamuertos (50 a 35), Mano Zurda y Callo Viejo (15 a 10): a nivel 50 seguían ganando el 66%. Se optó por un cupo
+  (3, 4 desde el nivel 25, 5 desde el 50) y un punto medio: Levantamuertos 40, Mano Zurda y Callo Viejo 12.
+- **El cupo cuenta las prendidas**, no las que tienes: si te salen tres flojas, tiene que poder llegar la que esperas.
+  Cambiar una floja por una buena gana del 42 al 55% contra los 3 puntos (niveles 10 a 30, antes del recorte); coger
+  todas las que salen, el 17% a nivel 20. Por eso `growTo` no coge una que no le cabe, y la pantalla de subida lo avisa.
+- **Mejorar mañas**, pendiente: una mejora pequeña da el 39-46% contra 3 puntos y una grande (Mano Zurda 15 a 27,
+  Levantamuertos 50 a 85) el 44-53%, pero a nivel 50 quien vive de mañas sube del 70 al 77% contra quien solo sube puntos.

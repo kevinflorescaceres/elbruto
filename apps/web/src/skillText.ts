@@ -70,6 +70,8 @@ export const CATEGORIA: Record<WeaponCategory, string> = {
   arrojadiza: 'arrojadiza',
 };
 
+/** A partir de este peso, avisa de que se lanza a menudo. */
+const SE_LANZA_MUCHO = 13;
 /** A partir de aqui un arma se rompe lo bastante como para avisar. */
 const FRAGIL = 15;
 
@@ -81,8 +83,9 @@ export function describeWeapon(weapon: Weapon): string {
     cadencia(weapon.interval),
   ];
   // De mano y lanzable: el jugador tiene que saber que puede quedarse sin ella.
-  // Cuando todas se lancen, esto avisara solo de las que se lanzan mucho.
-  if (weapon.category !== 'arrojadiza' && weapon.throwWeight > 0) partes.push('se puede lanzar');
+  // Desde el motor 9 se lanzan todas: solo avisa de las que se lanzan mucho.
+  if (weapon.category !== 'arrojadiza' && weapon.throwWeight >= SE_LANZA_MUCHO)
+    partes.push('se lanza a menudo');
   if (weapon.stock === 1) partes.push('un solo uso');
   else if (weapon.stock !== null) partes.push(`${weapon.stock} lanzamientos`);
   if (weapon.breakChance >= FRAGIL) partes.push('frágil');

@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { aguanteEnCombate, getPet, getSkill, getWeapon, type LevelUpOption } from '@camorra/engine';
+import {
+  aguanteEnCombate,
+  cupoDeManas,
+  getPet,
+  getSkill,
+  getWeapon,
+  manasActivas,
+  type LevelUpOption,
+} from '@camorra/engine';
 import {
   cifraEnCombate,
   Confirmar,
@@ -15,6 +23,7 @@ import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
+import { useManejo } from '../manejo.js';
 import type { ArmaVista } from '../art/parts.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
@@ -35,6 +44,8 @@ interface Opcion {
   arma?: ArmaVista;
   /** Si es un bicho, cual: se dibuja junto al peleon. */
   bicho?: string;
+  /** Lo que conviene saber antes de quedarsela. */
+  aviso?: string;
 }
 
 type Campo = (typeof ESTADISTICAS)[number][1];
@@ -46,7 +57,12 @@ type Campo = (typeof ESTADISTICAS)[number][1];
  */
 type Cifras = Record<Campo, number> & { pets: readonly string[] };
 
-function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcion {
+/** `prendidas`: las manas que lleva, si ya no le cabe otra. */
+function describeOption(
+  option: LevelUpOption,
+  ahora: Cifras | undefined,
+  prendidas: number | null,
+): Opcion {
   switch (option.type) {
     case 'weapon': {
       const weapon = getWeapon(option.id);
@@ -61,6 +77,9 @@ function describeOption(option: LevelUpOption, ahora: Cifras | undefined): Opcio
       return {
         title: skill.name,
         detail: `Maña · ${describeSkill(skill)}`,
+        ...(prendidas !== null && {
+          aviso: `Ya llevas ${prendidas} mañas. Esta quedará apagada hasta que apagues otra en la armería.`,
+        }),
       };
     }
     case 'pet': {
@@ -115,6 +134,7 @@ export function LevelUpPage() {
     enabled: !elegido,
   });
   const brute = useBrute(slug);
+  const { manejo } = useManejo(slug, true);
   // La opcion bajo el puntero o el foco: si es un arma, el peleon se la prueba.
   const [probando, setProbando] = useState<number | null>(null);
   // Tocar una opcion la elige; quedarsela es otro gesto (Confirmar).
@@ -150,7 +170,15 @@ export function LevelUpPage() {
     );
 
   const b = brute.data;
-  const opciones = pending.data.options.map((o) => describeOption(o, b));
+  const cupo = cupoDeManas(pending.data.level);
+  // Mientras carga el ajuste, o si falla, cuentan las que irian prendidas sin el.
+  const activas =
+    b === undefined
+      ? 0
+      : manasActivas({ ...b, level: pending.data.level, ...(manejo && { manejo }) }).length;
+  const opciones = pending.data.options.map((o) =>
+    describeOption(o, b, activas >= cupo ? activas : null),
+  );
   const enLaMano =
     (probando === null ? undefined : opciones[probando]?.arma) ??
     (elegida === null ? undefined : opciones[elegida]?.arma) ??
@@ -177,7 +205,7 @@ export function LevelUpPage() {
           <p className="subida-voz">Dos caminos. Uno se queda por el camino.</p>
           {b !== undefined && <TusCifras brute={b} />}
           <div className="rejilla">
-            {opciones.map(({ title, detail, arma, bicho }, index) => (
+            {opciones.map(({ title, detail, arma, bicho, aviso }, index) => (
               <TarjetaBoton
                 key={index}
                 disabled={choose.isPending}
@@ -206,6 +234,7 @@ export function LevelUpPage() {
                   <span className="opcion-texto">
                     <strong className="opcion-titulo">{title}</strong>
                     <span className="apagado">{detail}</span>
+                    {aviso !== undefined && <strong className="opcion-aviso">{aviso}</strong>}
                   </span>
                 </span>
               </TarjetaBoton>

@@ -1290,6 +1290,40 @@ describe('manejo de armas', () => {
     expect((await f.browser.call('GET', url)).body).toEqual({ enCasa: ['verduguillo'] });
   });
 
+  it('guarda con que empieza, cuanto rota y los punos, y la pelea lo usa', async () => {
+    const f = await armado('partida');
+    const b = await armado('rival');
+    const url = `/api/brutes/${f.slug}/manejo`;
+    const manejo = { enCasa: [], partida: 'punos', rotacion: 'nunca', punos: true };
+    expect((await f.browser.call('POST', url, manejo)).body).toEqual(manejo);
+    expect((await f.browser.call('GET', url)).body).toEqual(manejo);
+    // Un arma que no tiene no vale para empezar, y una rotacion inventada se rechaza.
+    const ajena = await f.browser.call('POST', url, { ...manejo, partida: 'tranca' });
+    expect(ajena.body.partida).toBe('mejor');
+    const mala = await f.browser.call('POST', url, { ...manejo, rotacion: 'siempre' });
+    expect(mala.status).toBe(400);
+
+    await f.browser.call('POST', url, manejo);
+    const pelea = await f.browser.call('POST', `/api/brutes/${f.slug}/fights`, {
+      opponentSlug: b.slug,
+    });
+    const { body } = await f.browser.call('GET', `/api/fights/${pelea.body.fightId}`);
+    expect(armasDe(body.log, 'A')[0]).toBe('punos');
+  });
+
+  it('apagar manas se guarda, y no caben mas de tres prendidas', async () => {
+    const f = await newFighter('manas');
+    const skills = ['callo-viejo', 'mano-zurda', 'revire', 'trago-largo'];
+    await prisma.brute.update({ where: { slug: f.slug }, data: { skills } });
+    const url = `/api/brutes/${f.slug}/manejo`;
+    // Prenderlas todas a la vez no cuela: la cuarta queda apagada.
+    const todas = await f.browser.call('POST', url, { enCasa: [], apagadas: [] });
+    expect(todas.body.apagadas).toEqual(['trago-largo']);
+    const cambio = { enCasa: [], apagadas: ['mano-zurda', 'zurriagazo'] };
+    expect((await f.browser.call('POST', url, cambio)).body.apagadas).toEqual(['mano-zurda']);
+    expect((await f.browser.call('GET', url)).body.apagadas).toEqual(['mano-zurda']);
+  });
+
   it('solo lo ve y lo cambia su dueno, y la ficha publica no lo cuenta', async () => {
     const f = await armado('privado');
     const url = `/api/brutes/${f.slug}/manejo`;
