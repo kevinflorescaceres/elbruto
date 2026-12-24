@@ -113,6 +113,11 @@ export const NOVEDADES: readonly Novedad[] = [
         sujeto: 'Cifras de la ficha',
         texto: 'toca la Vida, la Fuerza o cualquier otra y te dice qué hace.',
       },
+      {
+        tipo: 'arreglo',
+        sujeto: 'Enlace de recuperación',
+        texto: 'si tienes cuenta, ya no te pide guardarlo cada vez que creas un peleón.',
+      },
     ],
   },
   {
