@@ -21,6 +21,8 @@ model Keeper {
   peleasVistasHasta      DateTime?
   /// Hasta aqui las quito de la portada con «Ya lo vi». Nulo: nunca lo ha pulsado.
   peleasDescartadasHasta DateTime?
+  /// Ultimo dia de juego cuya competencia quito de la portada. Nulo: nunca lo ha pulsado.
+  competenciaVistaHasta  String?
   /// Dias de juego seguidos con alguna pelea 1v1 (la racha de volver cada dia).
   diasSeguidos           Int       @default(0)
   mejorDiasSeguidos      Int       @default(0)
@@ -148,6 +150,7 @@ model Brute {
   rachasRival   RachaRival[]      @relation("rachaDesde")
   rachasContra  RachaRival[]      @relation("rachaContra")
   podios        Podio[]
+  resultados    Resultado[]
 
   @@index([level])
   @@index([isBot, level])
@@ -310,6 +313,22 @@ model Podio {
 
   @@id([dia, tramo, puesto])
   @@index([bruteId])
+}
+
+/// Como quedo cada peleon que ataco ese dia, con podio o sin el. Se guarda al cerrar el dia,
+/// para no volver a leer sus peleas.
+model Resultado {
+  dia      String
+  bruteId  String
+  /// TramoId del motor.
+  tramo    String
+  /// Nulo: sin victorias, o con dos de su dueno por delante.
+  puesto   Int?
+  ganadas  Int
+  perdidas Int
+  brute    Brute  @relation(fields: [bruteId], references: [id], onDelete: Cascade)
+
+  @@id([bruteId, dia])
 }
 
 /// Los dias ya cerrados, tambien los que no dejaron podio.

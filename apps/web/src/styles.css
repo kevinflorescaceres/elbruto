@@ -8907,6 +8907,55 @@ button.elegir-peleon-opcion[aria-current='true'] {
   min-height: 24px;
 }
 
+/* La competencia de ayer: el puesto junto al nombre y, debajo, los podios de otros dias. */
+.ataque-texto .ayer-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-3);
+}
+
+/* El podio es la noticia: pesa mas que cualquier otro puesto. */
+.ayer-nombre .cinta {
+  font-size: var(--t-cuerpo);
+}
+
+.ayer-nombre .cinta svg,
+.ayer-podios .cinta svg {
+  width: 1.4rem;
+}
+
+.ayer-puesto {
+  font-size: var(--t-apoyo);
+}
+
+.ayer-podios {
+  margin-top: var(--e-3);
+}
+
+.ayer-podios p,
+.ayer-podios ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ayer-podios li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding-block: var(--e-1);
+  overflow-wrap: anywhere;
+}
+
+.ayer-podios a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 700;
+  color: inherit;
+}
+
 /* La racha de dias, a palotes, al lado del titulo de «A pelear». */
 .racha-dias {
   display: flex;

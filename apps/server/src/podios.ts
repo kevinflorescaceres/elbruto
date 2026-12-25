@@ -30,6 +30,18 @@ async function cerrarDia(dia: string): Promise<void> {
         ),
       ),
     });
+    await tx.resultado.createMany({
+      data: TRAMOS.flatMap(({ id: tramo }) =>
+        tablas[tramo].map(({ peleon, rank, wins, losses }) => ({
+          dia,
+          tramo,
+          bruteId: peleon,
+          puesto: rank,
+          ganadas: wins,
+          perdidas: losses,
+        })),
+      ),
+    });
   });
 }
 

@@ -285,6 +285,36 @@ export const avisoPeleasSchema = z.object({
 // --- POST /api/avisos/peleas/vistas y /descartadas ---
 export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 
+// --- GET /api/avisos/competencia ---
+export const avisoCompetenciaSchema = z.object({
+  /** El dia que se cuenta, el de ayer: se devuelve tal cual al descartarlo. */
+  dia: z.iso.date(),
+  /** Los mios que compitieron ayer, del mejor puesto al peor y al final los que no tienen. */
+  resultados: z.array(
+    z.object({
+      name: z.string(),
+      slug: z.string(),
+      appearance: appearanceSchema,
+      tramo: z.enum(['bajo', 'alto']),
+      puesto: z.number().int().positive().nullable(),
+      ganadas: z.number().int().nonnegative(),
+      perdidas: z.number().int().nonnegative(),
+    }),
+  ),
+  /** Podios sin descartar que no salen arriba, del mas reciente al mas antiguo. */
+  podios: z.array(
+    z.object({
+      dia: z.iso.date(),
+      name: z.string(),
+      slug: z.string(),
+      puesto: z.number().int().positive(),
+    }),
+  ),
+});
+
+// --- POST /api/avisos/competencia/descartada ---
+export const competenciaVistaBody = z.object({ dia: z.iso.date() });
+
 // --- GET /api/brutes/:slug/opponents ---
 /** Un rival de la arena: su ficha y lo que hace falta para decidir si conviene. */
 export const rivalArenaSchema = bruteProfileSchema.extend({
@@ -551,6 +581,7 @@ export type RivalArena = z.infer<typeof rivalArenaSchema>;
 export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
+export type AvisoCompetencia = z.infer<typeof avisoCompetenciaSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
 export type Ranking = z.infer<typeof rankingSchema>;

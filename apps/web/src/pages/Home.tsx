@@ -402,6 +402,13 @@ export function Home() {
     enabled: masterSlug === undefined,
     refetchOnWindowFocus: false,
   });
+  // Como les fue ayer a los mios: va encima, asi que tambien se pide a la vez que `me`.
+  const competenciaAyer = useQuery({
+    queryKey: ['avisos', 'competencia'],
+    queryFn: api.avisoCompetencia,
+    enabled: masterSlug === undefined,
+    refetchOnWindowFocus: false,
+  });
 
   const aviso =
     reclutamiento.tipo === 'cargando'
@@ -516,6 +523,7 @@ export function Home() {
             hoy={hoy.data}
             rankings={rankings.data}
             aviso={ataques.data}
+            competenciaAyer={competenciaAyer.data}
             avisoListo={!ataques.isPending}
             error={rankings.isError}
             reintentar={() => void rankings.refetch()}
