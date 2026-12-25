@@ -117,6 +117,7 @@ export const NOVEDADES: readonly Novedad[] = [
           },
           { tipo: 'cambio', sujeto: 'Mano Zurda y Callo Viejo', texto: 'bajan de 15 a 12\u00a0%.' },
           { tipo: 'cambio', sujeto: 'Segundo aire', texto: 'da 8 de Ritmo. Antes, 12.' },
+          { tipo: 'cambio', sujeto: 'Zancadilla', texto: 'la patada pega el doble.' },
         ],
       },
       {
@@ -126,7 +127,12 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'cambio',
             sujeto: 'Vida',
             texto:
-              'todos tienen más. Desde el nivel 11 sube el doble por nivel, para que las peleas largas den tiempo a usar varias armas.',
+              'todos tienen más, y sube más mientras más nivel tienes, para que las peleas den tiempo a usar varias armas.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Aguante',
+            texto: 'cada punto da más vida mientras más nivel tienes. Antes siempre eran 5.',
           },
           {
             tipo: 'cambio',

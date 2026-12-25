@@ -90,19 +90,19 @@ export function chooseOutfit(
 
 export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 'clothColor2');
 
+/** Vida que da cada punto de aguante: 5 a nivel 1, 6,2 al 10, 6,6 al 20, y se aplana sin llegar a 7,5. */
+export const vidaPorAguante = (level: number): number => 7.5 - 25 / (level + 9);
+
 /**
- * Vida maxima (COMBATE.md §4.1). El termino por nivel sube la vida en paralelo
- * al dano, para que los combates no se acorten al subir de nivel. Base 40 y 5
- * por aguante (motor 8; era 30 + 6): a nivel 1 un punto de aguante valia el
- * triple que uno de agilidad. Las dos rectas se cruzan en aguante 10, asi que
- * arriba cambia poco. Con 2 o 2,5 por nivel los combates se quedaban cortos
- * desde el nivel 10 (`duracionObjetivo`).
+ * Vida maxima (COMBATE.md §4.1). El termino por nivel sube la vida en paralelo al dano y algo
+ * mas (motor 9): las peleas se alargan al subir, para que se usen varias armas. Cada punto de
+ * aguante vale mas a mas nivel: con 5 fijos se quedaba en la mitad de lo que daban los demas.
  *
  * Una curva y no tramos, para que ningun nivel de un salto. Sin potencias: `Math.pow` puede
  * variar entre navegadores, y la web ensena la misma cifra que calcula el servidor.
  */
 export const maxHpFor = (endurance: number, level: number): number =>
-  Math.floor(50 + endurance * 5 + level * 4 + Math.max(0, level - 10) * 4);
+  Math.floor(50 + endurance * vidaPorAguante(level) + level * (4 + 0.03 * level));
 
 /**
  * XP para pasar de `level` al siguiente, por tramos. El primero sale en dos o tres

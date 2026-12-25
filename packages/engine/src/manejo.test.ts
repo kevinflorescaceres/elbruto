@@ -6,6 +6,7 @@ import {
   maxHpFor,
   normalizarManejo,
   STATS,
+  vidaPorAguante,
 } from './brute.js';
 import { simulate, simulateTeams } from './simulate.js';
 import { validateLog } from './validate.js';
@@ -278,9 +279,23 @@ describe('el punto de cada arma (motor 9)', () => {
 });
 
 describe('la vida por nivel (motor 9)', () => {
-  it('sube 4 por nivel hasta el 10 y 8 desde el 11', () => {
+  it('a nivel 1 es la de siempre, y sube cada nivel sin saltos', () => {
     expect(maxHpFor(4, 1)).toBe(74);
-    expect(maxHpFor(4, 10) - maxHpFor(4, 9)).toBe(4);
-    expect(maxHpFor(4, 11) - maxHpFor(4, 10)).toBe(8);
+    let antes = maxHpFor(4, 2) - maxHpFor(4, 1);
+    for (let nivel = 3; nivel <= 100; nivel++) {
+      const sube = maxHpFor(4, nivel) - maxHpFor(4, nivel - 1);
+      expect(sube).toBeGreaterThanOrEqual(4);
+      // El redondeo mueve uno; un tramo nuevo moveria mas.
+      expect(Math.abs(sube - antes)).toBeLessThanOrEqual(1);
+      antes = sube;
+    }
+  });
+
+  it('cada punto de aguante da mas vida a mas nivel, cada vez menos', () => {
+    expect(vidaPorAguante(1)).toBe(5);
+    const [diez, veinte, cien] = [10, 20, 100].map(vidaPorAguante) as [number, number, number];
+    expect(diez).toBeGreaterThan(6);
+    expect(veinte - diez).toBeLessThan(diez - 5);
+    expect(cien).toBeLessThan(7.5);
   });
 });

@@ -25,7 +25,7 @@ Estos valores están documentados públicamente y conviene respetarlos tal cual.
 ### Vida
 
 - **Vida base: 50.**
-- En este proyecto la base es 50, cada punto de resistencia (endurance) da +5 y cada nivel +4, u 8 desde el 11 (ver §4.1).
+- En este proyecto la base es 50, cada punto de resistencia (endurance) da +5 a nivel 1 y algo más al subir, y cada nivel unos +4, que también crecen (ver §4.1).
 - La resistencia que dejan los bichos no baja de 0. La vida mínima posible de un luchador es 54.
 - En la práctica un luchador nivel 1 tiene alrededor de **69 de vida** (base 50 + 3 puntos de resistencia + 4 del nivel).
 
@@ -91,8 +91,10 @@ vida entre el daño medio de un impacto; los impactos totales son el doble (`dur
 ### 4.1 Vida
 
 ```
-maxHp = floor(50 + endurance * 5 + level * 4 + max(0, level - 10) * 4)
+maxHp = floor(50 + endurance * (7.5 - 25 / (level + 9)) + level * (4 + 0.03 * level))
 ```
+
+Cada punto de resistencia da 5 de vida a nivel 1, 6,2 al 10, 6,6 al 20 y 7,1 al 50.
 
 Ver `maxHpFor` en `packages/engine/src/brute.ts`.
 
@@ -264,7 +266,7 @@ Las pasivas no son bonus estáticos sino **disparos condicionales** que se arman
 | ------------ | ------------------------------------------- |
 | Trago Largo  | Cura 40% de la vida máxima (`heal: 40`).   |
 | Seguidilla   | Ataca tres veces seguidas, cada ataque con su esquiva, su combo y su contra (`flurry: 3`). Su id es `zurriagazo`. |
-| Zancadilla   | **Quita el turno al rival, lo desarma y le da una patada** (`disarm` + daño a puños + salto de turno). Ver §4.10. |
+| Zancadilla   | **Quita el turno al rival, lo desarma y le da una patada** (`disarm` + daño a puños ×2 + salto de turno). Ver §4.10. |
 
 ### 4.10 Desarme (Zancadilla)
 
@@ -272,7 +274,7 @@ La habilidad **Zancadilla** (activa, id `desjarrete`) hace tres cosas en un solo
 1. El rival pierde su próximo turno (se salta su acción en la cola de iniciativa).
 2. El arma del rival cae y queda inutilizable (evento `disarm`).
 3. El usuario le da una patada a las corvas: un solo impacto, sin combo, con los números
-   de los puños (daño, escalado de fuerza, precisión). El arma que lleve sigue en la mano y no se
+   de los puños (escalado de fuerza, precisión) y el **doble** de daño. El arma que lleve sigue en la mano y no se
    desgasta ni se rompe con la patada. **No se puede esquivar ni contraatacar** (con el rival trabado no
    hay hueco), pero sí parar.
 
