@@ -177,9 +177,10 @@ test('se elige con qué empieza y cuánto cambia, y los puños cuentan si se mar
   await frase.click();
   await expect(cambia.getByRole('radio', { name: 'A veces' })).toBeChecked();
   await expect(cual).toBeHidden();
-  await alGuardar(() => empieza.getByRole('radio', { name: 'Una fija' }).check());
-  await alGuardar(() => cual.getByRole('radio', { name: 'Pica' }).check());
-  await alGuardar(() => cambia.getByRole('radio', { name: 'Nunca' }).check());
+  // Con `click`: `check` exige la marca en el acto, y llega unos milisegundos despues del toque.
+  await alGuardar(() => empieza.getByRole('radio', { name: 'Una fija' }).click());
+  await alGuardar(() => cual.getByRole('radio', { name: 'Pica' }).click());
+  await alGuardar(() => cambia.getByRole('radio', { name: 'Nunca' }).click());
   await expect(frase).toHaveText('Empieza con Pica y nunca cambia');
 
   await abrir();
@@ -197,8 +198,8 @@ test('se elige con qué empieza y cuánto cambia, y los puños cuentan si se mar
   await expect(armeria.getByText('Lleva 1 de 2 al combate, y los puños.')).toBeVisible();
   await expect(frase).toHaveText('Empieza con la mejor y nunca cambia');
   await frase.click();
-  await alGuardar(() => empieza.getByRole('radio', { name: 'Una fija' }).check());
-  await alGuardar(() => cual.getByRole('radio', { name: 'Puños' }).check());
+  await alGuardar(() => empieza.getByRole('radio', { name: 'Una fija' }).click());
+  await alGuardar(() => cual.getByRole('radio', { name: 'Puños' }).click());
   await abrir();
   await expect(frase).toHaveText('Empieza a puños y nunca cambia', { timeout: 20_000 });
 
