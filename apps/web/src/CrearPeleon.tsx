@@ -88,11 +88,11 @@ export const SEXOS: { valor: Gender; texto: string }[] = [
 /** Quien hace de silueta mientras no hay nombre. */
 const NADIE = SEXOS.map(({ valor }) => createBrute('Nadie', valor));
 
-const figura = (brute: Brute, nombre: string, sombra = false): Figura => ({
+const figura = (brute: Brute, nombre: string | undefined, sombra = false): Figura => ({
   appearance: brute.appearance,
   slug: brute.slug,
   weapon: armaVisible(brute.weapons),
-  nombre,
+  ...(nombre !== undefined && { nombre }),
   sombra,
 });
 
@@ -114,13 +114,24 @@ export function useCandidatos({ name, ayuda }: NuevoPeleon): Brute[] | null {
   );
 }
 
+/** «Hombre» y «Mujer» los dicen los botones de debajo; tocar una figura tambien la elige. */
 export function EscenaCrear({ nuevo }: { nuevo: NuevoPeleon }) {
   const brutes = useCandidatos(nuevo);
   const i = SEXOS.findIndex((s) => s.valor === nuevo.gender);
   const figuras = (brutes ?? NADIE).map((b, j) =>
-    figura(b, brutes !== null && i === j ? b.name : (SEXOS[j]?.texto ?? ''), brutes === null),
+    figura(b, brutes !== null && i === j ? b.name : undefined, brutes === null),
   );
-  return <Escenario className="escena-crear" figuras={figuras} elegida={i === -1 ? null : i} />;
+  return (
+    <Escenario
+      className="escena-crear"
+      figuras={figuras}
+      elegida={i === -1 ? null : i}
+      alTocar={(j) => {
+        const sexo = SEXOS[j];
+        if (sexo !== undefined) nuevo.setGender(sexo.valor);
+      }}
+    />
+  );
 }
 
 /**

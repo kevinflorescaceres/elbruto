@@ -5,9 +5,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { BruteProfile, Recomendada } from '@camorra/shared';
-import { ApiError } from './api.js';
 import { Cara } from './Cara.js';
 import { candadoActivo } from './enlacesPendientes.js';
+import { ErrorDePelea } from './ErrorDePelea.js';
 import { consultaRecomendadas, useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
 import { textoMotivo } from './portada.js';
 import { Boton } from './ui.js';
@@ -53,32 +53,43 @@ export function EsperaRecomendadas({ filas }: { filas: number }) {
 }
 
 /** Con `key` por peleon: el error de uno no se queda en el siguiente. */
-export function Recomendadas({ brute, lista }: { brute: BruteProfile; lista: Recomendada[] }) {
+export function Recomendadas({
+  brute,
+  lista,
+  segundas = false,
+}: {
+  brute: BruteProfile;
+  lista: Recomendada[];
+  /** Tras «Otros rivales», en el final del combate: lo principal ya esta arriba, y aqui no hay cajas. */
+  segundas?: boolean;
+}) {
   const pelear = usePelear(brute.slug);
   const peleando = usePeleando();
   return (
-    <div className="retos">
+    <div className={segundas ? 'retos fin-rivales' : 'retos'}>
       <ul aria-label={`Peleas recomendadas para ${brute.name}`}>
         {lista.map((r) => {
           const { motivo, rival } = r;
           const este = pelear.isPending && pelear.variables === rival.slug;
+          const gratis = motivo === 'gratis';
           return (
             <li key={rival.slug} className="reto">
               <Link to={`/b/${rival.slug}`} className="reto-rival">
                 <Cara appearance={rival.appearance} slug={rival.slug} />
                 <span className="reto-texto">
-                  <span className={motivo === 'gratis' ? 'reto-motivo gratis' : 'reto-motivo'}>
-                    {textoMotivo(r)}
+                  <span className={gratis ? 'reto-motivo gratis' : 'reto-motivo'}>
+                    {/* Bajo la de este combate, «Revancha» a secas no dice cual es. */}
+                    {segundas && motivo === 'revancha' ? 'Te ganó antes' : textoMotivo(r)}
                   </span>
                   <span className="reto-nivel">Nivel {rival.level}</span>
                   <b>{rival.name}</b>
                 </span>
               </Link>
               <Boton
-                tipo={motivo === 'gratis' ? 'principal' : 'secundario'}
+                tipo={gratis && !segundas ? 'principal' : 'secundario'}
                 // El pulsado no se apaga: perderia el foco, y si falla hay que volver a el.
                 disabled={peleando && !este}
-                nombre={`Retar${motivo === 'gratis' ? ' gratis' : ''} a ${rival.name}`}
+                nombre={este ? undefined : `Retar${gratis ? ' gratis' : ''} a ${rival.name}`}
                 onClick={() => {
                   if (!peleando) pelear.mutate(rival.slug);
                 }}
@@ -89,11 +100,10 @@ export function Recomendadas({ brute, lista }: { brute: BruteProfile; lista: Rec
           );
         })}
       </ul>
-      {pelear.isError && (
-        <p className="error" role="alert">
-          {pelear.error instanceof ApiError ? pelear.error.message : 'No se ha podido pelear'}
-        </p>
-      )}
+      <span className="solo-lector" role="status">
+        {pelear.isPending && 'Peleando…'}
+      </span>
+      {pelear.isError && <ErrorDePelea error={pelear.error} />}
     </div>
   );
 }

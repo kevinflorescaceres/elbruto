@@ -80,6 +80,25 @@ export function textoMotivo({ motivo, puesto }: Pick<Recomendada, 'motivo' | 'pu
   return motivo === 'revancha' ? 'Revancha' : `Va ${puesto}.º hoy`;
 }
 
+/**
+ * Los recomendados que valen al acabar un combate. Sin peleas, solo la gratis: la lista puede ser de
+ * antes de gastar la ultima. `conRevancha`: a quien ya se le pide con su propio boton.
+ */
+export function retosDelFinal(
+  lista: Recomendada[],
+  quedan: number,
+  conRevancha?: string,
+): Recomendada[] {
+  return lista.filter((r) => r.rival.slug !== conRevancha && (quedan > 0 || r.motivo === 'gratis'));
+}
+
+/** Cuantas peleas quedan, junto a «Buscar pelea». La gratis no gasta: se cuenta aparte. */
+export function textoQuedan(quedan: number, gratis: boolean): string {
+  if (quedan <= 0) return 'Te queda la gratis de hoy';
+  const cuantas = quedan === 1 ? 'Te queda 1 pelea' : `Te quedan ${quedan} peleas`;
+  return `${cuantas} ${gratis ? 'y una gratis' : 'hoy'}`;
+}
+
 /** Bajo el titulo de «A pelear», solo cuando ya no quedan peleas: cuando vuelven. */
 export function razonDeHoy(turno: Turno, cuantos: number, quedaGratis = false): string | null {
   const { brute } = turno;

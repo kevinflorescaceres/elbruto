@@ -32,12 +32,15 @@ export function Escenario({
   alto = 150,
   className,
   elegida,
+  alTocar,
 }: {
   figuras: Figura[];
   alto?: number;
   className?: string;
   /** Cual de las dos se ha elegido. Solo con la clase `escena-crear`. */
   elegida?: number | null;
+  /** Tocar una figura. Un atajo: lo mismo tiene que poder hacerse con un control de verdad. */
+  alTocar?: (i: number) => void;
 }) {
   return (
     // Decorativo: quien sale ya esta dicho en el texto de la pagina.
@@ -46,7 +49,7 @@ export function Escenario({
         // El segundo mira hacia el primero. Solo la figura: el cartel se lee igual.
         // La clave es el sitio: al crear, el hombre y la mujer comparten slug, y al
         // cambiar de nombre la figura tiene que ser la misma para poder deslizarse.
-        <figure key={i} className={lugar(i, elegida)}>
+        <figure key={i} className={lugar(i, elegida)} onClick={alTocar && (() => alTocar(i))}>
           <div className={f.sombra === true ? 'escenario-figura sombra' : 'escenario-figura'}>
             <Fighter
               appearance={f.appearance}

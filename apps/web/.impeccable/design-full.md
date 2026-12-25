@@ -420,14 +420,27 @@ papel en la escena y lleva sombra de cartel.
   título, con quién peleas; luego el carrusel (o la lista, con tus cifras arriba) y, en el pie, solo el botón. Las escenas de la página tapada se paran.
 - **Final del combate** (`FinCombate.tsx`, `.fin-modal`): hasta 600 px. La cabecera es el cartel que cuelga en el
   lienzo («Gana X»; `.cartel-combate`, en HTML): papel hondo, filete doble con escuadras y rombos en las esquinas, título centrado
-  en tinta a `--t-cartel` entre dos rombos («Ganaste», «Perdiste»), la racha y la crónica debajo, y los iconos de
-  compartir, ver al rival y cerrar arriba a la derecha. Si cambia uno de los dos carteles, cambia el otro. En el cuerpo, sobre
-  papel, la barra de experiencia: pista de madera, lo que había en oro apagado y lo ganado en oro vivo. Debajo, recién peleado,
-  las recomendadas de la portada (`.retos`), con la revancha como una fila más. Pie: «Ver la pelea
-  otra vez» y la acción que toca, que cede el principal a la gratis si la hay; en el móvil, en columna y a todo el ancho. Al acabar, al cartel del
-  lienzo se le va la letra y crece ahí mismo hasta ser la cabecera entera, con solo el título; después llegan la
-  frase, el resto del modal y, al final y discretos, los enlaces. Solo sube lo justo si no cabe en la ventana. Cerrado,
-  se reabre con «Resultado» en la barra del reproductor. Quien llega sin peleón tiene ahí el formulario de crear, sin pie.
+  en tinta a `--t-cartel` entre dos rombos («Ganaste», «Perdiste»), la racha y la crónica debajo. Si cambia uno de los
+  dos carteles, cambia el otro. En su canto de arriba cuelga la **medalla** (`.fin-medalla`, 76 px, como el emblema del
+  sitio): la cara de quien da título al cartel, riéndose sobre verde si ganó y con los ojos en cruz sobre rojo si perdió; en el 2v2,
+  las dos. En la esquina, solo la equis. En el cuerpo, sobre papel, la barra de experiencia: pista de madera, lo que
+  había en oro apagado y lo ganado en oro vivo.
+- **El pie del final**, una sola columna en todos los anchos, igual al ganar y al perder y con **un solo botón rojo**
+  (decidido el 2026-12-25). Primero lo que toca, a todo lo ancho (`.fin-accion`): «Revancha», en rojo, si te acaban de
+  ganar, y «Buscar pelea», que es el rojo si ganaste. Debajo (`.fin-cuenta`), cuántas peleas quedan y **«Otros rivales»,
+  plegado**: hasta tres recomendados en una lista sin cajas, con «Retar» como enlace. A la vista competían con lo que
+  toca. Va a la izquierda, lejos de la columna de «Retar»: al abrir, el modal sube, y un doble toque gastaba una pelea.
+  Ahí la revancha contra otro dice «Te ganó antes». Al final, los enlaces (`.fin-enlaces`): «Ver otra vez» y
+  «Compartir» o «Copiar enlace», sin enlace aparte a la ficha del rival.
+- Sin peleas y con la gratis sin usar, ese rival va a la vista en su fila, y su «Retar» es el rojo. Quien mira una pelea
+  ajena y ya juega tiene ahí «Buscar pelea» con el suyo; quien llega sin peleón, el formulario de crear, sin pie y con los
+  enlaces debajo. Solo ese caso se ensancha en escritorio (`.fin-ancho`, 940 px, dos columnas); los demás, 600 px.
+- **Cómo llega:** vista hasta el final, el cartel del lienzo se queda 1 s con el ganador celebrando; se le va la
+  letra y crece ahí mismo hasta ser la cabecera, con solo el título; asoma la cara y llegan la frase y el resto. Con «Ir
+  al final» y al reabrir con «Resultado», cae entero y sin espera. Solo sube lo justo si no cabe en la ventana.
+- **Con el teléfono tumbado**, el final va en dos columnas: el cartel a la izquierda, con la cara dentro, y lo demás a la
+  derecha, con la equis fija en su esquina. **Si no cabe todo** (teléfono chico, ventana baja, letra ampliada), se
+  desplaza el modal entero con la cara dentro (`data-justo`): se mide al abrir y al cambiar de tamaño, no con anchos fijos.
 - **Subir de nivel**: la única secuencia larga (unos 3 s). La barra se llena, la recorre un destello, saltan
   chispas, el número rueda, cae el cartel «¡Nivel N!» y el botón «Elegir mejora» late una vez. Con movimiento
   reducido, todo quieto en su estado final.
@@ -435,7 +448,8 @@ papel en la escena y lleva sombra de cartel.
   experiencia», en la misma línea base (debajo si no cabe, sin nada en medio), cae «incluye +1 por dar la cara».
   Sin recuadro: las letras son un arcoíris que se desliza sin parar (5 s por vuelta), todo con la misma claridad
   para que se lea sobre el papel. Es la única excepción a la paleta. Con movimiento reducido, está quieto.
-- **Crear un peleón** (`CrearPeleon.tsx`): escena arriba y formulario debajo. Quien llega por primera vez lo
+- **Crear un peleón** (`CrearPeleon.tsx`): escena arriba y formulario debajo. Las figuras no llevan «Hombre» ni
+  «Mujer», que ya lo dicen los botones; tocarlas también elige. Quien llega por primera vez lo
   tiene a la vista, con la escena en el cartel; quien ya juega lo abre en el modal. Sin nombre, siluetas o
   los de muestra; con nombre, el hombre y la mujer que saldrían; al elegir, el elegido se desliza al centro en
   420 ms y el otro se desvanece en 200 ms (sin movimiento, si se pide reducido). Alto fijo: nada salta al escribir.

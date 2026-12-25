@@ -108,15 +108,27 @@ test('la revancha repite rival, y solo se ofrece a quien tiene el peleón', asyn
   const fin = mia.getByRole('dialog', { name: /^(Ganaste|Perdiste)$/ });
   await mia.getByRole('button', { name: 'Ir al final' }).click();
   await expect(fin).toBeVisible();
-  // La revancha es una fila de las recomendadas, no un boton del pie. Quien gana no la pide;
-  // quien pierde la juega.
-  await expect(fin.getByRole('button', { name: 'Revancha', exact: true })).toHaveCount(0);
-  const contrario = titulo.split(' contra ')[1]!;
+  // Quien salta al final no espera la secuencia del cartel.
+  await expect(fin).not.toHaveClass(/fin-estreno/);
+  // En una ventana baja el pie no se sale del modal: se llega a todo desplazando.
+  const ventana = mia.viewportSize()!;
+  await mia.setViewportSize({ width: 1093, height: 500 });
+  const ultimo = fin.getByRole('button', { name: 'Ver otra vez' });
+  await ultimo.scrollIntoViewIfNeeded();
+  // No 1: el redondeo deja fuera una fraccion de pixel.
+  await expect(ultimo).toBeInViewport({ ratio: 0.95 });
+  await mia.setViewportSize(ventana);
   if ((await mia.getByRole('dialog', { name: 'Ganaste' }).count()) > 0) {
-    await expect(fin.locator('.reto-motivo', { hasText: 'Revancha' })).toHaveCount(0);
+    // Quien gana no pide la revancha: busca pelea, y los demas rivales van plegados.
+    await expect(fin.getByRole('button', { name: 'Revancha' })).toHaveCount(0);
+    await expect(fin.locator('.reto').first()).toBeHidden();
+    await fin.getByRole('button', { name: 'Otros rivales' }).click();
+    await expect(fin.locator('.reto').first()).toBeVisible();
   } else {
-    // «Retar gratis a» si ademas le toca como rival del dia.
-    await fin.locator(`.reto .boton[aria-label$=" a ${contrario}"]`).click();
+    const contrario = titulo.split(' contra ')[1]!;
+    await fin
+      .getByRole('button', { name: new RegExp(`^Revancha (gratis )?contra ${contrario}$`) })
+      .click();
     await expect(mia).not.toHaveURL(primera);
     await expect(mia).toHaveURL(/\/fight\//);
     await expect(mia.getByRole('heading', { level: 1 })).toHaveText(titulo);
@@ -264,9 +276,19 @@ test('la repetición es pública: se ve entera sin la cookie del dueño', async 
   await expect(anonima.locator('canvas')).toBeVisible();
   // Compartir va en el modal del final, no bajo la escena.
   await anonima.getByRole('button', { name: 'Ir al final' }).click();
-  await expect(anonima.getByRole('button', { name: 'Copiar el enlace del combate' })).toBeVisible();
+  await expect(anonima.getByRole('button', { name: 'Copiar enlace' })).toBeVisible();
   // El combate (Pixi, GSAP, fuentes) se pinta entero sin que la CSP bloquee nada.
   expect(csp).toEqual([]);
+
+  // Quien ya juega y mira una pelea ajena sigue con la suya desde ahi.
+  const otro = await crear('Mirón');
+  const mirando = await otro.contexto.newPage();
+  await mirando.goto(`/fight/${fightId}`);
+  await mirando.getByRole('button', { name: 'Ir al final' }).click();
+  const fin = mirando.getByRole('dialog', { name: /^Gana / });
+  await fin.getByRole('link', { name: 'Buscar pelea' }).click();
+  await expect(mirando.getByRole('dialog', { name: 'Elige rival' })).toBeVisible();
+  await expect(mirando).toHaveURL(new RegExp(`/b/${otro.slug}/arena$`));
 });
 
 test('una luchadora se crea como mujer y su ficha lo dice', async ({ browser }) => {

@@ -17,7 +17,7 @@ export function CompartirEnlace({
   dondeCopiar,
   children,
   textos = { compartir: 'Compartir', copiar: 'Copiar enlace' },
-  icono = false,
+  enlace = false,
 }: {
   url: string;
   /** Lo que ve quien lo recibe en el menu de compartir. */
@@ -29,19 +29,16 @@ export function CompartirEnlace({
   children?: ReactNode;
   /** Lo que dice el boton: "Copiar enlace" a secas no dice de que. */
   textos?: { compartir: string; copiar: string };
-  /**
-   * Como boton de icono en la cabecera de un modal (el final del combate): el texto
-   * va en su nombre accesible y el aviso sale en un globo bajo el icono.
-   */
-  icono?: boolean;
+  /** Como enlace con su icono (el final del combate): el aviso sale en un globo encima. */
+  enlace?: boolean;
 }) {
   const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
-  // El globo del icono se va solo: tapa lo de debajo. El aviso de texto se queda.
+  // El globo se va solo: tapa lo de debajo. El aviso de texto se queda.
   useEffect(() => {
-    if (!icono || aviso === null) return;
+    if (!enlace || aviso === null) return;
     const t = window.setTimeout(() => setAviso(null), 2500);
     return () => window.clearTimeout(t);
-  }, [icono, aviso]);
+  }, [enlace, aviso]);
 
   const copiar = async (): Promise<void> => {
     try {
@@ -64,16 +61,15 @@ export function CompartirEnlace({
 
   return (
     <>
-      {icono ? (
-        <span className="icono-compartir">
+      {enlace ? (
+        <span className="enlace-compartir">
           <button
             type="button"
-            className="modal-icono"
-            aria-label={puedeCompartir() ? textos.compartir : textos.copiar}
-            title={puedeCompartir() ? textos.compartir : textos.copiar}
+            className="boton-texto"
             onClick={() => void (puedeCompartir() ? compartir() : copiar())}
           >
             <IconoEnlace />
+            {puedeCompartir() ? textos.compartir : textos.copiar}
           </button>
           <span
             className={`globo-aviso${aviso?.error === true ? ' error' : ''}`}
@@ -89,7 +85,7 @@ export function CompartirEnlace({
       )}
       {/* El aviso va al final de la fila: delante empujaria lo de al lado. */}
       {children}
-      {!icono && (
+      {!enlace && (
         <span className={aviso?.error === true ? 'error' : 'apagado'} aria-live="polite">
           {aviso?.texto ?? ''}
         </span>

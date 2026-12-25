@@ -64,7 +64,7 @@ test('ver la pelea otra vez la empieza con el foco en la barra', async ({ browse
   await page.locator('.rejilla .tarjeta-boton').first().click();
   await page.getByRole('button', { name: /^Pelear contra / }).click();
   await page.getByRole('button', { name: 'Ir al final' }).click();
-  await page.getByRole('button', { name: 'Ver la pelea otra vez' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ver otra vez' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.reproductor button:not(:disabled)').first()).toBeFocused();
 });

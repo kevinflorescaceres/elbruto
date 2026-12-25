@@ -5,6 +5,7 @@ import { AvisarPeleas } from './AvisarPeleas.js';
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -12,10 +13,12 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
-import type { FightReplay } from '@camorra/shared';
+import type { BruteProfile, FightReplay, Recomendada } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
-import { Recomendadas, useRecomendadas } from './Recomendadas.js';
-import { Revancha } from './Revancha.js';
+import { Cara } from './Cara.js';
+import { peleonDeHoy, retosDelFinal, textoQuedan } from './portada.js';
+import { EsperaRecomendadas, Recomendadas, useRecomendadas } from './Recomendadas.js';
+import { Revancha, useCabeRevancha } from './Revancha.js';
 import { BuscarPelea } from './ui.js';
 import { CompartirEnlace } from './CompartirEnlace.js';
 import { Cuenta } from './Cuenta.js';
@@ -25,7 +28,7 @@ import { lineasDeRachas } from './rachas.js';
 import { Modal, useCerrarModal } from './Modal.js';
 import { progresoXp, type ProgresoXp } from './progresoXp.js';
 import { SelloRacha } from './SelloRacha.js';
-import { IconoPeleon } from './iconos.js';
+import { IconoDesplegar, IconoOtraVez } from './iconos.js';
 
 /** Lo que devuelve el servidor al pelear y la arena pasa al navegar aqui. */
 export interface ResultadoReciente {
@@ -66,44 +69,85 @@ export function useSlugMio(replay: FightReplay, reciente: ResultadoReciente | nu
 /** Lo que se comparte: la ruta del combate, no lo que haya en la barra. */
 export const enlaceDelCombate = (origen: string, id: string): string => `${origen}/fight/${id}`;
 
-/**
- * Lo terciario del combate: compartirlo y mirar al rival, como iconos junto a la equis
- * del modal del final. Antes iban tambien en texto bajo la escena mientras se veia: sobraban.
- */
-export function EnlacesCombate({
-  replay,
-  slugMio,
+/** Lo que se puede hacer con el combate que se acaba de ver. Enlaces: no compiten con lo que toca. */
+export function EnlacesFin({
+  url,
+  titulo,
+  alVerOtraVez,
 }: {
-  replay: FightReplay;
-  slugMio: string | undefined;
+  url: string;
+  titulo: string;
+  alVerOtraVez: () => void;
 }) {
-  // Al dueño, el otro: es a quien quiere mirar, sobre todo si acaba de perder.
-  // A quien mira sin peleon, B como siempre: el ganador desvelaria el final.
-  const rival = slugMio === replay.snapshotB.slug ? replay.snapshotA : replay.snapshotB;
+  const cerrar = useCerrarModal();
   return (
-    <>
+    <div className="fin-enlaces">
+      {/* Cuando se ha ido: antes, el foco no puede pasar a «Pausa». */}
+      <button type="button" className="boton-texto" onClick={() => cerrar(alVerOtraVez)}>
+        <IconoOtraVez />
+        Ver otra vez
+      </button>
       <CompartirEnlace
-        url={enlaceDelCombate(window.location.origin, replay.id)}
-        titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
-        texto={`${replay.snapshotA.name} contra ${replay.snapshotB.name}. ¿Quién ganó?`}
+        url={url}
+        titulo={titulo}
+        texto={`${titulo}. ¿Quién ganó?`}
         dondeCopiar="de la barra de direcciones"
-        textos={{ compartir: 'Compartir el combate', copiar: 'Copiar el enlace del combate' }}
-        icono
+        enlace
       />
-      <Link
-        to={`/b/${rival.slug}`}
-        className="modal-icono"
-        aria-label={`Ver a ${rival.name}`}
-        title={`Ver a ${rival.name}`}
-      >
-        <IconoPeleon />
-      </Link>
-    </>
+    </div>
   );
 }
 
+/**
+ * De quien habla el titulo, en un disco colgado del canto como el emblema del sitio
+ * (`.cartel-emblema`): riendose si gano, con los ojos en cruz si perdio. Ganar y perder
+ * se distinguen sin leer.
+ */
+export function MedallaFin({ peleones, gano }: { peleones: Retratado[]; gano: boolean }) {
+  return (
+    <span className={gano ? 'fin-medalla gano' : 'fin-medalla'} aria-hidden="true">
+      {peleones.map((b) => (
+        <Cara
+          key={b.slug}
+          appearance={b.appearance}
+          slug={b.slug}
+          expresion={gano ? 'alegria' : 'derrotado'}
+        />
+      ))}
+    </span>
+  );
+}
+
+type Retratado = Pick<BruteProfile, 'slug' | 'appearance'>;
+
 /** Aire minimo entre el modal y el borde de la ventana (`--e-4`). */
 const MARGEN = 16;
+
+/** Con el telefono tumbado el modal va en dos columnas y centrado (styles.css). */
+const TUMBADO = '(max-height: 30rem) and (min-width: 36rem)';
+
+/** Lo minimo del cuerpo que tiene que verse con el telefono tumbado: la barra de experiencia. */
+const CUERPO_MINIMO = 60;
+
+/**
+ * Si cabecera, cuerpo y pie caben a la vez. La medalla asoma por encima del modal, asi que este no
+ * puede recortar ni desplazarse, y lo que no cupiera quedaria fuera de alcance. Tumbado, el cuerpo
+ * si puede desplazarse, mientras se vea lo principal.
+ */
+function cabeEntero(modal: HTMLElement, tumbado: boolean): boolean {
+  const alto = modal.clientHeight + 1;
+  const parte = (cual: string) => modal.querySelector<HTMLElement>(cual);
+  const cuerpo = parte('.modal-cuerpo');
+  const pie = parte('.modal-pie')?.offsetHeight ?? 0;
+  const pide = cuerpo?.scrollHeight ?? 0;
+  if (!tumbado) return (parte('.modal-cabecera')?.offsetHeight ?? 0) + pide + pie <= alto;
+  const visto = cuerpo?.clientHeight ?? 0;
+  return (
+    (parte('.modal-titulos')?.scrollHeight ?? 0) <= alto &&
+    visto + pie <= alto &&
+    visto >= Math.min(pide, CUERPO_MINIMO)
+  );
+}
 
 /**
  * Cuelga el modal del cartel del lienzo: su titulo queda a la altura de la letra del cartel, y
@@ -116,13 +160,25 @@ function colgarDelCartel() {
   const titulo = cabecera?.querySelector<HTMLElement>('.modal-titulo');
   const cartel = document.querySelector<HTMLElement>('.cartel-combate.es-cierre');
   if (modal == null || cabecera == null || titulo == null || cartel === null) return;
+  const tumbado = window.matchMedia(TUMBADO).matches;
+  const leido = modal.scrollTop;
+  modal.removeAttribute('data-justo');
+  modal.toggleAttribute('data-justo', !cabeEntero(modal, tumbado));
+  modal.scrollTop = leido;
+  if (tumbado) {
+    modal.style.marginBlock = 'auto';
+    return;
+  }
   // `offset*` y no la caja en pantalla: la animacion ya lo tiene movido.
   const centro = cabecera.offsetTop + titulo.offsetTop + titulo.offsetHeight / 2;
   const caja = cartel.getBoundingClientRect();
   // Con la pagina desplazada el cartel puede quedar por encima: entonces, desde el borde.
   const top = Math.max(0, caja.top);
   const tope = window.innerHeight - MARGEN - modal.offsetHeight;
-  const arriba = Math.max(MARGEN, Math.min(top + caja.height / 2 - centro, tope));
+  // Lo que asoma la medalla por encima del canto (cero si va dentro).
+  const medalla = modal.querySelector<HTMLElement>('.fin-medalla');
+  const asoma = medalla === null ? 0 : Math.max(0, -medalla.offsetTop);
+  const arriba = Math.max(MARGEN / 2 + asoma, Math.min(top + caja.height / 2 - centro, tope));
   const alto = cabecera.offsetHeight + modal.clientTop;
   modal.style.marginBlock = `${arriba}px auto`;
   modal.style.setProperty('--alto-cabecera', `${cabecera.offsetHeight}px`);
@@ -134,10 +190,11 @@ function colgarDelCartel() {
 }
 
 /**
- * Lo que tarda en irse la letra del cartel antes de abrir el modal: 150 ms quieta y 200 de
- * fundido (`.se-borra`, styles.css). El resto de la secuencia es del CSS (`.fin-estreno`).
+ * Lo que se queda a la vista el ganador con su cartel antes de abrir el modal, que lo tapa: 800 ms
+ * quieto y 200 de fundido (`.se-borra`, styles.css). El resto de la secuencia es del CSS
+ * (`.fin-estreno`). Con «Ir al final» no hay espera ni secuencia: quien salta tiene prisa.
  */
-const ESPERA_LETRA = 350;
+const ESPERA_LETRA = 1000;
 
 /**
  * El estado del final, igual en el 1v1 y el 2v2: el modal se abre cada vez que el
@@ -145,7 +202,7 @@ const ESPERA_LETRA = 350;
  * deja «Resultado» para reabrirlo. `otraVez` lo rellena el reproductor.
  */
 export function useFinCombate() {
-  const [terminado, setTerminado] = useState(false);
+  const [final, setFinal] = useState<'visto' | 'saltado' | null>(null);
   const [yaTermino, setYaTermino] = useState(false);
   const [abierto, setAbierto] = useState(false);
   // Lo abrio el combate y no «Resultado»: la cabecera sale del cartel del lienzo y se despliega.
@@ -154,21 +211,21 @@ export function useFinCombate() {
   const espera = useRef<number | undefined>(undefined);
   const botonVerResultado = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!terminado) return;
+    if (final === null) return;
     const abrir = () => {
       setYaTermino(true);
-      setEstreno(true);
+      setEstreno(final === 'visto');
       setAbierto(true);
     };
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (quieto) {
+    if (quieto || final === 'saltado') {
       abrir();
       return;
     }
     const reloj = window.setTimeout(abrir, ESPERA_LETRA);
     espera.current = reloj;
     return () => window.clearTimeout(reloj);
-  }, [terminado]);
+  }, [final]);
   // Tras el efecto de `Modal`, que es hijo: el dialogo ya esta abierto y aun no se ha pintado.
   useEffect(() => {
     if (!abierto) return;
@@ -176,7 +233,8 @@ export function useFinCombate() {
     // Si cambia la ventana o el alto del modal (llegan datos), que siga cabiendo.
     const modal = document.querySelector('.fin-modal[open]');
     const vigia = new ResizeObserver(colgarDelCartel);
-    if (modal !== null) vigia.observe(modal);
+    // Sus partes tambien: con el modal ya en su alto maximo, solo cambian ellas.
+    if (modal !== null) for (const pieza of [modal, ...modal.children]) vigia.observe(pieza);
     window.addEventListener('resize', colgarDelCartel);
     return () => {
       vigia.disconnect();
@@ -184,7 +242,9 @@ export function useFinCombate() {
     };
   }, [abierto]);
   return {
-    alTerminar: setTerminado,
+    alTerminar: useCallback((acabo: boolean, saltado: boolean) => {
+      setFinal(!acabo ? null : saltado ? 'saltado' : 'visto');
+    }, []),
     yaTermino,
     abierto,
     estreno,
@@ -224,20 +284,6 @@ export function useFinCombate() {
   };
 }
 
-/** «Ver la pelea otra vez»: cierra el modal y vuelve a empezar el combate. */
-export function VerOtraVez({ alVerOtraVez }: { alVerOtraVez: () => void }) {
-  const cerrar = useCerrarModal();
-  return (
-    // Cuando se ha ido: antes, el foco no puede pasar a «Pausa».
-    <button type="button" className="boton" onClick={() => cerrar(alVerOtraVez)}>
-      Ver la pelea otra vez
-    </button>
-  );
-}
-
-/** Aqui nadie mas ofrece revancha: la del combate recien perdido sale en la lista. */
-const SIN_EXCLUIR: string[] = [];
-
 /**
  * El final del combate, en un modal que cae al acabar (DESIGN.md, Modal). Lo que
  * cuenta va en texto (el lienzo no se lee en voz alta): quien gano, la cronica, lo
@@ -260,6 +306,7 @@ export function FinCombate({
 }) {
   const me = useMe();
   const ganador = replay.winner === 'A' ? replay.snapshotA : replay.snapshotB;
+  const perdedor = replay.winner === 'A' ? replay.snapshotB : replay.snapshotA;
   const slugMio = useSlugMio(replay, reciente);
   const rival = slugMio === replay.snapshotB.slug ? replay.snapshotA : replay.snapshotB;
   const mio = useBrute(slugMio ?? '', slugMio !== undefined);
@@ -288,55 +335,79 @@ export function FinCombate({
   // el historial del navegador y sobrevive a cerrar sesion: tiene que seguir siendo mio.
   const recien =
     reciente !== null && me.data?.brutes.some((x) => x.slug === slugMio) === true ? b : undefined;
-  const recomendadas = useRecomendadas(recien, SIN_EXCLUIR);
-  const hayGratis = recomendadas.lista.some((r) => r.motivo === 'gratis');
+  const cabeRevancha = useCabeRevancha(b, rival);
+  const pideRevancha = recien !== undefined && gano === false && cabeRevancha;
+  // Fuera de la lista: asi entre los demas puede salir la revancha contra otro.
+  const { lista, cargando } = useRecomendadas(recien, pideRevancha ? [rival.slug] : []);
+  const quedan = b?.fightsLeftToday ?? 0;
+  const retos = retosDelFinal(lista, quedan, pideRevancha ? rival.slug : undefined);
+  const gratis = lista.find((r) => r.motivo === 'gratis');
+  // Quien mira una pelea ajena y ya juega sigue con el suyo que pueda.
+  const turno = slugMio === undefined ? peleonDeHoy(me.data?.brutes ?? []) : null;
 
-  // La accion que toca, al pie con el boton principal; lo que la acompana, debajo y aparte.
+  /*
+   * Lo que toca, con un solo principal: la revancha, «Buscar pelea» o, sin peleas, la gratis.
+   * `nota` es el titulo de lo que toca, cuando no se entiende solo.
+   */
   let accion: ReactNode = null;
-  let bajo: ReactNode = null;
+  let nota: ReactNode = null;
   let agotado: ReactNode = null;
+  let otros: ReactNode = null;
   if (b !== undefined) {
     if (b.pendingLevelUp) {
+      accion = <ElegirMejora slug={b.slug} />;
+    } else if (quedan > 0) {
       accion = (
-        <Link to={`/b/${b.slug}/level-up`} className="boton principal">
-          Elegir mejora
-        </Link>
+        <>
+          {cabeRevancha && (recien === undefined || pideRevancha) && (
+            <Revancha
+              mio={b}
+              rival={rival}
+              gano={gano === true}
+              recien={pideRevancha}
+              gratis={pideRevancha && gratis?.rival.slug === rival.slug}
+            />
+          )}
+          <BuscarPelea slug={b.slug} quedan={quedan} secundario={pideRevancha} />
+        </>
       );
-    } else if (b.fightsLeftToday > 0) {
-      accion = (
-        <div className="fin-botones">
-          {/* Recien peleado, la revancha es una de las recomendadas. */}
-          {recien === undefined && <Revancha mio={b} rival={rival} gano={gano === true} />}
-          <BuscarPelea slug={b.slug} quedan={b.fightsLeftToday} secundario={hayGratis} />
-        </div>
-      );
-      bajo =
-        b.fightsLeftToday === 1
-          ? 'Te queda 1 pelea hoy.'
-          : `Te quedan ${b.fightsLeftToday} peleas hoy.`;
+      otros = <OtrosRivales key={b.slug} brute={b} lista={retos} />;
     } else {
       // Sin peleas, lo que queda por hacer esta en los otros peleones.
-      accion = (
-        <Link to="/mis-peleones" className={hayGratis ? 'boton' : 'boton principal'}>
-          Ir a mis peleones
-        </Link>
-      );
-      if (hayGratis) bajo = 'Te queda la gratis de hoy.';
+      accion = <IrAMisPeleones principal={retos.length === 0 && !cargando} />;
+      if (retos.length > 0) nota = textoQuedan(0, true);
       // Hasta saber si queda la gratis no se da el dia por acabado.
-      else if (!recomendadas.cargando)
+      else if (!cargando)
         agotado = (
           <>
-            Por hoy se acabó. Vuelven en <Cuenta hasta={b.nextResetAt} />.
+            Por hoy se acabó. Tus peleas vuelven en <Cuenta hasta={b.nextResetAt} />.
           </>
         );
     }
+  } else if (turno !== null) {
+    const { tipo, brute } = turno;
+    if (tipo === 'mejora') {
+      accion = <ElegirMejora slug={brute.slug} />;
+      nota = `${brute.name} tiene una mejora por elegir`;
+    } else if (tipo === 'pelear') {
+      accion = <BuscarPelea slug={brute.slug} quedan={brute.fightsLeftToday} />;
+      nota = `A ${brute.name} ${brute.fightsLeftToday === 1 ? 'le queda 1 pelea' : `le quedan ${brute.fightsLeftToday} peleas`} hoy`;
+    } else accion = <IrAMisPeleones principal={false} />;
   }
+
+  const enlaces = (
+    <EnlacesFin
+      url={enlaceDelCombate(window.location.origin, replay.id)}
+      titulo={`${replay.snapshotA.name} contra ${replay.snapshotB.name}`}
+      alVerOtraVez={alVerOtraVez}
+    />
+  );
 
   return (
     <Modal
       abierto={abierto}
       alCerrar={alCerrar}
-      className={claseFin(gano, estreno)}
+      className={claseFin(gano, estreno, sinPeleon)}
       /*
        * Al dueño se le habla a el: "Ganaste" o "Perdiste". Quien mira sin peleon en
        * el combate lee quien gano.
@@ -348,19 +419,24 @@ export function FinCombate({
        * (combates de puños muy cortos), los turnos.
        */
       {...(cronica !== null && { bajada: <span className="fin-cronica">{cronica}</span> })}
-      junto={<SelloRacha racha={propia} />}
-      acciones={<EnlacesCombate replay={replay} slugMio={slugMio} />}
-      // Sin peleon, la accion es crear uno: un pie fijo taparia su boton. Repetir sigue en la barra.
+      junto={
+        <>
+          <MedallaFin peleones={[gano === false ? perdedor : ganador]} gano={gano !== false} />
+          <SelloRacha racha={propia} />
+        </>
+      }
+      // Sin peleon, la accion es crear uno: un pie fijo taparia su boton.
       {...(!sinPeleon && {
         pie: (
           <>
-            <VerOtraVez alVerOtraVez={alVerOtraVez} />
-            {accion !== null && (
-              <div className="fin-accion">
-                {accion}
-                {bajo !== null && <p className="fin-bajo">{bajo}</p>}
-              </div>
+            {nota !== null && <p className="fin-nota">{nota}</p>}
+            {quedan === 0 && cargando && <EsperaRecomendadas filas={1} />}
+            {quedan === 0 && recien !== undefined && retos.length > 0 && (
+              <Recomendadas key={recien.slug} brute={recien} lista={retos} />
             )}
+            {accion !== null && <div className="fin-accion">{accion}</div>}
+            {otros}
+            {enlaces}
           </>
         ),
       })}
@@ -372,10 +448,6 @@ export function FinCombate({
           {l.texto}
         </p>
       ))}
-
-      {recien !== undefined && recomendadas.lista.length > 0 && (
-        <Recomendadas brute={recien} lista={recomendadas.lista} />
-      )}
 
       {agotado !== null && (
         <div className="fin-agotado">
@@ -394,20 +466,83 @@ export function FinCombate({
             titulo="¿Y tú?"
             aviso="Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte."
           />
+          {enlaces}
         </div>
       )}
     </Modal>
   );
 }
 
+/**
+ * Bajo los botones: cuantas peleas quedan y, plegados, a quien mas retar. Plegados porque lo que
+ * toca es lo de arriba: a la vista, competian con ello.
+ */
+function OtrosRivales({ brute, lista }: { brute: BruteProfile; lista: Recomendada[] }) {
+  const [abierto, setAbierto] = useState(false);
+  const id = useId();
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    // Antes de desplazar: con la lista, el modal puede pasar a `data-justo`.
+    colgarDelCartel();
+    const lista = caja.current;
+    if (lista === null) return;
+    void lista.scrollIntoView({ block: 'nearest' });
+    // El modal se acaba de mover bajo el dedo: un doble toque no puede caer en la lista.
+    lista.style.pointerEvents = 'none';
+    const reloj = window.setTimeout(() => (lista.style.pointerEvents = ''), 500);
+    return () => {
+      window.clearTimeout(reloj);
+      lista.style.pointerEvents = '';
+    };
+  }, [abierto]);
+  const hayGratis = lista.some((r) => r.motivo === 'gratis');
+  return (
+    <>
+      <div className="fin-cuenta">
+        {/* A la izquierda, lejos de la columna de «Retar»: al abrir, el modal sube. */}
+        {lista.length > 0 && (
+          <button
+            type="button"
+            className="boton-texto"
+            aria-expanded={abierto}
+            aria-controls={id}
+            onClick={() => setAbierto(!abierto)}
+          >
+            Otros rivales
+            <IconoDesplegar />
+          </button>
+        )}
+        <p>{textoQuedan(brute.fightsLeftToday, hayGratis)}</p>
+      </div>
+      <div ref={caja} id={id} className="fin-otros" hidden={!abierto || lista.length === 0}>
+        <Recomendadas brute={brute} lista={lista} segundas />
+      </div>
+    </>
+  );
+}
+
+const ElegirMejora = ({ slug }: { slug: string }) => (
+  <Link to={`/b/${slug}/level-up`} className="boton principal">
+    Elegir mejora
+  </Link>
+);
+
+const IrAMisPeleones = ({ principal }: { principal: boolean }) => (
+  <Link to="/mis-peleones" className={principal ? 'boton principal' : 'boton'}>
+    Ir a mis peleones
+  </Link>
+);
+
 export const veredictoDe = (gano: boolean) => (gano ? 'Ganaste' : 'Perdiste');
 
 /**
  * La clase del modal del final: a quien solo mira (`gano` sin definir) se le dan nombres,
- * que son largos, y el titulo baja un escalon. En el estreno sale del cartel del lienzo.
+ * que son largos, y el titulo baja un escalon. En el estreno sale del cartel del lienzo. `ancho`:
+ * con el formulario de crear, en escritorio va en columnas.
  */
-export const claseFin = (gano: boolean | undefined, estreno: boolean) =>
-  ['fin-modal', gano === undefined && 'fin-ajeno', estreno && 'fin-estreno']
+export const claseFin = (gano: boolean | undefined, estreno: boolean, ancho = false) =>
+  ['fin-modal', gano === undefined && 'fin-ajeno', estreno && 'fin-estreno', ancho && 'fin-ancho']
     .filter(Boolean)
     .join(' ');
 
@@ -423,23 +558,24 @@ function MedidorFin({ progreso: p, extra }: { progreso: ProgresoXp; extra: numbe
   const nivelFinal = p.sube ? p.nivel + 1 : p.nivel;
   return (
     <div className={p.sube ? 'medidor-fin sube' : 'medidor-fin'} style={estilo}>
-      <div className="medidor-fin-rotulos">
-        <span>Experiencia</span>
-        <span className="medidor-fin-nivel">
-          Nivel{' '}
-          {p.sube ? (
-            <span className="odometro">
-              <span className="solo-lector">{nivelFinal}</span>
-              <span className="odometro-tira" aria-hidden="true">
-                <span>{p.nivel}</span>
-                <span>{nivelFinal}</span>
-              </span>
+      <p className="medidor-fin-total">
+        <strong>+{p.ganada} de experiencia</strong>{' '}
+        {extra > 0 && <span className="medidor-fin-extra">incluye +{extra} por dar la cara</span>}
+      </p>
+      <p className="medidor-fin-nivel">
+        Nivel{' '}
+        {p.sube ? (
+          <span className="odometro">
+            <span className="solo-lector">{nivelFinal}</span>
+            <span className="odometro-tira" aria-hidden="true">
+              <span>{p.nivel}</span>
+              <span>{nivelFinal}</span>
             </span>
-          ) : (
-            <span className="medidor-fin-cifra">{p.nivel}</span>
-          )}
-        </span>
-      </div>
+          </span>
+        ) : (
+          <span className="medidor-fin-cifra">{p.nivel}</span>
+        )}
+      </p>
       <div className="medidor-fin-barra" aria-hidden="true">
         <div className="medidor-fin-antes" />
         <div className="medidor-fin-nuevo" />
@@ -457,18 +593,12 @@ function MedidorFin({ progreso: p, extra }: { progreso: ProgresoXp; extra: numbe
           </>
         )}
       </div>
-      <p className="medidor-fin-ganado">
-        <span className="medidor-fin-total">
-          <strong>+{p.ganada} de experiencia</strong>{' '}
-          {extra > 0 && <span className="medidor-fin-extra">incluye +{extra} por dar la cara</span>}
-        </span>
-        <span>
-          {p.sube ? (
-            <span className="medidor-fin-completo">Nivel completo</span>
-          ) : (
-            `${p.despues} de ${p.requerida}: faltan ${p.requerida - p.despues} para el nivel ${p.nivel + 1}`
-          )}
-        </span>
+      <p className="medidor-fin-falta">
+        {p.sube ? (
+          <span className="medidor-fin-completo">Nivel completo</span>
+        ) : (
+          `${p.despues} de ${p.requerida}: faltan ${p.requerida - p.despues} para el nivel ${p.nivel + 1}`
+        )}
       </p>
       {p.sube && (
         <div className="fin-nivel">

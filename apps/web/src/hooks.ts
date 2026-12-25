@@ -89,7 +89,7 @@ export function usePelear(slug: string) {
       for (const clave of ['recomendadas', 'me'])
         void queryClient.invalidateQueries({ queryKey: [clave] });
     },
-    onSuccess: async (result) => {
+    onSuccess: async (result, rival) => {
       // El resultado viaja con la navegacion: la repeticion no trae la experiencia. Se navega
       // antes de refrescar: en el final del combate, los datos nuevos cambiaban el modal.
       await navigate(`/fight/${result.fightId}`, {
@@ -106,7 +106,9 @@ export function usePelear(slug: string) {
       // Fuera, no caducadas: al volver no se puede ver ni un instante la gratis ya gastada.
       queryClient.removeQueries({ queryKey: ['recomendadas'] });
       // Mientras se ve el combate, para que el modal del final no crezca al llegar.
-      if (!result.leveledUp) void queryClient.prefetchQuery(consultaRecomendadas(slug, []));
+      // Si perdio, ese rival ya sale con «Revancha» (FinCombate.tsx).
+      if (!result.leveledUp)
+        void queryClient.prefetchQuery(consultaRecomendadas(slug, result.won ? [] : [rival]));
       await Promise.all(
         [['brute', slug], ['fights', slug], ['avisos'], ['me'], ['hoy'], ['rankings']].map(
           (queryKey) => queryClient.invalidateQueries({ queryKey }),
