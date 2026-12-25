@@ -78,6 +78,11 @@ export const NOVEDADES: readonly Novedad[] = [
       },
       { tipo: 'cambio', texto: '«Ir al final» muestra el resultado sin esperas.' },
       {
+        tipo: 'arreglo',
+        texto:
+          'Si tu navegador no puede dibujar la pelea, ahora la lees en texto y también ves el resultado.',
+      },
+      {
         tipo: 'nuevo',
         sujeto: 'La competencia de ayer',
         texto:

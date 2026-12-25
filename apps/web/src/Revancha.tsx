@@ -36,18 +36,16 @@ export function useCabeRevancha(mio: BruteProfile | undefined, rival: Rival): bo
 /**
  * «Revancha» en el pie del final. Es una pelea como cualquiera (gasta una del dia, salvo que le haya
  * tocado ser la gratis). `recien`: te acaba de ganar, y es lo que toca. Si no, es una pelea propia de
- * otro rato, y si la ganaste sale apagado: la revancha la pide quien pierde.
+ * otro rato. Si la ganaste no sale: la revancha la pide quien pierde.
  */
 export function Revancha({
   mio,
   rival,
-  gano,
   recien = false,
   gratis = false,
 }: {
   mio: BruteProfile;
   rival: Rival;
-  gano: boolean;
   recien?: boolean;
   gratis?: boolean;
 }) {
@@ -61,8 +59,7 @@ export function Revancha({
           pelear.isPending ? undefined : `Revancha${gratis ? ' gratis' : ''} contra ${rival.name}`
         }
         // El pulsado no se apaga: perderia el foco, y si falla hay que volver a el.
-        disabled={gano || (peleando && !pelear.isPending)}
-        title={gano ? 'Ya le diste lo suyo. Deja que se lama las heridas.' : undefined}
+        disabled={peleando && !pelear.isPending}
         onClick={() => {
           if (!peleando) pelear.mutate(rival.slug);
         }}

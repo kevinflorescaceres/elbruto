@@ -3,7 +3,7 @@
  * modal del final es mas sencillo que el del 1v1: no hay experiencia ni peleas
  * del dia que contar.
  */
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import type { DuoReplay } from '@camorra/shared';
@@ -12,6 +12,7 @@ import { api, ApiError } from '../api.js';
 import { Boton, Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
+import { adelantarReproductor, FightPlayer } from '../reproductor.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
@@ -20,15 +21,10 @@ import { claseFin, EnlacesFin, MedallaFin, useFinCombate } from '../FinCombate.j
 import { resumenDelCombate, tieneFrases } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
 
-const cargarPlayer = () => import('../FightPlayer.js');
-const FightPlayer = lazy(() => cargarPlayer().then((m) => ({ default: m.FightPlayer })));
-
 export function DuoFightPage() {
   const { id = '' } = useParams();
   const duo = useQuery({ queryKey: ['duo', id], queryFn: () => api.duo(id) });
-  useEffect(() => {
-    void cargarPlayer();
-  }, []);
+  useEffect(adelantarReproductor, []);
 
   if (duo.isPending)
     return (

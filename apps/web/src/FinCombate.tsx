@@ -77,16 +77,19 @@ export function EnlacesFin({
 }: {
   url: string;
   titulo: string;
-  alVerOtraVez: () => void;
+  /** Sin el no hay enlace: no hubo escena que repetir. */
+  alVerOtraVez?: (() => void) | undefined;
 }) {
   const cerrar = useCerrarModal();
   return (
     <div className="fin-enlaces">
       {/* Cuando se ha ido: antes, el foco no puede pasar a «Pausa». */}
-      <button type="button" className="boton-texto" onClick={() => cerrar(alVerOtraVez)}>
-        <IconoOtraVez />
-        Ver otra vez
-      </button>
+      {alVerOtraVez !== undefined && (
+        <button type="button" className="boton-texto" onClick={() => cerrar(alVerOtraVez)}>
+          <IconoOtraVez />
+          Ver otra vez
+        </button>
+      )}
       <CompartirEnlace
         url={url}
         titulo={titulo}
@@ -159,13 +162,14 @@ function colgarDelCartel() {
   const cabecera = modal?.querySelector<HTMLElement>('.modal-cabecera');
   const titulo = cabecera?.querySelector<HTMLElement>('.modal-titulo');
   const cartel = document.querySelector<HTMLElement>('.cartel-combate.es-cierre');
-  if (modal == null || cabecera == null || titulo == null || cartel === null) return;
+  if (modal == null || cabecera == null || titulo == null) return;
   const tumbado = window.matchMedia(TUMBADO).matches;
   const leido = modal.scrollTop;
   modal.removeAttribute('data-justo');
   modal.toggleAttribute('data-justo', !cabeEntero(modal, tumbado));
   modal.scrollTop = leido;
-  if (tumbado) {
+  // Sin escena no hay cartel del que colgar: centrado.
+  if (tumbado || cartel === null) {
     modal.style.marginBlock = 'auto';
     return;
   }
@@ -197,12 +201,18 @@ function colgarDelCartel() {
 const ESPERA_LETRA = 1000;
 
 /**
+ * Como se llego al final: viendolo, con «Ir al final» o sin escena que ver (`SinEscena`). En ese
+ * caso el combate es el texto, y el modal no se abre solo: taparia lo que hay que leer.
+ */
+export type Final = 'visto' | 'saltado' | 'leido';
+
+/**
  * El estado del final, igual en el 1v1 y el 2v2: el modal se abre cada vez que el
  * combate acaba (o se salta al final) y, una vez visto, la barra del reproductor
  * deja «Resultado» para reabrirlo. `otraVez` lo rellena el reproductor.
  */
 export function useFinCombate() {
-  const [final, setFinal] = useState<'visto' | 'saltado' | null>(null);
+  const [final, setFinal] = useState<Final | null>(null);
   const [yaTermino, setYaTermino] = useState(false);
   const [abierto, setAbierto] = useState(false);
   // Lo abrio el combate y no «Resultado»: la cabecera sale del cartel del lienzo y se despliega.
@@ -212,6 +222,10 @@ export function useFinCombate() {
   const botonVerResultado = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (final === null) return;
+    if (final === 'leido') {
+      setYaTermino(true);
+      return;
+    }
     const abrir = () => {
       setYaTermino(true);
       setEstreno(final === 'visto');
@@ -230,8 +244,22 @@ export function useFinCombate() {
   useEffect(() => {
     if (!abierto) return;
     colgarDelCartel();
+    const modal = document.querySelector<HTMLElement>('.fin-modal[open]');
+    /*
+     * Con el teclado se llega a los botones antes de que el estreno los ensene: se acaba en el
+     * acto. Es una marca y no `:has(:focus-visible)`: al irse el foco, volveria a empezar.
+     * Solo con el teclado: un toque tambien enfoca, y cortar ahi la entrada mueve el boton antes
+     * de soltarlo y el toque se pierde.
+     */
+    const mostrar = (e: FocusEvent): void => {
+      if (!(e.target instanceof Element) || !e.target.matches(':focus-visible')) return;
+      if (e.target.matches('.modal-titulo')) return;
+      // Con el estreno ya acabado, marcarlo adelantaria la subida de nivel, que sigue despues.
+      if (modal?.getAnimations().length === 0) return;
+      modal?.setAttribute('data-mostrado', '');
+    };
+    modal?.addEventListener('focusin', mostrar);
     // Si cambia la ventana o el alto del modal (llegan datos), que siga cabiendo.
-    const modal = document.querySelector('.fin-modal[open]');
     const vigia = new ResizeObserver(colgarDelCartel);
     // Sus partes tambien: con el modal ya en su alto maximo, solo cambian ellas.
     if (modal !== null) for (const pieza of [modal, ...modal.children]) vigia.observe(pieza);
@@ -239,12 +267,19 @@ export function useFinCombate() {
     return () => {
       vigia.disconnect();
       window.removeEventListener('resize', colgarDelCartel);
+      modal?.removeEventListener('focusin', mostrar);
+      modal?.removeAttribute('data-mostrado');
     };
   }, [abierto]);
+  const verOtraVez = useCallback(() => {
+    otraVez.current?.();
+    // El combate vuelve a empezar: el foco, a «Pausa» en la barra del reproductor.
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>('.reproductor button:not(:disabled)')?.focus();
+    });
+  }, []);
   return {
-    alTerminar: useCallback((acabo: boolean, saltado: boolean) => {
-      setFinal(!acabo ? null : saltado ? 'saltado' : 'visto');
-    }, []),
+    alTerminar: setFinal,
     yaTermino,
     abierto,
     estreno,
@@ -274,13 +309,8 @@ export function useFinCombate() {
       });
     }, []),
     otraVez,
-    verOtraVez: useCallback(() => {
-      otraVez.current?.();
-      // El combate vuelve a empezar: el foco, a «Pausa» en la barra del reproductor.
-      requestAnimationFrame(() => {
-        document.querySelector<HTMLButtonElement>('.reproductor button:not(:disabled)')?.focus();
-      });
-    }, []),
+    /** Sin escena no hay nada que repetir. */
+    verOtraVez: final === 'leido' ? undefined : verOtraVez,
   };
 }
 
@@ -302,7 +332,7 @@ export function FinCombate({
   abierto: boolean;
   estreno: boolean;
   alCerrar: () => void;
-  alVerOtraVez: () => void;
+  alVerOtraVez?: (() => void) | undefined;
 }) {
   const me = useMe();
   const ganador = replay.winner === 'A' ? replay.snapshotA : replay.snapshotB;
@@ -336,7 +366,9 @@ export function FinCombate({
   const recien =
     reciente !== null && me.data?.brutes.some((x) => x.slug === slugMio) === true ? b : undefined;
   const cabeRevancha = useCabeRevancha(b, rival);
-  const pideRevancha = recien !== undefined && gano === false && cabeRevancha;
+  // La pide quien pierde, tambien en una pelea de otro rato.
+  const conRevancha = gano === false && cabeRevancha;
+  const pideRevancha = recien !== undefined && conRevancha;
   // Fuera de la lista: asi entre los demas puede salir la revancha contra otro.
   const { lista, cargando } = useRecomendadas(recien, pideRevancha ? [rival.slug] : []);
   const quedan = b?.fightsLeftToday ?? 0;
@@ -359,11 +391,10 @@ export function FinCombate({
     } else if (quedan > 0) {
       accion = (
         <>
-          {cabeRevancha && (recien === undefined || pideRevancha) && (
+          {conRevancha && (
             <Revancha
               mio={b}
               rival={rival}
-              gano={gano === true}
               recien={pideRevancha}
               gratis={pideRevancha && gratis?.rival.slug === rival.slug}
             />

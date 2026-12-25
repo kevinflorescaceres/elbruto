@@ -19,9 +19,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { fallo: E
     if (this.state.fallo === null) return this.props.children;
     return (
       <main>
-        <h1>Se ha liado</h1>
+        <h1>No se pudo mostrar la página</h1>
         <p className="apagado">
-          Algo ha fallado por nuestra parte. Si vuelve a pasar, cuentanoslo y lo miramos.
+          Recárgala y prueba otra vez. Si sigue igual, avísanos y lo revisamos.
         </p>
         <div className="fila">
           <button onClick={() => window.location.reload()}>Recargar</button>

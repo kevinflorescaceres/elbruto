@@ -637,6 +637,52 @@ time {
   color: var(--tinta);
 }
 
+/*
+ * Sin escena que ver (`SinEscena`): del aparato quedan los nombres y la barra. Las vidas no se
+ * van a mover y llenas mentirian.
+ */
+.sin-escena .vida-cubeta {
+  display: none;
+}
+
+/* Sin barra a la que ir pegado, el nombre del 2v2 va al lado de su cabeza. */
+.aparato.sin-escena .vida-con-cabeza {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.aparato.sin-escena .vida-der.vida-con-cabeza {
+  flex-direction: row-reverse;
+}
+
+.aparato.sin-escena .vida-con-cabeza .vida-fila {
+  flex: none;
+  width: auto;
+}
+
+.aparato.sin-escena .vida-con-cabeza .vida-cabeza {
+  margin: -0.4rem 0;
+}
+
+.aparato.sin-escena .vida-con-cabeza .vida-nombre {
+  flex: 0 1 auto;
+  padding-inline: 0;
+  white-space: normal;
+}
+
+.sin-escena-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-4);
+  margin-block: var(--e-4);
+}
+
+.sin-escena-aviso p {
+  margin: 0;
+}
+
 /**
  * La ventana del combate va de lado a lado de la pagina, fuera de la columna
  * de contenido. `100vw` con el margen negativo es lo que la saca; el ancho
@@ -6721,8 +6767,17 @@ dialog {
     animation: modal-velo 300ms var(--espera) ease-out backwards;
   }
 
-  /* Con el teclado se puede llegar antes: que no haya un foco invisible. */
-  .fin-estreno .modal-iconos:has(:focus-visible) {
+  /*
+   * El foco ya esta en un boton (`data-mostrado`, FinCombate.tsx): todo a la vista en el acto, que
+   * no haya un foco invisible.
+   */
+  .fin-modal[data-mostrado] {
+    --entrada: none;
+    --espera: 0ms;
+  }
+
+  .fin-estreno[data-mostrado]
+    :is(.modal-titulo, .fin-medalla .cara, .modal-bajada, .sello-racha, .modal-iconos) {
     animation: none;
   }
 
