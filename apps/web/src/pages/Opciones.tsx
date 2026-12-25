@@ -64,7 +64,7 @@ export function OpcionesPage() {
           <span>
             <strong>Elegir rival deslizando tarjetas</strong>
             <span className="apagado">
-              En el móvil, un rival grande cada vez, con sus armas, sus cifras junto a las tuyas y
+              En el celular, un rival grande cada vez, con sus armas, sus cifras junto a las tuyas y
               cómo te ha ido contra él. Sin marcar, la lista de siempre.
             </span>
           </span>

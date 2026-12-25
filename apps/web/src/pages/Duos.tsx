@@ -197,7 +197,7 @@ function Retar({ peleones, nivelMinimo }: { peleones: DuoBrute[]; nivelMinimo: n
             <h2>A quién retas</h2>
             <Ayuda
               nombre="Qué parejas salen"
-              texto="Parejas que suman más o menos vuestro nivel. Si el rival tiene más de dos peleones, pelean dos de ellos al azar."
+              texto="Parejas que suman más o menos su nivel. Si el rival tiene más de dos peleones, pelean dos de ellos al azar."
             />
           </div>
           {rivales.isPending && <p className="apagado">Buscando…</p>}
@@ -209,7 +209,7 @@ function Retar({ peleones, nivelMinimo }: { peleones: DuoBrute[]; nivelMinimo: n
             </p>
           )}
           {rivales.data?.rivals.length === 0 && (
-            <p className="apagado">Ahora mismo no hay nadie de vuestro nivel. Prueba más tarde.</p>
+            <p className="apagado">Ahora mismo no hay nadie de su nivel. Prueba más tarde.</p>
           )}
           <div className="rejilla">
             {rivales.data?.rivals.map((r, i) => (

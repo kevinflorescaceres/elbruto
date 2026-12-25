@@ -59,6 +59,7 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'las frases de las peleas ya usan los nombres nuevos, Segundo aire y Levantamuertos.',
       },
+      { tipo: 'cambio', texto: 'algunos textos hablan más como acá: celular, computador.' },
     ],
     categorias: [
       {
