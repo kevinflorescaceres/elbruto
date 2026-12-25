@@ -7,6 +7,7 @@ import {
   ataquesQueQuedan,
   faltanParaPodio,
   TRAMOS,
+  tramoDeNivel,
   type Cinta,
   type FilaTabla,
   type TramoId,
@@ -15,7 +16,7 @@ import { appearanceSchema, type FilaTramo, type Rankings } from '@camorra/shared
 import { nextReset, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 import { cintasDe, podioDeAyer } from './podios.js';
-import { tablasDeHoy, tramoDe } from './tablas.js';
+import { tablasDeHoy } from './tablas.js';
 
 /** Filas de cada tabla. */
 export const RANKINGS_MAX = 10;
@@ -102,7 +103,7 @@ export function registerRankings(app: FastifyInstance): void {
       // Primero los que tienen puesto; los demas quedan por nivel.
       mios: mios
         .map((b) => {
-          const tramo = tramoDe(tablas, b);
+          const tramo = tramoDeNivel(b.level);
           const fila = tablas[tramo].find((f) => f.peleon === b.id);
           return {
             ...aFila(b, fila, cintas),

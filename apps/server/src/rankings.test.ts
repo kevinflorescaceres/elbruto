@@ -132,6 +132,23 @@ describe('GET /api/rankings', () => {
     ]);
   });
 
+  it('al subir al nivel 9 pasa a la otra tabla con sus victorias', async () => {
+    const yo = await crear('sube', { ...FUERTE, level: 8 });
+    const rival = await crear('saco', { ...FLOJO, level: 8 });
+    await pelear(yo, rival.slug);
+    expect(tramo(await rankings(), 'bajo').filas.map((f) => f.slug)).toEqual([yo.slug]);
+
+    await prisma.brute.update({ where: { slug: yo.slug }, data: { level: 9 } });
+    const r = await rankings(yo.browser);
+    expect(tramo(r, 'bajo')).toMatchObject({ participantes: 0, filas: [] });
+    expect(tramo(r, 'alto').filas).toEqual([
+      expect.objectContaining({ slug: yo.slug, rank: 1, wins: 1 }),
+    ]);
+    expect(r.mios).toEqual([
+      expect.objectContaining({ slug: yo.slug, tramo: 'alto', rank: 1, quedan: 6 }),
+    ]);
+  });
+
   it('sin cookie no hay mios ni se crea guardian', async () => {
     expect((await rankings()).mios).toEqual([]);
     expect(await prisma.keeper.count()).toBe(0);

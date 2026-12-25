@@ -42,9 +42,11 @@ export interface AtaqueDelDia {
   /** Nulo: sin guardian. */
   dueno: string | null;
   rival: string;
-  /** Los niveles, los de la pelea. */
+  /** Los dos niveles, los de la pelea. */
   nivel: number;
   nivelRival: number;
+  /** El que tiene ahora: decide su tabla, y al subir puede no ser el de la pelea. */
+  nivelActual: number;
   gano: boolean;
   /** La pelea gratis contra su rival del dia. */
   gratis: boolean;
@@ -110,8 +112,8 @@ function clasificar(cuentas: Cuenta[]): FilaTabla[] {
 }
 
 /**
- * Las tablas con los ataques del dia, del mas antiguo al mas reciente. Cada uno va en la
- * del nivel con que empezo el dia: subir de nivel no le cambia de rivales a medias.
+ * Las tablas con los ataques del dia, del mas antiguo al mas reciente. Cada uno va en la de
+ * su nivel actual: si sube a la otra, se lleva las victorias y los ataques que ya gasto.
  */
 export function tablasDelDia(ataques: readonly AtaqueDelDia[]): Record<TramoId, FilaTabla[]> {
   const cuentas = new Map<string, Cuenta>();
@@ -121,7 +123,7 @@ export function tablasDelDia(ataques: readonly AtaqueDelDia[]): Record<TramoId, 
       c = {
         peleon: a.peleon,
         dueno: a.dueno,
-        tramo: tramoDeNivel(a.nivel),
+        tramo: tramoDeNivel(a.nivelActual),
         rank: null,
         wins: 0,
         losses: 0,

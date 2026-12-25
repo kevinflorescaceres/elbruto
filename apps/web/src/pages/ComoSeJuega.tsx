@@ -156,7 +156,8 @@ export function ComoSeJuegaPage() {
           <ul>
             <li>
               Hay dos competencias, una para los niveles {bajo.desde} a {bajo.hasta} y otra del{' '}
-              {alto.desde} para arriba. Si subes de nivel en el día, sigues en la que empezaste.
+              {alto.desde} para arriba. Si subes de nivel y te toca la otra, pasas a esa con las
+              victorias que llevas.
             </li>
             <li>Solo cuentan las peleas donde atacas tú. Si te atacan, da lo mismo quién gane.</li>
             <li>

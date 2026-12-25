@@ -61,7 +61,7 @@ import {
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
-import { cintasDeAyer, podiosDe } from './podios.js';
+import { cintasDeAyer, podioDeAyer, podiosDe } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
@@ -547,6 +547,9 @@ export function registerRoutes(
     const { slug } = slugParams.parse(request.params);
     const { opponentSlug } = startFightBody.parse(request.body);
     await loadOwnBrute(request, slug);
+    // Antes de que nadie suba de nivel hoy: ayer se cierra con el nivel que tenian ayer, que
+    // es el que dice en que tabla van.
+    await podioDeAyer();
 
     // Todo dentro de la transaccion: los limites se comprueban sobre lo que se escribe.
     return prisma.$transaction(async (tx) => {

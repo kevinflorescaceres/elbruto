@@ -1,5 +1,6 @@
 /** El cierre del dia y lo que deja: podios, cintas y quien gano ayer. */
 import type { FastifyInstance } from 'fastify';
+import { xpForLevel } from '@camorra/engine';
 import type { AvisoCompetencia, Rankings } from '@camorra/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
@@ -77,7 +78,7 @@ describe('el cierre del dia', () => {
       await crear('b'),
       await crear('c'),
       await crear('d'),
-      await crear('alto'),
+      await crear('alto', { level: 9 }),
     ];
     await gana(d, 1, mediodia(AYER));
     await gana(c, 2, mediodia(AYER));
@@ -362,6 +363,28 @@ describe('lo que se ve al dia siguiente', () => {
       const mal = await nadie.call('POST', '/api/avisos/competencia/descartada', { dia: 'ayer' });
       expect(mal.status).toBe(400);
     });
+  });
+
+  it('pelear cierra antes el dia de ayer: subir hoy no cambia la tabla en que quedo', async () => {
+    await prisma.diaCerrado.create({ data: { dia: ayerDeJuego(mediodia(ayer)) } });
+    const a = await crear('a', {
+      level: 8,
+      xp: xpForLevel(8) - 1,
+      endurance: 200,
+      strength: 200,
+      agility: 200,
+      speed: 200,
+    });
+    await prisma.brute.updateMany({
+      where: { id: { in: rivales.map((r) => r.id) } },
+      data: { level: 8 },
+    });
+    await gana(a, 1, mediodia(ayer), 8);
+    const pelea = await a.browser.call('POST', `/api/brutes/${a.slug}/fights`, {
+      opponentSlug: rivales[0]!.slug,
+    });
+    expect(pelea.body).toMatchObject({ won: true, leveledUp: true });
+    expect(await podios()).toEqual([{ dia: ayer, tramo: 'bajo', puesto: 1, bruteId: a.id }]);
   });
 
   it('un bot no lleva cinta ni podios', async () => {

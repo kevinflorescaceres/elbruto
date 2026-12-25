@@ -56,6 +56,7 @@ const ataque = (p: PeleaEjemplo): AtaqueDelDia => ({
   rival: p.rival,
   nivel: NIVEL_EJEMPLO,
   nivelRival: NIVEL_EJEMPLO + p.diferencia,
+  nivelActual: NIVEL_EJEMPLO,
   gano: p.gano,
   gratis: p.gratis ?? false,
 });

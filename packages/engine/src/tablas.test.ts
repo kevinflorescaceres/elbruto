@@ -19,6 +19,7 @@ function ataque(peleon: string, parcial: Partial<AtaqueDelDia> = {}): AtaqueDelD
     rival: `r${rivales++}`,
     nivel: 5,
     nivelRival: 5,
+    nivelActual: parcial.nivel ?? 5,
     gano: true,
     gratis: false,
     ...parcial,
@@ -38,10 +39,17 @@ describe('tramos', () => {
     expect([1, 8, 9, 30].map(tramoDeNivel)).toEqual(['bajo', 'bajo', 'alto', 'alto']);
   });
 
-  it('subir de nivel a mitad del dia no cambia de tabla', () => {
-    const tablas = tablasDelDia([ataque('a', { nivel: 8 }), ataque('a', { nivel: 9 })]);
-    expect(tablas.bajo.map((f) => [f.peleon, f.wins])).toEqual([['a', 2]]);
-    expect(tablas.alto).toEqual([]);
+  it('al subir de nivel pasa a la otra tabla con todo lo que llevaba', () => {
+    const tablas = tablasDelDia([
+      ataque('a', { nivel: 8, nivelActual: 9 }),
+      ataque('a', { nivel: 8, nivelActual: 9, gano: false }),
+      ataque('b', { nivel: 8 }),
+    ]);
+    expect(tablas.alto).toEqual([
+      expect.objectContaining({ peleon: 'a', rank: 1, wins: 1, losses: 1, quedan: 5 }),
+    ]);
+    // El hueco que deja en la otra lo ocupa el siguiente.
+    expect(tablas.bajo.map((f) => [f.peleon, f.rank])).toEqual([['b', 1]]);
   });
 });
 
