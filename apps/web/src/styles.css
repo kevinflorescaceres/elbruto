@@ -529,37 +529,50 @@ time {
 }
 
 /*
- * La medalla: canto de tinta, reborde del metal en oscuro y la cifra acunada en la letra de los
- * titulos, como el sello de racha. El reborde es lo que la despega de la madera, donde la tinta
- * apenas se ve. No es mas alta que el nombre: el marcador no crece.
+ * La medalla del nivel (`MedallaNivel.tsx`). No es mas alta que el nombre: el marcador no crece. El
+ * oro entra como adorno en los niveles altos, no como un metal que vale mas que otro.
  */
-.vida-nivel {
-  --metal: var(--bronce);
-
+.medalla-nivel {
   flex: none;
-  box-sizing: border-box;
-  display: grid;
-  place-content: center;
-  min-width: 1.5rem;
+  width: 1.5rem;
   height: 1.5rem;
-  border: var(--borde) solid var(--tinta);
-  border-radius: 999px;
-  background: var(--metal);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal) 55%, var(--tinta));
-  color: var(--tinta);
+}
+
+.medalla-nivel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.medalla-base {
+  fill: var(--papel-hondo);
+  stroke: var(--tinta);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.medalla-base.dorada {
+  fill: var(--oro);
+}
+
+.medalla-cara {
+  fill: var(--papel-claro);
+}
+
+.medalla-filete {
+  fill: none;
+  stroke: var(--madera);
+  stroke-width: 0.9;
+  opacity: 0.6;
+}
+
+.medalla-nivel text {
+  fill: var(--tinta);
   font-family: var(--letra-titulo);
-  font-size: var(--t-meta);
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: lining-nums;
-  line-height: 1;
-}
-
-.vida-nivel[data-metal='plata'] {
-  --metal: var(--plata);
-}
-
-.vida-nivel[data-metal='oro'] {
-  --metal: var(--oro);
+  text-anchor: middle;
 }
 
 /*

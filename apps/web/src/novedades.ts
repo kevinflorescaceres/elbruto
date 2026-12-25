@@ -58,7 +58,11 @@ export const NOVEDADES: readonly Novedad[] = [
           'En el celular la pelea se ve bastante más grande. Los bichos ahora van delante de su dueño.',
       },
       { tipo: 'nuevo', texto: 'Si giras el celular, la pelea ocupa toda la pantalla.' },
-      { tipo: 'nuevo', texto: 'Durante la pelea se ve el nivel de cada peleón.' },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Durante la pelea se ve el nivel de cada peleón, en una medalla que cambia de forma mientras más sube.',
+      },
       {
         tipo: 'cambio',
         texto: 'Lo que hace cada peleón sale en un papel de su lado, sin tapar los números.',

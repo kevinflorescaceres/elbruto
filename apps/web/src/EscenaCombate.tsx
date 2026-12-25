@@ -15,6 +15,7 @@ import {
   IconoTexto,
 } from './iconos.js';
 import { CabezaRetrato } from './art/Fighter.js';
+import { MedallaNivel } from './MedallaNivel.js';
 import type { Peleon } from './combate.js';
 
 /** Un telefono tumbado. La misma consulta que `.aparato` en styles.css. */
@@ -22,9 +23,6 @@ const APAISADO = '(orientation: landscape) and (max-height: 30rem)';
 
 const menosMovimiento = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** El metal de la medalla del nivel: bronce, plata desde el 10 y oro desde el 20. */
-const metalDe = (nivel: number): string => (nivel >= 20 ? 'oro' : nivel >= 10 ? 'plata' : 'bronce');
 
 /**
  * Marcador en HTML, no dentro del lienzo. En pantalla estrecha el lienzo se
@@ -54,17 +52,7 @@ function Vida({
         <span className="vida-nombre" style={{ '--letras': nombre.length } as CSSProperties}>
           {nombre}
         </span>
-        {nivel !== undefined && (
-          <span
-            className="vida-nivel"
-            data-metal={metalDe(nivel)}
-            role="img"
-            aria-label={`Nivel ${nivel}`}
-            title={`Nivel ${nivel}`}
-          >
-            <span aria-hidden="true">{nivel}</span>
-          </span>
-        )}
+        {nivel !== undefined && <MedallaNivel nivel={nivel} />}
       </div>
     </div>
   );
