@@ -45,7 +45,7 @@ export function describe(
 ): string | null {
   // " a Pepa", o nada si el rival se sobreentiende.
   const a = (id: string): string => (corto && esPeleon(id) ? '' : ` a ${nameOf(id)}`);
-  // "Pepa toma resuello", o "Toma resuello" si la frase sale de su lado.
+  // "Pepa toma un segundo aire", o "Toma un segundo aire" si la frase sale de su lado.
   const quien = (id: string, resto: string): string =>
     corto && esPeleon(id)
       ? resto.charAt(0).toUpperCase() + resto.slice(1)
@@ -79,7 +79,7 @@ export function describe(
     case 'counter':
       return null;
     case 'damage':
-      return quien(event.id, `encaja ${event.amount} y se queda en ${event.hp}.`);
+      return quien(event.id, `recibe ${event.amount} y se queda en ${event.hp}.`);
     case 'heal':
       return quien(event.id, `recupera ${event.amount} y sube a ${event.hp}.`);
     case 'drawWeapon':
@@ -121,7 +121,7 @@ export function describe(
         case 'lastStand':
           return quien(event.id, `aguanta de pie con 1 de vida.`);
         case 'secondWind':
-          return quien(event.id, `toma resuello y se acelera.`);
+          return quien(event.id, `toma un segundo aire y se acelera.`);
         case 'afterDodge':
           return quien(event.id, `sale del quiebro y entra seguro.`);
         case 'firstBlow':
@@ -254,12 +254,12 @@ const MOMENTOS = {
     (d) => `Primero cayó ${d.a}; luego, ${d.P}.`,
   ],
   trago: [
-    (d) => `Un trago largo y ${d.G} volvió con ganas.`,
-    (d) => `Un trago a tiempo, y ${d.P} lo lamentó.`,
-    () => `Trago Largo a tiempo, y a seguir.`,
+    (d) => `Un Levantamuertos y ${d.G} volvió con ganas.`,
+    (d) => `Un Levantamuertos a tiempo, y ${d.P} lo lamentó.`,
+    () => `Levantamuertos a tiempo, y a seguir.`,
   ],
   resuello: [
-    (d) => `${d.G} tomó resuello cuando más falta hacía.`,
+    (d) => `${d.G} tomó un segundo aire cuando más falta hacía.`,
     (d) => `Un respiro a tiempo, y ${d.P} perdió el ritmo.`,
     (d) => `A ${d.G} le volvió el aire justo a tiempo.`,
   ],
@@ -474,8 +474,8 @@ const MOMENTOS_DUO = {
     (d) => `Sin ${d.a}, a ${d.V} le quedaron los puños.`,
   ],
   tragoDuo: [
-    (d) => `Un trago largo y ${d.X} volvió con ganas.`,
-    (d) => `${d.X} echó un trago a tiempo y siguió.`,
+    (d) => `Un Levantamuertos y ${d.X} volvió con ganas.`,
+    (d) => `${d.X} se tomó un Levantamuertos a tiempo y siguió.`,
   ],
 } satisfies Record<string, RedaccionDuo[]>;
 

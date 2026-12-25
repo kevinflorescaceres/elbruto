@@ -974,7 +974,7 @@ group('planFight', () => {
           /encaja|se aparta|para el golpe|ataca|responde|echa mano|lanza|se desploma/,
         );
       }
-      expect(narracion.some((f) => f.includes('encaja'))).toBe(true);
+      expect(narracion.some((f) => f.includes('recibe'))).toBe(true);
     }
   });
 

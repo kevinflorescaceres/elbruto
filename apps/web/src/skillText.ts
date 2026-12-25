@@ -29,7 +29,7 @@ export function describeSkill(skill: Skill): string {
     case 'block':
       return `${effect.chance}% de parar un golpe en seco.`;
     case 'counter':
-      return `${effect.chance}% de devolver el golpe tras esquivarlo o encajarlo.`;
+      return `${effect.chance}% de devolver el golpe tras esquivarlo o recibirlo.`;
     case 'heal':
       return `Cura el ${effect.percent}% de la vida al bajar de la mitad, una vez por pelea.`;
     case 'flurry':

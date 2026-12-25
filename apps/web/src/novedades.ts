@@ -54,6 +54,11 @@ export const NOVEDADES: readonly Novedad[] = [
     titulo: 'Cambio de motor',
     puntos: [
       { tipo: 'nuevo', texto: 'La barra de arriba lleva luces de Navidad hasta el 6 de enero.' },
+      {
+        tipo: 'arreglo',
+        texto:
+          'las frases de las peleas ya usan los nombres nuevos, Segundo aire y Levantamuertos.',
+      },
     ],
     categorias: [
       {
@@ -592,7 +597,7 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'nuevo',
         texto:
-          'Los peleones caen con peso: encajan el golpe, se les doblan las rodillas y caen de espaldas. Se quedan tumbados, flojos y con la cara vuelta hacia el cielo, mientras unas estrellitas les dan vueltas sobre la cabeza.',
+          'Los peleones caen con peso: reciben el golpe, se les doblan las rodillas y caen de espaldas. Se quedan tumbados, flojos y con la cara vuelta hacia el cielo, mientras unas estrellitas les dan vueltas sobre la cabeza.',
       },
       {
         tipo: 'nuevo',
@@ -941,7 +946,7 @@ export const NOVEDADES: readonly Novedad[] = [
       {
         tipo: 'nuevo',
         texto:
-          'En combate los peleones se plantan en guardia, girados hacia el rival, y vuelven a ella después de cada golpe. Cuando encajan uno, la guardia se rompe.',
+          'En combate los peleones se plantan en guardia, girados hacia el rival, y vuelven a ella después de cada golpe. Cuando reciben uno, la guardia se rompe.',
       },
       {
         tipo: 'nuevo',
