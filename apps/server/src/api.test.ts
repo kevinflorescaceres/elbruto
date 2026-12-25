@@ -1755,7 +1755,6 @@ describe('portada del dia', () => {
         level: 10,
         wins: 3,
         losses: 0,
-        vencioRival: false,
         appearance: expect.any(Object),
       },
     ]);
@@ -1771,7 +1770,6 @@ describe('portada del dia', () => {
         level: 10,
         wins: 0,
         losses: 2,
-        vencioRival: false,
         appearance: expect.any(Object),
       },
     ]);

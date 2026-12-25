@@ -429,8 +429,6 @@ const filaHoySchema = z.object({
   level: z.number().int().positive(),
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
-  /** Siempre falso: solo lo exigen las pestanas con la web anterior. Quitar tras un despliegue. */
-  vencioRival: z.boolean().optional(),
   appearance: appearanceSchema,
 });
 
