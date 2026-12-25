@@ -49,6 +49,9 @@ export const detalleRachasSchema = z.object({
 /** La del podio de ayer. Se lleva un dia y no da ninguna ventaja. */
 export const cintaSchema = z.enum(['oro', 'plata', 'bronce']);
 
+/** Por que vale mas ganarle a un rival en la competencia de hoy. */
+export const precioSchema = z.enum(['primero', 'podio', 'ayer']);
+
 /** Ficha publica de un luchador. */
 export const bruteProfileSchema = statsSchema.extend({
   name: z.string(),
@@ -87,6 +90,8 @@ export const bruteProfileSchema = statsSchema.extend({
   rachas: detalleRachasSchema.nullable(),
   /** Nula si no lleva, o si no se ha calculado para esta respuesta. */
   cinta: cintaSchema.nullable().default(null),
+  /** Cuantas veces le gano al que iba primero; solo en GET /api/brutes/:slug. */
+  vecesPrimero: z.number().int().nonnegative().default(0),
   /** Cuantas veces ha quedado en cada puesto; solo en GET /api/brutes/:slug, y no para bots. */
   podios: z
     .object({
@@ -378,6 +383,8 @@ export const rivalArenaSchema = bruteProfileSchema.extend({
   rachaContigo: z.number().int().nullable(),
   /** Ya le ganaste hoy: ganarle otra vez no suma en la competencia. */
   vencidoHoy: z.boolean(),
+  /** Nulo tambien si a ti ya no te suma: le ganaste hoy o no te quedan ataques que cuenten. */
+  precio: precioSchema.nullable().default(null),
 });
 export const opponentsSchema = z.object({ opponents: z.array(rivalArenaSchema) });
 /** Rivales por tanda en la arena, contando el hueco del gigante. */
@@ -412,6 +419,10 @@ export const startFightResponse = z.object({
   xpGained: z.number().int().nonnegative(),
   /** Lo que, dentro de `xpGained`, se debe a que era la gratis contra el rival del dia. */
   xpExtra: z.number().int().nonnegative().default(0),
+  /** Lo que suma en la competencia de hoy: 0 si ya no le cuenta. */
+  puntos: z.number().int().nonnegative().default(0),
+  /** El del rival al empezar, se gane o se pierda. */
+  precio: precioSchema.nullable().default(null),
   leveledUp: z.boolean(),
   /** Los niveles de logros que quien ataca acaba de ganar con esta pelea. */
   logros: z.array(logroNuevoSchema).default([]),
@@ -503,6 +514,26 @@ export const rankingSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 
+// --- GET /api/ranking/hoy ---
+/** Todas las peleas de hoy, atacando y defendiendo. No da premios: eso es la competencia. */
+const filaRankingHoySchema = z.object({
+  rank: z.number().int().positive(),
+  name: z.string(),
+  slug: z.string(),
+  level: z.number().int().positive(),
+  wins: z.number().int().positive(),
+  losses: z.number().int().nonnegative(),
+  appearance: appearanceSchema,
+});
+export const rankingHoySchema = z.object({
+  brutes: z.array(filaRankingHoySchema),
+  /** Los que han ganado alguna hoy. */
+  total: z.number().int().nonnegative(),
+  /** El mejor de quien pregunta, este o no entre los de arriba. */
+  mio: filaRankingHoySchema.nullable(),
+  cierraA: z.iso.datetime(),
+});
+
 // --- GET /api/brutes/:slug/recomendadas ---
 /** `?excluir=a,b`: los que ya tienen su «Revancha» en la portada. La gratis sale igual. */
 export const recomendadasQuery = z.object({ excluir: excluirSchema });
@@ -510,8 +541,10 @@ const recomendadaSchema = z.object({
   /** gratis: su rival del dia. revancha: el ultimo que le gano. puesto: va por encima hoy. */
   motivo: z.enum(['gratis', 'revancha', 'puesto']),
   rival: bruteProfileSchema,
-  /** Su puesto en la tabla del dia, solo con el motivo `puesto`. */
+  /** Su puesto en la tabla del dia, solo con el motivo `puesto`. Nulo si su precio es de ayer. */
   puesto: z.number().int().positive().nullable(),
+  /** Como en la arena; lo puede llevar con cualquier motivo. */
+  precio: precioSchema.nullable().default(null),
 });
 export const recomendadasSchema = z.object({
   recomendadas: z.array(recomendadaSchema).max(3),
@@ -575,6 +608,9 @@ export const filaTramoSchema = z.object({
   /** Solo atacando, y lo que cuenta para la tabla. */
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
+  puntos: z.number().int().nonnegative().default(0),
+  /** Le gano hoy al que iba primero. */
+  bajoAlPrimero: z.boolean().default(false),
   appearance: appearanceSchema,
   cinta: cintaSchema.nullable().default(null),
 });
@@ -601,7 +637,7 @@ export const rankingsSchema = z.object({
   mios: z.array(
     filaTramoSchema.extend({
       tramo: tramoIdSchema,
-      /** Victorias que faltan para el podio; 0 dentro, nulo si hoy ya no llega. */
+      /** Puntos que faltan para el podio; 0 dentro, nulo si hoy ya no llega. */
       faltan: z.number().int().nonnegative().nullable(),
       /** Ataques que aun le cuentan para la tabla. */
       quedan: z.number().int().nonnegative(),
@@ -677,7 +713,9 @@ export type AvisoCompetencia = z.infer<typeof avisoCompetenciaSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
 export type Ranking = z.infer<typeof rankingSchema>;
+export type RankingHoy = z.infer<typeof rankingHoySchema>;
 export type Rankings = z.infer<typeof rankingsSchema>;
+export type Precio = z.infer<typeof precioSchema>;
 export type FilaTramo = z.infer<typeof filaTramoSchema>;
 export type Recomendada = z.infer<typeof recomendadaSchema>;
 export type Recomendadas = z.infer<typeof recomendadasSchema>;

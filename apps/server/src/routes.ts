@@ -20,7 +20,9 @@ import {
   NIVELES_ABAJO,
   NIVELES_ARRIBA,
   normalizarManejo,
+  precioDe,
   puedeAtacar,
+  puntosDe,
   puntuarArma,
   rollLevelUpOptions,
   simulate,
@@ -31,6 +33,7 @@ import {
   type Brute,
   type LevelUpOption,
   xpExtraRivalDelDia,
+  tablasDelDia,
 } from '@camorra/engine';
 import {
   appearanceSchema,
@@ -57,14 +60,15 @@ import {
   fightsLeftToday,
   gameDay,
   gratisUsadaHoy,
+  limitesDelDia,
   prisma,
   rowToProfile,
   toEngineBrute,
 } from './db.js';
 import { historialDe, PELEAS_POR_TANDA, perfilDe } from './ficha.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
-import { cintasDeAyer, podioDeAyer } from './podios.js';
-import { tablasDeHoy } from './tablas.js';
+import { cintasDe, podioDeAyer } from './podios.js';
+import { ataquesDeHoy, preciosDe } from './tablas.js';
 import { anotarMejora } from './logMejoras.js';
 import { apuntarLogros, registrarLogros, type Avance } from './logros.js';
 import { checkName } from './names.js';
@@ -438,12 +442,18 @@ export function registerRoutes(
       ORDER BY "isBot" ASC, random() LIMIT ${ARENA_RIVALES}`;
 
     const ids = opponents.map((o) => o.id);
-    const [rows, tablas, rachas, cintas] = await Promise.all([
+    const [rows, ataques, rachas, podio] = await Promise.all([
       prisma.brute.findMany({ where: { id: { in: ids } }, include: bruteInclude }),
-      tablasDeHoy(),
+      ataquesDeHoy(),
       prisma.rachaRival.findMany({ where: { desdeId: row.id, contraId: { in: ids } } }),
-      cintasDeAyer(),
+      podioDeAyer(),
     ]);
+    const tablas = tablasDelDia(ataques);
+    const cintas = cintasDe(podio);
+    const precios = preciosDe(ataques, podio, {
+      id: row.id,
+      gratis: row.rivalDia === gameDay() ? row.rivalDiaId : null,
+    });
     // El puesto de cada uno en su propia tabla, la de su tramo.
     const puestoPorId = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
     const vencidos = vencidosDelDia(tablas, row.id);
@@ -463,6 +473,7 @@ export function registerRoutes(
           puestoHoy: puestoPorId.get(rival.id) ?? null,
           rachaContigo: rachaPorId.get(rival.id) ?? null,
           vencidoHoy: vencidos.has(rival.id),
+          precio: precios.get(rival.id) ?? null,
         })),
     };
   });
@@ -471,9 +482,11 @@ export function registerRoutes(
     const { slug } = slugParams.parse(request.params);
     const { opponentSlug } = startFightBody.parse(request.body);
     await loadOwnBrute(request, slug);
-    // Antes de que nadie suba de nivel hoy: ayer se cierra con el nivel que tenian ayer, que
-    // es el que dice en que tabla van.
-    await podioDeAyer();
+    // Fuera de la transaccion: el podio de ayer abre la suya la primera vez del dia, y asi las
+    // dos filas pasan menos rato bloqueadas. Y antes de que nadie suba de nivel hoy: ayer se
+    // cierra con el nivel que tenian ayer, que es el que dice en que tabla van.
+    const dia = gameDay();
+    const [podioAyer, leidos] = await Promise.all([podioDeAyer(), ataquesDeHoy()]);
 
     // Todo dentro de la transaccion: los limites se comprueban sobre lo que se escribe.
     const { nuevos, ...resultado } = await prisma.$transaction(async (tx) => {
@@ -496,6 +509,8 @@ export function registerRoutes(
       if (me === null) throw new HttpError(404, 'Luchador no encontrado');
       if (me.levelUpChoice !== null) throw new HttpError(409, 'Tienes una mejora pendiente');
       const today = gameDay();
+      // Medianoche entre la lectura y aqui: el podio y la tabla leidos ya son de otro dia.
+      if (today !== dia) throw new HttpError(409, 'Acaba de empezar otro día. Prueba otra vez.');
       // La primera pelea del dia contra su rival del dia es gratis: no gasta pelea del dia.
       const gratis =
         me.rivalDia === today && me.rivalDiaId === rivalId && !(await gratisUsadaHoy(tx, me.id));
@@ -512,6 +527,19 @@ export function registerRoutes(
       if (!puedeAtacar(me.level, rival.level)) {
         throw new HttpError(400, 'Ese oponente no es de tu nivel');
       }
+
+      // Si otra pelea suya entro mientras esperaba el turno, lo leido ya no vale: podria
+      // cobrar dos veces el mismo precio o pasarse de los ataques que cuentan.
+      const suyos = await tx.fight.count({
+        where: { bruteAId: me.id, createdAt: { gte: limitesDelDia(today).desde } },
+      });
+      const alDia = suyos === leidos.filter((a) => a.peleon === me.id).length;
+      const ataques = alDia ? leidos : await ataquesDeHoy(tx);
+      const precio = precioDe(ataques, new Set(podioAyer.map((p) => p.bruteId)), {
+        peleon: me.id,
+        rival: rival.id,
+        gratis,
+      });
 
       const snapshotA = toEngineBrute(me);
       const snapshotB = toEngineBrute(rival);
@@ -556,6 +584,7 @@ export function registerRoutes(
           matagigantesAntesB: rival.matagigantes,
           rivalAntesAB: antesRivalAB,
           rivalDelDia: gratis,
+          precio,
         },
       });
 
@@ -649,11 +678,24 @@ export function registerRoutes(
         });
       }
 
+      const puntos = puntosDe(ataques, {
+        peleon: me.id,
+        dueno: me.keeperId,
+        rival: rival.id,
+        nivel: me.level,
+        nivelActual: me.level,
+        nivelRival: rival.level,
+        gano: won,
+        gratis,
+        precio,
+      });
       return {
         fightId: fight.id,
         won,
         xpGained,
         xpExtra,
+        puntos,
+        precio,
         leveledUp: grown.levelsGained > 0,
         logros: logros
           .filter((l) => l.keeperId === me.keeperId)

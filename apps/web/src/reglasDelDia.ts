@@ -3,11 +3,11 @@ import {
   cupoDeManas,
   GIGANTE_DESDE,
   NIVELES_ARRIBA,
-  tablasDelDia,
-  tramoDeNivel,
+  puntosDe,
   xpExtraRivalDelDia,
   xpPorPelea,
   type AtaqueDelDia,
+  type Precio,
 } from '@camorra/engine';
 
 /** El peleon de los ejemplos. El nivel da igual para la tabla: solo cuenta la diferencia. */
@@ -34,7 +34,8 @@ interface PeleaEjemplo {
   diferencia: number;
   gano: boolean;
   gratis?: boolean;
-  /** Por que no cuenta, si gano y no cuenta. */
+  precio?: Precio;
+  /** Por que no suma, si gano y no suma. */
   porque?: string;
 }
 
@@ -43,7 +44,7 @@ const DIA: readonly PeleaEjemplo[] = [
   { rival: 'tu rival del día', diferencia: 0, gano: false, gratis: true },
   { rival: 'Ramona', diferencia: 0, gano: true },
   { rival: 'Ramona', diferencia: 0, gano: true, porque: 'ya le habías ganado' },
-  { rival: 'un gigante', diferencia: 2, gano: true },
+  { rival: 'un gigante', diferencia: 2, gano: true, precio: 'primero' },
   { rival: 'Nicanor', diferencia: 1, gano: false },
   { rival: 'Eulalia', diferencia: -1, gano: true },
   { rival: 'Baltasar', diferencia: -1, gano: false },
@@ -59,19 +60,16 @@ const ataque = (p: PeleaEjemplo): AtaqueDelDia => ({
   nivelActual: NIVEL_EJEMPLO,
   gano: p.gano,
   gratis: p.gratis ?? false,
+  precio: p.precio ?? null,
 });
-
-/** Victorias que cuentan para la competencia tras las `n` primeras peleas. */
-const victorias = (n: number): number =>
-  tablasDelDia(DIA.slice(0, n).map(ataque))[tramoDeNivel(NIVEL_EJEMPLO)][0]?.wins ?? 0;
 
 export const EJEMPLO = DIA.map((p, i) => ({
   ...p,
   xp: xp(p.diferencia, p.gano) + xpExtraRivalDelDia(p.gano, p.gratis ?? false),
-  cuenta: victorias(i + 1) > victorias(i),
+  puntos: puntosDe(DIA.slice(0, i).map(ataque), ataque(p)),
 }));
 
 export const TOTAL = {
   xp: EJEMPLO.reduce((n, p) => n + p.xp, 0),
-  victorias: victorias(DIA.length),
+  puntos: EJEMPLO.reduce((n, p) => n + p.puntos, 0),
 };

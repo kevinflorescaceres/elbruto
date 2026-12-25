@@ -81,8 +81,8 @@ function EnlaceRanking() {
   const { pathname } = useLocation();
   return (
     <Link
-      to="/competencia"
-      aria-current={actual(pathname === '/competencia', pathname === '/ranking')}
+      to="/ranking/hoy"
+      aria-current={actual(pathname === '/ranking/hoy', pathname === '/ranking')}
     >
       Ranking
     </Link>
@@ -217,11 +217,13 @@ const RUTAS_CUENTA = ['/mis-logros', '/cuenta', '/entrar'];
 const RUTAS_AYUDA = ['/como-se-juega', '/glosario', '/novedades'];
 const RUTAS_PRUEBAS = ['/2v2'];
 
-/** Torneos y Ranked, cuando existan, son mas pestanas del Ranking. */
 const ENLACES_JUGAR = (
   <>
     <li>
       <EnlaceMisPeleones />
+    </li>
+    <li>
+      <NavLink to="/competencia">Competencia</NavLink>
     </li>
     <li>
       <EnlaceRanking />

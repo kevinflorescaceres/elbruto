@@ -220,6 +220,9 @@ model Fight {
   rivalAntesAB       Int     @default(0)
   /// La pelea gratis contra el rival del dia de A: no gasta pelea del dia (una al dia).
   rivalDelDia        Boolean @default(false)
+  /// Lo que valia de mas ganarle a B en la competencia: 'primero', 'podio' o 'ayer'. Se guarda
+  /// tambien si A pierde. Nulo: nada, o una pelea de antes de que hubiera precio.
+  precio             String?
 
   createdAt DateTime @default(now())
 

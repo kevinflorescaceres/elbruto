@@ -37,6 +37,7 @@ import {
   type AspectoBody,
   type PuntosBody,
   puntosResponse,
+  rankingHoySchema,
   rankingSchema,
   reclutasSchema,
   logrosSchema,
@@ -147,6 +148,7 @@ export const AVISO_TIMEOUT_MS = 5000;
 export const api = {
   me: () => call(meSchema, '/me'),
   ranking: () => call(rankingSchema, '/ranking'),
+  rankingHoy: () => call(rankingHoySchema, '/ranking/hoy'),
   reclutas: () => call(reclutasSchema, '/reclutas'),
   logros: () => call(logrosSchema, '/logros'),
   logrosVistos: () => call(okResponse, '/logros/vistos', post({})),

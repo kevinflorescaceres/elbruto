@@ -1,4 +1,4 @@
-/** El ranking de siempre: acumula y no cierra. Lo de hoy va en `Competencia.tsx`. */
+/** El ranking de siempre: acumula y no cierra. Lo de hoy va en `RankingHoy.tsx`. */
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { Ranking } from '@camorra/shared';

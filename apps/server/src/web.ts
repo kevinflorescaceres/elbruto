@@ -30,6 +30,7 @@ const RUTAS: [RegExp, string | null][] = [
   [/^\/legal$/, 'Legal'],
   [/^\/competencia$/, 'Competencia'],
   [/^\/ranking$/, 'Ranking'],
+  [/^\/ranking\/hoy$/, 'RankingHoy'],
   [/^\/mis-peleones$/, 'MisPeleones'],
   [/^\/mis-logros$/, 'MisLogros'],
   [/^\/2v2$/, 'Duos'],

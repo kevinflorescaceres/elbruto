@@ -19,6 +19,7 @@ import { SelloRacha } from '../SelloRacha.js';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, cuenta, record, TarjetaBoton, TusCifras } from '../ui.js';
 import { useBrute, usePelear } from '../hooks.js';
+import { textoPrecio } from '../portada.js';
 import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
 import { EnlaceCerrando, Modal } from '../Modal.js';
 import { useCarrusel, useMovil } from '../useCarrusel.js';
@@ -451,6 +452,9 @@ function Rivales({ arena }: { arena: Arena }) {
                     <span className="apagado">
                       Si le ganas, +{xpPorPelea(yo.data.level, rival.level, true)} de experiencia
                     </span>
+                  )}
+                  {rival.precio !== null && (
+                    <span className="rival-precio">{textoPrecio(rival.precio)}</span>
                   )}
                   <span className="apagado">
                     {cuenta(rival.weapons.length, 'arma', 'armas')} ·{' '}

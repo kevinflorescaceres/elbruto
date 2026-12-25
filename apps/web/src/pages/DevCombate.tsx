@@ -50,6 +50,7 @@ function perfil(b: Brute): FightReplay['snapshotA'] {
     rachas: null,
     cinta: null,
     podios: null,
+    vecesPrimero: 0,
     pupils: 0,
     master: null,
   };
@@ -155,14 +156,25 @@ type Dueno = (typeof DUENOS)[number];
 function recomendadasDePrueba(dueno: Dueno, contrario: FightReplay['snapshotA']): Recomendada[] {
   const otro = (nombre: string) =>
     perfil(growTo(createBrute(nombre), contrario.level, mulberry32(nombre.length)));
-  const gratis: Recomendada = { motivo: 'gratis', rival: otro('Ceferino Trapo'), puesto: null };
+  const gratis: Recomendada = {
+    motivo: 'gratis',
+    rival: otro('Ceferino Trapo'),
+    puesto: null,
+    precio: null,
+  };
   // La del combate no viene: la excluye el modal, que ya la ofrece.
   const revancha: Recomendada = {
     motivo: 'revancha',
     rival: otro('Lola del Puerto'),
     puesto: null,
+    precio: null,
   };
-  const puesto: Recomendada = { motivo: 'puesto', rival: otro('Jacinta Malaspulgas'), puesto: 3 };
+  const puesto: Recomendada = {
+    motivo: 'puesto',
+    rival: otro('Jacinta Malaspulgas'),
+    puesto: 3,
+    precio: 'podio',
+  };
   if (dueno === 'gano') return [gratis, revancha, puesto];
   if (dueno === 'perdio') return [gratis, revancha, puesto];
   if (dueno === 'rival') return [revancha, puesto];
@@ -171,7 +183,7 @@ function recomendadasDePrueba(dueno: Dueno, contrario: FightReplay['snapshotA'])
 
 function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente | undefined {
   const cliente = useQueryClient();
-  const [resultado] = useState(() => {
+  const [resultado] = useState((): ResultadoReciente | undefined => {
     if (dueno === null) return undefined;
     const dias = { seguidos: 0, mejor: 0, jugoHoy: true };
     if (dueno === 'visita') {
@@ -215,12 +227,14 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
     replay.rachas =
       lado === 'A' ? { ...replay.rachas, antesA: antes } : { ...replay.rachas, antesB: antes };
     if (dueno === 'vieja') return undefined;
+    const precio = dueno === 'gano' ? 'primero' : sube ? 'podio' : null;
     return {
       slug: mio.slug,
       won: gana,
       xpGained: gana ? 3 : 2 + extra,
       xpExtra: extra,
       leveledUp: sube,
+      precio,
     };
   });
   return resultado;

@@ -22,7 +22,7 @@ import { Bicho } from '../art/Bicho.js';
 import { Arma } from '../art/Arma.js';
 import type { Gesto } from '../escenaFicha.js';
 import { Cinta } from '../Cinta.js';
-import { textoPodios } from '../competencia.js';
+import { textoPodios, textoVecesPrimero } from '../competencia.js';
 import { Cuenta } from '../Cuenta.js';
 import { MAX_PUPIL_BONUS, type BruteProfile, type FightSummary } from '@camorra/shared';
 import {
@@ -390,6 +390,7 @@ export function BrutePage() {
     )?.id ?? 'punos';
   const bichosDistintos = new Set(b.pets).size;
   const podios = b.podios === null ? null : textoPodios(b.podios);
+  const vecesPrimero = textoVecesPrimero(b.vecesPrimero);
 
   const tocar = (s: Seleccion) => {
     // El fallo al guardar es de la pieza de antes.
@@ -836,10 +837,11 @@ export function BrutePage() {
                 {b.rank !== null && ` · puesto ${b.rank}`} · {record(b.wins, b.losses)}
                 {b.isBot && ` · ${segun(b.appearance.gender, 'peleón', 'peleona')} de la casa`}
               </p>
-              {(b.cinta !== null || podios !== null) && (
+              {(b.cinta !== null || podios !== null || vecesPrimero !== null) && (
                 <p className="ficha-premios">
                   <Cinta cinta={b.cinta} />
                   {podios !== null && <span>Podios: {podios}</span>}
+                  {vecesPrimero !== null && <span>{vecesPrimero}</span>}
                 </p>
               )}
             </div>

@@ -6,6 +6,7 @@ import { Bicho } from './art/Bicho.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
 import { Cinta } from './Cinta.js';
 import { explicaCinta } from './competencia.js';
+import { textoPrecio } from './portada.js';
 import { PistaToque } from './PistaToque.js';
 import { selloDeRacha } from './rachas.js';
 import { PISTA_VENCIDO, textoHistorial } from './rivalDetalle.js';
@@ -71,6 +72,9 @@ export function TarjetaRival({
           )}
           {yo !== undefined && (
             <span className="rival-xp">+{xpPorPelea(yo.level, rival.level, true)} XP si ganas</span>
+          )}
+          {rival.precio !== null && (
+            <span className="rival-xp rival-precio">{textoPrecio(rival.precio)}</span>
           )}
           {selloDeRacha(rival.racha) !== null && (
             <PistaToque texto={`Lleva ${rival.racha} victorias seguidas`} tabIndex={enTab}>

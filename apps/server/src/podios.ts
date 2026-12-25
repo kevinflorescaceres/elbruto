@@ -142,3 +142,7 @@ export async function podiosDe(bruteId: string): Promise<Record<Cinta, number>> 
   }
   return veces;
 }
+
+/** Cuantas veces le gano, atacando, al que iba primero. */
+export const vecesPrimeroDe = (bruteId: string): Promise<number> =>
+  prisma.fight.count({ where: { bruteAId: bruteId, winnerId: bruteId, precio: 'primero' } });

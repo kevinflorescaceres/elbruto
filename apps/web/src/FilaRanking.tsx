@@ -1,11 +1,11 @@
-/** Una fila de tabla: la de siempre (/ranking) y las de hoy (/competencia y la portada). */
+/** Una fila de tabla: la de siempre (/ranking), la de hoy (/ranking/hoy) y las de la competencia. */
 import { Link } from 'react-router';
 import type { Appearance, Cinta as Metal } from '@camorra/engine';
 import { Cara } from './Cara.js';
 import { Cinta } from './Cinta.js';
 import { SelloRacha } from './SelloRacha.js';
 import { segun } from './genero.js';
-import { textoGanadas } from './portada.js';
+import { textoGanadas, textoPuntos } from './portada.js';
 
 export interface Fila {
   /** Nulo solo en mi fila aparte: hoy no tiene puesto. */
@@ -15,23 +15,33 @@ export interface Fila {
   level: number;
   wins: number;
   losses: number;
+  /** Los dos, solo en las de la competencia. */
+  puntos?: number;
+  bajoAlPrimero?: boolean;
   racha?: number | null;
   cinta?: Metal | null;
 }
 
 /**
- * Los dos renglones de la derecha. `dia`: solo cuentan las ganadas, el record despistaria.
- * `historico`: sin el nivel, que ya lo dice el titulo de su grupo.
+ * Los dos renglones de la derecha. `dia`: mandan los puntos; las perdidas despistarian.
+ * `hoy`: todas las peleas del dia. `historico`: sin el nivel, que ya lo dice el titulo de su grupo.
  */
-export type Dato = 'record' | 'dia' | 'historico';
+export type Dato = 'record' | 'dia' | 'hoy' | 'historico';
 
-function Marcador({ fila: { level, wins, losses }, dato = 'record' }: { fila: Fila; dato?: Dato }) {
+function Marcador({
+  fila: { level, wins, losses, puntos = 0 },
+  dato = 'record',
+}: {
+  fila: Fila;
+  dato?: Dato;
+}) {
   const nivel = `Nivel ${level}`;
   const ganadas = textoGanadas(wins);
   const perdidas = losses === 1 ? '1 perdida' : `${losses} perdidas`;
   const [arriba, abajo] = {
     record: [nivel, `${ganadas} · ${perdidas}`],
-    dia: [ganadas, nivel],
+    dia: [textoPuntos(puntos), `${ganadas} · ${nivel}`],
+    hoy: [ganadas, `${perdidas} · ${nivel}`],
     historico: [ganadas, perdidas],
   }[dato];
   return (
@@ -71,7 +81,7 @@ export function FilaRanking({
         )}
       </span>
       {cara !== undefined && (
-        <Cara appearance={cara} slug={fila.slug} alVerse={dato === 'historico'} />
+        <Cara appearance={cara} slug={fila.slug} alVerse={dato === 'historico' || dato === 'hoy'} />
       )}
       <span className="rk-nombre rk-con-sello">
         <span className="rk-nombre-texto">
@@ -87,6 +97,11 @@ export function FilaRanking({
             <span className="solo-lector">, {segun(cara?.gender, 'tu peleón', 'tu peleona')}</span>
           )}
         </span>
+        {fila.bajoAlPrimero === true && (
+          <span className="rk-bajo">
+            <span className="solo-lector">, </span>Bajó al primero
+          </span>
+        )}
         <SelloRacha racha={fila.racha ?? null} />
       </span>
       <Marcador fila={fila} dato={dato} />

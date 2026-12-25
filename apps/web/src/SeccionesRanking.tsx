@@ -17,10 +17,10 @@ export function SeccionesRanking() {
   };
   return (
     <nav ref={caja} className="cabecera-secciones" aria-label="Qué ranking ver">
-      <NavLink to="/competencia" onClick={alElegir}>
+      <NavLink to="/ranking/hoy" onClick={alElegir}>
         Hoy
       </NavLink>
-      <NavLink to="/ranking" onClick={alElegir}>
+      <NavLink to="/ranking" end onClick={alElegir}>
         Histórico
       </NavLink>
     </nav>

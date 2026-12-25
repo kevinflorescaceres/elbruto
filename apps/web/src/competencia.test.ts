@@ -7,6 +7,7 @@ import {
   situacion,
   textoCinta,
   textoPodios,
+  textoVecesPrimero,
 } from './competencia.js';
 
 type Mio = Rankings['mios'][number];
@@ -18,6 +19,8 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   rank: null,
   wins: 0,
   losses: 0,
+  puntos: 0,
+  bajoAlPrimero: false,
   faltan: null,
   quedan: 7,
   gratis: true,
@@ -61,20 +64,32 @@ describe('situacion', () => {
     ],
     [
       { rank: 8, wins: 2, faltan: 3, quedan: 4 },
-      'Va 8.º, a 3 victorias del podio. Le quedan 4 ataques.',
+      'Va 8.º, a 3 puntos del podio. Le quedan 4 ataques.',
       true,
     ],
     [
       { rank: 4, wins: 3, faltan: 1, quedan: 1, gratis: false },
-      'Va 4.º, a una victoria del podio. Le queda 1 ataque.',
+      'Va 4.º, a 1 punto del podio. Le queda 1 ataque.',
       true,
     ],
     [
       { rank: 4, wins: 3, faltan: 1, quedan: 1, gratis: true },
-      'Va 4.º, a una victoria del podio. Le queda la gratis.',
+      'Va 4.º, a 1 punto del podio. Le queda la gratis.',
       true,
     ],
-    [{ faltan: 1 }, 'A una victoria del podio. Le quedan 7 ataques.', true],
+    // Los puntos se juntan tambien perdiendo; el puesto, no.
+    [
+      { losses: 6, puntos: 12, faltan: 3, quedan: 1 },
+      'A 3 puntos del podio, y tiene que ganar al menos una. Le queda la gratis.',
+      true,
+    ],
+    // Cualquier victoria da 2 o mas, y sin ninguna no hay puesto aunque sobren puntos.
+    [{ faltan: 1 }, 'Le basta ganar una para entrar al podio. Le quedan 7 ataques.', true],
+    [
+      { losses: 5, puntos: 10, faltan: 2, quedan: 1 },
+      'Le basta ganar una para entrar al podio. Le queda la gratis.',
+      true,
+    ],
     [{ rank: 6, wins: 1, faltan: null, quedan: 1 }, 'Va 6.º. Hoy ya no llega al podio.', false],
     [{ faltan: null, quedan: 0 }, 'Hoy ya no llega al podio.', false],
   ])('%o', (parcial, texto, puedeSubir) => {
@@ -121,6 +136,14 @@ describe('los premios', () => {
   });
 });
 
+it('las veces que bajo al primero, o nada', () => {
+  expect([0, 1, 3].map(textoVecesPrimero)).toEqual([
+    null,
+    'Bajó al primero 1 vez',
+    'Bajó al primero 3 veces',
+  ]);
+});
+
 it('en corto, para el movil', () => {
   const corto = (p: Partial<Mio>) => situacion(mio(p), [mio(p)]).corto;
   expect(corto({ rank: 1, wins: 5, faltan: 0, quedan: 3 })).toBe('Va 1.º · quedan 3');
@@ -128,7 +151,8 @@ it('en corto, para el movil', () => {
   expect(corto({ rank: 7, wins: 1, faltan: 2, quedan: 1, gratis: true })).toBe(
     'Va 7.º · queda la gratis',
   );
-  expect(corto({ faltan: 1 })).toBe('Sin puesto · quedan 7');
+  expect(corto({ faltan: 4 })).toBe('Sin puesto · quedan 7');
+  expect(corto({ faltan: 2 })).toBe('Le basta 1 ganada');
   expect(corto({ rank: 6, faltan: null, quedan: 1 })).toBe('Va 6.º · hoy no llega');
   expect(corto({ faltan: null, quedan: 0 })).toBe('Hoy ya no llega');
 });

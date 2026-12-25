@@ -54,6 +54,37 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-30',
+    puntos: [
+      {
+        tipo: 'cambio',
+        sujeto: 'Competencia por puntos',
+        texto:
+          'tiene su propio lugar en el menú, y ahora gana el que junte más puntos en el día. Cada pelea donde atacas te da los mismos puntos que experiencia, también si pierdes.',
+        enlace: { a: '/como-se-juega#competencia', texto: 'Ver cómo funciona' },
+      },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Ganarle al podio',
+        texto:
+          'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da.',
+      },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Bajó al primero',
+        texto:
+          'si le ganas al que va primero, se ve en la tabla todo el día, y en tu ficha queda cuántas veces lo hiciste.',
+      },
+      {
+        tipo: 'cambio',
+        sujeto: 'Ranking de hoy',
+        texto:
+          'está aparte de la competencia y cuenta todas tus peleas del día, también cuando te atacan. No da premios.',
+        enlace: { a: '/ranking/hoy', texto: 'Ver el ranking de hoy' },
+      },
+    ],
+  },
+  {
     fecha: '2026-12-29',
     puntos: [
       {

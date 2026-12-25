@@ -9,7 +9,7 @@ import { animacion, REST, type Frame } from './art/poses.js';
 import { figuraDe } from './art/svg.js';
 import { Cinta } from './Cinta.js';
 import { segun } from './genero.js';
-import { textoGanadas } from './portada.js';
+import { textoGanadas, textoPuntos } from './portada.js';
 
 /** El primero y el segundo celebran, con el gesto ya hecho; el tercero espera. */
 const POSES: readonly Frame[] = [
@@ -42,8 +42,14 @@ export function Cajon({
                 <span className="escalon">
                   <span className="escalon-puesto">{i + 1}</span>
                   <b>{fila.name}</b>
-                  <span>{textoGanadas(fila.wins)}</span>
+                  <span>{textoPuntos(fila.puntos)}</span>
+                  <small>{textoGanadas(fila.wins)}</small>
                   <small>Nivel {fila.level}</small>
+                  {fila.bajoAlPrimero && (
+                    <small className="escalon-bajo">
+                      <span className="solo-lector">, </span>Bajó al primero
+                    </small>
+                  )}
                   {/* Tras el nombre: leida junto al puesto de hoy, se confunde con el. */}
                   <Cinta cinta={fila.cinta} compacta />
                   {mios.has(fila.slug) && (

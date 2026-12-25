@@ -2,7 +2,14 @@
  * Las decisiones de la portada de quien ya juega, sin React: a que peleon
  * lleva el boton y cuanto le falta para el podio de hoy.
  */
-import { PODIO, type TramoId } from '@camorra/engine';
+import {
+  PODIO,
+  type TramoId,
+  NIVELES_ABAJO,
+  PUNTOS_PRECIO,
+  xpPorPelea,
+  type Precio,
+} from '@camorra/engine';
 import type { BruteProfile, Hoy, Me, Rankings, Recomendada } from '@camorra/shared';
 import { segun } from './genero.js';
 
@@ -77,7 +84,32 @@ export function tituloPelear(quedaGratis: boolean, nadiePuede: boolean): string 
 /** Por que se recomienda ese rival. */
 export function textoMotivo({ motivo, puesto }: Pick<Recomendada, 'motivo' | 'puesto'>): string {
   if (motivo === 'gratis') return 'Gratis hoy';
-  return motivo === 'revancha' ? 'Revancha' : `Va ${puesto}.º hoy`;
+  return motivo === 'revancha'
+    ? 'Revancha'
+    : puesto === null
+      ? 'Podio de ayer'
+      : `Va ${puesto}.º hoy`;
+}
+
+const RAZON_PRECIO: Record<Precio, string> = {
+  primero: 'va primero',
+  podio: 'está en el podio',
+  ayer: 'podio de ayer',
+};
+
+/** Lo que suma de mas ganarle, y por que. No es experiencia. */
+export const textoPrecio = (precio: Precio): string =>
+  `+${textoPuntos(PUNTOS_PRECIO)}, ${RAZON_PRECIO[precio]}`;
+
+/** En una recomendada: la razon sobra si el motivo («Va 1.º hoy», «Podio de ayer») ya la dice. */
+export function textoPrecioDe({
+  motivo,
+  puesto,
+  precio,
+}: Pick<Recomendada, 'motivo' | 'puesto' | 'precio'>): string | null {
+  if (precio === null) return null;
+  const yaDicha = motivo === 'puesto' && (precio !== 'ayer' || puesto === null);
+  return yaDicha ? `+${textoPuntos(PUNTOS_PRECIO)}` : textoPrecio(precio);
 }
 
 /**
@@ -123,8 +155,13 @@ export function textoRacha({ seguidos, mejor, jugoHoy }: Me['dias']): string {
 /** Lo que le falta al mejor de los mios para el podio, o nada si ya esta. */
 export function textoPodio(faltan: number | null): string | null {
   if (faltan === null || faltan === 0) return null;
-  return faltan === 1 ? 'a una victoria del podio' : `a ${faltan} victorias del podio`;
+  return `a ${textoPuntos(faltan)} del podio`;
 }
+
+/** Sin victorias no hay puesto aunque sobren puntos, y cualquiera da como poco `MINIMO`. */
+const MINIMO = xpPorPelea(1 + NIVELES_ABAJO, 1, true);
+export const bastaGanarUna = ({ wins, faltan }: Pick<Mio, 'wins' | 'faltan'>): boolean =>
+  wins === 0 && faltan !== null && faltan <= MINIMO;
 
 type Mio = Rankings['mios'][number];
 
@@ -136,10 +173,16 @@ export function textoGanadas(n: number): string {
   return n === 1 ? '1 ganada' : `${n} ganadas`;
 }
 
+export function textoPuntos(n: number): string {
+  return n === 1 ? '1 punto' : `${n} puntos`;
+}
+
 /** Junto a mi nombre, en la fila que va debajo de la tabla. */
-export function etiquetaPropia({ rank, wins, faltan, appearance }: Mio): string {
+export function etiquetaPropia(mio: Mio): string {
+  const { rank, wins, faltan, appearance } = mio;
   // Con victorias y sin puesto: los que caben ya van por delante.
   if (rank === null && wins > 0) return 'ya entran dos tuyos';
+  if (bastaGanarUna(mio)) return 'le basta ganar una';
   return textoPodio(faltan) ?? segun(appearance.gender, 'tu peleón', 'tu peleona');
 }
 
@@ -149,6 +192,7 @@ export function textoMiTramo(mios: readonly Mio[], tramo: TramoId): string | nul
   if (deAqui.length === 0) return null;
   const puesto = Math.min(...deAqui.map((m) => m.rank ?? Infinity));
   if (puesto <= PODIO) return `vas ${puesto}.º`;
+  if (deAqui.some(bastaGanarUna)) return 'basta 1 ganada';
   const faltan = Math.min(...deAqui.map((m) => m.faltan ?? Infinity));
   if (faltan !== Infinity) return `a ${faltan} del podio`;
   if (puesto !== Infinity) return `vas ${puesto}.º`;

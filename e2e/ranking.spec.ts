@@ -77,3 +77,41 @@ test('las caras se dibujan al acercarse: cincuenta de golpe frenaban el telefono
   await filas.last().scrollIntoViewIfNeeded();
   await expect(filas.last().locator('.cara svg')).toBeVisible();
 });
+
+test('el de hoy cuenta las defensas, y se pasa de uno a otro por las pestañas', async ({
+  page,
+  browser,
+}) => {
+  const crear = async (contexto: typeof page.request, name: string) => {
+    const res = await contexto.post('/api/brutes', { data: { name, gender: 'male' } });
+    return ((await res.json()) as { brute: { slug: string } }).brute.slug;
+  };
+  const otro = await browser.newContext();
+  const mio = await crear(page.request, `Mio ${aleatorio()}`);
+  const suyo = await crear(otro.request, `Suyo ${aleatorio()}`);
+  const pelea = await otro.request.post(`/api/brutes/${suyo}/fights`, {
+    data: { opponentSlug: mio },
+  });
+  expect(pelea.ok(), await pelea.text()).toBe(true);
+  const { won } = (await pelea.json()) as { won: boolean };
+  await otro.close();
+
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  await nav.getByRole('link', { name: 'Ranking' }).click();
+  await expect(page).toHaveURL(/\/ranking\/hoy$/);
+  await expect(page.getByRole('heading', { name: 'Ranking de hoy' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Ranking' })).toHaveAttribute('aria-current', 'page');
+  // Gane quien gane, sale el que gano: si fue el mio, defendiendo.
+  const fila = page.locator(`main a[href="/b/${won ? suyo : mio}"]`).first();
+  await expect(fila).toContainText('1 ganada');
+  await expect(fila).toContainText('0 perdidas');
+
+  const pestanas = page.getByRole('navigation', { name: 'Qué ranking ver' });
+  await pestanas.getByRole('link', { name: 'Histórico' }).click();
+  await expect(page).toHaveURL(/\/ranking$/);
+  await expect(pestanas.getByRole('link', { name: 'Histórico' })).toBeFocused();
+  await expect(pestanas.locator('[aria-current="page"]')).toHaveText(['Histórico']);
+  await pestanas.getByRole('link', { name: 'Hoy' }).click();
+  await expect(page).toHaveURL(/\/ranking\/hoy$/);
+});

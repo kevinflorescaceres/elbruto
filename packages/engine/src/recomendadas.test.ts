@@ -10,6 +10,7 @@ const elegir = (extra: Partial<DatosRecomendadas> = {}) =>
     gratis: null,
     peleas: [],
     tabla: [],
+    conPrecio: [],
     excluir: [],
     ...extra,
   });
@@ -99,6 +100,24 @@ describe('elegirRecomendadas', () => {
 
   it('puesto: si no ha peleado hoy, el ultimo que ha ganado alguna', () => {
     expect(slugs({ tabla: tabla(['a', 3], ['b', 1], ['c', 0]) })).toEqual(['b']);
+  });
+
+  it('antes que el mas cercano, quien tiene precio', () => {
+    const cerca = tabla(['a', 4], ['b', 3], ['yo', 2]);
+    const con = (extra: Partial<DatosRecomendadas['conPrecio'][number]> = {}) => ({
+      tabla: cerca,
+      conPrecio: [
+        { slug: 'x', level: 6, puesto: null, propio: false, ...extra },
+        { slug: 'z', level: 5, puesto: 3, propio: false },
+      ],
+    });
+    expect(elegir(con())).toEqual([{ slug: 'x', motivo: 'puesto', puesto: null }]);
+    // Propio, fuera de nivel o ya ofrecido: el siguiente con precio.
+    expect(slugs(con({ propio: true }))).toEqual(['z']);
+    expect(slugs(con({ level: 9 }))).toEqual(['z']);
+    expect(slugs({ ...con(), excluir: ['x'] })).toEqual(['z']);
+    // Sin ninguno que valga, el mas cercano por encima.
+    expect(slugs({ ...con(), excluir: ['x', 'z'] })).toEqual(['b']);
   });
 
   it('excluir quita la revancha y el puesto, no la gratis', () => {

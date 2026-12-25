@@ -108,6 +108,7 @@ export function usePelear(slug: string) {
             xpExtra: result.xpExtra,
             leveledUp: result.leveledUp,
             logros: result.logros,
+            precio: result.precio,
           },
         },
       });
@@ -128,6 +129,7 @@ export function usePelear(slug: string) {
           ['me'],
           ['hoy'],
           ['rankings'],
+          ['ranking-hoy'],
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
     },
@@ -152,7 +154,7 @@ export function useRenovarAlCierre(cierraA: string | undefined) {
       // setTimeout no acepta mas de ~24 dias; el cierre esta a menos de uno.
       if (espera > 2 * 24 * 60 * 60 * 1000) return;
       id = setTimeout(() => {
-        for (const clave of ['rankings', 'hoy'])
+        for (const clave of ['rankings', 'ranking-hoy', 'hoy'])
           void queryClient.invalidateQueries({ queryKey: [clave] });
         programar(intento + 1);
       }, espera);
