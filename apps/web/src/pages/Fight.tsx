@@ -11,7 +11,6 @@ import { adelantarReproductor, FightPlayer } from '../reproductor.js';
 import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
 import { FinCombate, resultadoDe, type ResultadoReciente, useFinCombate } from '../FinCombate.js';
-import { tieneFrases } from '../fightLines.js';
 import { peleonesDe } from '../combate.js';
 
 export function FightPage() {
@@ -97,7 +96,6 @@ export function VistaCombate({
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
   // la barra del reproductor.
   const texto = <FightLog replay={replay} />;
-  const conFrases = tieneFrases(replay.log);
 
   return (
     <Pagina
@@ -117,12 +115,7 @@ export function VistaCombate({
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate
-            peleones={peleonesDe(replay)}
-            pie="Montando la escena…"
-            texto={texto}
-            conFrases={conFrases}
-          />
+          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
         }
       >
         <FightPlayer
@@ -131,7 +124,6 @@ export function VistaCombate({
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
-          conFrases={conFrases}
         />
       </Suspense>
 

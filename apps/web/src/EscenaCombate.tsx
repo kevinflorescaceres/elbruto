@@ -4,7 +4,7 @@
  * espera ocupa lo mismo que el combate. Antes era una linea de texto, y al
  * llegar el reproductor todo lo de debajo daba un salto.
  */
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import type { Frase, Pie } from './fightScene.js';
 import {
   IconoAlFinal,
@@ -22,6 +22,9 @@ const APAISADO = '(orientation: landscape) and (max-height: 30rem)';
 
 const menosMovimiento = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** El metal de la medalla del nivel: bronce, plata desde el 10 y oro desde el 20. */
+const metalDe = (nivel: number): string => (nivel >= 20 ? 'oro' : nivel >= 10 ? 'plata' : 'bronce');
 
 /**
  * Marcador en HTML, no dentro del lienzo. En pantalla estrecha el lienzo se
@@ -42,11 +45,27 @@ function Vida({
 }) {
   return (
     <div className={`vida vida-${lado}`}>
-      <div className="vida-cubeta">
-        <div className="vida-relleno" ref={barra} />
+      <div className="vida-fila">
+        <div className="vida-cubeta">
+          <div className="vida-relleno" ref={barra} />
+        </div>
       </div>
-      <span className="vida-nombre">{nombre}</span>
-      {nivel !== undefined && <span className="vida-nivel">Nivel {nivel}</span>}
+      <div className="vida-rotulo">
+        <span className="vida-nombre" style={{ '--letras': nombre.length } as CSSProperties}>
+          {nombre}
+        </span>
+        {nivel !== undefined && (
+          <span
+            className="vida-nivel"
+            data-metal={metalDe(nivel)}
+            role="img"
+            aria-label={`Nivel ${nivel}`}
+            title={`Nivel ${nivel}`}
+          >
+            <span aria-hidden="true">{nivel}</span>
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -153,7 +172,6 @@ export function EscenaCombate({
   sinEscena = false,
   terminado = false,
   texto,
-  conFrases = true,
   resultado,
 }: {
   /**
@@ -187,12 +205,6 @@ export function EscenaCombate({
   terminado?: boolean;
   /** El combate contado en texto, que la barra despliega bajo ella. */
   texto?: ReactNode;
-  /**
-   * Si el combate trae alguna frase para la linea de debajo. Sin ninguna (los de
-   * nivel bajo, a punos) no se le reserva hueco: eran 53 px vacios entre la barra
-   * y la tarjeta del final. Se sabe desde el log, asi que nada salta.
-   */
-  conFrases?: boolean;
 }) {
   const c = controles;
   const apagado = c === undefined;
@@ -267,32 +279,35 @@ export function EscenaCombate({
 
         {!sinEscena && <div ref={lienzo} className="lienzo-combate" />}
 
-        <div className="combate-mando">
-          {/*
-           * La linea visible, entre la escena y los controles o a los lados de estos: bajo
-           * ellos quedaba lejos de lo que se mira. Se salta lo que ya ensena el lienzo: no es
-           * para el lector. Lo de cada bando va junto, de su lado.
-           */}
-          {conFrases && !sinEscena && (
-            <p className="combate-pie" aria-hidden="true">
-              {frases === undefined ? (
-                <span className="frases-izq pie-inicial">{pie}</span>
-              ) : (
-                (['A', 'B'] as const).map((lado) => (
-                  <span key={lado} className={lado === 'A' ? 'frases-izq' : 'frases-der'}>
-                    {frases
-                      .filter((f) => f.lado === lado)
-                      .map((f, i) => (
-                        <span key={i} className="frase">
-                          {f.texto}
-                        </span>
-                      ))}
-                  </span>
-                ))
-              )}
-            </p>
-          )}
+        {/*
+         * Lo que hace cada uno, en papeles sobre el suelo de la escena y de su lado: las cifras y
+         * los avisos salen siempre por encima de las cabezas. Se salta lo que ya ensena el lienzo:
+         * no es para el lector.
+         */}
+        {!sinEscena && (
+          <p className="combate-pie" aria-hidden="true">
+            {apagado ? (
+              <span className="frases-izq">
+                <span className="frase">{pie}</span>
+              </span>
+            ) : (
+              frases !== undefined &&
+              (['A', 'B'] as const).map((lado) => (
+                <span key={lado} className={lado === 'A' ? 'frases-izq' : 'frases-der'}>
+                  {frases
+                    .filter((f) => f.lado === lado)
+                    .map((f, i) => (
+                      <span key={i} className="frase">
+                        {f.texto}
+                      </span>
+                    ))}
+                </span>
+              ))
+            )}
+          </p>
+        )}
 
+        <div className="combate-mando">
           {/*
            * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
            * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con

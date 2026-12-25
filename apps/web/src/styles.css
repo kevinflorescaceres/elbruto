@@ -437,7 +437,7 @@ time {
   gap: var(--e-4);
   width: 100vw;
   margin-inline: calc(50% - 50vw);
-  padding: var(--e-3) var(--e-4) var(--e-2);
+  padding: var(--e-2) var(--e-4) var(--borde);
   background: var(--madera);
   border-top: var(--borde) solid var(--tinta);
 }
@@ -447,7 +447,7 @@ time {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--e-1);
+  gap: var(--borde);
 }
 
 .vida-der {
@@ -503,6 +503,7 @@ time {
   font-family: var(--letra-titulo);
   font-weight: 700;
   font-size: var(--t-entrada);
+  line-height: 1.25;
   color: var(--oro);
   max-width: 100%;
   overflow: hidden;
@@ -510,23 +511,55 @@ time {
   white-space: nowrap;
 }
 
-.vida-nivel {
-  font-size: var(--t-apoyo);
-  line-height: 1.2;
-  color: var(--papel-hondo);
+/* El nombre por fuera y la medalla del nivel hacia el centro. */
+.vida-rotulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  max-width: 100%;
+  min-width: 0;
 }
 
-/* Con ancho de sobra, el nivel va junto al nombre y no gasta otra linea. */
-@media (min-width: 48rem) {
-  .escena-1v1 .vida {
-    flex-flow: row wrap;
-    align-items: baseline;
-    column-gap: var(--e-2);
-  }
+.vida-der .vida-rotulo {
+  flex-direction: row-reverse;
+}
 
-  .escena-1v1 .vida-der {
-    flex-direction: row-reverse;
-  }
+.vida-rotulo .vida-nombre {
+  min-width: 0;
+}
+
+/*
+ * La medalla: canto de tinta, reborde del metal en oscuro y la cifra acunada en la letra de los
+ * titulos, como el sello de racha. El reborde es lo que la despega de la madera, donde la tinta
+ * apenas se ve. No es mas alta que el nombre: el marcador no crece.
+ */
+.vida-nivel {
+  --metal: var(--bronce);
+
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border: var(--borde) solid var(--tinta);
+  border-radius: 999px;
+  background: var(--metal);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal) 55%, var(--tinta));
+  color: var(--tinta);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+}
+
+.vida-nivel[data-metal='plata'] {
+  --metal: var(--plata);
+}
+
+.vida-nivel[data-metal='oro'] {
+  --metal: var(--oro);
 }
 
 /*
@@ -991,24 +1024,17 @@ time {
     top: 14%;
   }
 
-  /* El titulo ya no esta a la vista: aqui se lee el nombre entero, aunque pida dos lineas. */
+  .escena-1v1 .vida-rotulo {
+    gap: var(--e-1);
+  }
+
+  /*
+   * Siempre en una linea, que el marcador no crezca: la letra se achica segun lo largo del nombre
+   * (`--letras`, EscenaCombate.tsx). 52 px son los margenes, la medalla y su aire; 0,46 em, lo que
+   * ocupa una letra con holgura. Por debajo de 13 px no se lee: ahi se corta con puntos.
+   */
   .escena-1v1 .vida-nombre {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    line-height: 1.2;
-  }
-
-  .escena-1v1 .vida-der .vida-nombre {
-    text-align: right;
-  }
-}
-
-/* En los telefonos mas bajos, las dos lineas con letra de apoyo: la escena lo agradece. */
-@media (max-width: 48rem) and (orientation: portrait) and (max-height: 36rem) {
-  .escena-1v1 .combate-pie {
-    height: calc(2 * 1.25em);
-    font-size: var(--t-apoyo);
-    line-height: 1.25;
+    font-size: clamp(13px, calc((50vw - 52px) / (var(--letras) * 0.46)), var(--t-cuerpo));
   }
 }
 
@@ -1065,40 +1091,36 @@ time {
   }
 
   /*
-   * Una linea por peleon: el nombre y el nivel, al lado de su barra por fuera. Las barras miden
-   * todas lo mismo, sea cual sea el nombre, o no se podria comparar cuanta vida queda.
+   * Una linea por peleon: el nombre, al lado de su barra por fuera. Las barras miden todas lo mismo, sea cual sea el nombre, o no se podria comparar la vida.
    */
   .escena-1v1 .marcador {
     padding-block: var(--e-1);
   }
 
   .escena-1v1 .vida {
-    display: grid;
-    grid-template: 'nombre barra' auto 'nivel barra' auto / minmax(0, 1fr) 52%;
-    column-gap: var(--e-2);
-    row-gap: 0;
+    flex-direction: row;
+    gap: var(--e-2);
     align-items: center;
   }
 
   .escena-1v1 .vida-der {
-    grid-template: 'barra nombre' auto 'barra nivel' auto / 52% minmax(0, 1fr);
+    flex-direction: row-reverse;
     text-align: right;
   }
 
-  .escena-1v1 .vida-cubeta {
-    grid-area: barra;
-    height: 1.25rem;
+  .escena-1v1 .vida-fila {
+    order: 1;
+    flex: none;
+    width: 60%;
+  }
+
+  .escena-1v1 .vida-rotulo {
+    flex: 1 1 0;
   }
 
   .escena-1v1 .vida-nombre {
-    grid-area: nombre;
     font-size: var(--t-apoyo);
     line-height: 1.2;
-  }
-
-  .escena-1v1 .vida-nivel {
-    grid-area: nivel;
-    font-size: var(--t-meta);
   }
 
   /* En el 2v2 las cabezas van por fuera: los nombres, por dentro. */
@@ -3597,7 +3619,7 @@ details.novedad-categoria[open] summary {
 
 /* --- Combate (pagina) --- */
 
-/* La banda de madera bajo la escena: los controles y la linea visible. */
+/* La banda de madera bajo la escena: los controles. */
 .combate-mando {
   box-sizing: border-box;
   width: 100vw;
@@ -3607,123 +3629,65 @@ details.novedad-categoria[open] summary {
 }
 
 /*
- * La linea visible: lo que hace cada uno, entre la escena y los controles. Alto fijo de dos
- * lineas, una por peleon: cada frase cabe en una (la mas larga mide 39 letras) y solo el 0,2 %
- * de las acciones trae tres o mas (medido con 300 combates). Si una accion no cabe, lo que sale
- * es lo de arriba. El alto es multiplo exacto del interlineado: nunca corta una linea a medias.
+ * Lo que hace cada uno, en papeles sobre el suelo de la escena y de su lado. Sin alto: cuelga del
+ * canto de abajo del lienzo y crece hacia arriba, asi no gasta sitio ni mueve nada.
  */
 .combate-pie {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 0;
+  margin: 0 calc(50% - 50vw);
+  padding: 0 var(--e-2);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: calc(2 * 1.4em);
-  overflow: hidden;
-  margin: 0;
-  padding: var(--e-1) var(--e-4) 0;
-  box-sizing: content-box;
-  font-size: var(--t-entrada);
-  line-height: 1.4;
-  color: var(--papel-hondo);
+  gap: 2px;
+  font-size: var(--t-apoyo);
+  line-height: 1.25;
+  pointer-events: none;
+  transform: translateY(calc(-1 * var(--e-2)));
 }
 
 .combate-pie > span {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
-/*
- * Arriba mientras cabe: el margen automatico se come el hueco sobrante y deja el texto pegado
- * a la escena. Si no cabe, no hay hueco que comer y manda el `flex-end` del padre.
- */
-.combate-pie > span:last-child {
-  margin-bottom: auto;
+.combate-pie > .frases-der {
+  align-items: flex-end;
 }
 
-/*
- * Sin nombres: cada frase sale del lado de quien la hace, como su barra en el
- * marcador. Una por linea, para que dos del mismo turno no se mezclen.
- */
+.combate-pie > span:empty {
+  display: none;
+}
+
 .combate-pie .frase {
-  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 1px var(--e-2);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-hondo);
+  color: var(--tinta);
+  font-weight: 700;
 }
 
-.combate-pie .frases-der {
-  text-align: right;
-}
-
-/*
- * Con ancho de sobra, cada frase va a su lado de los controles, en la misma banda: bajo los
- * peleones y sin gastar alto, que en un portatil bajo sacaba los controles de la pantalla. Dos
- * lineas como mucho, lo que mide un boton: la banda nunca cambia de alto.
- */
-@media (min-width: 48rem), (orientation: landscape) and (max-height: 30rem) {
-  .combate-mando {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-  }
-
-  .combate-mando .reproductor {
-    grid-area: 1 / 2;
-  }
-
+/* Con ancho para los dos, cada uno en su esquina y a la misma altura. */
+@media (min-width: 48rem) {
   .combate-pie {
-    display: contents;
-    font-size: var(--t-cuerpo);
-    line-height: 1.25;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-inline: var(--e-4);
   }
 
-  .combate-pie > span,
-  .combate-pie > span:last-child {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    max-height: calc(2 * 1.25em);
-    overflow: hidden;
-    margin: 0;
-    text-wrap: balance;
-  }
-
-  .combate-pie .frase {
-    flex: none;
-  }
-
-  .combate-pie .frases-izq {
-    grid-area: 1 / 1;
-    padding-left: var(--e-4);
-    text-align: right;
-  }
-
-  .combate-pie .frases-der {
-    grid-area: 1 / 3;
-    padding-right: var(--e-4);
-    text-align: left;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 30rem) {
-  .combate-pie {
-    font-size: var(--t-apoyo);
-  }
-}
-
-/*
- * Sin sitio a los lados de los controles, mejor ninguna frase que media: en una pagina muy
- * ampliada, y en el 2v2, donde llevan los nombres y son el doble de largas.
- */
-@media (max-width: 36rem) and (orientation: landscape) and (max-height: 30rem) {
-  .combate-pie {
-    display: none;
-  }
-}
-
-@media (max-width: 48rem) and (orientation: landscape) and (max-height: 30rem) {
-  .aparato:not(.escena-1v1) .combate-pie {
-    display: none;
-  }
-
-  /* El sitio ya lo dice la medalla, en la escena. */
-  .combate-pie > .pie-inicial {
-    display: none;
+  .combate-pie > .frases-der {
+    margin-left: auto;
   }
 }
 

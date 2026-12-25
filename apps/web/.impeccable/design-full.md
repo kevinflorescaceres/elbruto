@@ -208,7 +208,8 @@ actuar y la madera y el oro para premiar.
 
 ### Metales
 
-- **Bronce** (bronce), **plata** (plata) y oro: los escalones de la racha y las cintas del podio.
+- **Bronce** (bronce), **plata** (plata) y oro: los escalones de la racha, las cintas del podio y la medalla del
+  nivel en el marcador.
 
 ### Named Rules
 
@@ -494,6 +495,10 @@ madera) y, en pequeño, los nombres en el escenario, el podio del ranking y el n
 
 El combate vive sobre papel hundido, con la barra de vida en verde de vida. Los textos del lienzo usan
 las dos Alegreya y la tinta de la paleta.
+
+En el 1v1, el nivel es una **medalla** (`.vida-nivel`, 24 px) junto al nombre, hacia el centro: bronce, plata desde el
+10 y oro desde el 20. Canto de tinta, reborde de 1 px del metal oscurecido, que la despega de la madera, y la cifra
+en Alegreya. No es más alta que el nombre: el marcador se queda lo más bajo posible.
 
 Cada combate pasa en un sitio con nombre (`art/escenarios.ts`, ocho, elegido por la semilla). La cámara
 está un poco alzada: el fondo acaba en y = 262, por encima de los pies (357), y el suelo es un plano que

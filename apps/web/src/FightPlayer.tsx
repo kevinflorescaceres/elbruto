@@ -67,7 +67,6 @@ export function FightPlayer({
   replay,
   alTerminar,
   texto,
-  conFrases,
   otraVez,
   resultado,
 }: {
@@ -78,9 +77,8 @@ export function FightPlayer({
   otraVez?: Ref<(() => void) | null>;
   /** Avisa de como acabo, y con nulo al volver a empezar. */
   alTerminar?: (final: Final | null) => void;
-  /** El combate en texto y si trae frases: pasan tal cual al marco. */
+  /** El combate en texto: pasa tal cual al marco. */
   texto?: ReactNode;
-  conFrases?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   // El relleno de cada barra del marcador, por id de peleon (`A`, `B` o `A0`...`B1`).
@@ -325,7 +323,6 @@ export function FightPlayer({
       lienzo={host}
       terminado={terminado}
       texto={texto}
-      conFrases={conFrases}
       pie={listo ? preparados : 'Montando la escena…'}
       frases={pie?.linea}
       narracion={pie}

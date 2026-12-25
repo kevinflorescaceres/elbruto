@@ -18,7 +18,7 @@ import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
 import { Modal } from '../Modal.js';
 import { claseFin, EnlacesFin, MedallaFin, useFinCombate } from '../FinCombate.js';
-import { resumenDelCombate, tieneFrases } from '../fightLines.js';
+import { resumenDelCombate } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
 
 export function DuoFightPage() {
@@ -88,7 +88,6 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   const fin = useFinCombate();
   const titulo = tituloDe(replay);
   const texto = <FightLog replay={replay} />;
-  const conFrases = tieneFrases(replay.log);
   // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
   const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
@@ -115,12 +114,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate
-            peleones={peleonesDe(replay)}
-            pie="Montando la escena…"
-            texto={texto}
-            conFrases={conFrases}
-          />
+          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
         }
       >
         <FightPlayer
@@ -129,7 +123,6 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
-          conFrases={conFrases}
         />
       </Suspense>
 

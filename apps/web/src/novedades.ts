@@ -60,6 +60,10 @@ export const NOVEDADES: readonly Novedad[] = [
       { tipo: 'nuevo', texto: 'Si giras el celular, la pelea ocupa toda la pantalla.' },
       { tipo: 'nuevo', texto: 'Durante la pelea se ve el nivel de cada peleón.' },
       {
+        tipo: 'cambio',
+        texto: 'Lo que hace cada peleón sale en un papel de su lado, sin tapar los números.',
+      },
+      {
         tipo: 'arreglo',
         texto: 'Los números y los avisos de los golpes ya no se tapan entre ellos.',
       },
