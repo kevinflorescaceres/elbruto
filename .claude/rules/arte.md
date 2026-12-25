@@ -59,7 +59,8 @@ contexto de producto para el trabajo de diseño.
     decide las capas y la bota espejada (`capaDe`, `botaEspejada`), y la cabeza va a un cuarto
     (`cabezaAUnCuarto`): el perfil entero no cuadraba.
   - Con menos movimiento salta a la pose final a mitad de su hueco, peleon y bicho, con el arma ya en el suelo.
-  - En 2v2 nadie queda encima de un caido, ni de pie ni tumbado: `apartarCaidos` y `fueraDeCaidos`.
+  - En 2v2 nadie queda encima de un caido, ni de pie ni tumbado: `apartarCaidos` y `fueraDeCaidos`. En el 1v1, sus
+    bichos se apartan en fila (`apartarFila`), y con los bichos delante cae un paso al fondo (`caerALaVista`).
   - Para mirar la foto final, captura un poco antes del final: al llegar, el reproductor deja de pintar el lienzo.
 - **La pierna tiene rodilla**: `shinBack`/`shinFront` (canilla y bota) cuelgan de `legBack`/`legFront` (el muslo)
   en `RODILLA` (`parts.ts`). La canilla va encima del muslo y su canto de arriba no lleva trazo (los costados

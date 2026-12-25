@@ -46,6 +46,7 @@ import {
   weaponOf,
   type ActorView,
 } from './pixiScene.js';
+import { ENCUADRE, type Formacion } from './escala.js';
 
 const BLANCO = 0xffffff;
 
@@ -84,6 +85,8 @@ const AFLOJA = { tras: 0.35, dura: 0.7, muslo: 0.16, canilla: 0.1 };
 
 /** Dos actores mas separados que esto en vertical no estan en la misma fila de suelo. */
 const FILA_DE_SUELO = 40;
+/** Y desde aqui, tan por delante que ni de pie se pisan en pantalla. */
+const FILA_APARTE = 80;
 
 /** Lo que mide un bicho ya en el lienzo: alto y lo que tiene delante del origen. */
 function medidaDe(view: ActorView): { alto: number; delante: number } {
@@ -97,12 +100,19 @@ function medidaDe(view: ActorView): { alto: number; delante: number } {
  */
 interface Escena {
   mundo: Container;
+  /** La capa de los actores, ordenada por zIndex. Dentro de `mundo`. */
+  actores: Container;
+  /** Uno contra uno: cuando cae un peleon, se acabo. */
+  duelo: boolean;
   carteles: HTMLElement | null;
   menosMovimiento: boolean;
   /** Donde esta cada uno y hacia donde mira, al ir montando la linea de tiempo. */
   sitios: Map<string, Sitio>;
-  /** El ultimo letrero de cada uno: cuando salio y en que hueco. */
-  letreros: Map<string, { at: number; hueco: number }>;
+  /** Los letreros ya puestos, para que el siguiente no tape a uno que aun se lee. */
+  letreros: Letrero[];
+  /** El rotulo del arma que se esta leyendo de cada uno (ver `sujetarRotulo`). */
+  rotulos: Map<string, { rotulo: Container; y: number; hasta: number }>;
+  formacion: Formacion;
   /** El arma en la mano de cada uno, como algo que la linea de tiempo puede deshacer. */
   manos: Map<string, Mano>;
   /** Cuando queda libre el nombre de los bichos de cada bando (ver `NOMBRE_BICHO`). */
@@ -149,6 +159,8 @@ function manoDe(view: ActorView): Mano {
  */
 interface Sitio {
   x: number;
+  /** Donde pisa. Solo cambia con los bichos delante: para pegarles hay que bajar a su fila. */
+  y: number;
   facing: 1 | -1;
 }
 
@@ -189,7 +201,7 @@ function aclarar(color: number, cuanto = 0.55): number {
 function cortar(
   tl: gsap.core.Timeline,
   root: Container,
-  x: number,
+  { x, y }: { x: number; y: number },
   at: number,
   duration: number,
 ): void {
@@ -197,7 +209,7 @@ function cortar(
   // Hasta 0 del todo: Pixi aplica la transparencia pieza a pieza, y a medias
   // se ven los brazos a traves del torso.
   tl.to(root, { alpha: 0, duration: fundido }, at);
-  fijar(tl, root, { x }, at + fundido);
+  fijar(tl, root, { x, y }, at + fundido);
   tl.to(root, { alpha: 1, duration: fundido }, at + fundido);
 }
 
@@ -252,16 +264,130 @@ const arriba = (px: number): number => px * ESCALA_ACTOR;
 /** Lo que tarda un numero de dano en subir y apagarse (COMBATE.md §5). */
 const FLOTA = 0.6 * TIME_SCALE;
 
+/** Lo que sube un letrero mientras se apaga. */
+const SUBE = arriba(45);
+
+/** Un letrero ya puesto: cuando sale, de donde y medio ancho suyo. */
+interface Letrero {
+  at: number;
+  x: number;
+  y: number;
+  medio: number;
+}
+
+/** El alto de una linea de letrero, con su contorno. */
+const ALTO_LETRERO = 40;
+/** El hueco entre dos letreros de la misma linea. */
+const AIRE_LETRERO = 8;
+/** Mas lejos de su peleon, ya no se sabe de quien es. */
+const LEJOS_LETRERO = 170;
+/** Hasta aqui se lee: despues va casi apagado y otro puede pasarle por encima. */
+const SE_LEE = FLOTA * 0.75;
+
+/** Lo que ha subido un letrero a los `t` segundos de salir: el mismo `power2.out` de abajo. */
+const subido = (t: number): number => SUBE * (1 - (1 - Math.min(1, t / FLOTA)) ** 3);
+
+/** Cuanto se tapan dos letreros mientras se leen los dos: 0, nada; 1, uno encima del otro. */
+function seTapan(antes: Letrero, nuevo: Letrero, quietos: boolean): number {
+  const ancho = Math.min(
+    antes.medio + nuevo.medio + AIRE_LETRERO - Math.abs(antes.x - nuevo.x),
+    2 * Math.min(antes.medio, nuevo.medio) + AIRE_LETRERO,
+  );
+  if (ancho <= 0) return 0;
+  let peor = 0;
+  for (const p of [0, 0.5, 1]) {
+    const t = nuevo.at + (antes.at + SE_LEE - nuevo.at) * p;
+    const sube = quietos ? 0 : subido(t - antes.at) - subido(t - nuevo.at);
+    peor = Math.max(peor, 1 - Math.abs(antes.y - sube - nuevo.y) / ALTO_LETRERO);
+  }
+  return peor;
+}
+
 /**
- * Dos letreros sobre el mismo peleon con menos de esto entre ellos (los golpes
- * de un combo, la contra y su dano) salian del mismo punto y el segundo tapaba
- * al primero. Cada uno se aparta a un lado, alternando: hay combos de cuatro
- * letreros en 0,4 s. Hacia arriba no hay sitio: el letrero ya sube hasta casi
- * el borde del lienzo.
+ * Donde sale un letrero. Sobre su peleon, si ahi no tapa a otro que aun se lee; si no, a un
+ * lado de ese otro, y si a los lados no hay sitio, una linea mas abajo. Hay combos de cuatro
+ * letreros en 0,4 s, y la contra pone los suyos entre los dos peleones. Hacia arriba no hay
+ * sitio: ya sube hasta casi el borde. Nunca se sale de lo que se ve en un telefono.
  */
-export const LETRERO_RECIENTE = FLOTA * 0.5;
-const HUECOS = [0, 1, -1, 2, -2] as const;
-const ANCHO_HUECO = 64;
+function sitioDeLetrero(
+  escena: Escena,
+  x0: number,
+  y0: number,
+  medio: number,
+  at: number,
+): { x: number; y: number } {
+  const { izq, der } = ENCUADRE[escena.formacion].zona;
+  const dentro = (x: number): number => Math.min(Math.max(x, izq + medio + 4), der - medio - 4);
+  const vivos = escena.letreros.filter((l) => at - l.at < SE_LEE);
+  let mejor = { x: dentro(x0), y: y0 };
+  let menos = Infinity;
+  for (const baja of [0, ALTO_LETRERO, 2 * ALTO_LETRERO]) {
+    const lados = vivos.flatMap((l) => {
+      const aparte = l.medio + medio + AIRE_LETRERO;
+      return [l.x + aparte, l.x - aparte];
+    });
+    lados.sort((a, b) => Math.abs(a - x0) - Math.abs(b - x0));
+    for (const x of [x0, ...lados].map(dentro)) {
+      if (Math.abs(x - x0) > LEJOS_LETRERO) continue;
+      const nuevo = { at, x, y: y0 + baja, medio };
+      const tapa = Math.max(0, ...vivos.map((l) => seTapan(l, nuevo, escena.menosMovimiento)));
+      if (tapa < menos) {
+        menos = tapa;
+        mejor = nuevo;
+      }
+      if (tapa === 0) break;
+    }
+    if (menos === 0) break;
+  }
+  escena.letreros.push({ at, x: mejor.x, y: mejor.y, medio });
+  return mejor;
+}
+
+/** Con los bichos delante, el rotulo del arma va en el borde de abajo, bajo todos los pies. */
+const ROTULO_DELANTE = 482;
+
+/**
+ * El rotulo del arma cuelga del peleon para irse con el, pero no de fila: si baja o sube a
+ * otra mientras se lee, el rotulo se queda a su altura.
+ */
+function sujetarRotulo(
+  tl: gsap.core.Timeline,
+  escena: Escena,
+  id: string,
+  baja: number,
+  at: number,
+  /** Los del paso del peleon: con otra curva, el rotulo se le adelantaba y se cortaba abajo. */
+  paso: { duration: number; ease: string },
+): void {
+  const suyo = escena.rotulos.get(id);
+  if (baja === 0 || suyo === undefined || at >= suyo.hasta) return;
+  suyo.y -= baja;
+  tl.to(suyo.rotulo, { y: suyo.y, ...paso }, at);
+}
+
+/**
+ * Lo que vuela y se queda por el suelo. Con los bichos delante, lo que cae a los pies de su
+ * dueno queda detras de ellos: pintado por encima, el jabali lo llevaba en el lomo.
+ */
+function alSuelo(
+  tl: gsap.core.Timeline,
+  escena: Escena,
+  pieza: Container,
+  /** Donde cae, y cuando. */
+  y: number,
+  llega: number,
+): void {
+  if (escena.formacion !== 'delante' || y > SUELO + FILA_DE_SUELO) {
+    escena.mundo.addChild(pieza);
+    return;
+  }
+  pieza.zIndex = VOLANDO;
+  escena.actores.addChild(pieza);
+  // Sobre los caidos (0) y bajo todos los demas (desde 1).
+  fijar(tl, pieza, { zIndex: 0.5 }, llega);
+}
+/** Por encima de cualquier `Escena.encima`. */
+const VOLANDO = 1e6;
 
 /** Cambia el arma de golpe en `at`, de forma que retroceder la devuelve. */
 function cambiarArma(
@@ -611,7 +737,7 @@ function estrellitas(
   const x = cadera.x + (final.hips?.x ?? 0) + cx + hx;
   const y = cadera.y + (final.hips?.y ?? 0) + cy + hy - ESTRELLITAS.sobre;
   const centroX = sitio.x + x * ESCALA_ACTOR * sitio.facing;
-  const centroY = view.actor.home.y * SIZE.height + y * ESCALA_ACTOR;
+  const centroY = sitio.y + y * ESCALA_ACTOR;
   const { cuantas, ancho, alto } = ESTRELLITAS;
   const rx = ancho * ESCALA_ACTOR;
   const ry = alto * ESCALA_ACTOR;
@@ -708,7 +834,7 @@ function apartarBichos(
   sitio: Sitio,
   at: number,
 ): void {
-  const pies = view.actor.home.y * SIZE.height;
+  const pies = sitio.y;
   // El carril, en x del mundo: hacia atras es `-facing`.
   const a = sitio.x + TUMBADO.desde * ESCALA_ACTOR * sitio.facing;
   const b = sitio.x + TUMBADO.hasta * ESCALA_ACTOR * sitio.facing;
@@ -717,7 +843,7 @@ function apartarBichos(
     const bicho = views.get(id);
     const suyo = escena.sitios.get(id);
     if (bicho === undefined || suyo === undefined) continue;
-    if (Math.abs(bicho.actor.home.y * SIZE.height - pies) > FILA_DE_SUELO) continue;
+    if (Math.abs(suyo.y - pies) > FILA_DE_SUELO) continue;
     const { delante } = medidaDe(bicho);
     if (suyo.x + delante < izquierda || suyo.x - delante > derecha) continue;
     // Fuera del carril por el lado de la cabeza, que es hacia donde empuja la caida.
@@ -727,6 +853,75 @@ function apartarBichos(
     if (escena.menosMovimiento) fijar(tl, bicho.root, { x }, at);
     else tl.to(bicho.root, { x, duration: 0.22, ease: 'power3.out' }, at);
     suyo.x = x;
+  }
+}
+
+/** Lo que queda entre la cabeza del caido y el borde de lo que se ve. */
+const AIRE_CAIDO = 16;
+/** Lo que se va hacia el fondo al caer, para que sus bichos, delante, no le tapen el cuerpo. */
+const CAE_ATRAS = 24;
+
+/**
+ * Con los bichos delante la ventana es justa: el que caia en su sitio dejaba la cabeza en el
+ * borde y el cuerpo detras de sus bichos. Mientras cae se corre hacia el centro lo que le
+ * falte, y un paso al fondo.
+ */
+function caerALaVista(
+  tl: gsap.core.Timeline,
+  escena: Escena,
+  root: Container,
+  sitio: Sitio,
+  at: number,
+  suelo: number,
+): void {
+  if (escena.formacion !== 'delante') return;
+  const { izq, der } = ENCUADRE.delante.zona;
+  const [a, b] = carrilTumbado(sitio);
+  sitio.x += Math.max(0, izq + AIRE_CAIDO - a) + Math.min(0, der - AIRE_CAIDO - b);
+  sitio.y -= CAE_ATRAS;
+  const { x, y } = sitio;
+  if (escena.menosMovimiento) fijar(tl, root, { x, y }, at);
+  else tl.to(root, { x, y, duration: suelo - at, ease: 'power2.in' }, at);
+}
+
+/** Lo que asoma cada bicho tras el de delante cuando se apartan del caido. */
+const ASOMA = 52;
+
+/**
+ * En el uno contra uno, los bichos del que cae se apartan en fila, en el mismo orden. Cada
+ * uno por su cuenta (`apartarBichos`, `apartarVivos`) acababan todos en el mismo punto, uno
+ * encima de otro, y es la foto con que se queda el combate.
+ */
+function apartarFila(
+  tl: gsap.core.Timeline,
+  views: Map<string, ActorView>,
+  escena: Escena,
+  view: ActorView,
+  sitio: Sitio,
+  at: number,
+): void {
+  // En `atras`, hacia donde cae la cabeza, todo crece: asi vale igual para los dos bandos.
+  const atras = -sitio.facing;
+  const [pies, cabeza] = [TUMBADO.hasta, TUMBADO.desde].map(
+    (d) => atras * sitio.x - d * ESCALA_ACTOR,
+  ) as [number, number];
+  const fila = [...escena.sitios]
+    .flatMap(([id, suyo]) => {
+      const bicho = views.get(id);
+      if (bicho?.rig !== null || bicho.actor.side !== view.actor.side) return [];
+      return [{ bicho, suyo, delante: medidaDe(bicho).delante }];
+    })
+    // El que esta al otro lado, pegado al rival, no estorba.
+    .filter(({ suyo, delante }) => atras * suyo.x + delante > pies)
+    .sort((p, q) => atras * (p.suyo.x - q.suyo.x));
+  let libre = -Infinity;
+  for (const { bicho, suyo, delante } of fila) {
+    const x = atras * Math.max(atras * suyo.x, cabeza + delante + 6, libre);
+    libre = atras * x + ASOMA;
+    if (x === suyo.x) continue;
+    suyo.x = x;
+    if (escena.menosMovimiento) fijar(tl, bicho.root, { x }, at);
+    else tl.to(bicho.root, { x, duration: 0.3, ease: 'power2.out' }, at);
   }
 }
 
@@ -751,14 +946,14 @@ function apartarCaidos(
   sitio: Sitio,
   at: number,
 ): void {
-  const pies = view.actor.home.y * SIZE.height;
+  const pies = sitio.y;
   const [izquierda, derecha] = carrilTumbado(sitio);
   const HUECO = 6;
   for (const id of escena.peleonesCaidos) {
     const otro = views.get(id);
     const suyo = escena.sitios.get(id);
     if (otro === undefined || suyo === undefined) continue;
-    if (Math.abs(otro.actor.home.y * SIZE.height - pies) > FILA_DE_SUELO) continue;
+    if (Math.abs(suyo.y - pies) > FILA_DE_SUELO) continue;
     const [c, d] = carrilTumbado(suyo);
     if (d <= izquierda || c >= derecha) continue;
     // Las dos salidas, cada una sin pasarse del lienzo; gana la que menos lo mueve
@@ -800,7 +995,7 @@ function fueraDeCaidos(
     view.rig === null
       ? { medio: medidaDe(view).delante, alto: medidaDe(view).alto }
       : PELEON_DE_PIE;
-  const pies = view.actor.home.y * SIZE.height;
+  const pies = escena.sitios.get(view.actor.id)?.y ?? view.actor.home.y * SIZE.height;
   // Los tramos donde no cabe su centro: el carril de cada caido que le
   // taparia, ensanchado por su medio ancho.
   const ocupados: [number, number][] = [];
@@ -810,7 +1005,9 @@ function fueraDeCaidos(
     if (caido === undefined || suyo === undefined || caido === view) continue;
     // Cuenta lo que se ve, no la fila: el caido va al fondo de la capa, y
     // quien este de pie una fila por delante o por detras le tapa igual.
-    const suelo = caido.actor.home.y * SIZE.height;
+    const suelo = suyo.y;
+    // Con los bichos delante, su fila queda por debajo del cuerpo: no lo tapan.
+    if (pies - suelo > FILA_APARTE) continue;
     if (pies - alto >= suelo || pies <= suelo - GROSOR_TUMBADO) continue;
     const [izquierda, derecha] = carrilTumbado(suyo);
     ocupados.push([izquierda - medio, derecha + medio]);
@@ -1006,6 +1203,11 @@ function addMove(
       const hacia = suyo.x === sitio.x ? sitio.facing : suyo.x > sitio.x ? 1 : -1;
       const contacto = suyo.x - hacia * hueco(move.weapon);
       sitio.x = contacto;
+      // Con los bichos delante, ademas, a su fila: los pies de los dos a la misma altura.
+      const baja = escena.formacion === 'delante' ? suyo.y - sitio.y : 0;
+      sitio.y += baja;
+      const ease = move.kind === 'approach' ? 'power2.out' : 'power2.in';
+      sujetarRotulo(tl, escena, id, baja, at, { duration, ease });
       // Quien se acerca a pegar se pinta delante del rival. El arma de este,
       // en reposo, apunta adelante y le atravesaba el cuerpo: la chaira asoma
       // un poco y el chuzo le pasa de lado a lado, porque el hueco lo pone el
@@ -1022,12 +1224,11 @@ function addMove(
       if (menosMovimiento) {
         // La embestida sale de la distancia de golpe: apenas hay trayecto, y un
         // segundo fundido seguido del primero solo parpadea.
-        if (move.kind === 'lunge') fijar(tl, root, { x: contacto }, at);
-        else cortar(tl, root, contacto, at, duration);
+        if (move.kind === 'lunge') fijar(tl, root, { x: contacto, y: sitio.y }, at);
+        else cortar(tl, root, sitio, at, duration);
         break;
       }
-      const ease = move.kind === 'approach' ? 'power2.out' : 'power2.in';
-      tl.to(root, { x: contacto, duration, ease }, at);
+      tl.to(root, { x: contacto, y: sitio.y, duration, ease }, at);
       break;
     }
 
@@ -1066,7 +1267,7 @@ function addMove(
       const alto = bicho !== null ? bicho.alto * 0.55 : arriba(move.parada ? 64 : 72);
       chispa.x =
         sitio.x + sitio.facing * (bicho !== null ? bicho.delante * 0.75 : MEDIO_CUERPO * 0.7);
-      chispa.y = homeY - alto;
+      chispa.y = sitio.y - alto;
       chispa.rotation = (move.fuerza % 5) * 0.3;
       chispa.alpha = 0;
       mundo.addChild(chispa);
@@ -1112,7 +1313,12 @@ function addMove(
         // con los que chocar, y se lee como una placa con lo que lleva. Va
         // colgado del peleon, no del mundo: si echa a andar, se lo lleva.
         const rotulo = makeFloater(move.text, move.color, true);
-        rotulo.y = 33;
+        // Con los bichos delante, por debajo de su fila: bajo los pies caia encima de ellos.
+        rotulo.y = escena.formacion === 'delante' ? ROTULO_DELANTE - sitio.y : 33;
+        const { izq, der } = ENCUADRE[escena.formacion].zona;
+        const medio = rotulo.width / 2 + 6;
+        rotulo.x = Math.min(Math.max(sitio.x, izq + medio), der - medio) - sitio.x;
+        escena.rotulos.set(id, { rotulo, y: rotulo.y, hasta: at + ROTULO });
         rotulo.alpha = 0;
         root.addChild(rotulo);
         fromTo(tl, rotulo, { alpha: 0 }, { alpha: 1, duration: 0.12 }, at);
@@ -1120,14 +1326,9 @@ function addMove(
         break;
       }
       const label = makeFloater(move.text, move.color);
-      const y0 = homeY - (view.rig === null ? medidaDe(view).alto + 40 : arriba(135));
-      const previo = escena.letreros.get(id);
-      const hueco =
-        previo !== undefined && at - previo.at < LETRERO_RECIENTE
-          ? (previo.hueco + 1) % HUECOS.length
-          : 0;
-      escena.letreros.set(id, { at, hueco });
-      label.x = sitio.x + (HUECOS[hueco] ?? 0) * ANCHO_HUECO;
+      const alto = view.rig === null ? medidaDe(view).alto + 40 : arriba(135);
+      const { x, y: y0 } = sitioDeLetrero(escena, sitio.x, sitio.y - alto, label.width / 2, at);
+      label.x = x;
       label.y = y0;
       label.alpha = 0;
       mundo.addChild(label);
@@ -1145,13 +1346,7 @@ function addMove(
           { x: 1, y: 1, duration: 0.16, ease: 'back.out(3)' },
           at,
         );
-        fromTo(
-          tl,
-          label,
-          { y: y0 },
-          { y: y0 - arriba(45), duration: FLOTA, ease: 'power2.out' },
-          at,
-        );
+        fromTo(tl, label, { y: y0 }, { y: y0 - SUBE, duration: FLOTA, ease: 'power2.out' }, at);
       }
       break;
     }
@@ -1186,15 +1381,12 @@ function addMove(
       const bala = makeArmaSuelta(move.weapon, colores);
       bala.scale.x *= hacia;
       bala.alpha = 0;
-      mundo.addChild(bala);
       // Sale de la mano al soltarla (la pose `throw` suelta a mitad) y llega al
       // acabar el beat: el siguiente es el impacto, la parada o la esquiva.
       const vuelo = duration - duration * SUELTA_DEL_TIRO;
       // A la altura de quien lo recibe: un bicho es bajo, y apuntando al pecho de
       // un peleon el tiro le pasaba por encima (la chispa ya lo hace asi).
-      const destinoY =
-        target.actor.home.y * SIZE.height -
-        (target.rig === null ? medidaDe(target).alto * 0.5 : arriba(70));
+      const destinoY = suyo.y - (target.rig === null ? medidaDe(target).alto * 0.5 : arriba(70));
       const { de, a, pasada } = giroDelTiro(move.weapon);
       const giro = hacia * a;
       // Un arma de mano para al tocarlo, por delante del pecho; esquivada, sigue de largo.
@@ -1206,16 +1398,18 @@ function addMove(
         {
           alpha: 1,
           x: sitio.x + hacia * MEDIO_CUERPO * 1.4,
-          y: homeY - arriba(105),
+          y: sitio.y - arriba(105),
           rotation: hacia * de,
         },
         { x: hasta, y: destinoY, rotation: giro, duration: vuelo, ease: 'none' },
         suelta,
       );
       const llega = suelta + vuelo;
+      if (queda) alSuelo(tl, escena, bala, suyo.y, llega + vuelo * 0.6);
+      else mundo.addChild(bala);
       // Donde acaba en el suelo: a los pies del rival si le dio o la paro, mas
       // alla si la esquivo. Tumbada y algo ladeada, como cae un arma.
-      const pies = target.actor.home.y * SIZE.height - arriba(3);
+      const pies = suyo.y - arriba(3);
       const sueloX = move.falla === true ? suyo.x + hacia * 110 : suyo.x - hacia * MEDIO_CUERPO;
       if (revienta && colores !== undefined) {
         const piezas = makeAnicos(move.weapon, colores);
@@ -1287,10 +1481,10 @@ function addMove(
       const colores = view.rig?.colors;
       // Sale de la mano hacia atras, lejos del rival.
       const atras = -sitio.facing;
-      const manoY = homeY - arriba(70);
+      const manoY = sitio.y - arriba(70);
       // Cae algo por delante de los pies, mas cerca de quien mira: a la altura
       // de los pies se confundia con las patas de los bichos de detras.
-      const suelo = homeY + arriba(7);
+      const suelo = sitio.y + arriba(7);
       // El beat dura lo que el golpe, y a esa velocidad el vuelo no se leia:
       // solo la salida y el aterrizaje. Sigue volando por encima del siguiente.
       // Al morir aterriza poco despues que la espalda: se oyen dos golpes.
@@ -1379,7 +1573,7 @@ function addMove(
         const arma = makeArmaSuelta(move.weapon, colores);
         arma.alpha = 0;
         arma.scale.x *= sitio.facing;
-        mundo.addChild(arma);
+        alSuelo(tl, escena, arma, sitio.y, at + vuelo);
         if (move.muere === true) {
           // Al morir, la mano la suelta: no sube, cae desde la mano. Lleva el
           // impulso de los brazos, que se van hacia delante con el golpe, y cae
@@ -1405,7 +1599,7 @@ function addMove(
       makeArmaRota(move.weapon, colores).forEach(({ trozo, desde }, i) => {
         trozo.alpha = 0;
         trozo.scale.x *= sitio.facing;
-        mundo.addChild(trozo);
+        alSuelo(tl, escena, trozo, sitio.y, at + vuelo);
         const tramo =
           desde < 0
             ? { x: atras * 95, alto: 70, fondo: 12, vueltas: 1.5 }
@@ -1429,7 +1623,7 @@ function addMove(
     case 'ring': {
       const anillo = makeRing(move.color);
       anillo.x = sitio.x;
-      anillo.y = homeY - arriba(60);
+      anillo.y = sitio.y - arriba(60);
       anillo.alpha = 0;
       mundo.addChild(anillo);
       fromTo(tl, anillo, { alpha: 0.9 }, { alpha: 0, duration, ease: 'power1.out' }, at);
@@ -1439,10 +1633,12 @@ function addMove(
 
     case 'retreat': {
       // A casa, salvo que en casa haya un caido: entonces al lado.
-      const destino = fueraDeCaidos(views, escena, view, homeX);
-      if (menosMovimiento) cortar(tl, root, destino, at, duration);
-      else tl.to(root, { x: destino, duration, ease: 'power1.out' }, at);
-      sitio.x = destino;
+      const ease = 'power1.out';
+      sujetarRotulo(tl, escena, id, homeY - sitio.y, at, { duration, ease });
+      sitio.y = homeY;
+      sitio.x = fueraDeCaidos(views, escena, view, homeX);
+      if (menosMovimiento) cortar(tl, root, sitio, at, duration);
+      else tl.to(root, { x: sitio.x, y: homeY, duration, ease }, at);
       // Vuelve a mirar al frente, y con el los que se habian girado para
       // recibirle y siguen en casa.
       for (const [otro, suyo] of sitios) {
@@ -1480,6 +1676,7 @@ function addMove(
         // El tinte entra en tres pasos al tocar el suelo: interpolar un color
         // como entero da colores falsos (ver `flash`).
         const suelo = at + duration * MUERTE.suelo;
+        caerALaVista(tl, escena, root, sitio, at, suelo);
         fijar(tl, root, { zIndex: 0 }, at + duration * 0.5);
         CAIDO.forEach((cuanto, i) => {
           fijar(tl, view.body, { tint: aclarar(APAGADO, cuanto) }, suelo + i * 0.06);
@@ -1499,7 +1696,13 @@ function addMove(
         // Con menos movimiento la pose salta a mitad del hueco: la sombra, con ella.
         if (menosMovimiento) sombraTumbada(tl, view, sitio, at + duration * 0.5, suelo, true);
         else sombraTumbada(tl, view, sitio, at + duration * 0.4, suelo, false);
-        apartarBichos(tl, views, escena, view, sitio, suelo);
+        if (escena.duelo) {
+          if (escena.formacion === 'lados') apartarFila(tl, views, escena, view, sitio, suelo);
+          // Ya no se pelea: las barras de los bichos solo tapan.
+          for (const { barra } of views.values()) {
+            if (barra !== null) tl.to(barra, { alpha: 0, duration: 0.3 }, suelo);
+          }
+        } else apartarBichos(tl, views, escena, view, sitio, suelo);
         apartarCaidos(tl, views, escena, view, sitio, suelo);
         escena.peleonesCaidos.add(id);
         apartarVivos(tl, views, escena, suelo);
@@ -1586,7 +1789,12 @@ export type Marcador = Readonly<Record<string, HTMLElement | null | undefined>>;
  * los dos peleones, a media altura del cuerpo: de cerca se les ve de la cintura
  * para arriba con el suelo aun a la vista.
  */
-const CAMARA = { x: 720, y: 280, cerca: 1.35 };
+const CAMARA: Record<Formacion, { x: number; y: number; cerca: number }> = {
+  lados: { x: 720, y: 280, cerca: 1.35 },
+  // El cuadro ya es estrecho: mas cerca cortaba a los bichos que entran, y con el punto mas
+  // abajo las cabezas subian hasta el cartel del sitio.
+  delante: { x: 720, y: 180, cerca: 1.15 },
+};
 /** Cuanto se agranda el fondo para que el temblor no destape los bordes. */
 const ESCALA_FONDO = 1.03;
 
@@ -1611,12 +1819,19 @@ export function buildTimeline(
   stage.addChild(camara);
   const escena: Escena = {
     mundo,
+    actores: new Container(),
+    duelo: scene.actors.filter((a) => !a.isPet).length === 2,
     carteles: opciones.carteles ?? null,
     menosMovimiento: opciones.menosMovimiento ?? false,
     sitios: new Map(
-      scene.actors.map((a) => [a.id, { x: a.home.x * SIZE.width, facing: a.facing }]),
+      scene.actors.map((a) => [
+        a.id,
+        { x: a.home.x * SIZE.width, y: a.home.y * SIZE.height, facing: a.facing },
+      ]),
     ),
-    letreros: new Map(),
+    letreros: [],
+    rotulos: new Map(),
+    formacion: scene.formacion,
     manos: new Map(),
     nombreLibre: new Map(),
     bichosCaidos: new Set(),
@@ -1633,11 +1848,11 @@ export function buildTimeline(
   // tejas, botellas) se volvia a rasterizar en cada fotograma y la plaza
   // perdia un 20 % de ritmo con la GPU por software. La textura va a la medida
   // del acercamiento mas grande (camara y margen del temblor) para no verse blanda.
-  const decorado = drawEscenario(scene.escenario);
+  const decorado = drawEscenario(scene.escenario, scene.formacion);
   const cachearDecorado = (resolucion: number): void =>
     // Volver a llamarlo con otras opciones tira la textura y la pinta de nuevo.
     decorado.cacheAsTexture({
-      resolution: resolucion * CAMARA.cerca * ESCALA_FONDO,
+      resolution: resolucion * CAMARA[scene.formacion].cerca * ESCALA_FONDO,
       antialias: true,
     });
   cachearDecorado(opciones.resolucion ?? 1);
@@ -1651,7 +1866,7 @@ export function buildTimeline(
   // Los actores, en su propia capa ordenada por zIndex: un bicho caido se manda
   // al fondo con un `set`, que GSAP deshace al rebobinar. Los efectos van a
   // `mundo`, despues de esta capa, y quedan siempre encima.
-  const actores = new Container();
+  const { actores } = escena;
   actores.sortableChildren = true;
   mundo.addChild(actores);
   // Se pintan de fondo a frente, no en el orden en que entran: los bichos van
@@ -1659,9 +1874,11 @@ export function buildTimeline(
   // mas arriba. `sort` es estable: los peleones, a la misma altura, no cambian.
   const porHondo = [...scene.actors].sort((a, b) => a.home.y - b.home.y);
   for (const [i, actor] of porHondo.entries()) {
-    const view = drawActor(actor);
+    const view = drawActor(actor, scene.formacion);
     // Cada peleon tiene su barra en el marcador: en 1v1 son `A` y `B`; en 2v2, `A0`...`B1`.
     if (!actor.isPet) view.hpDom = marcador[actor.id] ?? null;
+    // Llena: al rehacer el combate (girar el movil), la barra viene de donde iba la otra.
+    if (view.hpDom !== null) gsap.set(view.hpDom, { scaleX: 1 });
     view.root.alpha = 0;
     view.root.zIndex = i + 1;
     actores.addChild(view.root);
@@ -1687,12 +1904,13 @@ export function buildTimeline(
   // entra el reparto, hasta el plano de siempre justo en el cartel. Nunca baja
   // de 1: alejarse mas destaparia los bordes del decorado.
   if (!escena.menosMovimiento) {
-    camara.pivot.set(CAMARA.x, CAMARA.y);
-    camara.position.set(CAMARA.x, CAMARA.y);
+    const { x, y, cerca } = CAMARA[scene.formacion];
+    camara.pivot.set(x, y);
+    camara.position.set(x, y);
     fromTo(
       timeline,
       camara.scale,
-      { x: CAMARA.cerca, y: CAMARA.cerca },
+      { x: cerca, y: cerca },
       { x: 1, y: 1, duration: Math.max(finDeLaEntrada(scene), 0.6), ease: 'power2.inOut' },
       0,
     );

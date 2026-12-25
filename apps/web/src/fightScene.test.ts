@@ -10,6 +10,8 @@ import {
   type Move,
   type Pie,
 } from './fightScene.js';
+import { ENCUADRE, ESCALA_ACTOR, SIZE } from './escala.js';
+import { cajaMascota } from './art/parts.js';
 
 /** Combates variados: con mascotas, de todos los niveles. */
 function fight(seed: number) {
@@ -34,6 +36,41 @@ function referenced(move: Move): string[] {
 }
 
 group('planFight', () => {
+  it('con los bichos delante caben todos en un telefono, sin cambiar los tiempos', () => {
+    const { zona, alto } = ENCUADRE.delante;
+    const filas = [
+      ['jabali'],
+      ['chucho'],
+      ['mastin', 'chucho'],
+      ['jabali', 'mastin'],
+      ['chucho', 'jabali', 'mastin'],
+    ];
+    for (const [i, pets] of filas.entries()) {
+      const a = { ...createBrute(`fila-${i}-a`), pets };
+      const b = { ...createBrute(`fila-${i}-b`), pets };
+      const r = {
+        ...simulate(a, b, i),
+        snapshotA: { appearance: a.appearance, slug: a.slug },
+        snapshotB: { appearance: b.appearance, slug: b.slug },
+      };
+      const scene = planFight(r, 'delante');
+      for (const bicho of scene.actors.filter((x) => x.isPet)) {
+        const caja = cajaMascota(bicho.petId ?? '');
+        const x = bicho.home.x * SIZE.width;
+        const [izq, der] =
+          bicho.side === 'A' ? [caja.detras, caja.delante] : [caja.delante, caja.detras];
+        expect(x - izq * ESCALA_ACTOR, `${pets}`).toBeGreaterThanOrEqual(zona.izq);
+        expect(x + der * ESCALA_ACTOR, `${pets}`).toBeLessThanOrEqual(zona.der);
+        // Cada uno en su mitad, por delante de su dueno y sin salirse por abajo.
+        expect(Math.sign(x - SIZE.width / 2)).toBe(bicho.side === 'A' ? -1 : 1);
+        const dueno = scene.actors.find((x) => x.id === bicho.side);
+        expect(bicho.home.y).toBeGreaterThan(dueno?.home.y ?? NaN);
+        expect(bicho.home.y * SIZE.height).toBeLessThan(alto);
+      }
+      expect(scene.beats).toEqual(planFight(r).beats);
+    }
+  });
+
   it('reproduce cualquier combate de principio a fin sin incoherencias', () => {
     for (let seed = 0; seed < 600; seed++) {
       const scene = planFight(fight(seed));

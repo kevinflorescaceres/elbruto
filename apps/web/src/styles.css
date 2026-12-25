@@ -461,11 +461,21 @@ time {
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   overflow: hidden;
-  /* Los tajos parten la barra en cuartos: dan medida de cuanta vida queda. */
+  position: relative;
+}
+
+/*
+ * Los tajos parten la barra en cuartos: dan medida de cuanta vida queda. Por encima del
+ * relleno: detras solo se veian donde la vida ya se habia ido.
+ */
+.vida-cubeta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background-image: repeating-linear-gradient(
     to right,
-    transparent 0 calc(25% - 1px),
-    rgb(0 0 0 / 45%) calc(25% - 1px) 25%
+    transparent 0 calc(25% - 2px),
+    rgb(36 31 28 / 55%) calc(25% - 2px) 25%
   );
 }
 
@@ -498,6 +508,25 @@ time {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.vida-nivel {
+  font-size: var(--t-apoyo);
+  line-height: 1.2;
+  color: var(--papel-hondo);
+}
+
+/* Con ancho de sobra, el nivel va junto al nombre y no gasta otra linea. */
+@media (min-width: 48rem) {
+  .escena-1v1 .vida {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: var(--e-2);
+  }
+
+  .escena-1v1 .vida-der {
+    flex-direction: row-reverse;
+  }
 }
 
 /*
@@ -631,7 +660,7 @@ time {
  * la escena (1440 x 420) en pixeles de pantalla, la misma cuenta que hace `object-fit: cover`.
  */
 .carteles-combate {
-  --u: max(100cqw / 1440, 100cqh / 420);
+  --u: max(100cqw / 1440, 100cqh / var(--alto-escena, 420));
 
   position: absolute;
   inset: 0;
@@ -649,7 +678,7 @@ time {
  * la fila mide lo que el cartel, y sin el cuelga de la linea y tapa la cara de quien gana.
  */
 .cartel-sitio {
-  --u: max(100cqw / 1440, 100cqh / 420);
+  --u: max(100cqw / 1440, 100cqh / var(--alto-escena, 420));
 
   position: absolute;
   inset: 19% 0 auto;
@@ -670,7 +699,8 @@ time {
   box-shadow: calc(6 * var(--u)) calc(7 * var(--u)) 0 rgb(0 0 0 / 28%);
   color: var(--tinta);
   font-family: var(--letra-titulo);
-  font-size: max(40 * var(--u), 22px);
+  /* El tope es para el telefono en vertical: ahi `--u` crece y un nombre se partia en dos. */
+  font-size: max(min(40 * var(--u), 6.2cqw), 22px);
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
@@ -788,11 +818,7 @@ time {
   display: flex;
   justify-content: center;
   gap: var(--e-1);
-  width: 100vw;
-  margin-inline: calc(50% - 50vw);
   padding: var(--e-1) var(--e-4);
-  background: var(--madera);
-  border-bottom: var(--borde) solid var(--tinta);
 }
 
 .reproductor button {
@@ -866,6 +892,192 @@ time {
   .lienzo-combate {
     aspect-ratio: auto;
     height: 13rem;
+  }
+
+  /* Los nombres ya estan en el marcador, justo debajo: el titulo queda para el lector. */
+  .cabecera.compacta:has(+ main.pegada) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/*
+ * El telefono en vertical, solo en el 1v1: los bichos van delante de su dueno y no a los
+ * lados (`Formacion`, escala.ts), asi que la escena se estrecha a 512 unidades y crece. La
+ * misma consulta que `EN_VERTICAL` y las mismas medidas que `ENCUADRE.delante`. El aparato no
+ * pasa de lo que queda de pantalla y quien cede es la escena, asi los controles estan siempre a
+ * la vista; con menos alto se ve mas a los lados.
+ */
+@media (max-width: 48rem) and (orientation: portrait) {
+  .escena-1v1 {
+    /* La barra de la app y la vuelta. */
+    --encima: 6.75rem;
+
+    display: flex;
+    flex-direction: column;
+    /* El minimo es lo que ocupa todo con la escena en su `min-height`. */
+    max-height: max(calc(100svh - var(--encima)), 24rem);
+  }
+
+  .escena-1v1 > * {
+    flex: none;
+  }
+
+  .escena-1v1 .lienzo-combate {
+    --alto-escena: 504;
+
+    flex: 0 1 min(calc(100vw * 504 / 512), 26rem);
+    aspect-ratio: auto;
+    height: auto;
+    min-height: 11.5rem;
+  }
+
+  /* La linea que presenta el juego a quien llega sin peleon. */
+  .cabecera:has(.cabecera-bajada) + main .escena-1v1 {
+    --encima: 9.75rem;
+  }
+
+  .escena-1v1 .cartel-sitio {
+    top: 14%;
+  }
+
+  /* El titulo ya no esta a la vista: aqui se lee el nombre entero, aunque pida dos lineas. */
+  .escena-1v1 .vida-nombre {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+
+  .escena-1v1 .vida-der .vida-nombre {
+    text-align: right;
+  }
+}
+
+/* En los telefonos mas bajos, las dos lineas con letra de apoyo: la escena lo agradece. */
+@media (max-width: 48rem) and (orientation: portrait) and (max-height: 36rem) {
+  .escena-1v1 .combate-pie {
+    height: calc(2 * 1.25em);
+    font-size: var(--t-apoyo);
+    line-height: 1.25;
+  }
+}
+
+/*
+ * El telefono tumbado: marcador, escena y controles caben justos en la pantalla, y la cabecera
+ * queda encima, a un gesto (`APAISADO`, EscenaCombate.tsx, encuadra al girar). En su sitio y
+ * no fijo por encima de todo: con la pagina ampliada al 200 % tambien se cumple la consulta, y
+ * ahi hay que poder llegar al menu y al combate en texto.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .aparato {
+    /* Las unidades de escena que hay que ver a lo ancho: con cuatro peleones, mas. */
+    --se-ve: 1300;
+
+    display: flex;
+    flex-direction: column;
+    max-height: max(100svh, 15rem);
+  }
+
+  .escena-1v1 {
+    /* Tres bichos por bando ocupan 1028. */
+    --se-ve: 1040;
+  }
+
+  .aparato > * {
+    flex: none;
+  }
+
+  /* Todo el alto que quede, sin acercarse tanto que corte a los bichos de los extremos. */
+  .aparato .lienzo-combate {
+    flex: 0 1 calc(100vw * 420 / var(--se-ve));
+    aspect-ratio: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  /* Pegada, se comeria la escena. */
+  html:has(.aparato) {
+    scroll-padding-top: 0;
+  }
+
+  html:has(.aparato) .barra-superior {
+    position: relative;
+  }
+
+  .cabecera.compacta:has(+ main.pegada) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * Una linea por peleon: el nombre y el nivel, al lado de su barra por fuera. Las barras miden
+   * todas lo mismo, sea cual sea el nombre, o no se podria comparar cuanta vida queda.
+   */
+  .escena-1v1 .marcador {
+    padding-block: var(--e-1);
+  }
+
+  .escena-1v1 .vida {
+    display: grid;
+    grid-template: 'nombre barra' auto 'nivel barra' auto / minmax(0, 1fr) 52%;
+    column-gap: var(--e-2);
+    row-gap: 0;
+    align-items: center;
+  }
+
+  .escena-1v1 .vida-der {
+    grid-template: 'barra nombre' auto 'barra nivel' auto / 52% minmax(0, 1fr);
+    text-align: right;
+  }
+
+  .escena-1v1 .vida-cubeta {
+    grid-area: barra;
+    height: 1.25rem;
+  }
+
+  .escena-1v1 .vida-nombre {
+    grid-area: nombre;
+    font-size: var(--t-apoyo);
+    line-height: 1.2;
+  }
+
+  .escena-1v1 .vida-nivel {
+    grid-area: nivel;
+    font-size: var(--t-meta);
+  }
+
+  /* En el 2v2 las cabezas van por fuera: los nombres, por dentro. */
+  .aparato .vida-con-cabeza {
+    flex-direction: row;
+    gap: var(--e-2);
+    align-items: center;
+  }
+
+  .aparato .vida-der.vida-con-cabeza {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .aparato .vida-con-cabeza .vida-fila {
+    flex: 1 1 0;
+  }
+
+  .aparato .vida-con-cabeza .vida-nombre {
+    flex: 0 0 36%;
+    padding: 0;
+  }
+
+  .aparato .reproductor {
+    padding-block: 0;
   }
 }
 
@@ -3339,15 +3551,20 @@ details.novedad-categoria[open] summary {
 
 /* --- Combate (pagina) --- */
 
+/* La banda de madera bajo la escena: los controles y la linea visible. */
+.combate-mando {
+  box-sizing: border-box;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  background: var(--madera);
+  border-bottom: var(--borde) solid var(--tinta);
+}
+
 /*
- * La narracion: es lo que cuenta el combate a quien no conoce el juego, asi que
- * va en tinta y a tamano de entrada, no en gris pequeno. La linea crece durante
- * la accion: empieza pegada a la barra del reproductor y crece hacia abajo.
- * Alto fijo de dos lineas, para no empujar lo de debajo: cada frase cabe en una
- * (la mas larga mide 39 letras) y solo el 0,6% de las acciones trae tres o mas
- * (medido con 400 combates). Si una accion no cabe,
- * lo que sale por arriba es lo mas viejo, y lo ultimo que paso siempre se ve.
- * El alto es multiplo exacto del interlineado: nunca corta una linea a medias.
+ * La linea visible: lo que hace cada uno, entre la escena y los controles. Alto fijo de dos
+ * lineas, una por peleon: cada frase cabe en una (la mas larga mide 39 letras) y solo el 0,2 %
+ * de las acciones trae tres o mas (medido con 300 combates). Si una accion no cabe, lo que sale
+ * es lo de arriba. El alto es multiplo exacto del interlineado: nunca corta una linea a medias.
  */
 .combate-pie {
   display: flex;
@@ -3355,19 +3572,23 @@ details.novedad-categoria[open] summary {
   justify-content: flex-end;
   height: calc(2 * 1.4em);
   overflow: hidden;
-  margin: var(--e-3) 0;
+  margin: 0;
+  padding: var(--e-1) var(--e-4) 0;
+  box-sizing: content-box;
   font-size: var(--t-entrada);
   line-height: 1.4;
-  color: var(--tinta);
+  color: var(--papel-hondo);
+}
+
+.combate-pie > span {
+  flex: none;
 }
 
 /*
- * Arriba mientras cabe, abajo cuando no: el margen automatico se come el hueco
- * sobrante y deja el texto pegado a la barra del reproductor, sin dos lineas
- * vacias encima. Si la accion no cabe, no hay hueco que comer, manda el
- * `flex-end` del padre y lo que se corta por arriba es lo mas viejo.
+ * Arriba mientras cabe: el margen automatico se come el hueco sobrante y deja el texto pegado
+ * a la escena. Si no cabe, no hay hueco que comer y manda el `flex-end` del padre.
  */
-.combate-pie > span {
+.combate-pie > span:last-child {
   margin-bottom: auto;
 }
 
@@ -3379,37 +3600,84 @@ details.novedad-categoria[open] summary {
   display: block;
 }
 
-.combate-pie .frase-der {
+.combate-pie .frases-der {
   text-align: right;
 }
 
 /*
- * En escritorio la escena va de lado a lado y los peleones quedan al 37,5% y al
- * 62,5% de la ventana, lejos de los bordes de la columna. Cada frase se centra
- * bajo el suyo: la de la izquierda ocupa del borde al 75% y la de la derecha del
- * 25% al otro borde. En el movil la escena se recorta y los peleones se acercan
- * a los bordes, asi que alli basta con alinear a cada lado.
+ * Con ancho de sobra, cada frase va a su lado de los controles, en la misma banda: bajo los
+ * peleones y sin gastar alto, que en un portatil bajo sacaba los controles de la pantalla. Dos
+ * lineas como mucho, lo que mide un boton: la banda nunca cambia de alto.
  */
-@media (min-width: 48rem) {
-  /* Recorta solo en vertical: las frases se salen de la columna por los lados. */
+@media (min-width: 48rem), (orientation: landscape) and (max-height: 30rem) {
+  .combate-mando {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .combate-mando .reproductor {
+    grid-area: 1 / 2;
+  }
+
   .combate-pie {
-    overflow: visible clip;
+    display: contents;
+    font-size: var(--t-cuerpo);
+    line-height: 1.25;
+  }
+
+  .combate-pie > span,
+  .combate-pie > span:last-child {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-height: calc(2 * 1.25em);
+    overflow: hidden;
+    margin: 0;
+    text-wrap: balance;
   }
 
   .combate-pie .frase {
-    box-sizing: border-box;
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
+    flex: none;
   }
 
-  .combate-pie .frase-izq {
-    padding-right: 25vw;
-    text-align: center;
+  .combate-pie .frases-izq {
+    grid-area: 1 / 1;
+    padding-left: var(--e-4);
+    text-align: right;
   }
 
-  .combate-pie .frase-der {
-    padding-left: 25vw;
-    text-align: center;
+  .combate-pie .frases-der {
+    grid-area: 1 / 3;
+    padding-right: var(--e-4);
+    text-align: left;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .combate-pie {
+    font-size: var(--t-apoyo);
+  }
+}
+
+/*
+ * Sin sitio a los lados de los controles, mejor ninguna frase que media: en una pagina muy
+ * ampliada, y en el 2v2, donde llevan los nombres y son el doble de largas.
+ */
+@media (max-width: 36rem) and (orientation: landscape) and (max-height: 30rem) {
+  .combate-pie {
+    display: none;
+  }
+}
+
+@media (max-width: 48rem) and (orientation: landscape) and (max-height: 30rem) {
+  .aparato:not(.escena-1v1) .combate-pie {
+    display: none;
+  }
+
+  /* El sitio ya lo dice la medalla, en la escena. */
+  .combate-pie > .pie-inicial {
+    display: none;
   }
 }
 
@@ -5751,6 +6019,25 @@ dialog {
 
 .fin-modal .modal-cuerpo:empty + .modal-pie {
   border-top: 0;
+}
+
+/*
+ * Con el telefono tumbado, el cartel y el pie no dejaban ver ni la experiencia: se desplaza el
+ * modal entero, y el cartel se aprieta.
+ */
+@media (max-height: 30rem) {
+  .fin-modal .modal-cuerpo {
+    flex: none;
+    overflow-y: visible;
+  }
+
+  .fin-modal .modal-cabecera {
+    padding-block: var(--e-5) var(--e-4);
+  }
+
+  .fin-modal .modal-titulo {
+    font-size: var(--t-h1);
+  }
 }
 
 .fin-linea {

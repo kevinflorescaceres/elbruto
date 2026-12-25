@@ -17,6 +17,9 @@ import {
 import { CabezaRetrato } from './art/Fighter.js';
 import type { Peleon } from './combate.js';
 
+/** Un telefono tumbado. La misma consulta que `.aparato` en styles.css. */
+const APAISADO = '(orientation: landscape) and (max-height: 30rem)';
+
 /**
  * Marcador en HTML, no dentro del lienzo. En pantalla estrecha el lienzo se
  * recorta por los lados y se llevaba por delante las chapas de los nombres;
@@ -25,10 +28,12 @@ import type { Peleon } from './combate.js';
  */
 function Vida({
   nombre,
+  nivel,
   lado,
   barra,
 }: {
   nombre: string;
+  nivel?: number | undefined;
   lado: 'izq' | 'der';
   barra?: Ref<HTMLDivElement> | undefined;
 }) {
@@ -38,6 +43,7 @@ function Vida({
         <div className="vida-relleno" ref={barra} />
       </div>
       <span className="vida-nombre">{nombre}</span>
+      {nivel !== undefined && <span className="vida-nivel">Nivel {nivel}</span>}
     </div>
   );
 }
@@ -88,8 +94,18 @@ function Marcador({
   if (a.length <= 1 && b.length <= 1) {
     return (
       <div className="marcador">
-        <Vida nombre={a[0]?.name ?? ''} lado="izq" barra={a[0] && barra?.(a[0].id)} />
-        <Vida nombre={b[0]?.name ?? ''} lado="der" barra={b[0] && barra?.(b[0].id)} />
+        <Vida
+          nivel={a[0]?.level}
+          nombre={a[0]?.name ?? ''}
+          lado="izq"
+          barra={a[0] && barra?.(a[0].id)}
+        />
+        <Vida
+          nivel={b[0]?.level}
+          nombre={b[0]?.name ?? ''}
+          lado="der"
+          barra={b[0] && barra?.(b[0].id)}
+        />
       </div>
     );
   }
@@ -190,6 +206,27 @@ export function EscenaCombate({
     if (textoAbierto) setLeyendo(true);
   }, [textoAbierto]);
   /*
+   * Con el telefono tumbado, el aparato cabe justo en la pantalla (`APAISADO`, styles.css): se
+   * encuadra al llegar y al girar, y la cabecera de la pagina queda justo encima.
+   */
+  useEffect(() => {
+    const tumbado = window.matchMedia(APAISADO);
+    const encuadrar = (): void => {
+      const aparato = escena.current;
+      if (!tumbado.matches || aparato === null) return;
+      // Quien esta mas abajo, leyendo el combate en texto, se queda donde iba.
+      if (aparato.getBoundingClientRect().bottom < window.innerHeight / 2) return;
+      aparato.scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
+    // Tras los efectos de la pagina, que al llegar pone el foco y la sube arriba del todo.
+    const turno = requestAnimationFrame(encuadrar);
+    tumbado.addEventListener('change', encuadrar);
+    return () => {
+      cancelAnimationFrame(turno);
+      tumbado.removeEventListener('change', encuadrar);
+    };
+  }, []);
+  /*
    * El texto es otra forma de ver el mismo combate, no un apendice: va en la
    * barra, en los dos estados y siempre activo (no depende de que el lienzo haya
    * cargado). Antes era un desplegable al fondo de la pagina, detras de la
@@ -208,63 +245,90 @@ export function EscenaCombate({
   return (
     <div>
       {/* Marcador, lienzo y barra: lo que se encuadra al volver a verlo. */}
-      <div ref={escena}>
+      <div ref={escena} className={peleones.length > 2 ? 'aparato' : 'aparato escena-1v1'}>
         <Marcador peleones={peleones} barra={barras} />
 
         <div ref={lienzo} className="lienzo-combate" />
 
-        {/*
-         * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
-         * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con
-         * la misma pinta que las acciones del juego, y "Repetir" se leia como
-         * revancha. Al acabar se queda con el mismo alto y solo "Ver otra vez": si se
-         * quitara, todo lo de debajo subiria de golpe, y volveria a bajar al pulsarlo.
-         */}
-        <div className="reproductor" role="group" aria-label="Controles del combate">
-          {terminado && c !== undefined ? (
-            <>
-              <button
-                onClick={() => {
-                  volviendo.current = true;
-                  c.otraVez();
-                }}
-              >
-                <IconoOtraVez /> Ver otra vez
-              </button>
-              {resultado !== undefined && (
-                <button ref={resultado.boton} onClick={resultado.abrir}>
-                  <IconoResultado /> Resultado
-                </button>
+        <div className="combate-mando">
+          {/*
+           * La linea visible, entre la escena y los controles o a los lados de estos: bajo
+           * ellos quedaba lejos de lo que se mira. Se salta lo que ya ensena el lienzo: no es
+           * para el lector. Lo de cada bando va junto, de su lado.
+           */}
+          {conFrases && (
+            <p className="combate-pie" aria-hidden="true">
+              {frases === undefined ? (
+                <span className="frases-izq pie-inicial">{pie}</span>
+              ) : (
+                (['A', 'B'] as const).map((lado) => (
+                  <span key={lado} className={lado === 'A' ? 'frases-izq' : 'frases-der'}>
+                    {frases
+                      .filter((f) => f.lado === lado)
+                      .map((f, i) => (
+                        <span key={i} className="frase">
+                          {f.texto}
+                        </span>
+                      ))}
+                  </span>
+                ))
               )}
-            </>
-          ) : (
-            <>
-              <button ref={botonPausa} disabled={apagado} onClick={c?.pausa}>
-                {c === undefined || c.reproduciendo ? (
-                  <>
-                    <IconoPausa /> Pausa
-                  </>
-                ) : (
-                  <>
-                    <IconoSeguir /> Seguir
-                  </>
-                )}
-              </button>
-              {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
-              <button
-                disabled={apagado}
-                onClick={c?.acelerar}
-                aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
-                title="Velocidad"
-              >
-                ×{c?.velocidad ?? 1}
-              </button>
-              <button disabled={apagado} onClick={c?.alFinal}>
-                Ir al final <IconoAlFinal />
-              </button>
-            </>
+            </p>
           )}
-          {botonTexto}
+
+          {/*
+           * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
+           * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con
+           * la misma pinta que las acciones del juego, y "Repetir" se leia como
+           * revancha. Al acabar se queda con el mismo alto y solo "Ver otra vez": si se
+           * quitara, todo lo de debajo subiria de golpe, y volveria a bajar al pulsarlo.
+           */}
+          <div className="reproductor" role="group" aria-label="Controles del combate">
+            {terminado && c !== undefined ? (
+              <>
+                <button
+                  onClick={() => {
+                    volviendo.current = true;
+                    c.otraVez();
+                  }}
+                >
+                  <IconoOtraVez /> Ver otra vez
+                </button>
+                {resultado !== undefined && (
+                  <button ref={resultado.boton} onClick={resultado.abrir}>
+                    <IconoResultado /> Resultado
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button ref={botonPausa} disabled={apagado} onClick={c?.pausa}>
+                  {c === undefined || c.reproduciendo ? (
+                    <>
+                      <IconoPausa /> Pausa
+                    </>
+                  ) : (
+                    <>
+                      <IconoSeguir /> Seguir
+                    </>
+                  )}
+                </button>
+                {/* "×2" se lee "por dos": dicho asi, el lector de pantalla no deletrea la equis. */}
+                <button
+                  disabled={apagado}
+                  onClick={c?.acelerar}
+                  aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
+                  title="Velocidad"
+                >
+                  ×{c?.velocidad ?? 1}
+                </button>
+                <button disabled={apagado} onClick={c?.alFinal}>
+                  Ir al final <IconoAlFinal />
+                </button>
+              </>
+            )}
+            {botonTexto}
+          </div>
         </div>
       </div>
 
@@ -275,24 +339,6 @@ export function EscenaCombate({
         <div id="combate-texto" className="combate-texto" hidden={!leyendo}>
           {texto}
         </div>
-      )}
-
-      {conFrases && (
-        <>
-          {/* La linea visible se salta lo que ya ensena el lienzo: no es para el lector. */}
-          {/* El span es el unico hijo flex: el texto entero se mueve de una pieza. */}
-          <p className="combate-pie" aria-hidden="true">
-            <span>
-              {frases === undefined
-                ? pie
-                : frases.map((f, i) => (
-                    <span key={i} className={`frase frase-${f.lado === 'A' ? 'izq' : 'der'}`}>
-                      {f.texto}
-                    </span>
-                  ))}
-            </span>
-          </p>
-        </>
       )}
 
       {/*
