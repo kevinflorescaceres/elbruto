@@ -12,9 +12,9 @@ import type { Brute } from './types.js';
  *
  * Los peleones salen de `growTo`, asi que tambien cambia si cambian las opciones
  * de subir de nivel, sin que cambie el combate (paso con el motor 7 al dejar de
- * ofrecer bichos que no se pueden pagar).
+ * ofrecer bichos que no se pueden pagar, y con el 9 al elegir donde van los puntos del arma).
  */
-const HUELLA_MOTOR_9 = '4cce3502';
+const HUELLA_MOTOR_9 = '9b1c8284';
 
 /** FNV-1a de 32 bits: basta para notar cualquier cambio en un log. */
 function fnv1a(texto: string, h = 0x811c9dc5): number {

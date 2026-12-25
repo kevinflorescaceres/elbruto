@@ -226,7 +226,7 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 
 - Quien se queda sin arma y lleva otras saca la mejor en su siguiente acción con peso 60, elija la rotación que elija.
 - **Armas garantizadas** (`armasQueTocan`), de mano, de una clase que no tenga y aparte de la mejora: a **nivel 3** una por sorpresa, sin pesadas (`armaSorpresa`); a **nivel 5** elige una de dos, con pesadas (`armasAElegir`). Salen del nombre y el nivel.
-- **Cada arma trae puntos** de estadística al recibirla (`puntosDeArma`): 1 las dos primeras y 2 desde la tercera. Van a la estadística de su clase (`PUNTO_DE_ARMA`): rápida, velocidad; media y pesada, fuerza; larga, aguante; arrojadiza, agilidad.
+- **Cada arma trae puntos** de estadística al recibirla (`puntosDeArma`): 1 las dos primeras y 2 desde la tercera. Van juntos a la estadística que elija su dueño, sea cual sea el arma.
 
 ### 4.8 Mascotas
 

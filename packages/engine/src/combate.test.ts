@@ -105,7 +105,7 @@ group('equilibrio', () => {
   it('ninguna categoria de arma domina ni es inutil a nivel 1', () => {
     // Cara a cara entre categorias distintas. Medir "tener arma contra no
     // tenerla" daria 86% para todas: eso mide arma > mania, no dominancia.
-    for (const [cat, fila] of porCategoria(1500)) {
+    for (const [cat, fila] of porCategoria(8000)) {
       if (fila.con < 60) continue;
       const tasa = (fila.gana / fila.con) * 100;
       if (tasa > 60 || tasa < 40) {

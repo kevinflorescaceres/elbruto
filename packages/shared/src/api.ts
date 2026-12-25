@@ -27,6 +27,9 @@ export const statsSchema = z.object({
   speed: z.number().int(),
 });
 
+/** Una estadistica: a cual van los puntos de un arma. */
+export const statSchema = z.enum(['endurance', 'strength', 'agility', 'speed']);
+
 export const rachaContraSchema = z.object({
   name: z.string(),
   slug: z.string(),
@@ -65,6 +68,8 @@ export const bruteProfileSchema = statsSchema.extend({
   pendingLevelUp: z.boolean(),
   /** Lo que le espera es elegir que manas se quedan (las tenia de antes del motor 9). */
   pendingManas: z.boolean().default(false),
+  /** Puntos de las armas que tenia de antes del motor 9, sin repartir. No le impiden pelear. */
+  puntosPorRepartir: z.number().int().nonnegative().default(0),
   /** Creado antes de los atuendos y con uno nuevo: su dueno elige, una vez, si lo estrena. */
   pendingOutfit: z.boolean(),
   /** Cuando vuelven las peleas. ISO, para que el cliente cuente hacia atras. */
@@ -324,19 +329,39 @@ export const levelUpSchema = z.object({
   options: z.tuple([levelUpOptionSchema, levelUpOptionSchema]),
   /** A nivel 5, las dos armas entre las que elige ademas de la mejora; si no, vacio. */
   armas: z.array(z.string()).max(2),
-  /** El arma que recibio por sorpresa al llegar a este nivel. Ya la lleva. */
+  /** El arma que recibio por sorpresa al llegar a este nivel. Ya la lleva, sin sus puntos. */
   recibida: z.string().nullable(),
 });
 /** En vez de la mejora: antes tiene que elegir que manas se quedan. */
 export const pendienteSchema = z.union([z.object({ dejarManas: z.literal(true) }), levelUpSchema]);
 const indice = z.union([z.literal(0), z.literal(1)]);
-export const levelUpBody = z.object({ choiceIndex: indice, armaIndex: indice.optional() });
+export const levelUpBody = z.object({
+  choiceIndex: indice,
+  armaIndex: indice.optional(),
+  /** Lo que sube el arma recibida o elegida aparte de la mejora (niveles 3 y 5). */
+  puntoArma: statSchema.optional(),
+  /** Lo que sube la mejora, si es un arma. */
+  puntoMejora: statSchema.optional(),
+});
+export type LevelUpBody = z.infer<typeof levelUpBody>;
 export const levelUpResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/manas ---
 /** Las manas que se quedan. Las demas se cambian por puntos. */
 export const manasBody = z.object({ quedan: z.array(z.string().max(40)).max(10) });
 export const manasResponse = z.object({ brute: bruteProfileSchema });
+
+// --- POST /api/brutes/:slug/puntos ---
+const cuantos = z.number().int().min(0).max(100);
+/** Cuantos de sus `puntosPorRepartir` van a cada una. Van todos de una vez. */
+export const puntosBody = z.object({
+  endurance: cuantos,
+  strength: cuantos,
+  agility: cuantos,
+  speed: cuantos,
+});
+export type PuntosBody = z.infer<typeof puntosBody>;
+export const puntosResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/outfit ---
 /** `new` estrena el atuendo que sale del nombre; `old` sigue con el jubón. */

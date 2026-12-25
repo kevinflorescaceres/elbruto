@@ -1,7 +1,7 @@
 /**
  * Como crecen los bots del seed. Con `growTo` eligen a cara o cruz, y un jugador
  * que elige con cabeza les ganaba el 60-70% a partir de nivel 2. Aqui eligen
- * como ese jugador: prueban las dos opciones contra rivales de su nivel y se
+ * como ese jugador: prueban cada opcion (y donde van los puntos del arma) contra rivales de su nivel y se
  * quedan con la que mas gana.
  *
  * Vive en su propio archivo porque necesita `simulate`, que ya importa de
@@ -13,12 +13,13 @@ import {
   entregarArma,
   growTo,
   rollLevelUpOptions,
+  STATS,
 } from './brute.js';
 import { hashString, mulberry32, randInt, type Rng } from './prng.js';
 import { simulate } from './simulate.js';
 import type { Brute } from './types.js';
 
-/** Rivales de prueba por nivel y combates contra cada uno. 32 simulaciones por eleccion. */
+/** Rivales de prueba por nivel y combates contra cada uno. 16 simulaciones por camino. */
 const RIVALES = 8;
 const COMBATES = 2;
 
@@ -47,7 +48,25 @@ function victorias(peleon: Brute, rivales: readonly Brute[], rng: Rng): number {
   return gana;
 }
 
-/** Sube a un bot hasta `targetLevel` quedandose en cada nivel con la mejor de las dos opciones. */
+/**
+ * Lo que puede salir de una subida: cada mejora y, si trae un arma, cada estadistica que
+ * podria subir. En los niveles que entregan un arma, tambien con cada sitio para sus puntos.
+ */
+function caminos(brute: Brute): Brute[] {
+  const level = brute.level + 1;
+  const conMejora = rollLevelUpOptions(brute).flatMap((option) =>
+    option.type === 'weapon'
+      ? STATS.map((punto) => applyLevelUpOption(brute, option, punto))
+      : [applyLevelUpOption(brute, option)],
+  );
+  return conMejora.flatMap((b) => {
+    const conArma = STATS.map((punto) => entregarArma({ ...b, level }, punto));
+    // Sin arma que entregar, las cuatro son la misma.
+    return conArma[0]?.weapons.length === b.weapons.length ? conArma.slice(0, 1) : conArma;
+  });
+}
+
+/** Sube a un bot hasta `targetLevel` quedandose en cada nivel con el camino que mas gana. */
 export function growBot(brute: Brute, targetLevel: number, rng: Rng): Brute {
   const rivales = new Map<number, Brute[]>();
   let next = brute;
@@ -56,12 +75,14 @@ export function growBot(brute: Brute, targetLevel: number, rng: Rng): Brute {
     if (!rivales.has(level)) rivales.set(level, rivalesDeNivel(level));
     const contra = rivales.get(level) ?? [];
 
-    const [a, b] = rollLevelUpOptions(next).map((option) =>
-      entregarArma({ ...applyLevelUpOption(next, option), level }),
-    );
-    if (a === undefined || b === undefined) break;
     // A igualdad, la primera: es la de estadistica, la que nunca estorba.
-    next = victorias(b, contra, rng) > victorias(a, contra, rng) ? b : a;
+    let mejor: { brute: Brute; gana: number } | undefined;
+    for (const candidato of caminos(next)) {
+      const gana = victorias(candidato, contra, rng);
+      if (mejor === undefined || gana > mejor.gana) mejor = { brute: candidato, gana };
+    }
+    if (mejor === undefined) break;
+    next = mejor.brute;
   }
   return next;
 }

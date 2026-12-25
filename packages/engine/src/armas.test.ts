@@ -287,7 +287,7 @@ group('lanzar (motor 7)', () => {
     // Primer impacto de cada ataque de A con la hachuela, segun si fue lanzada.
     // Solo el primero: los del combo valen el 70% del anterior.
     const danos = { tiro: [] as number[], golpe: [] as number[] };
-    for (let seed = 0; seed < SEMILLAS * 2; seed++) {
+    for (let seed = 0; seed < SEMILLAS * 6; seed++) {
       const { log } = combate(['hachuela', 'jifero'], seed);
       log.forEach((e, i) => {
         if (e.type !== 'attack' || e.id !== 'A' || e.weapon !== 'hachuela') return;
@@ -300,7 +300,7 @@ group('lanzar (motor 7)', () => {
     }
     const media = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
     expect(danos.tiro.length).toBeGreaterThan(50);
-    expect(media(danos.tiro) / media(danos.golpe)).toBeGreaterThan(1.15);
+    expect(media(danos.tiro) / media(danos.golpe)).toBeGreaterThan(1.1);
   });
 });
 

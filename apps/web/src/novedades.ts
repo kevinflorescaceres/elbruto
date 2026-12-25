@@ -67,7 +67,7 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'nuevo',
             sujeto: 'Puntos con cada arma',
             texto:
-              'cada arma también te da puntos: 1 las dos primeras y 2 de la tercera en adelante. Las ligeras dan Ritmo, las medias y las pesadas Fuerza, las largas Aguante y las de tirar Reflejos. Las que ya tenías también cuentan.',
+              'cada arma también te da puntos: 1 las dos primeras y 2 de la tercera en adelante. Tú eliges si suben Aguante, Fuerza, Reflejos o Ritmo. Las que ya tenías también cuentan: reparte sus puntos en la ficha, bajo las cifras.',
           },
           {
             tipo: 'nuevo',

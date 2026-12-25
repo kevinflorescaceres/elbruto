@@ -7,7 +7,7 @@
  *
  * Los numeros son valores iniciales: los ajusta `pnpm balance` (PLAN.md §6).
  */
-import type { Pet, Skill, Stat, Weapon, WeaponCategory } from './types.js';
+import type { Pet, Skill, Weapon } from './types.js';
 
 /**
  * Valores de partida de COMBATE.md §4.3 y §4.5, por categoria, con variacion
@@ -20,19 +20,6 @@ import type { Pet, Skill, Stat, Weapon, WeaponCategory } from './types.js';
  *   pesada           140     20      0      facil
  *   arrojadiza        70      7      0      normal
  */
-
-/**
- * La estadistica que sube cada arma al recibirla (motor 9), segun su clase; cuanto, en
- * `puntosDeArma`. Sin eso, cada arma costaba 3 puntos enteros y quien cogia armas perdia
- * siempre: solo se empuna una a la vez.
- */
-export const PUNTO_DE_ARMA: Readonly<Record<WeaponCategory, Stat>> = {
-  rapida: 'speed',
-  media: 'strength',
-  larga: 'endurance',
-  pesada: 'strength',
-  arrojadiza: 'agility',
-};
 
 /** Arma por defecto. No se ofrece al subir de nivel: todos pelean con ella. */
 export const FISTS: Weapon = {

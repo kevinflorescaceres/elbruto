@@ -103,6 +103,11 @@ quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien c
   anterior; al azar, el 32%, y las victorias no cambian.
 - **2 puntos desde la tercera arma.** Con 1, la 4.ª y la 5.ª ganaban el 43-46% contra los 3 puntos; con 2, el 47-53%.
   Dar 2 con todas hundía a quien solo sube puntos (35% a nivel 20).
+- **Los puntos del arma, donde quiera el dueño.** Primero iban a la estadística de su clase (ligeras, Ritmo; medias y
+  pesadas, Fuerza; largas, Aguante; de tirar, Reflejos). Kevin no quiso atar una cifra a cada arma, y además torcía el
+  balance: buena parte de lo que ganaban las de tirar era su punto de Reflejos. Al elegirlo, frente a los 3 puntos pasan
+  del 55-59% al 51-55% a nivel 10-20, y las largas del 38-45% al 44-47%. Quien ya tenía armas reparte los suyos una vez
+  en la ficha (`puntosPorRepartir`), sin dejar de pelear.
 - **Peso desde la tercera**, de 10 a 17. Quitar la rebaja (35), antes de la entrega y de los 2 puntos, dejaba a quien
   coge siempre armas en el 32% a nivel 30.
 - **Puños, combo de 12 a 22.** Subir el daño a 7 u 8 acortaba el nivel 1 y los dejaba casi como un arma (45-48%).

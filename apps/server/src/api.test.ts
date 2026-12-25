@@ -452,6 +452,8 @@ describe('ciclo completo', () => {
 
     const applied = await mine.browser.call('POST', `/api/brutes/${mine.slug}/level-up`, {
       choiceIndex: 1,
+      // Por si la mejora es un arma: sale del nombre, que es al azar.
+      puntoMejora: 'speed',
     });
     expect(applied.status).toBe(200);
     expect(applied.body.brute.level).toBe(2);
@@ -489,13 +491,22 @@ describe('ciclo completo', () => {
   const suma = (b: Record<'endurance' | 'strength' | 'agility' | 'speed', number>) =>
     b.endurance + b.strength + b.agility + b.speed;
 
-  it('al llegar a nivel 3 recibe un arma, ya puesta y con su punto', async () => {
-    const { yo, antes, mejora } = await subirDesde(2, []);
+  it('al llegar a nivel 3 recibe un arma, ya puesta, y elige qué sube', async () => {
+    const { yo, antes, mejora, url } = await subirDesde(2, []);
     const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
     expect(mejora.recibida).toBeTruthy();
     expect(mejora.armas).toEqual([]);
     expect(ahora.weapons).toEqual([mejora.recibida]);
-    expect(suma(ahora)).toBe(suma(antes) + 1);
+    expect(suma(ahora)).toBe(suma(antes));
+
+    // Sin decir que sube no se gasta nada.
+    expect((await yo.browser.call('POST', url, { choiceIndex: 0 })).status).toBe(400);
+    const { gains } = mejora.options[0];
+    const res = await yo.browser.call('POST', url, { choiceIndex: 0, puntoArma: 'agility' });
+    expect(res.status).toBe(200);
+    expect(res.body.brute.weapons).toEqual([mejora.recibida]);
+    expect(res.body.brute.agility).toBe(antes.agility + 1 + (gains.agility ?? 0));
+    expect(suma(res.body.brute)).toBe(suma(antes) + 4);
   });
 
   it('al llegar a nivel 5 elige arma y mejora a la vez, y sin arma no se gasta nada', async () => {
@@ -507,13 +518,18 @@ describe('ciclo completo', () => {
     expect(sinArma.status).toBe(400);
     expect((await yo.browser.call('GET', url)).status).toBe(200);
 
-    const hecho = await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 });
+    const sinPunto = await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 });
+    expect(sinPunto.status).toBe(400);
+
+    const cuerpo = { choiceIndex: 0, armaIndex: 1, puntoArma: 'speed' };
+    const hecho = await yo.browser.call('POST', url, cuerpo);
     expect(hecho.status).toBe(200);
     const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: yo.slug } });
     expect(ahora.weapons).toEqual(['porra', mejora.armas[1]]);
     // Tres de la mejora y uno del arma, que es la segunda.
     expect(suma(ahora)).toBe(suma(antes) + 4);
-    expect((await yo.browser.call('POST', url, { choiceIndex: 0, armaIndex: 1 })).status).toBe(404);
+    expect(ahora.speed).toBeGreaterThan(antes.speed);
+    expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(404);
   });
 
   it('el historial dice quien ataco', async () => {
@@ -1393,6 +1409,68 @@ describe('mañas de más al salir el motor 9', () => {
     expect(res.body.brute).toMatchObject({ pendingLevelUp: true, pendingManas: false });
     expect((await f.browser.call('GET', `${url}/level-up`)).body.options).toEqual(options);
     expect((await f.browser.call('POST', `${url}/level-up`, { choiceIndex: 0 })).status).toBe(200);
+  });
+});
+
+describe('los puntos de las armas que ya tenía', () => {
+  /** Corre la migracion que los devuelve, sobre lo que dejaron las dos primeras del motor 9. */
+  async function migrar() {
+    const carpeta = new URL('../prisma/migrations/', import.meta.url);
+    const nombre = readdirSync(carpeta).find((d) => d.endsWith('_puntos_por_repartir'));
+    const sql = readFileSync(new URL(`${nombre}/migration.sql`, carpeta), 'utf8');
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('WITH dado')));
+  }
+  // Ritmo 1, Fuerza 1, Aguante 2, Reflejos 2 y Fuerza 2.
+  const weapons = ['chaira', 'porra', 'vara', 'cascote', 'tranca'];
+  const cifras = { endurance: 7, strength: 8, agility: 9, speed: 10 };
+
+  async function deAntes(prefix: string) {
+    const f = await newFighter(prefix);
+    await prisma.brute.update({ where: { slug: f.slug }, data: { weapons, ...cifras } });
+    return { ...f, url: `/api/brutes/${f.slug}` };
+  }
+
+  it('la migración los devuelve para repartir, menos a los bots', async () => {
+    const f = await deAntes('devuelve');
+    const sin = await newFighter('sinarmas');
+    const antes = await prisma.brute.findUniqueOrThrow({ where: { slug: sin.slug } });
+    const bot = await crearBot(unique('botpuntos'), 9);
+    await prisma.brute.update({ where: { slug: bot }, data: { weapons, ...cifras } });
+    await migrar();
+
+    const de = (slug: string) => prisma.brute.findUniqueOrThrow({ where: { slug } });
+    expect(await de(f.slug)).toMatchObject({
+      endurance: 5,
+      strength: 5,
+      agility: 7,
+      speed: 9,
+      puntosPorRepartir: 8,
+    });
+    expect(await de(bot)).toMatchObject({ ...cifras, puntosPorRepartir: 0 });
+    expect(await de(sin.slug)).toEqual(antes);
+  });
+
+  it('los reparte su dueño, todos y una sola vez, y mientras tanto pelea', async () => {
+    const f = await deAntes('reparte');
+    const otro = await newFighter('miron');
+    await migrar();
+    const pelea = await f.browser.call('POST', `${f.url}/fights`, { opponentSlug: otro.slug });
+    expect(pelea.status).toBe(200);
+    expect((await f.browser.call('GET', f.url)).body.puntosPorRepartir).toBe(8);
+
+    const reparto = { endurance: 0, strength: 3, agility: 0, speed: 5 };
+    const repartir = (quien: Browser, cuerpo: object) =>
+      quien.call('POST', `${f.url}/puntos`, cuerpo);
+    expect((await repartir(otro.browser, reparto)).status).toBe(403);
+    expect((await repartir(f.browser, { ...reparto, speed: 4 })).status).toBe(400);
+    expect((await repartir(f.browser, { ...reparto, speed: 6 })).status).toBe(400);
+    expect((await repartir(f.browser, { ...reparto, speed: 9, strength: -1 })).status).toBe(400);
+
+    const dos = await Promise.all([repartir(f.browser, reparto), repartir(f.browser, reparto)]);
+    expect(dos.map((r) => r.status).sort()).toEqual([200, 409]);
+    const { body } = await f.browser.call('GET', f.url);
+    expect(body).toMatchObject({ endurance: 5, strength: 8, agility: 7, speed: 14 });
+    expect(body.puntosPorRepartir).toBe(0);
   });
 });
 

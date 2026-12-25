@@ -53,7 +53,7 @@ function textoOpcion(o: LevelUpOption): { titulo: string; detalle: string } {
     // Corto: con la descripcion entera, en el movil se salia del recuadro.
     return {
       titulo: arma.name,
-      detalle: `${arma.damage} de daño · ${puntoDe(arma.id, ROSCA.weapons)}`,
+      detalle: `${arma.damage} de daño · ${puntoDe(ROSCA.weapons)}`,
     };
   }
   if (o.type !== 'stat') return { titulo: '', detalle: '' };

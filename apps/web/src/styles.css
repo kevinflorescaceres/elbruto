@@ -3706,6 +3706,104 @@ details.novedad-categoria[open] summary {
   margin: 0;
 }
 
+/* A que estadistica van los puntos de un arma: cuatro botones chicos bajo ella. */
+.elige-punto {
+  margin: var(--e-4) 0 var(--e-6);
+}
+
+.elige-punto h3 {
+  margin: 0 0 var(--e-2);
+}
+
+.elige-punto-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+
+.elige-punto-opciones .tarjeta-boton {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--toque);
+  padding: var(--e-2) var(--e-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.elige-punto-opciones .apagado {
+  font-size: var(--t-meta);
+  line-height: 1.25;
+}
+
+/* Los puntos de las armas de antes: el aviso bajo las cifras y su reparto. */
+.repartir-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2) var(--e-4);
+  margin-top: var(--e-3);
+}
+
+.repartir-aviso > p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.repartir {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repartir li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--toque) 2.5rem var(--toque);
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-3) 0;
+}
+
+.repartir li + li {
+  border-top: 1px solid var(--linea);
+}
+
+.repartir-que {
+  display: flex;
+  flex-direction: column;
+}
+
+.repartir-que .apagado {
+  font-size: var(--t-meta);
+  line-height: 1.25;
+}
+
+.boton.repartir-paso {
+  width: var(--toque);
+  min-height: var(--toque);
+  padding: 0;
+}
+
+.boton.repartir-paso[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.repartir-cifra {
+  font-size: var(--t-h3);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.repartir-cifra.sube {
+  font-weight: 800;
+}
+
+.repartir-quedan {
+  margin: 0;
+}
+
 .opcion {
   display: flex;
   align-items: center;

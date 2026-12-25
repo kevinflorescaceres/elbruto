@@ -102,6 +102,8 @@ model Brute {
   strength  Int
   agility   Int
   speed     Int
+  /// Los puntos de las armas que ya tenia al salir el motor 9: su dueno los reparte una vez.
+  puntosPorRepartir Int @default(0)
 
   weapons    String[]
   skills     String[]
@@ -176,7 +178,8 @@ model LevelUpChoice {
 
   /// Las dos armas entre las que elige a nivel 5, ademas de la mejora. Vacia en los demas.
   armas    String[] @default([])
-  /// El arma que recibio por sorpresa a nivel 3. Ya la lleva: es para ensenarsela.
+  /// El arma que recibio por sorpresa a nivel 3. Ya la lleva,
+  /// sin sus puntos: donde van lo elige con la mejora.
   recibida String?
   /// Tenia mas manas de las que caben al salir el motor 9: antes de nada elige cuales se
   /// quedan. `options` va vacia si no habia ademas una mejora pendiente.

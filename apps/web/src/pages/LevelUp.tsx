@@ -9,9 +9,9 @@ import {
   getWeapon,
   manasActivas,
   maxHpFor,
-  PUNTO_DE_ARMA,
   puntosDeArma,
   type LevelUpOption,
+  type Stat,
 } from '@camorra/engine';
 import {
   cifraEnCombate,
@@ -22,11 +22,12 @@ import {
   TarjetaBoton,
   TusCifras,
 } from '../ui.js';
-import type { BruteProfile } from '@camorra/shared';
+import type { BruteProfile, LevelUpBody } from '@camorra/shared';
 import { Arma } from '../art/Arma.js';
 import { armaVisible, Fighter } from '../art/Fighter.js';
 import { Bicho } from '../art/Bicho.js';
 import { DejarManas } from '../DejarManas.js';
+import { EligePunto } from '../EligePunto.js';
 import { Escenario } from '../Escenario.js';
 import { useBrute } from '../hooks.js';
 import { useManejo } from '../manejo.js';
@@ -64,14 +65,15 @@ type Indice = 0 | 1;
  */
 type Cifras = Record<Campo, number> & { pets: readonly string[]; weapons: string[] };
 
-/** Las cifras con esa arma ya elegida: la mejora de al lado se cuenta desde ahi. */
-function conArma<T extends Cifras>(ahora: T, id: string): T {
-  const campo = PUNTO_DE_ARMA[getWeapon(id).category];
-  return {
-    ...ahora,
-    weapons: [...ahora.weapons, id],
-    [campo]: ahora[campo] + puntosDeArma(ahora),
-  };
+/**
+ * Las cifras con esa arma ya puesta, y sus puntos si ya se sabe donde van: la mejora de al
+ * lado se cuenta desde ahi. Vale tambien para la recibida, que ya la lleva sin ellos.
+ */
+function conArma<T extends Cifras>(ahora: T, id: string, punto: Stat | null): T {
+  const otras = ahora.weapons.filter((w) => w !== id);
+  const luego = { ...ahora, weapons: [...otras, id] };
+  if (punto === null) return luego;
+  return { ...luego, [punto]: ahora[punto] + puntosDeArma({ weapons: otras }) };
 }
 
 /** `prendidas`: las manas que lleva, si ya no le cabe otra. */
@@ -83,7 +85,7 @@ function describeOption(
   switch (option.type) {
     case 'weapon': {
       const weapon = getWeapon(option.id);
-      const punto = ahora === undefined ? '' : ` · ${puntoDe(weapon.id, ahora.weapons)}`;
+      const punto = ahora === undefined ? '' : ` · ${puntoDe(ahora.weapons)}`;
       return {
         title: weapon.name,
         detail: `${describeWeapon(weapon)}${punto}`,
@@ -158,10 +160,12 @@ export function LevelUpPage() {
   // Tocar una opcion la elige; quedarsela es otro gesto (Confirmar).
   const [elegida, setElegida] = useState<Indice | null>(null);
   const [armaElegida, setArmaElegida] = useState<Indice | null>(null);
+  // Que suben el arma aparte (niveles 3 y 5) y la mejora, si es un arma.
+  const [puntoArma, setPuntoArma] = useState<Stat | null>(null);
+  const [puntoMejora, setPuntoMejora] = useState<Stat | null>(null);
 
   const choose = useMutation({
-    mutationFn: ({ mejora, arma }: { mejora: Indice; arma: Indice | null }) =>
-      api.chooseLevelUp(slug, mejora, arma ?? undefined),
+    mutationFn: (eleccion: LevelUpBody) => api.chooseLevelUp(slug, eleccion),
     onSuccess: async () => {
       setElegido(true);
       await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
@@ -223,12 +227,12 @@ export function LevelUpPage() {
 
   const deArmas = armas.map((id) => describeOption({ type: 'weapon', id }, b, null));
   // La mejora se cuenta con el arma ya puesta. Sin elegirla todavia, solo que habra una mas.
-  const suya = armaElegida === null ? undefined : armas[armaElegida];
+  const suya = recibida ?? (armaElegida === null ? undefined : armas[armaElegida]);
   const luego =
-    b === undefined || armas.length === 0
+    b === undefined
       ? b
       : suya !== undefined
-        ? conArma(b, suya)
+        ? conArma(b, suya, puntoArma)
         : { ...b, weapons: [...b.weapons, ...armas.slice(0, 1)] };
   const opciones = pending.data.options.map((o) =>
     describeOption(o, luego, activas >= cupo ? activas : null),
@@ -239,7 +243,19 @@ export function LevelUpPage() {
     (armaElegida === null ? undefined : deArmas[armaElegida]?.arma) ??
     (b && armaVisible(recibida === null ? b.weapons : [recibida]));
 
-  const faltaArma = armas.length > 0 && armaElegida === null;
+  const mejora = elegida === null ? undefined : pending.data.options[elegida];
+  const armaDeMejora = mejora?.type === 'weapon' ? mejora.id : undefined;
+  // Lo primero que falte, en el orden de la pantalla.
+  const falta =
+    armas.length > 0 && suya === undefined
+      ? 'Falta elegir el arma.'
+      : suya !== undefined && puntoArma === null
+        ? `Falta elegir qué sube con ${getWeapon(suya).name}.`
+        : elegida === null
+          ? 'Falta elegir la mejora.'
+          : armaDeMejora !== undefined && puntoMejora === null
+            ? `Falta elegir qué sube con ${getWeapon(armaDeMejora).name}.`
+            : undefined;
   const nombres = [
     armaElegida === null ? undefined : deArmas[armaElegida]?.title,
     elegida === null ? undefined : opciones[elegida]?.title,
@@ -270,6 +286,27 @@ export function LevelUpPage() {
     </div>
   );
 
+  /** Donde van los puntos de esa arma, contados sobre las cifras de `antes`. */
+  const puntosDe = (
+    id: string,
+    antes: BruteProfile | undefined,
+    elegido: Stat | null,
+    elegir: (stat: Stat) => void,
+  ) => {
+    if (antes === undefined) return null;
+    const puntos = puntosDeArma({ weapons: antes.weapons.filter((w) => w !== id) });
+    return (
+      <EligePunto
+        titulo={`${getWeapon(id).name}: elige dónde va${puntos === 1 ? ' su punto' : `n sus ${puntos} puntos`}`}
+        puntos={puntos}
+        brute={antes}
+        elegido={elegido}
+        elegir={elegir}
+        disabled={choose.isPending}
+      />
+    );
+  };
+
   return (
     <Pagina volver={b === undefined ? undefined : { a: `/b/${slug}`, texto: b.name }}>
       <section className="subida">
@@ -293,21 +330,16 @@ export function LevelUpPage() {
               <Arma id={recibida} escala={1.4} />
               <div className="opcion-texto">
                 <h2 id="arma-recibida">Te ha tocado un arma: {getWeapon(recibida).name}</h2>
-                <p className="apagado">
-                  {describeWeapon(getWeapon(recibida))}
-                  {b !== undefined &&
-                    ` · ${puntoDe(
-                      recibida,
-                      b.weapons.filter((id) => id !== recibida),
-                    )}, ya sumado`}
-                </p>
+                <p className="apagado">{describeWeapon(getWeapon(recibida))}</p>
               </div>
             </section>
           )}
+          {recibida !== null && puntosDe(recibida, b, puntoArma, setPuntoArma)}
           {armas.length > 0 && (
             <>
               <h2 id="elige-arma">Elige un arma</h2>
               {caminos(deArmas, armaElegida, setArmaElegida, 'elige-arma')}
+              {suya !== undefined && puntosDe(suya, b, puntoArma, setPuntoArma)}
             </>
           )}
           {(armas.length > 0 || recibida !== null) && <h2 id="elige-mejora">Elige una mejora</h2>}
@@ -318,7 +350,7 @@ export function LevelUpPage() {
             // Con el arma ya elegida, contada: si no, decia Fuerza 3 y debajo «4 → 7».
             <TusCifras
               brute={
-                suya === undefined || luego === undefined
+                puntoArma === null || luego === undefined
                   ? b
                   : {
                       ...luego,
@@ -333,6 +365,7 @@ export function LevelUpPage() {
             setElegida,
             armas.length > 0 || recibida !== null ? 'elige-mejora' : undefined,
           )}
+          {armaDeMejora !== undefined && puntosDe(armaDeMejora, luego, puntoMejora, setPuntoMejora)}
           {choose.error && (
             <p className="error" role="alert">
               {choose.error instanceof ApiError
@@ -340,21 +373,25 @@ export function LevelUpPage() {
                 : 'No se ha podido guardar. Revisa la conexión y vuelve a probar.'}
             </p>
           )}
-          {(elegida !== null || armaElegida !== null) && (
+          {(elegida !== null || armaElegida !== null || puntoArma !== null) && (
             <Confirmar
-              disabled={choose.isPending || faltaArma || elegida === null}
-              falta={
-                faltaArma
-                  ? 'Falta elegir el arma.'
-                  : elegida === null
-                    ? 'Falta elegir la mejora.'
-                    : undefined
-              }
+              disabled={choose.isPending || falta !== undefined}
+              falta={falta}
               onClick={() => {
-                if (elegida !== null) choose.mutate({ mejora: elegida, arma: armaElegida });
+                if (elegida === null) return;
+                choose.mutate({
+                  choiceIndex: elegida,
+                  ...(armaElegida !== null && { armaIndex: armaElegida }),
+                  ...(puntoArma !== null && { puntoArma }),
+                  ...(armaDeMejora !== undefined && puntoMejora !== null && { puntoMejora }),
+                });
               }}
             >
-              {choose.isPending ? 'Guardando…' : `Quedarme con ${nombres.join(' y ')}`}
+              {choose.isPending
+                ? 'Guardando…'
+                : nombres.length === 0
+                  ? 'Quedarme con esto'
+                  : `Quedarme con ${nombres.join(' y ')}`}
             </Confirmar>
           )}
         </div>

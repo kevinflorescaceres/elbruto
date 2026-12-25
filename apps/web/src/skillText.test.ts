@@ -65,8 +65,8 @@ describe('cadencia', () => {
 
 describe('puntoDe', () => {
   it('cada clase suma en lo suyo, y desde la tercera arma el doble', () => {
-    expect(puntoDe('tranca', [])).toBe('+1 de Fuerza');
-    expect(puntoDe('chaira', ['tranca'])).toMatch(/^\+1 de /);
-    expect(puntoDe('tranca', ['chaira', 'chuzo'])).toBe('+2 de Fuerza');
+    expect(puntoDe([])).toBe('+1 a elegir');
+    expect(puntoDe(['tranca'])).toBe('+1 a elegir');
+    expect(puntoDe(['chaira', 'chuzo'])).toBe('+2 a elegir');
   });
 });
