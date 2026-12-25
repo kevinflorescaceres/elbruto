@@ -5452,6 +5452,10 @@ dialog {
   color: var(--tinta);
 }
 
+.arena-modal .ayuda-abrir:focus-visible {
+  outline-color: var(--acento);
+}
+
 @media (hover: hover) {
   .arena-modal .ayuda-abrir:hover:not(:disabled) {
     color: var(--acento);

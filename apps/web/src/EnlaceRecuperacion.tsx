@@ -52,7 +52,7 @@ export function EnlaceRecuperacion({
     } catch {
       seleccionar();
       setAviso({
-        texto: 'No se ha podido copiar. Está seleccionado: cópialo a mano y pulsa «Ya lo tengo».',
+        texto: 'No se ha podido copiar. Está seleccionado: cópialo a mano y toca «Ya lo tengo».',
         error: true,
       });
     }
@@ -85,8 +85,8 @@ export function EnlaceRecuperacion({
           </>
         ) : (
           <>
-            Es la única forma de recuperar a <strong>{enlace.nombre}</strong> si cambias de móvil o
-            se borra el navegador. No se vuelve a enseñar
+            Es la única forma de recuperar a <strong>{enlace.nombre}</strong> si cambias de celular
+            o se borra el navegador. No se vuelve a enseñar
             {guardado ? '.' : ', así que se guarda antes de la primera pelea.'}
           </>
         )}

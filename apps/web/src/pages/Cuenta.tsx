@@ -207,7 +207,7 @@ function Dentro({ email }: { email: string }) {
       <Tarjeta>
         <p>
           Has entrado como <strong>{email}</strong>. Tus peleones están en tu cuenta: entra con este
-          correo en otro móvil u ordenador y los tendrás allí.
+          correo en otro celular o computador y los tendrás allí.
         </p>
         <div className="fila">
           <Link to="/mis-peleones" className="boton principal">
@@ -381,7 +381,7 @@ export function CuentaPage() {
     <Pagina
       cabecera={{
         titulo: 'Tu cuenta',
-        bajada: 'Opcional: sirve para jugar con tus peleones en otro móvil u ordenador.',
+        bajada: 'Opcional: sirve para jugar con tus peleones en otro celular o computador.',
       }}
     >
       {!sabido ? (

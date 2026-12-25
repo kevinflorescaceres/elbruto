@@ -46,8 +46,8 @@ export function LegalPage() {
         denuncias llegan desde una misma dirección. Queda en los registros técnicos del servidor y,
         si denuncias un peleón o nos mandas una opinión, se guarda junto a ella. Con las opiniones
         guardamos también la página desde la que escribes, el tamaño de la pantalla, el navegador y
-        el contacto, si nos lo das. El texto de la opinión y la página nos llegan además al móvil a
-        través de ntfy.sh, un servicio de avisos; el contacto no.
+        el contacto, si nos lo das. El texto de la opinión y la página nos llegan además al celular
+        a través de ntfy.sh, un servicio de avisos; el contacto no.
       </p>
       <p>
         La web pasa por Cloudflare, que la protege de ataques y la sirve. Como cualquier

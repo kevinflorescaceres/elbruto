@@ -65,7 +65,7 @@ test('quien ya juega crea otro en un modal, con un nombre propuesto', async ({ p
   await modal.getByRole('radio', { name: 'Mujer' }).click();
   const deElla = page.getByRole('dialog', { name: 'Otra peleona' });
   await deElla.getByRole('button', { name: `Crear a ${primero}` }).click();
-  await expect(deElla.getByRole('alert')).toContainText('ya está cogido');
+  await expect(deElla.getByRole('alert')).toContainText('ya está ocupado');
   await deElla.getByRole('button', { name: 'Proponer otro' }).click();
   await expect(deElla.getByRole('textbox')).not.toHaveValue(primero);
   await expect(deElla.getByRole('alert')).toHaveCount(0);

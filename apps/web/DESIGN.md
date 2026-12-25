@@ -43,6 +43,10 @@ typography:
     fontSize: '21px'
     fontWeight: 800
     lineHeight: 1.15
+  cifra:
+    fontFamily: 'Alegreya, Georgia, serif'
+    fontSize: '44px'
+    fontWeight: 800
   lead:
     fontFamily: "'Alegreya Sans', system-ui, sans-serif"
     fontSize: '19px'
@@ -142,7 +146,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Camorra
 Colors: primary: acento #7a3a3a; secondary: madera #4a2f1c; tertiary: gana #3f5c3f; neutral: tinta #241f1c; primary: acento-hondo #5c2b2b; secondary: oro #e4c07a; tertiary: pierde #7a3a3a (+6 more in the sidecar)
-Fonts: Alegreya (display, headline, title, title-small, label-titulo, button); Alegreya Sans (lead, body, body-small, label)
+Fonts: Alegreya (display, headline, title, title-small, cifra, label-titulo, button); Alegreya Sans (lead, body, body-small, label)
 Spacing: e-1 4px, e-2 8px, e-3 12px, e-4 16px, e-5 20px, e-6 24px, e-8 32px, e-10 40px, e-12 48px, e-16 64px
 Radius: radio 3px
 North Star: "El tablero de la timba"
@@ -164,7 +168,7 @@ Don't:
 - Don't usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).
 - Don't usar verde o rojo fuera de los resultados.
 - Don't dar sombras blandas a tarjetas en reposo (The Sin-Neblina Rule).
-- Don't añadir otro punto de corte: el único es 48rem.
+- Don't añadir otro punto de corte: el de la app es 48rem.
 - Don't hacer modo oscuro sin rehacer antes el arte.
 - Don't copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de
 Do:

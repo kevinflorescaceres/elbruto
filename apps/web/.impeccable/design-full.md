@@ -43,6 +43,10 @@ typography:
     fontSize: '21px'
     fontWeight: 800
     lineHeight: 1.15
+  cifra:
+    fontFamily: 'Alegreya, Georgia, serif'
+    fontSize: '44px'
+    fontWeight: 800
   lead:
     fontFamily: "'Alegreya Sans', system-ui, sans-serif"
     fontSize: '19px'
@@ -159,7 +163,8 @@ comparar de un vistazo y nada que obligue a leer instrucciones.
   carteles de lo ganado.
 - Bordes de tinta de 2 px y esquinas de 3 px en tarjetas, botones, campos y chips.
 - Dos letras de la misma familia: Alegreya para títulos, cifras y botones; Alegreya Sans para leer.
-- Un solo punto de corte (48rem) y zonas de toque de 44 px.
+- Un punto de corte para la app (48rem) y zonas de toque de 44 px.
+- Las cifras que se presumen van a tiza en una pizarra: la única superficie oscura junto a la madera.
 - Sin modo oscuro: el arte no lo tiene.
 
 ## Colors
@@ -196,6 +201,15 @@ actuar y la madera y el oro para premiar.
   las barras, los chips y el botón secundario.
 - **Lápiz** (linea): bordes suaves, separadores y el estado apagado.
 
+### La pizarra
+
+- **Verde de pizarra** (pizarra), **marco** (pizarra-marco) y **tiza** (tiza): el fondo, el filete interior y la
+  letra de las pizarras. Sobre ellas, la tiza apagada (`--tiza-suave`, al 78 %) es lo secundario y el oro, lo ganado.
+
+### Metales
+
+- **Bronce** (bronce), **plata** (plata) y oro: los escalones de la racha y las cintas del podio.
+
 ### Named Rules
 
 **The Cartel Rule.** La madera con letra de oro es el color de lo que se gana: la barra superior, el
@@ -229,6 +243,7 @@ estilo. Se cargan solo cinco pesos: 700 y 800 de Alegreya, 400, 500 y 700 de Ale
 - **Body** (400, 17 px, interlineado 1,5): texto corrido y botones. Fuera de las tarjetas, a 68
   caracteres por línea como mucho.
 - **Body small** (400, 15 px): texto secundario, ayudas y chips.
+- **Cifra** (Alegreya 800, 44 px, `--t-cifra`): las cifras a tiza de la cuenta atrás y de «Hoy, en números».
 - **Label** (400, 14 px): cifras pequeñas, fechas y cabeceras de tabla.
 - **Label titulo** (Alegreya 700, 14 px): los carteles pequeños y el «Ganó»/«Perdió».
 - **Label marca** (Alegreya 700, 12 px, `--t-marca`): solo marcas dentro de una fila apretada, como el «Ganó»/«Perdió» y la racha cortada del aviso de peleas. Nunca texto corrido.
@@ -238,7 +253,7 @@ estilo. Se cargan solo cinco pesos: 700 y 800 de Alegreya, 400, 500 y 700 de Ale
 ### Named Rules
 
 **The Escala Rule.** No se escribe un tamaño ni un espaciado a mano: si falta un paso, se añade a la
-escala de `:root` y aquí. La escala es 12 · 14 · 15 · 17 · 19 · 21 · 25 · 34 · 56 px (el 12 solo para marcas).
+escala de `:root` y aquí. La escala es 12 · 14 · 15 · 17 · 19 · 21 · 25 · 34 · 44 · 56 px (el 12 solo para marcas, el 44 solo en la pizarra).
 
 **The Columna Rule.** Las cifras que se comparan (estadísticas, ranking, marcador, fechas) van en
 `tabular-nums`. Los títulos con `text-wrap: balance`, los párrafos con `pretty`.
@@ -246,10 +261,12 @@ escala de `:root` y aquí. La escala es 12 · 14 · 15 · 17 · 19 · 21 · 25 �
 ## Layout
 
 Una columna centrada de 52rem como mucho, con 16 px de margen lateral y 64 px de aire al pie. Cada
-pantalla abre con el cartel de madera a todo lo ancho bajo la barra superior, y lo de debajo es papel.
+pantalla abre con el cartel de madera a todo lo ancho bajo la barra superior, y lo de debajo es papel. La ficha
+es ancha (72rem) y la portada de quien llega abre con la plaza a todo lo ancho.
 
-- **Un solo punto de corte, 48rem.** Por debajo, móvil; por encima, escritorio. No hay otro ancho, salvo
-  un ajuste para pantallas muy estrechas (24rem).
+- **Un punto de corte, 48rem.** Por debajo, móvil; por encima, escritorio. Los demás son ajustes de una sola
+  pieza: 22rem y 24rem (pantallas muy estrechas: sello «Beta», reproductor), 30rem (buscador de Mis peleones),
+  40rem (pie y escena de la portada) y 60rem (portada de quien llega, con el cartel encima de la plaza).
 - **Espaciado en múltiplos de 4** (4 a 64 px). Un título lleva más aire encima que debajo: 40 px sobre
   un h2 y 24 px sobre un h3.
 - **Nunca scroll lateral.** El marcador y la ventana de combate miden 100vw; la página recorta con
@@ -284,6 +301,8 @@ en la barra, tiene su propia versión: contorno de oro sobre la madera y un lati
 
 ### Named Rules
 
+- **Pizarra** (`inset 0 0 0 3px var(--pizarra-marco)` y `--sombra-pieza`): el marco de la pizarra.
+
 **The Se-Hunde Rule.** Lo que se pulsa tiene canto de tinta y se hunde sobre él al pulsarlo. Lo que no se
 pulsa no lo lleva, y lo apagado tampoco: el canto promete que algo se puede tocar. Es una tecla, no un
 bloque desplazado: nunca `4px 4px 0`.
@@ -295,7 +314,9 @@ suave solo separa lo que flota (barras fijas, carteles colgados) de lo que pasa 
 
 Casi todo es rectangular, con esquinas de 3 px: lo justo para que no corte, a juego con el trazo de los
 peleones. El borde es siempre de tinta y de 2 px; el de 1 px en `linea` es para separadores y para las
-barras de vida y experiencia. Lo único redondo es el punto de novedades.
+barras de vida y experiencia. Redondo es poco: el punto de novedades, el círculo del «?» y el disco del emblema
+en la medalla del sitio. Las excepciones a los 3 px son la pizarra (6 px, como un marco de madera) y las solapas
+(4 px solo arriba).
 
 ## Components
 
@@ -336,6 +357,46 @@ Piezas de madera y papel que se pulsan.
   Con muchos, se ven seis, luego doce y luego todos («Ver 6 más»); buscando, todos los que coinciden.
   En la portada, dos como mucho: a quien le toca y otro con algo que hacer (antes, el de una mejora pendiente); la lista,
   solo en su página. Con uno solo, en el escritorio va a todo el ancho con el botón al lado.
+
+### La pizarra
+
+La pizarra de la taberna (`.pizarra`): verde oscuro, borde de tinta, filete interior de marco y cifras grandes a
+tiza. En la ficha lleva las estadísticas y las rachas (a palotes, cada grupo con el metal del escalón que alcanza);
+en la portada, la cuenta atrás y «Hoy, en números»; en «Cómo se juega», abre cada parte. Las cifras de la ficha se
+tocan y se explican: el punteado bajo el nombre lo dice.
+
+### Solapas
+
+- **De madera** (`.solapas`): botones con las esquinas de arriba redondeadas sobre una raya de madera de 4 px. La
+  activa es madera y oro y cuelga de la raya; las otras, papel hundido. 44 px de alto. Arena y Competencia.
+- **Pestañas** (`.pestanas`, armería): las de dentro de un modal, sobre una raya de tinta. No son las solapas.
+
+### Pistas al tocar
+
+- `PistaToque` (un sello, una cifra, una cinta) y `Ayuda` (un «?» de 44 px, tinta sobre papel y oro sobre madera):
+  una frase en un popover nativo de papel claro, sin JS propio. Nunca dentro de un enlace, un `<label>` u otro botón.
+  Varias reglas van en un modal; lo que frena o compromete al jugador, siempre a la vista.
+
+### La competencia
+
+- **El cajón** (`Cajon.tsx`): la plaza apagada con los tres primeros de pie en sus escalones, el 1.º en medio; un
+  puesto sin dueño dice «Puesto libre». Encima, el campeón de ayer en oro sobre madera y debajo la lista: una sola
+  pieza, sin huecos ni esquinas entre ellos.
+- **Cinta** (`Cinta.tsx`): escarapela en bronce, plata u oro por el podio de ayer. Con «1.º ayer» al lado, o
+  compacta (solo el dibujo) donde se confundiría con el puesto de hoy.
+
+### La armería
+
+Un modal con pestañas sobre una cuadrícula: armas y bichos como piezas, y mañas como naipes un poco torcidos, todos
+con canto. Lo que no tiene es un hueco de borde discontinuo con el dibujo en negro apagado, sin canto; lo suyo que
+se queda en casa, papel hundido con el dibujo a media tinta y borde entero; lo elegido, borde de vino. Debajo, la
+cartela con lo que hace.
+
+### La portada de quien llega
+
+La plaza a todo lo ancho con una pelea en bucle (`HeroPortada.tsx`), que siempre se puede parar, y un cartel de
+papel con el formulario: debajo de la escena en el móvil, pegado encima a la izquierda desde 60rem. Es lo único de
+papel en la escena y lleva sombra de cartel.
 
 ### Inputs / Fields
 
@@ -444,7 +505,7 @@ nombre y el emblema en un disco de papel montado en el canto de arriba, pegada a
 - **Don't** usar madera y oro para decorar: son el color de lo que se gana (The Cartel Rule).
 - **Don't** usar verde o rojo fuera de los resultados.
 - **Don't** dar sombras blandas a tarjetas en reposo (The Sin-Neblina Rule).
-- **Don't** añadir otro punto de corte: el único es 48rem.
+- **Don't** añadir otro punto de corte: el de la app es 48rem.
 - **Don't** hacer modo oscuro sin rehacer antes el arte.
 - **Don't** copiar nada de El Bruto: ni su paleta, ni su composición de pantalla, ni su diseño de
   personaje (plan.md §11).

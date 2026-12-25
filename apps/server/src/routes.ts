@@ -238,7 +238,7 @@ export function registerRoutes(
     const check = checkName(name);
     if (!check.ok) throw new HttpError(400, check.reason);
 
-    const COGIDO = 'Ese nombre ya está cogido. Prueba con otro o añádele un mote.';
+    const COGIDO = 'Ese nombre ya está ocupado. Prueba con otro o añádele un mote.';
     const taken = await prisma.brute.findUnique({ where: { slug: check.slug } });
     if (taken !== null) throw new HttpError(409, COGIDO);
 
