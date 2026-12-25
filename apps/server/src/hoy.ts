@@ -98,7 +98,6 @@ export function registerHoy(app: FastifyInstance): void {
       level,
       wins,
       losses,
-      vencioRival: false,
       appearance: appearanceSchema.parse(appearance),
     });
     const delDia = peleas.map(aPeleaDelDia);
