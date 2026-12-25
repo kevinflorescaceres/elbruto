@@ -7,12 +7,11 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import type { DuoReplay } from '@camorra/shared';
-import { Esqueleto, Hueco } from '../Esqueleto.js';
-import { api, ApiError } from '../api.js';
-import { Boton, Pagina } from '../ui.js';
+import { api } from '../api.js';
+import { CargaCombate } from '../CargaCombate.js';
+import { Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
-import { NadieAqui } from '../Escenario.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
@@ -31,53 +30,15 @@ export function DuoFightPage() {
     void cargarPlayer();
   }, []);
 
-  if (duo.isPending)
+  if (duo.isPending || duo.error)
     return (
-      <Pagina
-        sinAvisos
-        pegada
-        esperando
+      <CargaCombate
+        error={duo.error}
+        reintentar={() => void duo.refetch()}
         volver={{ a: '/2v2', texto: '2v2' }}
-        cabecera={{
-          titulo: (
-            <>
-              <span className="solo-lector">Combate</span>
-              <Hueco ancho="min(16rem, 80%)" />
-            </>
-          ),
-          compacta: true,
-        }}
-      >
-        <Esqueleto forma="combate" />
-      </Pagina>
+        ir="Ir al 2v2"
+      />
     );
-  if (duo.error) {
-    const noExiste = duo.error instanceof ApiError && duo.error.status === 404;
-    const volver = (
-      <div className="fila">
-        {!noExiste && (
-          <Boton tipo="principal" onClick={() => void duo.refetch()}>
-            Reintentar
-          </Boton>
-        )}
-        <Link to="/2v2" className={noExiste ? 'boton' : undefined}>
-          Ir al 2v2
-        </Link>
-      </div>
-    );
-    return (
-      <Pagina sinAvisos>
-        {noExiste ? (
-          <NadieAqui titulo="Ese combate no existe">{volver}</NadieAqui>
-        ) : (
-          <>
-            <h1>No se ha podido cargar el combate</h1>
-            {volver}
-          </>
-        )}
-      </Pagina>
-    );
-  }
   return <VistaDuo replay={duo.data} />;
 }
 

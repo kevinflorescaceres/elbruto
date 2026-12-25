@@ -12,6 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import { meDeLaPeticion } from './account.js';
 import { prisma } from './db.js';
 import { versionDelDibujo } from './ogImagen.js';
+import { copiaConNombre, peleaVisible } from './torneo.js';
 
 const SITE = 'Camorra';
 
@@ -27,6 +28,8 @@ const RUTAS: [RegExp, string | null][] = [
   [/^\/legal$/, 'Legal'],
   [/^\/competencia$/, 'Competencia'],
   [/^\/ranking$/, 'Ranking'],
+  [/^\/torneo$/, 'Torneo'],
+  [/^\/torneo\/pelea\/[\w-]+$/, 'TorneoPelea'],
   [/^\/mis-peleones$/, 'MisPeleones'],
   [/^\/2v2$/, 'Duos'],
   [/^\/2v2\/[\w-]+$/, 'DuoFight'],
@@ -116,6 +119,19 @@ const ALT_POR_DEFECTO = 'Dos peleones de Camorra a golpes: uno le acierta al otr
 
 const DESCRIPCION_COMBATE = '¿Quién ganó? Entra a ver la pelea.';
 
+/**
+ * La descripcion no dice quien gano: el suspenso es lo que hace entrar. Los niveles al
+ * pelear (no los de hoy) dan el gancho sin desvelar el final.
+ */
+function descripcionCombate(snapshotA: unknown, snapshotB: unknown): string {
+  const nivel = (snapshot: unknown): number | undefined => (snapshot as { level?: number }).level;
+  const nivelA = nivel(snapshotA);
+  const nivelB = nivel(snapshotB);
+  const niveles =
+    nivelA !== undefined && nivelB !== undefined ? `Nivel ${nivelA} contra nivel ${nivelB}. ` : '';
+  return `${niveles}${DESCRIPCION_COMBATE}`;
+}
+
 async function metaFor(pathname: string): Promise<Meta> {
   const combate = /^\/fight\/([\w-]+)$/.exec(pathname);
   if (combate?.[1] !== undefined) {
@@ -124,23 +140,33 @@ async function metaFor(pathname: string): Promise<Meta> {
       include: { bruteA: true, bruteB: true },
     });
     if (fight !== null) {
-      // La descripcion no dice quien gano: el suspenso es lo que hace entrar. Los
-      // niveles al pelear (no los de hoy) dan el gancho sin desvelar el final.
-      const nivel = (snapshot: unknown): number | undefined =>
-        (snapshot as { level?: number }).level;
-      const nivelA = nivel(fight.snapshotA);
-      const nivelB = nivel(fight.snapshotB);
-      const niveles =
-        nivelA !== undefined && nivelB !== undefined
-          ? `Nivel ${nivelA} contra nivel ${nivelB}. `
-          : '';
       return {
         title: `${fight.bruteA.name} contra ${fight.bruteB.name}`,
-        description: `${niveles}${DESCRIPCION_COMBATE}`,
+        description: descripcionCombate(fight.snapshotA, fight.snapshotB),
         found: true,
         image: imagen(
           `/og/fight/${fight.id}.png`,
           `${fight.bruteA.name} y ${fight.bruteB.name}, en guardia, frente a frente.`,
+        ),
+      };
+    }
+    return { title: SITE, description: DESCRIPTION_POR_DEFECTO, found: false };
+  }
+
+  const torneo = /^\/torneo\/pelea\/([\w-]+)$/.exec(pathname);
+  if (torneo?.[1] !== undefined) {
+    // Antes de su hora es nula: el mismo HTML que con un id inventado.
+    const pelea = await peleaVisible(torneo[1]);
+    if (pelea !== null) {
+      const a = copiaConNombre(pelea.snapshotA, pelea.bruteA);
+      const b = copiaConNombre(pelea.snapshotB, pelea.bruteB);
+      return {
+        title: `${a.name} contra ${b.name}`,
+        description: descripcionCombate(a, b),
+        found: true,
+        image: imagen(
+          `/og/torneo/${pelea.id}.png`,
+          `${a.name} y ${b.name}, en guardia, frente a frente.`,
         ),
       };
     }

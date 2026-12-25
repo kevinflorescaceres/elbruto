@@ -50,6 +50,18 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-26',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Torneo diario',
+        texto:
+          'inscribe a tu peleón para el de mañana. Si se juntan 4, se juega: una ronda por hora y la final a las 21:00, hora de Chile. El campeón se lleva la copa.',
+        enlace: { a: '/torneo', texto: 'Ir al torneo' },
+      },
+    ],
+  },
+  {
     fecha: '2026-12-25',
     titulo: 'Cambio de motor',
     puntos: [

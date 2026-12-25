@@ -60,6 +60,7 @@ import {
   snapshotToProfile,
   toEngineBrute,
 } from './db.js';
+import { conCopa, copasParaFicha } from './torneo.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { cintasDeAyer, podiosDe } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
@@ -370,13 +371,22 @@ export function registerRoutes(
     const row = await loadBrute(slug);
     // Los bots no compiten en el ranking ni llevan rachas: sin puesto ni detalle.
     if (row.isBot) return rowToProfile(row);
-    const [rank, rachas, cintas, podios] = await Promise.all([
+    const [rank, rachas, cintas, podios, campeonId, copas] = await Promise.all([
       puestoDe(row),
       detalleRachas(row),
       cintasDeAyer(),
       podiosDe(row.id),
+      conCopa(),
+      copasParaFicha(row.id),
     ]);
-    return rowToProfile(row, { rank, rachas, cinta: cintas.get(row.id), podios });
+    return rowToProfile(row, {
+      rank,
+      rachas,
+      cinta: cintas.get(row.id),
+      podios,
+      copa: campeonId === row.id,
+      copas,
+    });
   });
 
   app.get('/api/ranking', async (request) => {
@@ -516,11 +526,12 @@ export function registerRoutes(
       ORDER BY "isBot" ASC, random() LIMIT ${ARENA_RIVALES}`;
 
     const ids = opponents.map((o) => o.id);
-    const [rows, tablas, rachas, cintas] = await Promise.all([
+    const [rows, tablas, rachas, cintas, campeonId] = await Promise.all([
       prisma.brute.findMany({ where: { id: { in: ids } }, include: bruteInclude }),
       tablasDeHoy(),
       prisma.rachaRival.findMany({ where: { desdeId: row.id, contraId: { in: ids } } }),
       cintasDeAyer(),
+      conCopa(),
     ]);
     // El puesto de cada uno en su propia tabla, la de su tramo.
     const puestoPorId = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
@@ -536,7 +547,10 @@ export function registerRoutes(
         .map((o) => porId.get(o.id))
         .filter((r) => r !== undefined)
         .map((rival) => ({
-          ...rowToProfile(rival, { cinta: cintas.get(rival.id) }),
+          ...rowToProfile(rival, {
+            cinta: cintas.get(rival.id),
+            copa: campeonId === rival.id,
+          }),
           puestoHoy: puestoPorId.get(rival.id) ?? null,
           rachaContigo: rachaPorId.get(rival.id) ?? null,
         })),

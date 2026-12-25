@@ -30,6 +30,7 @@ import {
 import { cintasDeAyer } from './podios.js';
 import { tablasDeHoy, tramoDe } from './tablas.js';
 import { bruteInclude, loadOwnBrute } from './routes.js';
+import { conCopa } from './torneo.js';
 import { z } from 'zod';
 
 const slugParams = z.object({ slug: z.string().min(1) });
@@ -159,19 +160,21 @@ export function registerRecomendadas(app: FastifyInstance): void {
       excluir,
     });
 
-    const [rivales, cintas] = await Promise.all([
+    const [rivales, cintas, campeonId] = await Promise.all([
       prisma.brute.findMany({
         where: { slug: { in: elegidas.map((e) => e.slug) } },
         include: bruteInclude,
       }),
       cintasDeAyer(),
+      conCopa(),
     ]);
     return {
       recomendadas: elegidas.flatMap(({ slug: elegido, motivo, puesto }) => {
         const rival = rivales.find((r) => r.slug === elegido);
         if (rival === undefined) return [];
         const cinta = cintas.get(rival.id);
-        return [{ motivo, puesto, rival: rowToProfile(rival, { cinta }) }];
+        const copa = campeonId === rival.id;
+        return [{ motivo, puesto, rival: rowToProfile(rival, { cinta, copa }) }];
       }),
     };
   });

@@ -23,6 +23,7 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   gratis: true,
   appearance: { gender: 'female' } as Mio['appearance'],
   cinta: null,
+  copa: false,
   ...parcial,
 });
 

@@ -143,6 +143,8 @@ export function toProfile(
     podios: Record<Cinta, number> | null;
     pupils: number;
     master: { name: string; slug: string } | null;
+    copa?: boolean;
+    copas?: number | null;
   },
 ): BruteProfile {
   return {
@@ -165,6 +167,8 @@ export function toProfile(
     nextResetAt: nextReset().toISOString(),
     rank: extra.rank ?? null,
     ...extra,
+    copa: extra.copa ?? false,
+    copas: extra.copas ?? null,
     pendingManas: extra.pendingManas ?? false,
     puntosPorRepartir: extra.puntosPorRepartir ?? 0,
   };
@@ -189,6 +193,8 @@ export function rowToProfile(
     rachas?: DetalleRachas;
     cinta?: Cinta | undefined;
     podios?: Record<Cinta, number>;
+    copa?: boolean;
+    copas?: number | undefined;
   } = {},
 ): BruteProfile {
   const pupils = row._count?.pupils ?? 0;
@@ -205,6 +211,9 @@ export function rowToProfile(
     rachas: opciones.rachas ?? null,
     cinta: opciones.cinta ?? null,
     podios: opciones.podios ?? null,
+    // Los bots no llevan copa.
+    copa: !row.isBot && (opciones.copa ?? false),
+    copas: opciones.copas ?? null,
     pupils,
     master: row.master ?? null,
   });

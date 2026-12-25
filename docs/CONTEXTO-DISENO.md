@@ -68,7 +68,8 @@ Dockerfile  docker-compose.yml  config/deploy.yml (Kamal)
 | Pulido y despliegue (fase 6)  | completa salvo el despliegue en sí                                  |
 | Ranking (fase futura)         | hecho                                                               |
 | Pupilos (fase futura)         | hecho                                                               |
-| Torneos diarios, sonido       | (no existe)                                                         |
+| Torneo diario (fase futura)   | hecho                                                               |
+| Sonido                        | (no existe)                                                         |
 
 ---
 
@@ -432,6 +433,8 @@ Objetivos de sensación (`combate.md` §3), todos en rango:
 | `/fight/:id`        | `pages/Fight.tsx`   | Reproductor PixiJS, log de texto plegado, compartir                    |
 | `/claim/:token`     | `pages/Claim.tsx`   | Recuperar peleón; solo estados                                         |
 | `/ranking`          | `pages/Ranking.tsx` | Lista densa, podio en cartel, barra con el puesto propio              |
+| `/torneo`           | `pages/Torneo.tsx`  | Cuadro de hoy, campeón con la copa e inscripción para mañana           |
+| `/torneo/pelea/:id` | `pages/TorneoPelea.tsx` | La repetición de una pelea del torneo                                  |
 | `/legal`            | `pages/Legal.tsx`   | Condiciones y privacidad                                               |
 | `*`                 | `main.tsx`          | 404 con `NadieAqui`                                                    |
 

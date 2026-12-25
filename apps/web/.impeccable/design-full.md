@@ -385,6 +385,18 @@ tocan y se explican: el punteado bajo el nombre lo dice.
 - **Cinta** (`Cinta.tsx`): escarapela en bronce, plata u oro por el podio de ayer. Con «1.º ayer» al lado, o
   compacta (solo el dibujo) donde se confundiría con el puesto de hoy.
 
+### El torneo
+
+- **El cuadro** (`pages/Torneo.tsx`, `.cuadro`): cada cruce es una tarjeta de papel con sus dos peleones; el que cae
+  se apaga, nombre y cara, y el que pasa lleva «Ganó». Lo mío, papel hundido y el sello «Tuyo». Por
+  definir, borde discontinuo. En pantallas angostas, una ronda a la vez con solapas; desde 56.25rem, completo, con
+  llaves de lápiz, y se desplaza dentro de su caja si no cabe. Si solo se sabe un lado, el otro dice «Por definir».
+- **Lo mío** (`.torneo-lineas`): arriba, una línea por cada peleón propio, con su cara y cómo va. Debajo, el acceso a
+  la inscripción (`.torneo-acceso`). Terminada la final, el campeón y la inscripción van antes del cuadro; con la
+  página ya abierta, nada cambia de sitio.
+- **Copa** (`Copa.tsx`): dos asas, peana y una mella en el borde, siempre en oro. Va junto a la cinta; en su
+  silueta, no en el color, está la diferencia.
+
 ### La armería
 
 Un modal con pestañas sobre una cuadrícula: armas y bichos como piezas, y mañas como naipes un poco torcidos, todos

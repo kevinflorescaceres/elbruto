@@ -1,4 +1,5 @@
 import { prisma } from './db.js';
+import { bloquearInscripciones } from './torneo.js';
 
 /**
  * Convierte peleones de jugador en bots sin dueno: salen de la cuenta de su guardian,
@@ -12,6 +13,7 @@ export async function botificar(slugs: string[]): Promise<string[]> {
 
   const unicos = [...new Set(slugs)];
   return prisma.$transaction(async (tx) => {
+    await bloquearInscripciones(tx);
     const filas = await tx.brute.findMany({
       where: { slug: { in: unicos } },
       select: { slug: true, isBot: true },
@@ -26,6 +28,8 @@ export async function botificar(slugs: string[]): Promise<string[]> {
       where: { slug: { in: unicos } },
       data: { isBot: true, keeperId: null, claimTokenHash: null },
     });
+    // Al torneo no van bots.
+    await tx.torneoInscripcion.deleteMany({ where: { brute: { slug: { in: unicos } } } });
     return unicos;
   });
 }

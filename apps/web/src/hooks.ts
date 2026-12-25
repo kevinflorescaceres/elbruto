@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router';
 import { EVENTO_PENDIENTES, leerPendientes, type EnlacePendiente } from './enlacesPendientes.js';
 import { api } from './api.js';
 import { esperaDeRenovar } from './portada.js';
+import { esperaDeTorneo, proximoCambio } from './torneo.js';
 
 /**
  * Fresco 5 s: el que llega dentro del HTML (main.tsx) no se vuelve a pedir al montar
@@ -114,6 +115,34 @@ export function usePelear(slug: string) {
       );
     },
   });
+}
+
+/** El torneo, que se vuelve a pedir solo al jugarse una ronda y al cerrar el dia. */
+export function useTorneo() {
+  const torneo = useQuery({ queryKey: ['torneo'], queryFn: api.torneo });
+  const { data, refetch } = torneo;
+  // Lo ultimo recibido, sin que reprograme: solo lo hace que cambie el instante que se espera.
+  const ultimo = useRef(data);
+  ultimo.current = data;
+  const cambio = data === undefined ? undefined : proximoCambio(data);
+  useEffect(() => {
+    if (cambio === undefined) return;
+    let id: ReturnType<typeof setTimeout>;
+    const programar = (intento: number) => {
+      if (ultimo.current === undefined) return;
+      id = setTimeout(
+        () => {
+          void refetch();
+          // Si el servidor ya cambio, `cambio` es otro y este reloj se para.
+          programar(intento + 1);
+        },
+        esperaDeTorneo(ultimo.current, Date.now(), intento),
+      );
+    };
+    programar(0);
+    return () => clearTimeout(id);
+  }, [cambio, refetch]);
+  return torneo;
 }
 
 /** Al cierre cambia el dia: se insiste hasta tener la tabla nueva, y con ella todo lo demas. */

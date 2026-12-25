@@ -14,6 +14,7 @@ import { Resvg } from '@resvg/resvg-js';
 import type { Appearance } from '@camorra/engine';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { prisma } from './db.js';
+import { peleaVisible } from './torneo.js';
 
 export interface LuchadorOg {
   slug: string;
@@ -139,7 +140,10 @@ async function servir(
   buscar: () => Promise<Pedido | null>,
 ): Promise<FastifyReply> {
   const pedido = await buscar();
-  if (pedido === null) return reply.code(404).send({ error: 'Eso no existe' });
+  // Sin guardar: lo que hoy no existe puede existir en un rato (una pelea del torneo antes de su hora).
+  if (pedido === null) {
+    return reply.code(404).header('Cache-Control', 'no-store').send({ error: 'Eso no existe' });
+  }
   let imagen = recientes.get(pedido.clave);
   if (imagen === undefined) {
     if (!puedeDibujar(request.ip)) {
@@ -188,6 +192,18 @@ export function registerOg(app: FastifyInstance, { ogLimit }: { ogLimit: number 
       return {
         clave: `fight/${request.params.id}`,
         png: () => ogCombatePng([luchador(fight.snapshotA)], [luchador(fight.snapshotB)]),
+      };
+    }),
+  );
+
+  app.get<{ Params: { id: string } }>('/og/torneo/:id.png', (request, reply) =>
+    servir(request, reply, siempre, async () => {
+      // Antes de su hora es nula: como si no existiera.
+      const pelea = await peleaVisible(request.params.id);
+      if (pelea === null) return null;
+      return {
+        clave: `torneo/${pelea.id}`,
+        png: () => ogCombatePng([luchador(pelea.snapshotA)], [luchador(pelea.snapshotB)]),
       };
     }),
   );
