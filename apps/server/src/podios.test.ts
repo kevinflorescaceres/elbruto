@@ -1,6 +1,6 @@
 /** El cierre del dia y lo que deja: podios, cintas y quien gano ayer. */
 import type { FastifyInstance } from 'fastify';
-import type { Rankings } from '@camorra/shared';
+import type { AvisoCompetencia, Rankings } from '@camorra/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
 import { ayerDeJuego, diaSiguiente, gameDay, limitesDelDia, prisma } from './db.js';
@@ -99,6 +99,23 @@ describe('el cierre del dia', () => {
       'bronce',
       null,
       'oro',
+    ]);
+  });
+
+  it('guarda como quedo cada uno que ataco, tambien sin puesto', async () => {
+    await abiertoDesde('2026-07-13');
+    const [a, b] = [await crear('a'), await crear('b')];
+    await gana(a, 4, mediodia(AYER));
+    await gana(b, 1, mediodia(AYER));
+    await prisma.fight.updateMany({
+      where: { bruteAId: b.id },
+      data: { winnerId: rivales[0]!.id },
+    });
+    // Dos cierres a la vez no lo duplican.
+    await Promise.all([cerrarDias(AHORA), cerrarDias(AHORA)]);
+    expect(await prisma.resultado.findMany({ orderBy: { ganadas: 'desc' } })).toEqual([
+      { dia: AYER, bruteId: a.id, tramo: 'bajo', puesto: 1, ganadas: 4, perdidas: 0 },
+      { dia: AYER, bruteId: b.id, tramo: 'bajo', puesto: null, ganadas: 0, perdidas: 1 },
     ]);
   });
 
@@ -245,6 +262,105 @@ describe('lo que se ve al dia siguiente', () => {
     expect(await ficha(b)).toMatchObject({
       cinta: null,
       podios: { oro: 1, plata: 0, bronce: 0 },
+    });
+  });
+
+  describe('GET /api/avisos/competencia', () => {
+    const haceDias = (n: number) => {
+      const fecha = new Date(`${ayer}T00:00:00Z`);
+      fecha.setUTCDate(fecha.getUTCDate() - n);
+      return fecha.toISOString().slice(0, 10);
+    };
+    const resultado = (p: Peleon, puesto: number | null, dia = ayer) => ({
+      dia,
+      bruteId: p.id,
+      tramo: 'bajo',
+      puesto,
+      ganadas: puesto === null ? 0 : 3,
+      perdidas: 1,
+    });
+    const aviso = async (p: Peleon) => {
+      const res = await p.browser.call('GET', '/api/avisos/competencia');
+      expect(res.status).toBe(200);
+      return res.body as AvisoCompetencia;
+    };
+    const descartar = (p: Peleon, dia: string) =>
+      p.browser.call('POST', '/api/avisos/competencia/descartada', { dia });
+
+    /** Otro peleon del mismo dueno. */
+    async function hermano(de: Peleon, prefijo: string): Promise<Peleon> {
+      const otro = await crear(prefijo);
+      const { keeperId } = await prisma.brute.findUniqueOrThrow({ where: { id: de.id } });
+      await prisma.brute.update({ where: { id: otro.id }, data: { keeperId } });
+      return otro;
+    }
+
+    it('solo los mios, con puesto primero, y los podios de hasta 7 dias antes', async () => {
+      const a = await crear('a');
+      const [b, c, ajeno] = [await hermano(a, 'b'), await hermano(a, 'c'), await crear('x')];
+      await podioDe(b, ajeno);
+      await prisma.resultado.createMany({
+        data: [
+          resultado(c, null),
+          resultado(a, 6),
+          resultado(b, 1),
+          resultado(ajeno, 2),
+          resultado(a, 1, haceDias(1)),
+        ],
+      });
+      await prisma.podio.createMany({
+        data: [haceDias(1), haceDias(7), haceDias(8)].map((dia) => ({
+          dia,
+          tramo: 'bajo',
+          puesto: 3,
+          bruteId: a.id,
+        })),
+      });
+      const visto = await aviso(a);
+      expect(visto.dia).toBe(ayer);
+      expect(visto.resultados.map((r) => [r.slug, r.puesto])).toEqual([
+        [b.slug, 1],
+        [a.slug, 6],
+        [c.slug, null],
+      ]);
+      // El de b ya sale arriba: no se repite.
+      expect(visto.podios.map((p) => [p.slug, p.dia, p.puesto])).toEqual([
+        [a.slug, haceDias(1), 3],
+        [a.slug, haceDias(7), 3],
+      ]);
+    });
+
+    it('un dia cerrado antes de guardar resultados ensena al menos su podio', async () => {
+      const a = await crear('a');
+      await podioDe(a);
+      expect(await aviso(a)).toMatchObject({
+        resultados: [],
+        podios: [{ slug: a.slug, dia: ayer, puesto: 1 }],
+      });
+    });
+
+    it('«Ya lo vi» lo quita, solo avanza y no pasa de ayer', async () => {
+      const a = await crear('a');
+      await podioDe(a);
+      await prisma.resultado.create({ data: resultado(a, 1) });
+      expect((await descartar(a, haceDias(1))).status).toBe(200);
+      expect((await aviso(a)).resultados).toHaveLength(1);
+      await descartar(a, '2999-01-01');
+      expect(await aviso(a)).toEqual({ dia: ayer, resultados: [], podios: [] });
+      await descartar(a, haceDias(3));
+      const { keeperId } = await prisma.brute.findUniqueOrThrow({ where: { id: a.id } });
+      const keeper = await prisma.keeper.findUniqueOrThrow({ where: { id: keeperId! } });
+      expect(keeper.competenciaVistaHasta).toBe(ayer);
+    });
+
+    it('sin cookie, vacio y sin crear guardian; un dia mal escrito no vale', async () => {
+      const antes = await prisma.keeper.count();
+      const nadie = new Browser(app);
+      const res = await nadie.call('GET', '/api/avisos/competencia');
+      expect(res.body).toEqual({ dia: ayer, resultados: [], podios: [] });
+      expect(await prisma.keeper.count()).toBe(antes);
+      const mal = await nadie.call('POST', '/api/avisos/competencia/descartada', { dia: 'ayer' });
+      expect(mal.status).toBe(400);
     });
   });
 

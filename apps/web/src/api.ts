@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import type { Gender, ManejoArmas } from '@camorra/engine';
 import {
   type FeedbackBody,
+  avisoCompetenciaSchema,
   avisoPeleasSchema,
   pushClaveResponse,
   pushSubscriptionBody,
@@ -165,6 +166,11 @@ export const api = {
   /** «Ya lo vi»: fuera tambien de la portada, hasta que haya ataques posteriores. */
   descartarPeleas: (hasta: string) =>
     call(okResponse, '/avisos/peleas/descartadas', post({ hasta })),
+
+  avisoCompetencia: () =>
+    call(avisoCompetenciaSchema, '/avisos/competencia', undefined, { timeoutMs: AVISO_TIMEOUT_MS }),
+  descartarCompetencia: (dia: string) =>
+    call(okResponse, '/avisos/competencia/descartada', post({ dia })),
 
   clavePush: () => call(pushClaveResponse, '/push/clave'),
   suscribirPush: (sub: PushSubscriptionBody) =>

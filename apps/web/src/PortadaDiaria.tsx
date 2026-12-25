@@ -4,9 +4,18 @@
  */
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import type { AvisoPeleas, BruteProfile, Destacada, Hoy, Me, Rankings } from '@camorra/shared';
+import type {
+  AvisoCompetencia,
+  AvisoPeleas,
+  BruteProfile,
+  Destacada,
+  Hoy,
+  Me,
+  Rankings,
+} from '@camorra/shared';
 import { ListaVacia } from './Esqueleto.js';
 import { HoyEnNumeros } from './HoyEnNumeros.js';
+import { CompetenciaDeAyer } from './CompetenciaDeAyer.js';
 import { MientrasNoEstabas } from './MientrasNoEstabas.js';
 import {
   peleonDeHoy,
@@ -202,6 +211,7 @@ export function PortadaDiaria({
   hoy,
   rankings,
   aviso,
+  competenciaAyer,
   avisoListo,
   error,
   reintentar,
@@ -214,6 +224,8 @@ export function PortadaDiaria({
   rankings: Rankings | undefined;
   /** Los ataques recibidos; sin ellos (cargando, sin red), no hay seccion. */
   aviso: AvisoPeleas | undefined;
+  /** Como quedaron ayer los mios. Igual: sin ello, no hay seccion. */
+  competenciaAyer: AvisoCompetencia | undefined;
   /** Ya llegaron o ya fallaron: hasta entonces no se sabe que rivales recomendar. */
   avisoListo: boolean;
   error: boolean;
@@ -247,6 +259,7 @@ export function PortadaDiaria({
     turno?.tipo === 'esperar' && recomendadas.lista.some((r) => r.motivo === 'gratis');
   return (
     <>
+      {competenciaAyer !== undefined && <CompetenciaDeAyer aviso={competenciaAyer} />}
       {aviso !== undefined && <MientrasNoEstabas aviso={aviso} brutes={brutes} />}
       {turno !== null && (
         <APelear

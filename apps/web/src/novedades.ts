@@ -50,6 +50,17 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-26',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'La competencia de ayer',
+        texto:
+          'al entrar ves cómo le fue a cada uno de tus peleones y si hicieron podio. Cuando lo hayas leído, lo quitas con «Ya lo vi».',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-25',
     titulo: 'Cambio de motor',
     puntos: [

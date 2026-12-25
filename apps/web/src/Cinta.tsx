@@ -18,7 +18,8 @@ export function Cinta({ cinta, compacta = false }: { cinta: Metal | null; compac
   );
 }
 
-function Escarapela({ metal: cinta }: { metal: Metal }) {
+/** Solo el dibujo: el puesto va escrito al lado. */
+export function Escarapela({ metal: cinta }: { metal: Metal }) {
   return (
     <svg viewBox="0 0 16 20" aria-hidden="true">
       <path className="cinta-colas" d="M4.4 10 2.6 18.6 6 16.8 8 19l2-2.2 3.4 1.8L11.6 10Z" />
