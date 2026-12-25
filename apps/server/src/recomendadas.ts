@@ -17,6 +17,7 @@ import {
   NIVELES_ARRIBA,
   puedeAtacar,
   RECOMENDADAS_PELEAS,
+  tramoDeNivel,
 } from '@camorra/engine';
 import { recomendadasQuery, type Recomendadas } from '@camorra/shared';
 import {
@@ -28,7 +29,7 @@ import {
   rowToProfile,
 } from './db.js';
 import { cintasDeAyer } from './podios.js';
-import { tablasDeHoy, tramoDe } from './tablas.js';
+import { tablasDeHoy } from './tablas.js';
 import { bruteInclude, loadOwnBrute } from './routes.js';
 import { z } from 'zod';
 
@@ -126,7 +127,7 @@ export function registerRecomendadas(app: FastifyInstance): void {
       tablasDeHoy(),
     ]);
     // Solo su tabla: pasar a uno de la otra no le acerca a ningun puesto.
-    const conPuesto = tablas[tramoDe(tablas, row)].filter((f) => f.rank !== null);
+    const conPuesto = tablas[tramoDeNivel(row.level)].filter((f) => f.rank !== null);
     const datos = new Map(
       (
         await prisma.brute.findMany({

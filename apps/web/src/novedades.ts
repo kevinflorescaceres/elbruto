@@ -58,6 +58,13 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'al entrar ves cómo le fue a cada uno de tus peleones y si hicieron podio. Cuando lo hayas leído, lo quitas con «Ya lo vi».',
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Competencia',
+        texto:
+          'si tu peleón sube al nivel 9 en el día, pasa a la otra tabla con las victorias que lleva. Antes se quedaba en la de los niveles 1 a 8 hasta el día siguiente.',
+        enlace: { a: '/como-se-juega#competencia', texto: 'Ver las reglas' },
+      },
     ],
   },
   {

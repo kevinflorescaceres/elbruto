@@ -1,12 +1,5 @@
 /** Las tablas de la competencia de un dia, a partir de sus ataques. Las reglas son del motor. */
-import {
-  TRAMOS,
-  tablasDelDia,
-  tramoDeNivel,
-  type AtaqueDelDia,
-  type FilaTabla,
-  type TramoId,
-} from '@camorra/engine';
+import { tablasDelDia, type AtaqueDelDia, type FilaTabla, type TramoId } from '@camorra/engine';
 import type { Prisma } from '@prisma/client';
 import { gameDay, limitesDelDia, prisma } from './db.js';
 
@@ -22,10 +15,11 @@ export async function tablasEntre(
   hasta: Date,
   db: Pick<Prisma.TransactionClient, '$queryRaw'> = prisma,
 ): Promise<Tablas> {
-  // Los niveles, los de la pelea. Sin traer los snapshots enteros ni el log.
+  // El nivel de la pelea y el de ahora, que dice en que tabla va. Sin traer los snapshots enteros ni el log.
   const ataques = await db.$queryRaw<AtaqueDelDia[]>`
     SELECT f."bruteAId" AS peleon, a."keeperId" AS dueno, f."bruteBId" AS rival,
       (f."snapshotA"->>'level')::int AS nivel, (f."snapshotB"->>'level')::int AS "nivelRival",
+      a.level AS "nivelActual",
       f."winnerId" = f."bruteAId" AS gano, f."rivalDelDia" AS gratis
     FROM "Fight" f JOIN "Brute" a ON a.id = f."bruteAId"
     WHERE f."createdAt" >= ${desde} AND f."createdAt" < ${hasta} AND NOT a."isBot"
@@ -37,9 +31,4 @@ export async function tablasEntre(
 export function tablasDeHoy(): Promise<Tablas> {
   const { desde, hasta } = limitesDelDia(gameDay());
   return tablasEntre(desde, hasta);
-}
-
-/** La tabla de un peleon: donde ya ataco hoy o, si no, la de su nivel. */
-export function tramoDe(tablas: Tablas, { id, level }: { id: string; level: number }): TramoId {
-  return TRAMOS.find((t) => tablas[t.id].some((f) => f.peleon === id))?.id ?? tramoDeNivel(level);
 }
