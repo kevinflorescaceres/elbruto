@@ -4,7 +4,7 @@
  * de hoy siguen ahi hasta pulsar «Ya lo vi».
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { AvisoPeleas, BruteProfile } from '@camorra/shared';
 import { api, ApiError } from './api.js';
@@ -93,6 +93,11 @@ export function MientrasNoEstabas({
   const { hasta, peleas } = aviso;
   const [todos, setTodos] = useState(false);
   const descartar = useDescartar();
+  const lista = useRef<HTMLUListElement>(null);
+  // «Ver más» desaparece al pulsarlo: el foco pasa al primero de los que salen.
+  useEffect(() => {
+    if (todos) lista.current?.children[ATAQUES_VISIBLES]?.querySelector('a')?.focus();
+  }, [todos]);
   useEffect(() => {
     if (hasta === null) return;
     darAvisoPorTerminado();
@@ -126,7 +131,7 @@ export function MientrasNoEstabas({
           No se ha podido quitar. Prueba otra vez.
         </p>
       )}
-      <ul className="ataques">
+      <ul className="ataques" ref={lista}>
         {(todos ? peleas : peleas.slice(0, ATAQUES_VISIBLES)).map((p) => (
           <Ataque key={p.id} pelea={p} revancha={revanchas.has(p.id)} />
         ))}

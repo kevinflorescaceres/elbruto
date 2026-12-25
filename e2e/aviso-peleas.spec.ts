@@ -187,6 +187,42 @@ test('«Ya lo vi» quita la sección hasta que llega un ataque nuevo', async ({ 
   await otro.close();
 });
 
+test('«Ver más» deja el foco en el primer ataque que aparece', async ({ browser }) => {
+  const mio = await browser.newContext();
+  const suyo = await browser.newContext();
+  const yo = await jugador(mio, 'Atacado');
+  const el = await jugador(suyo, 'Atacante');
+  await atacar(suyo, el.slug, yo.slug);
+  // La misma pelea, repetida: por la API, una mejora pendiente cortaria la serie.
+  const { id: _, ...pelea } = await prisma.fight.findFirstOrThrow({
+    where: { bruteB: { slug: yo.slug } },
+  });
+  await prisma.fight.createMany({
+    data: Array.from({ length: 4 }, (_, i) => ({
+      ...pelea,
+      snapshotA: asJson(pelea.snapshotA),
+      snapshotB: asJson(pelea.snapshotB),
+      log: asJson(pelea.log),
+      createdAt: new Date(pelea.createdAt.getTime() - (i + 1) * 1000),
+    })),
+  });
+
+  const pagina = await mio.newPage();
+  await pagina.goto('/');
+  const seccion = pagina.getByRole('region', { name: 'Mientras no estabas' });
+  const filas = seccion.locator('.ataque');
+  const verMas = seccion.getByRole('button', { name: /^Ver \d+ más$/ });
+  await expect(verMas).toBeVisible();
+  const visibles = await filas.count();
+  await verMas.focus();
+  await pagina.keyboard.press('Enter');
+  await expect(filas).toHaveCount(5);
+  await expect(filas.nth(visibles).getByRole('link').first()).toBeFocused();
+
+  await mio.close();
+  await suyo.close();
+});
+
 test('un enlace del aviso no se come las novedades', async ({ browser }) => {
   const mio = await browser.newContext(SIN_OPCIONES);
   const suyo = await browser.newContext();
