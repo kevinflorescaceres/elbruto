@@ -430,6 +430,7 @@ function Inscribir({ torneo: { manana, mios } }: { torneo: Torneo }) {
     const accion = mio.inscrito ? 'Quitar' : 'Inscribir';
     return (
       <Boton
+        tipo={mio.inscrito ? 'secundario' : 'principal'}
         nombre={guardando ? `Guardando… ${mio.name}` : `${accion} a ${mio.name}`}
         disabled={!mio.inscrito && lleno}
         enEspera={cambiar.isPending}
@@ -451,17 +452,16 @@ function Inscribir({ torneo: { manana, mios } }: { torneo: Torneo }) {
       </p>
       <ul className="torneo-mios" role="list">
         {mios.map((mio) => (
-          <li key={mio.slug}>
+          <li key={mio.slug} className={mio.inscrito ? 'inscrito' : undefined}>
             <Cara appearance={mio.appearance} slug={mio.slug} />
             <span className="lado-quien">
               <b>{mio.name}</b>{' '}
               <small>
-                Nivel {mio.level}
+                Nivel {mio.level}{' '}
                 {mio.inscrito && (
-                  <>
-                    {' · '}
-                    <b>{segun(mio.appearance.gender, 'Inscrito', 'Inscrita')}</b>
-                  </>
+                  <b className="sello-inscrito">
+                    {segun(mio.appearance.gender, 'Inscrito', 'Inscrita')}
+                  </b>
                 )}
               </small>
             </span>
