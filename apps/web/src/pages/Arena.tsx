@@ -8,6 +8,7 @@ import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA, xpPorPelea } from '@camorra/e
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
 import { Cinta } from '../Cinta.js';
+import { Copa } from '../Copa.js';
 import { SelloRacha } from '../SelloRacha.js';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
 import { Boton, cuenta, record, TarjetaBoton, TusCifras } from '../ui.js';
@@ -350,6 +351,7 @@ function Rivales({ arena }: { arena: Arena }) {
                 <div className="rival-sellos">
                   <SelloRacha racha={rival.racha} />
                   <Cinta cinta={rival.cinta} />
+                  {rival.copa && <Copa />}
                   {yo.data !== undefined && esGigante(yo.data.level, rival.level) && (
                     <span className="marca-gigante">+{rival.level - yo.data.level} niveles</span>
                   )}

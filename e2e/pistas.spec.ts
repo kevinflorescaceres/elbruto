@@ -65,5 +65,5 @@ test('en el móvil, las cifras y los «?» se explican al tocarlos', async ({ pa
   await page.route('**/api/push/clave', (ruta) => ruta.fulfill({ json: { clave: 'BPrueba' } }));
   await page.goto('/opciones');
   await tocar('Cómo llega el aviso', 'a este dispositivo', 'opciones');
-  await expect(page.getByRole('checkbox', { name: /Avisarme cuando vuelvan/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Avisarme de mis peleas/ })).not.toBeChecked();
 });

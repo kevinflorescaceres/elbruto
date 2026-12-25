@@ -79,7 +79,8 @@ test('del menu a la competencia, y cada tramo con su podio', async ({ page, cont
   const enlaces = page.getByRole('navigation', { name: 'Principal' }).getByRole('link');
   await expect(enlaces.getByText('Competencia', { exact: true })).toBeVisible();
   const textos = await enlaces.allTextContents();
-  expect(textos.indexOf('Ranking') - textos.indexOf('Competencia')).toBe(1);
+  const desde = textos.indexOf('Competencia');
+  expect(textos.slice(desde, desde + 3)).toEqual(['Competencia', 'Torneo', 'Ranking']);
   await enlaces.getByText('Competencia', { exact: true }).click();
   await expect(page).toHaveURL(/\/competencia$/);
   await expect(page.getByRole('heading', { name: 'Competencia de hoy' })).toBeVisible();

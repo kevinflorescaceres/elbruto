@@ -16,6 +16,7 @@ import { nextReset, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 import { cintasDe, podioDeAyer } from './podios.js';
 import { tablasDeHoy, tramoDe } from './tablas.js';
+import { conCopa } from './torneo.js';
 
 /** Filas de cada tabla. */
 export const RANKINGS_MAX = 10;
@@ -27,6 +28,7 @@ const DATOS_FILA = {
   level: true,
   keeperId: true,
   appearance: true,
+  isBot: true,
 } as const;
 
 interface Peleon {
@@ -36,12 +38,14 @@ interface Peleon {
   level: number;
   keeperId: string | null;
   appearance: unknown;
+  isBot: boolean;
 }
 
 const aFila = (
   b: Peleon,
   f: FilaTabla | undefined,
   cintas: ReadonlyMap<string, Cinta>,
+  campeonId: string | undefined,
 ): FilaTramo => ({
   rank: f?.rank ?? null,
   name: b.name,
@@ -51,12 +55,13 @@ const aFila = (
   losses: f?.losses ?? 0,
   appearance: appearanceSchema.parse(b.appearance),
   cinta: cintas.get(b.id) ?? null,
+  copa: !b.isBot && b.id === campeonId,
 });
 
 export function registerRankings(app: FastifyInstance): void {
   app.get('/api/rankings', async (request): Promise<Rankings> => {
     const keeperId = await currentKeeperId(request);
-    const [tablas, podio] = await Promise.all([tablasDeHoy(), podioDeAyer()]);
+    const [tablas, podio, campeonId] = await Promise.all([tablasDeHoy(), podioDeAyer(), conCopa()]);
     const cintas = cintasDe(podio);
     const ganadores = podio.filter((p) => p.puesto === 1);
     const primeras = (id: TramoId) =>
@@ -96,7 +101,7 @@ export function registerRankings(app: FastifyInstance): void {
         ganoAyer: ganoAyer(t.id),
         filas: primeras(t.id).flatMap((f) => {
           const b = porId.get(f.peleon);
-          return b === undefined ? [] : [aFila(b, f, cintas)];
+          return b === undefined ? [] : [aFila(b, f, cintas, campeonId)];
         }),
       })),
       // Primero los que tienen puesto; los demas quedan por nivel.
@@ -105,7 +110,7 @@ export function registerRankings(app: FastifyInstance): void {
           const tramo = tramoDe(tablas, b);
           const fila = tablas[tramo].find((f) => f.peleon === b.id);
           return {
-            ...aFila(b, fila, cintas),
+            ...aFila(b, fila, cintas, campeonId),
             tramo,
             faltan: faltanParaPodio(tablas[tramo], b.id, b.keeperId),
             ...ataquesQueQuedan(tablas[tramo], b.id),

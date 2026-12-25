@@ -152,7 +152,7 @@ Medido el 2026-12-14: una sesion empieza en ~39 k de contexto, pero un «sigue c
 
 ## Estado
 
-Fases 0 a 6 completas. Quedan **torneos diarios** y **sonido** (`plan.md` §10).
+Fases 0 a 6 completas, y los torneos diarios. Queda **sonido** (`plan.md` §10).
 
 <!-- PANTHEON:INICIO -->
 

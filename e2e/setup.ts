@@ -8,7 +8,7 @@ import { BUZON } from './correos.js';
  */
 export default async function limpiar(): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "TeamFightMember", "TeamFight", "Report", "Fight", "LevelUpChoice", "Brute", "Keeper", "DiaCerrado" RESTART IDENTITY CASCADE',
+    'TRUNCATE "TeamFightMember", "TeamFight", "Report", "Fight", "LevelUpChoice", "Brute", "Keeper", "DiaCerrado", "Torneo" RESTART IDENTITY CASCADE',
   );
   await prisma.$disconnect();
   rmSync(BUZON, { force: true });

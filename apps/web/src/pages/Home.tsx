@@ -21,6 +21,7 @@ import { ataquesDesde } from '../recibidas.js';
 import { PortadaDiaria } from '../PortadaDiaria.js';
 import { peleonDeHoy } from '../portada.js';
 import { TarjetaPeleon } from '../TarjetaPeleon.js';
+import { TorneoPortada } from '../TorneoPortada.js';
 import {
   cuantosSeVen,
   filtrarPeleones,
@@ -510,6 +511,7 @@ export function Home() {
         </>
       ) : (
         <>
+          <TorneoPortada />
           <PortadaDiaria
             brutes={misPeleones}
             dias={me.data?.dias ?? { seguidos: 0, mejor: 0, jugoHoy: false }}

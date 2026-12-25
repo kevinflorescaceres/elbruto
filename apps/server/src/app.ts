@@ -14,6 +14,7 @@ import { registerDuos } from './duos.js';
 import { registerHoy } from './hoy.js';
 import { registerRankings } from './rankings.js';
 import { registerRecomendadas } from './recomendadas.js';
+import { registerTorneo } from './torneoRutas.js';
 import { migrarCookieVieja } from './keeper.js';
 import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
@@ -220,6 +221,7 @@ export async function buildApp({
 
   registerRoutes(app, { createLimit });
   registerDuos(app, { duoLimit });
+  registerTorneo(app);
   registerOg(app, { ogLimit });
   registerAvisos(app);
   registerHoy(app);

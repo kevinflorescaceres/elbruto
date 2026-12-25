@@ -82,6 +82,10 @@ export const bruteProfileSchema = statsSchema.extend({
   rachas: detalleRachasSchema.nullable(),
   /** Nula si no lleva, o si no se ha calculado para esta respuesta. */
   cinta: cintaSchema.nullable().default(null),
+  /** Gano el ultimo torneo. */
+  copa: z.boolean().default(false),
+  /** Cuantas copas ha ganado. Nulo si no se ha calculado para esta respuesta. */
+  copas: z.number().int().nonnegative().nullable().default(null),
   /** Cuantas veces ha quedado en cada puesto; solo en GET /api/brutes/:slug, y no para bots. */
   podios: z
     .object({
@@ -478,6 +482,8 @@ export const filaTramoSchema = z.object({
   losses: z.number().int().nonnegative(),
   appearance: appearanceSchema,
   cinta: cintaSchema.nullable().default(null),
+  /** Gano el ultimo torneo. */
+  copa: z.boolean().default(false),
 });
 
 const tramoIdSchema = z.enum(['bajo', 'alto']);

@@ -11,6 +11,7 @@
  */
 import { createBrute, ENGINE_VERSION } from '@camorra/engine';
 import { appearanceSchema } from '@camorra/shared';
+import { borrar } from './borrar.js';
 import { botificar } from './botificar.js';
 import { asJson, prisma } from './db.js';
 import { checkName } from './names.js';
@@ -76,7 +77,7 @@ async function main(): Promise<void> {
     case 'delete': {
       const [slug] = args;
       if (slug === undefined) throw new Error('uso: delete <slug>');
-      await prisma.brute.delete({ where: { slug } });
+      await borrar(slug);
       console.log(`borrado: ${slug}`);
       break;
     }

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { Appearance, Cinta as Metal } from '@camorra/engine';
 import { Cara } from './Cara.js';
 import { Cinta } from './Cinta.js';
+import { Copa } from './Copa.js';
 import { SelloRacha } from './SelloRacha.js';
 import { segun } from './genero.js';
 import { textoGanadas } from './portada.js';
@@ -17,6 +18,7 @@ export interface Fila {
   losses: number;
   racha?: number | null;
   cinta?: Metal | null;
+  copa?: boolean;
 }
 
 /**
@@ -75,7 +77,8 @@ export function FilaRanking({
       )}
       <span className="rk-nombre rk-con-sello">
         <span className="rk-nombre-texto">
-          {fila.name} <Cinta cinta={fila.cinta ?? null} compacta />
+          {fila.name} <Cinta cinta={fila.cinta ?? null} compacta />{' '}
+          {fila.copa === true && <Copa compacta />}
           {etiqueta !== undefined && (
             <span className="apagado rk-etiqueta">
               <span className="rk-punto"> · </span>

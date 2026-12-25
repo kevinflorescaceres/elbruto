@@ -181,10 +181,9 @@ function Mas({ novedad }: { novedad: boolean }) {
 
 /**
  * La navegacion. En escritorio va en linea; en el movil se pliega tras «Menú»
- * en un cartel que cuelga de la barra, porque con Torneos y Ranked no cabe junto a
- * la marca.
+ * en un cartel que cuelga de la barra, porque no cabe junto a la marca.
  *
- * Torneos y Ranked entran aqui, junto a Competencia, cuando existan.
+ * Ranked entra aqui, junto a Torneo, cuando exista.
  */
 function Navegacion({ novedad }: { novedad: boolean }) {
   const { abierto, alternar, boton, caja } = useDesplegable<HTMLElement>();
@@ -214,6 +213,9 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         <li>
           {/* NavLink marca la pagina actual con aria-current="page". */}
           <NavLink to="/competencia">Competencia</NavLink>
+        </li>
+        <li>
+          <NavLink to="/torneo">Torneo</NavLink>
         </li>
         <li>
           <NavLink to="/ranking">Ranking</NavLink>
@@ -468,6 +470,9 @@ function PiePortada() {
                 <NavLink to="/competencia">Competencia</NavLink>
               </li>
               <li>
+                <NavLink to="/torneo">Torneo</NavLink>
+              </li>
+              <li>
                 <NavLink to="/ranking">Ranking</NavLink>
               </li>
               <li>
@@ -531,6 +536,8 @@ interface BotonProps {
   children: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
+  /** Apagado sin perder el foco (`aria-disabled`), mientras algo se guarda. No quita el `onClick`. */
+  enEspera?: boolean;
   tipo?: 'principal' | 'secundario';
   type?: 'button' | 'submit';
   /** La burbuja al pasar el raton: por que esta apagado, por ejemplo. */
@@ -543,6 +550,7 @@ export function Boton({
   children,
   onClick,
   disabled,
+  enEspera,
   tipo = 'secundario',
   type = 'button',
   tabIndex,
@@ -557,6 +565,7 @@ export function Boton({
       className={tipo === 'principal' ? 'boton principal' : 'boton'}
       onClick={onClick}
       disabled={disabled}
+      aria-disabled={enEspera === true || undefined}
       tabIndex={tabIndex}
     >
       {children}

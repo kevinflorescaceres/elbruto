@@ -42,6 +42,8 @@ import {
   recomendadasSchema,
   startFightResponse,
   type SoloRivales,
+  torneoReplaySchema,
+  torneoSchema,
 } from '@camorra/shared';
 
 /**
@@ -198,6 +200,15 @@ export const api = {
       `/2v2${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`,
     ),
   duo: (id: string) => call(duoReplaySchema, `/2v2/${id}`),
+
+  torneo: () => call(torneoSchema, '/torneo'),
+  /** `dia`: el que venia en `manana.dia`. Si ya cambio, el servidor responde 409. */
+  inscribirTorneo: (slug: string, dia: string) =>
+    call(torneoSchema, '/torneo/inscripcion', post({ slug, dia })),
+  quitarTorneo: (slug: string, dia: string) =>
+    call(torneoSchema, '/torneo/inscripcion/quitar', post({ slug, dia })),
+  torneoPelea: (id: string) => call(torneoReplaySchema, `/torneo/peleas/${encodeURIComponent(id)}`),
+
   feedback: (body: FeedbackBody) => call(okResponse, '/feedback', post(body)),
 
   register: (email: string, password: string) =>

@@ -6,6 +6,7 @@ import { Bicho } from './art/Bicho.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
 import { Cinta } from './Cinta.js';
 import { explicaCinta } from './competencia.js';
+import { Copa } from './Copa.js';
 import { PistaToque } from './PistaToque.js';
 import { selloDeRacha } from './rachas.js';
 import { textoHistorial } from './rivalDetalle.js';
@@ -71,6 +72,11 @@ export function TarjetaRival({
           {rival.cinta !== null && (
             <PistaToque texto={explicaCinta(rival.cinta)} tabIndex={enTab}>
               <Cinta cinta={rival.cinta} />
+            </PistaToque>
+          )}
+          {rival.copa && (
+            <PistaToque texto="Ganó el último torneo" tabIndex={enTab}>
+              <Copa />
             </PistaToque>
           )}
           {puesto !== null && (

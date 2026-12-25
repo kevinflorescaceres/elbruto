@@ -5,6 +5,9 @@ import {
   NIVEL_ARMA_A_ELEGIR,
   NIVEL_ARMA_SORPRESA,
   PELEONES_POR_PERSONA,
+  TORNEO_HORA_FINAL,
+  TORNEO_MINIMO,
+  TORNEO_POR_PERSONA,
   TRAMOS,
   createBrute,
   puntosDeArma,
@@ -49,7 +52,7 @@ export function ComoSeJuegaPage() {
       cabecera={{
         titulo: 'Cómo se juega',
         bajada:
-          'Cuántas peleas tienes, cuánta experiencia dan, qué te toca al subir y cómo funciona la competencia.',
+          'Cuántas peleas tienes, cuánta experiencia dan, qué te toca al subir y cómo funcionan la competencia y el torneo.',
       }}
     >
       <div className="reglas">
@@ -58,6 +61,7 @@ export function ComoSeJuegaPage() {
           <Link to={{ hash: 'experiencia' }}>Experiencia</Link>
           <Link to={{ hash: 'subir' }}>Subir</Link>
           <Link to={{ hash: 'competencia' }}>Competencia</Link>
+          <Link to={{ hash: 'torneo' }}>Torneo</Link>
           <Link to={{ hash: 'ejemplo' }}>Ejemplo</Link>
         </nav>
 
@@ -178,6 +182,45 @@ export function ComoSeJuegaPage() {
           </p>
           <p>
             <Link to="/competencia">Ver la competencia de hoy</Link>
+          </p>
+        </section>
+
+        <section id="torneo">
+          <h2>El torneo diario</h2>
+          <p>Si pierdes una pelea, quedas fuera. El que gana la final es el campeón.</p>
+          <ul>
+            <li>
+              Te inscribes hoy y se juega mañana. Puedes inscribir hasta {TORNEO_POR_PERSONA}{' '}
+              peleones, de cualquier nivel, y antes de la final no se cruzan entre ellos.
+            </li>
+            <li>La inscripción vale para un día. Puedes quitarte hasta la medianoche.</li>
+            <li>
+              Se necesitan {TORNEO_MINIMO} inscritos. Si no se juntan, no se juega y sigues inscrito
+              para el día siguiente.
+            </li>
+            <li>
+              Hay una ronda por hora y la final es a las {TORNEO_HORA_FINAL}:00, hora de Chile.
+            </li>
+            <li>
+              Si activas los avisos en <Link to="/opciones">Opciones</Link>, te llega uno en cada
+              ronda que juegues.
+            </li>
+            <li>Cada peleón pelea como estaba a medianoche. Lo que subas en el día no cuenta.</li>
+            <li>
+              Si faltan rivales en la primera ronda, en cada lado del cuadro pasan directo los de
+              menor nivel.
+            </li>
+            <li>
+              No da experiencia, no gasta peleas y no cuenta para la competencia ni las rachas.
+            </li>
+          </ul>
+          <h3>¿Qué se gana?</h3>
+          <p>
+            La copa. La tiene el campeón hasta que se juegue otra final, y en su ficha quedan
+            contadas las que ha ganado. No te hace más fuerte, es para lucirla.
+          </p>
+          <p>
+            <Link to="/torneo">Ver el torneo de hoy</Link>
           </p>
         </section>
 

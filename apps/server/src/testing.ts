@@ -50,4 +50,4 @@ export function unique(prefix: string): string {
 
 /** Trunca todo entre tests: corren contra camorra_test, nunca contra desarrollo. */
 export const TRUNCATE_ALL =
-  'TRUNCATE "Feedback", "Report", "Fight", "LevelUpChoice", "Brute", "LoginLink", "Session", "Keeper", "Podio", "DiaCerrado" RESTART IDENTITY CASCADE';
+  'TRUNCATE "Feedback", "Report", "Fight", "LevelUpChoice", "Brute", "LoginLink", "Session", "Keeper", "Podio", "DiaCerrado", "Torneo" RESTART IDENTITY CASCADE';

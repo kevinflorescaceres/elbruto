@@ -142,3 +142,8 @@ it('anuncia el trozo que de verdad pinta cada ruta', () => {
   // La arena no tiene <Route>: es un modal, y entrando directo lo que se pinta es la ficha.
   expect(paginaDe('/b/x-1/arena')).toBe('Brute');
 });
+
+it('las paginas del torneo tienen su trozo', () => {
+  expect(paginaDe('/torneo')).toBe('Torneo');
+  expect(paginaDe('/torneo/pelea/x-1')).toBe('TorneoPelea');
+});

@@ -84,6 +84,14 @@ const CompetenciaPage = paginaAparte(
   () => import('./pages/Competencia.js'),
   (m) => m.CompetenciaPage,
 );
+const TorneoPage = paginaAparte(
+  () => import('./pages/Torneo.js'),
+  (m) => m.TorneoPage,
+);
+const TorneoPeleaPage = paginaAparte(
+  () => import('./pages/TorneoPelea.js'),
+  (m) => m.TorneoPeleaPage,
+);
 const NovedadesPage = paginaAparte(
   () => import('./pages/Novedades.js'),
   (m) => m.NovedadesPage,
@@ -187,6 +195,8 @@ const rutas = createRoutesFromElements(
     <Route path="/reclutar/:slug" element={<Home />} />
     <Route path="/mis-peleones" element={<MisPeleonesPage />} />
     <Route path="/competencia" element={<CompetenciaPage />} />
+    <Route path="/torneo" element={<TorneoPage />} />
+    <Route path="/torneo/pelea/:id" element={<TorneoPeleaPage />} />
     <Route path="/ranking" element={<RankingPage />} />
     <Route path="/2v2" element={<DuosPage />} />
     <Route path="/2v2/:id" element={<DuoFightPage />} />

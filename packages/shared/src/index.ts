@@ -11,5 +11,6 @@ export * from './fight.js';
 export * from './api.js';
 export * from './tokens.js';
 export * from './duos.js';
+export * from './torneo.js';
 export * from './push.js';
 export * from './reglas.js';

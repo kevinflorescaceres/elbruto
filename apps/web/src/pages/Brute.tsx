@@ -23,6 +23,7 @@ import { Arma } from '../art/Arma.js';
 import type { Gesto } from '../escenaFicha.js';
 import { Cinta } from '../Cinta.js';
 import { textoPodios } from '../competencia.js';
+import { Copa } from '../Copa.js';
 import { Cuenta } from '../Cuenta.js';
 import { MAX_PUPIL_BONUS, type BruteProfile } from '@camorra/shared';
 import {
@@ -785,10 +786,13 @@ export function BrutePage() {
                 {b.rank !== null && ` · puesto ${b.rank}`} · {record(b.wins, b.losses)}
                 {b.isBot && ` · ${segun(b.appearance.gender, 'peleón', 'peleona')} de la casa`}
               </p>
-              {(b.cinta !== null || podios !== null) && (
+              {(b.cinta !== null || podios !== null || b.copa || (b.copas ?? 0) > 0) && (
                 <p className="ficha-premios">
                   <Cinta cinta={b.cinta} />
+                  {b.copa && <Copa />}
                   {podios !== null && <span>Podios: {podios}</span>}
+                  {/* Con la vigente y ninguna mas, el numero la repetiria. */}
+                  {(b.copas ?? 0) > (b.copa ? 1 : 0) && <span>Copas de torneo: {b.copas}</span>}
                 </p>
               )}
             </div>

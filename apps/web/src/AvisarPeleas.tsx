@@ -1,6 +1,7 @@
 /**
- * Activar el aviso push de «tus peleas han vuelto»: la casilla de /opciones y el
- * boton «Avísame» junto a «Por hoy se acabó». El estado es de este navegador.
+ * Activar los avisos push, los de medianoche y los del torneo a la vez: la casilla de
+ * /opciones y el boton «Avísame» junto a «Por hoy se acabó» y en /torneo. El estado es de
+ * este navegador.
  */
 import { useEffect, useState } from 'react';
 import { Ayuda } from './PistaToque.js';
@@ -38,7 +39,14 @@ function useEstadoPush(): [EstadoPush | null, (nuevo: EstadoPush) => void] {
   return [estado, cambiar];
 }
 
-export function AvisarPeleas({ modo }: { modo: 'casilla' | 'boton' }) {
+export function AvisarPeleas({
+  modo,
+  alActivar = 'Te avisaremos a medianoche.',
+}: {
+  modo: 'casilla' | 'boton';
+  /** Lo que queda en el sitio del boton. */
+  alActivar?: string;
+}) {
   const [estado, setEstado] = useEstadoPush();
   const [ocupado, setOcupado] = useState(false);
   // Lo que paso al pulsar: tras pedir el permiso, el boton no puede irse sin decir por que.
@@ -81,7 +89,7 @@ export function AvisarPeleas({ modo }: { modo: 'casilla' | 'boton' }) {
   );
 
   if (modo === 'boton') {
-    if (intento === 'activo') return <span className="apagado">Te avisaremos a medianoche.</span>;
+    if (intento === 'activo') return <span className="apagado">{alActivar}</span>;
     const porQue = intento === null ? null : explicacionPush(intento);
     if (porQue !== null) return <span className="apagado">{porQue}</span>;
     if (estado !== 'apagado') return null;
@@ -100,7 +108,7 @@ export function AvisarPeleas({ modo }: { modo: 'casilla' | 'boton' }) {
     return (
       <p className="ajuste">
         <span>
-          <strong>Avisarme cuando vuelvan mis peleas</strong>
+          <strong>Avisarme de mis peleas</strong>
           <span className="apagado">{porQue}</span>
         </span>
       </p>
@@ -118,8 +126,10 @@ export function AvisarPeleas({ modo }: { modo: 'casilla' | 'boton' }) {
           onChange={(e) => void (e.target.checked ? activar() : desactivar())}
         />
         <span>
-          <strong>Avisarme cuando vuelvan mis peleas</strong>
-          <span className="apagado">{porQue ?? 'A medianoche, si ayer peleaste.'}</span>
+          <strong>Avisarme de mis peleas</strong>
+          <span className="apagado">
+            {porQue ?? 'A medianoche, si ayer peleaste, y en cada ronda del torneo que juegues.'}
+          </span>
           {errorRed}
         </span>
       </label>

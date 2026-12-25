@@ -149,6 +149,10 @@ model Brute {
   rachasContra  RachaRival[]      @relation("rachaContra")
   podios        Podio[]
 
+  torneoInscripciones TorneoInscripcion[]
+  torneoComoA         TorneoPelea[]       @relation("torneoA")
+  torneoComoB         TorneoPelea[]       @relation("torneoB")
+
   @@index([level])
   @@index([isBot, level])
   @@index([masterId])
@@ -316,4 +320,54 @@ model Podio {
 model DiaCerrado {
   dia       String   @id
   cerradoEn DateTime @default(now())
+}
+
+model TorneoInscripcion {
+  /// El dia en que se juega, "YYYY-MM-DD", no en el que se inscribio.
+  dia       String
+  bruteId   String
+  brute     Brute    @relation(fields: [bruteId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([dia, bruteId])
+  @@index([bruteId])
+}
+
+/// Un dia ya resuelto. Es tambien el cerrojo de quien lo resuelve.
+model Torneo {
+  dia            String        @id
+  seed           Int
+  /// Cero: falto gente y ese dia no hubo.
+  rondas         Int
+  rondasAvisadas Int           @default(0)
+  createdAt      DateTime      @default(now())
+  peleas         TorneoPelea[]
+}
+
+/// Se guarda entera a medianoche: nada de aqui se ensena antes de `visibleDesde`.
+model TorneoPelea {
+  id            String   @id @default(cuid())
+  dia           String
+  torneo        Torneo   @relation(fields: [dia], references: [dia], onDelete: Cascade)
+  ronda         Int
+  puesto        Int
+  esFinal       Boolean  @default(false)
+  bruteAId      String?
+  bruteA        Brute?   @relation("torneoA", fields: [bruteAId], references: [id], onDelete: SetNull)
+  bruteBId      String?
+  bruteB        Brute?   @relation("torneoB", fields: [bruteBId], references: [id], onDelete: SetNull)
+  snapshotA     Json
+  /// Nulo: pase directo.
+  snapshotB     Json?
+  /// "A" o "B".
+  gana          String
+  seed          Int?
+  engineVersion Int
+  log           Json?
+  visibleDesde  DateTime
+
+  @@unique([dia, ronda, puesto])
+  @@index([esFinal, visibleDesde])
+  @@index([bruteAId])
+  @@index([bruteBId])
 }

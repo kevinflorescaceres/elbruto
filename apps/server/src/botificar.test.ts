@@ -46,6 +46,20 @@ describe('botificar', () => {
     }
   });
 
+  it('los quita del torneo, sin tocar a los demas inscritos', async () => {
+    const browser = new Browser(app);
+    const [a, b] = [await newFighter(browser, 'Botf'), await newFighter(browser, 'Botg')];
+    const brutes = await prisma.brute.findMany({ where: { slug: { in: [a, b] } } });
+    await prisma.torneoInscripcion.createMany({
+      data: brutes.flatMap(({ id }) =>
+        ['2026-07-15', '2026-07-16'].map((dia) => ({ dia, bruteId: id })),
+      ),
+    });
+    await botificar([a]);
+    const quedan = await prisma.torneoInscripcion.findMany({ include: { brute: true } });
+    expect(quedan.map((i) => i.brute.slug)).toEqual([b, b]);
+  });
+
   it('no cambia ninguno si algun slug no existe', async () => {
     const a = await newFighter(new Browser(app), 'Botc');
 
