@@ -10,8 +10,8 @@ Las reglas vigentes (motor 9). `combate.md` manda sobre la sección 6 de `plan.m
 las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se probó antes: `docs/historia-motores.md`,
 **solo si vas a cambiar o deshacer una regla**. Al subir de motor, la historia va ahí, no aquí.
 
-- **Vida** `floor(50 + resistencia*5 + nivel*4 + max(0, nivel-10)*4)`. Desde el nivel 11 las peleas se alargan a
-  propósito (motor 9), para que se usen varias armas.
+- **Vida** `floor(50 + resistencia*(7,5 − 25/(nivel+9)) + nivel*(4 + 0,03*nivel))`: curva, sin tramos. Las peleas se
+  alargan al subir a propósito (motor 9), para que se usen varias armas.
 - **Intervalo** `round(intervalo*100 / (10 + velocidad))`, con un ±18% de azar. Sin ese
   azar, dos peleones iguales alternan en lockstep y nunca encadenan dos acciones.
 - **Combos**: hasta 3 impactos, cada uno al 70% del **anterior** (no de la base), con probabilidad
@@ -48,7 +48,8 @@ las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se
 - **Manejo de armas** (motor 9, `Brute.manejo`): partida (al azar por defecto), rotación (0 / 14 / 30) y puños. Al rotar, largas y pesadas
   caen (`soltada`) y las demás se guardan. Se saca y se ataca en el mismo turno, ×1,3. `aPunos` separa ir a puños
   por elección de haberse quedado sin arma.
-- **Cada arma da puntos** de su clase (`PUNTO_DE_ARMA`, `puntosDeArma`): 1 las dos primeras, 2 desde la tercera, que
+- **Cada arma da puntos** a la estadística que elija su dueño (`puntosDeArma`; `applyLevelUpOption` falla sin ella; quien
+  crece sin jugador la sortea, `aplicarAlAzar`, y `growBot` prueba las cuatro): 1 las dos primeras, 2 desde la tercera, que
   además se ofrece la mitad (peso 17). De las mañas
   que tiene lleva prendidas las que caben (`manasActivas`, `cupoDeManas`: 3, 4 desde el nivel 25, 5 desde el 50). Con el
   cupo lleno salen la mitad (peso 17). Lo que se ofrece no mira cuáles están apagadas: apagar una volvería a tirar.
@@ -61,7 +62,7 @@ las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se
 - **Seguidilla** (`flurry`, id `zurriagazo`) ataca tres veces seguidas con `attack()`, cada una con su esquiva, combo
   y contra; para si alguien cae. El cliente da un segundo a cada ataque del turno (`repartirTiempo`), así que la
   tanda dura tres.
-- **Zancadilla** (id `desjarrete`): el rival pierde el turno y el arma, y recibe una patada: un impacto a puños, sin
+- **Zancadilla** (id `desjarrete`): el rival pierde el turno y el arma, y recibe una patada ×2: un impacto a puños, sin
   combo, con `suelto` en `resolveAttack`: no se esquiva ni admite contraataque (sí se para). El arma de quien patea
   sigue en la mano y no se gasta.
 - **2v2** (`simulateTeams`): el mismo nucleo (`run`) que el 1v1, con ids `A0 A1 B0 B1` y bichos
@@ -80,7 +81,7 @@ le da a uno el elemento y al otro los 3 puntos de estadística que siempre se of
 nivel (`frenteAPuntos`, a niveles 3, 5, 8, 10 y 20). El 50% es una elección justa; la banda es [35, 65].
 La tabla de "quien lo tiene contra quien no" sale sesgada: quien tiene más elementos tiene menos
 estadísticas, y casi todo cae por debajo del 50%. Frente a 3 puntos (motor 9), las armas de mano quedan en
-38-50% a nivel 10-20 y las arrojadizas en 55-59%.
+43-50% a nivel 10-20 y las arrojadizas en 51-55%.
 
 **Veredicto (v3):** sale con 1 si una elección frente a 3 puntos, una categoría de arma, el tope de turnos o el
 lado A (1v1 y 2v2) salen de su banda. La tabla sesgada se imprime pero no cuenta, y la sensación (niveles 1 a

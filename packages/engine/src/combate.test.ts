@@ -105,7 +105,7 @@ group('equilibrio', () => {
   it('ninguna categoria de arma domina ni es inutil a nivel 1', () => {
     // Cara a cara entre categorias distintas. Medir "tener arma contra no
     // tenerla" daria 86% para todas: eso mide arma > mania, no dominancia.
-    for (const [cat, fila] of porCategoria(1500)) {
+    for (const [cat, fila] of porCategoria(8000)) {
       if (fila.con < 60) continue;
       const tasa = (fila.gana / fila.con) * 100;
       if (tasa > 60 || tasa < 40) {
@@ -250,6 +250,27 @@ group('manas de disparo (motor 5)', () => {
       }
     }
     expect(aPunos).toBeGreaterThan(0);
+  });
+
+  it('la patada pega el doble que un golpe a punos', () => {
+    const danos = { patada: [] as number[], puno: [] as number[] };
+    for (let seed = 0; seed < 400; seed++) {
+      const a = { ...createBrute('Pateador'), weapons: [], skills: ['desjarrete'], pets: [] };
+      const b = { ...createBrute('Pateado'), weapons: [], skills: [], pets: [] };
+      const { log } = simulate(a, b, seed);
+      log.forEach((e, i) => {
+        // Solo el primer impacto de cada ataque: los del combo pegan menos.
+        const dano = log[i + 2];
+        if (e.type !== 'attack' || e.id !== 'A' || log[i + 1]?.type !== 'hit') return;
+        if (dano?.type !== 'damage') return;
+        const antes = log.slice(0, i).filter((x) => x.type !== 'move');
+        danos[antes.at(-1)?.type === 'skill' ? 'patada' : 'puno'].push(dano.amount);
+      });
+    }
+    const media = (xs: number[]): number => xs.reduce((x, y) => x + y, 0) / xs.length;
+    expect(danos.patada.length).toBeGreaterThan(200);
+    expect(media(danos.patada) / media(danos.puno)).toBeCloseTo(2, 0);
+    expect(media(danos.patada) / media(danos.puno)).toBeGreaterThan(1.8);
   });
 
   it('Desjarrete es una patada: un solo impacto a punos, y el arma en mano ni se gasta', () => {

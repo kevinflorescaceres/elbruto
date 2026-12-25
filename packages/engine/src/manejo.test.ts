@@ -5,6 +5,8 @@ import {
   createBrute,
   maxHpFor,
   normalizarManejo,
+  STATS,
+  vidaPorAguante,
 } from './brute.js';
 import { simulate, simulateTeams } from './simulate.js';
 import { validateLog } from './validate.js';
@@ -63,7 +65,7 @@ describe('armas en casa', () => {
 
   it('un arma nueva se lleva sin tocar nada', () => {
     const sin = { ...b, manejo: { enCasa: ['chaira'] } };
-    const subido = applyLevelUpOption(sin, { type: 'weapon', id: 'vara' });
+    const subido = applyLevelUpOption(sin, { type: 'weapon', id: 'vara' }, 'speed');
     expect(armasQueLleva(subido)).toEqual(['verduguillo', 'cascote', 'vara']);
   });
 });
@@ -250,16 +252,25 @@ describe('sorpresa al sacar un arma (motor 9)', () => {
 });
 
 describe('el punto de cada arma (motor 9)', () => {
-  it('elegirla suma uno a la estadistica de su clase', () => {
+  it('elegirla suma uno a la estadistica que se elija, sea del tipo que sea', () => {
     const b = conArmas('Punto', []);
-    const con = applyLevelUpOption(b, { type: 'weapon', id: 'chaira' });
-    expect(con).toMatchObject({ weapons: ['chaira'], speed: b.speed + 1, strength: b.strength });
+    for (const punto of STATS) {
+      const con = applyLevelUpOption(b, { type: 'weapon', id: 'chaira' }, punto);
+      expect(con).toEqual({ ...b, weapons: ['chaira'], [punto]: b[punto] + 1 });
+    }
+  });
+
+  it('sin decir donde van los puntos, falla', () => {
+    const b = conArmas('Punto', []);
+    expect(() => applyLevelUpOption(b, { type: 'weapon', id: 'chaira' })).toThrow();
   });
 
   it('desde la tercera suma dos', () => {
     const puntos = (tiene: string[]): number => {
       const b = conArmas('Punto', tiene);
-      return applyLevelUpOption(b, { type: 'weapon', id: 'tranca' }).strength - b.strength;
+      return (
+        applyLevelUpOption(b, { type: 'weapon', id: 'tranca' }, 'strength').strength - b.strength
+      );
     };
     expect(puntos(['chaira'])).toBe(1);
     expect(puntos(['chaira', 'vara'])).toBe(2);
@@ -268,9 +279,23 @@ describe('el punto de cada arma (motor 9)', () => {
 });
 
 describe('la vida por nivel (motor 9)', () => {
-  it('sube 4 por nivel hasta el 10 y 8 desde el 11', () => {
+  it('a nivel 1 es la de siempre, y sube cada nivel sin saltos', () => {
     expect(maxHpFor(4, 1)).toBe(74);
-    expect(maxHpFor(4, 10) - maxHpFor(4, 9)).toBe(4);
-    expect(maxHpFor(4, 11) - maxHpFor(4, 10)).toBe(8);
+    let antes = maxHpFor(4, 2) - maxHpFor(4, 1);
+    for (let nivel = 3; nivel <= 100; nivel++) {
+      const sube = maxHpFor(4, nivel) - maxHpFor(4, nivel - 1);
+      expect(sube).toBeGreaterThanOrEqual(4);
+      // El redondeo mueve uno; un tramo nuevo moveria mas.
+      expect(Math.abs(sube - antes)).toBeLessThanOrEqual(1);
+      antes = sube;
+    }
+  });
+
+  it('cada punto de aguante da mas vida a mas nivel, cada vez menos', () => {
+    expect(vidaPorAguante(1)).toBe(5);
+    const [diez, veinte, cien] = [10, 20, 100].map(vidaPorAguante) as [number, number, number];
+    expect(diez).toBeGreaterThan(6);
+    expect(veinte - diez).toBeLessThan(diez - 5);
+    expect(cien).toBeLessThan(7.5);
   });
 });

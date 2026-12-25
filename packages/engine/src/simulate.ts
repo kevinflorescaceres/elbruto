@@ -45,7 +45,8 @@ import type {
 // largas y pesadas caen al suelo y las demas se guardan (antes se perdian todas), y
 // sacar un arma ya no gasta el turno: se saca y se ataca, y ese ataque pega x1,3. Todas
 // las armas se pueden lanzar si queda otra, y se rompen bastante mas. Cada arma trae un
-// punto de estadistica. La vida sube 5 mas por nivel desde el 11: peleas mas largas.
+// punto o dos, donde quiera su dueno. La vida sube mas a mas nivel, y con ella lo que da cada
+// punto de aguante: peleas mas largas. La patada de la Zancadilla pega el doble.
 // Las manas tienen cupo: 3, 4 desde el nivel 25 y 5 desde el 50.
 export const ENGINE_VERSION = 9;
 
@@ -57,6 +58,8 @@ const MAX_COMBO_CHANCE = 45;
 const COMBO_FALLOFF = 0.7;
 /** Lanzar un arma de mano: un golpe de mas peso a cambio de quedarse sin ella. */
 const LANZAR_ARMA_DE_MANO = 1.25;
+/** La patada de la Zancadilla, sobre un golpe a punos (motor 9): con x1 no valia un nivel. */
+const PATADA = 2;
 /** Sacar un arma pilla al rival por sorpresa: ese ataque pega mas (motor 9). */
 const SORPRESA = 1.3;
 /** Peso de cambiar de arma con una en la mano, frente a 60 de atacar (motor 9). */
@@ -788,7 +791,7 @@ function useSkill(state: State, actor: Combatant): void {
       // contraataque por reflejos la mana quedaba por debajo del 35% a nivel 3.
       resolveAttack(state, actor, target, FISTS, {
         allowCounter: false,
-        multiplier: 1,
+        multiplier: PATADA,
         suelto: true,
       });
       break;

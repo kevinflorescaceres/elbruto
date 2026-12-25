@@ -600,7 +600,8 @@ export const QUE_HACE: Record<(typeof ESTADISTICAS)[number][1], { corto: string;
   {
     endurance: {
       corto: 'más vida',
-      largo: 'Más vida: cada punto suma 5. Los bichos se pagan en Aguante.',
+      largo:
+        'Más vida: cada punto suma 5 al principio, y un poco más mientras más nivel tienes. Los bichos se pagan en Aguante.',
     },
     strength: {
       corto: 'más daño y paras más golpes',

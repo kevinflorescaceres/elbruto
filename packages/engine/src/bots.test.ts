@@ -22,7 +22,7 @@ describe('growBot', () => {
     // Mismo nombre, mismas opciones en cada nivel: solo cambia quien elige.
     let gana = 0;
     let total = 0;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 80; i++) {
       const nombre = `comparado ${i}`;
       const listo = bot(nombre, 10);
       const azar = growTo(createBrute(nombre), 10, mulberry32(hashString(`azar:${nombre}`)));
@@ -36,7 +36,8 @@ describe('growBot', () => {
     // Era > 0.55 con el motor 4, cuando 3 puntos de estadistica valian mas que
     // casi cualquier arma o mana y elegir bien era elegir siempre los puntos.
     // Con el motor 5 las dos opciones de cada nivel valen parecido (ver
-    // `frenteAPuntos` en `pnpm balance`), y elegir con cabeza da poco: 0.51.
+    // `frenteAPuntos` en `pnpm balance`), y elegir con cabeza da poco: 0.51. Con el 9 tambien
+    // eligen donde van los puntos del arma: 0.56 (medido con 500 bots; con 12 salia de 0.49 a 0.6).
     // Lo que se protege es que el bot no elija PEOR que una moneda.
     expect(gana / total).toBeGreaterThan(0.5);
   });

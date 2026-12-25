@@ -3,6 +3,7 @@
  * proyecto, no datos de nadie: se ajustan las constantes hasta entrar en rango.
  */
 import {
+  aplicarAlAzar,
   applyLevelUpOption,
   createBrute,
   entregarArma,
@@ -257,7 +258,7 @@ export function porCategoria(
 }
 
 const armado = (brute: Brute, rng: Rng): Brute =>
-  applyLevelUpOption({ ...brute, weapons: [] }, { type: 'weapon', id: pick(rng, WEAPONS).id });
+  aplicarAlAzar({ ...brute, weapons: [] }, { type: 'weapon', id: pick(rng, WEAPONS).id }, rng);
 
 const categoriaDe = (id: string | undefined): string | undefined =>
   id === undefined ? undefined : WEAPONS.find((w) => w.id === id)?.category;
@@ -291,8 +292,8 @@ export function crecerEligiendo(brute: Brute, nivel: number, rng: Rng, porcentaj
     // La primera opcion siempre es de puntos; la segunda puede ser un elemento.
     const [puntos, otra] = rollLevelUpOptions(next);
     const coge = randInt(rng, 1, 100) <= porcentaje && !leSobra(next, otra);
-    next = applyLevelUpOption(next, coge ? otra : puntos);
-    next = entregarArma({ ...next, level: next.level + 1 });
+    next = aplicarAlAzar(next, coge ? otra : puntos, rng);
+    next = entregarArma({ ...next, level: next.level + 1 }, pick(rng, STATS));
   }
   return next;
 }
@@ -331,7 +332,7 @@ export function frenteAPuntos(
       // Un bicho que no puede pagar no se le ofrece: medirlo seria medir una eleccion que no existe.
       if (opcion.type === 'pet' && !puedePagar(base, id)) continue;
       if (leSobra(base, opcion)) continue;
-      const con = applyLevelUpOption(base, opcion);
+      const con = aplicarAlAzar(base, opcion, rng);
       const sin = applyLevelUpOption(base, puntosAlAzar(rng));
       // Lado alterno: el lado A no lleva ventaja, pero asi ni se plantea.
       const aLaIzquierda = i % 2 === 0;
@@ -390,7 +391,7 @@ export function frenteAPuntosEnCampo(combates: number, nivel: number): Map<strin
       // Un bicho que no puede pagar no se le ofrece: medirlo seria medir una eleccion que no existe.
       if (opcion.type === 'pet' && !puedePagar(base, id)) continue;
       if (leSobra(base, opcion)) continue;
-      const con = applyLevelUpOption(base, opcion);
+      const con = aplicarAlAzar(base, opcion, rng);
       const sin = applyLevelUpOption(base, puntosAlAzar(rng));
       const rival = growTo(createBrute(`campo-rival-${nivel}-${i}`), nivel, rng);
       const semilla = randInt(rng, 0, 2 ** 30);
@@ -473,8 +474,8 @@ export function porEstrategia(combates: number, nivel: number): Map<string, numb
       while (yo.level < nivel) {
         const [puntos, otra] = rollLevelUpOptions(yo);
         const coge = busca.includes(otra.type) && !leSobra(yo, otra);
-        yo = applyLevelUpOption(yo, coge ? otra : puntos);
-        yo = entregarArma({ ...yo, level: yo.level + 1 });
+        yo = aplicarAlAzar(yo, coge ? otra : puntos, rng);
+        yo = entregarArma({ ...yo, level: yo.level + 1 }, pick(rng, STATS));
       }
       const rival = growTo(createBrute(`plan-rival-${i}`), nivel, rng);
       if (gana(yo, rival, randInt(rng, 0, 2 ** 30), i % 2 === 0)) ganados += 1;

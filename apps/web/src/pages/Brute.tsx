@@ -57,6 +57,7 @@ import {
   useManejo,
 } from '../manejo.js';
 import { EstrenarRopa } from '../EstrenarRopa.js';
+import { RepartirPuntos } from '../RepartirPuntos.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
 
@@ -807,6 +808,7 @@ export function BrutePage() {
               />
               <EstadisticasEnCombate brute={b} explicadas />
             </div>
+            {mine && b.puntosPorRepartir > 0 && <RepartirPuntos brute={b} />}
           </section>
 
           <section className="ficha-xp" aria-labelledby="xp-titulo">

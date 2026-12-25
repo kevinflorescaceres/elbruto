@@ -22,8 +22,10 @@ import {
   normalizarManejo,
   outfitPending,
   puedeAtacar,
+  puntuarArma,
   rollLevelUpOptions,
   simulate,
+  STATS,
   xpPorPelea,
   type Brute,
   type LevelUpOption,
@@ -43,6 +45,7 @@ import {
   type Reclutas,
   opponentsQuery,
   outfitBody,
+  puntosBody,
   reportBody,
   startFightBody,
 } from '@camorra/shared';
@@ -164,7 +167,7 @@ export async function loadOwnBrute(request: FastifyRequest, slug: string) {
 const parseOptions = (value: unknown): [LevelUpOption, LevelUpOption] =>
   z.tuple([levelUpOptionSchema, levelUpOptionSchema]).parse(value);
 
-/** Lo que cambia una mejora o un arma recibida, para guardarlo. */
+/** Lo que cambia una mejora, para guardarlo. */
 const fuerzaYEquipo = ({
   endurance,
   strength,
@@ -649,8 +652,8 @@ export function registerRoutes(
           lastFightDay: today,
           // Al subir de nivel toca otro rival del dia: `rivalDeHoy` lo elige sin repetir a este.
           rivalDia: grown.levelsGained > 0 ? null : undefined,
-          // El arma por sorpresa del nivel 3 entra ya, con sus puntos.
-          ...(grown.arma !== null && fuerzaYEquipo(grown.brute)),
+          // El arma por sorpresa del nivel 3 entra ya; sus puntos, al elegir la mejora.
+          ...(grown.arma !== null && { weapons: grown.brute.weapons }),
           ...rachas.a,
         },
       });
@@ -708,7 +711,7 @@ export function registerRoutes(
 
   app.post('/api/brutes/:slug/level-up', async (request) => {
     const { slug } = slugParams.parse(request.params);
-    const { choiceIndex, armaIndex } = levelUpBody.parse(request.body);
+    const { choiceIndex, armaIndex, puntoArma, puntoMejora } = levelUpBody.parse(request.body);
     await loadOwnBrute(request, slug);
 
     return prisma.$transaction(async (tx) => {
@@ -719,18 +722,28 @@ export function registerRoutes(
       if (row.levelUpChoice.dejarManas)
         throw new HttpError(409, 'Antes tienes que elegir qué mañas se quedan. Recarga la página.');
 
-      const { armas } = row.levelUpChoice;
+      const { armas, recibida } = row.levelUpChoice;
       const arma = armaIndex === undefined ? undefined : armas[armaIndex];
       // Tambien una pagina abierta de antes de que hubiera armas que elegir.
       if (armas.length > 0 && arma === undefined)
         throw new HttpError(400, 'Falta elegir el arma. Recarga la página y vuelve a probar.');
 
       const chosen = parseOptions(row.levelUpChoice.options)[choiceIndex];
+      const deArma = arma !== undefined || recibida !== null;
+      if ((deArma && puntoArma === undefined) || (chosen.type === 'weapon' && !puntoMejora))
+        throw new HttpError(400, 'Falta elegir qué sube el arma. Recarga la página.');
+
       const brute = toEngineBrute(row);
       // Primero el arma: si la mejora es otra, cuenta como una mas y trae los puntos que toca.
       const armado =
-        arma === undefined ? brute : applyLevelUpOption(brute, { type: 'weapon', id: arma });
-      const updated = applyLevelUpOption(armado, chosen);
+        puntoArma === undefined
+          ? brute
+          : arma !== undefined
+            ? applyLevelUpOption(brute, { type: 'weapon', id: arma }, puntoArma)
+            : recibida !== null
+              ? puntuarArma(brute, recibida, puntoArma)
+              : brute;
+      const updated = applyLevelUpOption(armado, chosen, puntoMejora);
 
       await tx.levelUpChoice.delete({ where: { id: row.levelUpChoice.id } });
       const saved = await tx.brute.update({
@@ -773,6 +786,35 @@ export function registerRoutes(
       });
       return { brute: rowToProfile(saved) };
     });
+  });
+
+  // --- Puntos: los de las armas que ya tenia al salir el motor 9 ---
+
+  app.post('/api/brutes/:slug/puntos', async (request) => {
+    const { slug } = slugParams.parse(request.params);
+    const reparto = puntosBody.parse(request.body);
+    const { id, puntosPorRepartir } = await loadOwnBrute(request, slug);
+    if (puntosPorRepartir === 0) throw new HttpError(409, 'Este peleón ya repartió sus puntos');
+    const total = STATS.reduce((suma, stat) => suma + reparto[stat], 0);
+    if (total !== puntosPorRepartir) throw new HttpError(400, 'Reparte todos los puntos');
+
+    // De una sola vez y solo si siguen ahi: dos pestanas no los cobran dos veces.
+    const { count } = await prisma.brute.updateMany({
+      where: { id, puntosPorRepartir: total },
+      data: {
+        puntosPorRepartir: 0,
+        endurance: { increment: reparto.endurance },
+        strength: { increment: reparto.strength },
+        agility: { increment: reparto.agility },
+        speed: { increment: reparto.speed },
+      },
+    });
+    if (count === 0) throw new HttpError(409, 'Este peleón ya repartió sus puntos');
+    return {
+      brute: rowToProfile(
+        await prisma.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude }),
+      ),
+    };
   });
 
   // --- Atuendos: la eleccion unica de los peleones de antes ---

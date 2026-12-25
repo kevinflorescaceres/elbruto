@@ -67,7 +67,7 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'nuevo',
             sujeto: 'Puntos con cada arma',
             texto:
-              'cada arma también te da puntos: 1 las dos primeras y 2 de la tercera en adelante. Las ligeras dan Ritmo, las medias y las pesadas Fuerza, las largas Aguante y las de tirar Reflejos. Las que ya tenías también cuentan.',
+              'cada arma también te da puntos: 1 las dos primeras y 2 de la tercera en adelante. Tú eliges si suben Aguante, Fuerza, Reflejos o Ritmo. Las que ya tenías también cuentan: reparte sus puntos en la ficha, bajo las cifras.',
           },
           {
             tipo: 'nuevo',
@@ -117,6 +117,7 @@ export const NOVEDADES: readonly Novedad[] = [
           },
           { tipo: 'cambio', sujeto: 'Mano Zurda y Callo Viejo', texto: 'bajan de 15 a 12\u00a0%.' },
           { tipo: 'cambio', sujeto: 'Segundo aire', texto: 'da 8 de Ritmo. Antes, 12.' },
+          { tipo: 'cambio', sujeto: 'Zancadilla', texto: 'la patada pega el doble.' },
         ],
       },
       {
@@ -126,7 +127,12 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'cambio',
             sujeto: 'Vida',
             texto:
-              'todos tienen más. Desde el nivel 11 sube el doble por nivel, para que las peleas largas den tiempo a usar varias armas.',
+              'todos tienen más, y sube más mientras más nivel tienes, para que las peleas den tiempo a usar varias armas.',
+          },
+          {
+            tipo: 'cambio',
+            sujeto: 'Aguante',
+            texto: 'cada punto da más vida mientras más nivel tienes. Antes siempre eran 5.',
           },
           {
             tipo: 'cambio',

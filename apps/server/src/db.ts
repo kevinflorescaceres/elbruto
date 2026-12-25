@@ -135,6 +135,7 @@ export function toProfile(
     fightsLeftToday: number;
     pendingLevelUp: boolean;
     pendingManas?: boolean;
+    puntosPorRepartir?: number;
     rank?: number | null;
     racha: number | null;
     rachas: DetalleRachas | null;
@@ -165,6 +166,7 @@ export function toProfile(
     rank: extra.rank ?? null,
     ...extra,
     pendingManas: extra.pendingManas ?? false,
+    puntosPorRepartir: extra.puntosPorRepartir ?? 0,
   };
 }
 
@@ -197,6 +199,7 @@ export function rowToProfile(
     fightsLeftToday: fightsLeftToday(row, pupils),
     pendingLevelUp: row.levelUpChoice != null,
     pendingManas: row.levelUpChoice?.dejarManas === true,
+    puntosPorRepartir: row.puntosPorRepartir,
     rank: opciones.rank ?? null,
     racha: row.isBot ? null : row.racha,
     rachas: opciones.rachas ?? null,

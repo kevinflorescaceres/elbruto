@@ -131,7 +131,7 @@ export function ComoSeJuegaPage() {
             </li>
             <li>
               Cada arma también te da puntos: {puntosDeArma({ weapons: [] })} las dos primeras y{' '}
-              {puntosDeArma({ weapons: ['', ''] })} de la tercera en adelante.
+              {puntosDeArma({ weapons: ['', ''] })} de la tercera en adelante. Tú eliges qué sube.
             </li>
           </ul>
           <h3>¿Tengo que usar todas mis armas?</h3>

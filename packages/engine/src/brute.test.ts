@@ -12,6 +12,7 @@ import {
   manasActivas,
   normalizarManejo,
   optionKey,
+  puntuarArma,
   rollLevelUpOptions,
   slugify,
   STATS,
@@ -88,7 +89,7 @@ describe('rollLevelUpOptions', () => {
             expect(getPet(option.id).enduranceCost).toBeLessThanOrEqual(aguanteLibre(brute));
           }
         }
-        brute = applyLevelUpOption(brute, rng() < 0.5 ? a : b);
+        brute = applyLevelUpOption(brute, rng() < 0.5 ? a : b, 'strength');
         brute = { ...brute, level: brute.level + 1 };
       }
     }
@@ -244,13 +245,16 @@ describe('armas que se entregan (motor 9)', () => {
     expect(armaSorpresa(deNivel('Garbanzo', 5))).toBeNull();
   });
 
-  it('addXp entrega el arma al llegar a nivel 3, con su punto, y la dice', () => {
+  it('addXp entrega el arma al llegar a nivel 3, sin repartir su punto, y la dice', () => {
     const b = { ...deNivel('Garbanzo', 2), xp: xpForLevel(2) - 1 };
     const sube = addXp(b, 1);
     expect(sube.arma).toBe(armaSorpresa({ ...b, level: 3 }));
     expect(sube.brute.weapons).toEqual([sube.arma]);
     const suma = (x: Brute) => STATS.reduce((s, k) => s + x[k], 0);
-    expect(suma(sube.brute)).toBe(suma(b) + 1);
+    // Donde va lo elige su dueno, con la mejora.
+    expect(suma(sube.brute)).toBe(suma(b));
+    const puesto = puntuarArma(sube.brute, sube.arma ?? '', 'agility');
+    expect(puesto).toEqual({ ...sube.brute, agility: b.agility + 1 });
     expect(addXp(b, 0).arma).toBeNull();
     // La de nivel 5 la elige el jugador.
     const cinco = addXp({ ...deNivel('Garbanzo', 4), xp: xpForLevel(4) }, 0);

@@ -41,10 +41,83 @@ async function conSubida(
 test('a nivel 3 la pantalla enseña el arma que le tocó', async ({ page }) => {
   const slug = await conSubida(page, 3, ['porra'], { recibida: 'porra' });
   await expect(page.getByRole('heading', { name: 'Te ha tocado un arma: Porra' })).toBeVisible();
-  await expect(page.getByText('+1 de Fuerza, ya sumado')).toBeVisible();
-  await page.getByRole('button', { name: /^\+3 de Fuerza/ }).click();
+  const punto = page.getByRole('group', { name: 'Porra de Corchete: elige dónde va su punto' });
+  const mejoras = page.getByRole('group', { name: 'Elige una mejora' });
+  await mejoras.getByRole('button', { name: /^\+3 de Fuerza/ }).click();
+  await expect(page.getByText('Falta elegir qué sube con Porra de Corchete.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Quedarme con/ })).toBeDisabled();
+  // Al elegirla, la mejora de al lado se cuenta desde ahi.
+  await punto.getByRole('button', { name: /^Fuerza 3 → 4/ }).click();
+  await expect(mejoras).toContainText('Fuerza 4 → 7');
+  await punto.getByRole('button', { name: /^Ritmo 3 → 4/ }).click();
+  await expect(mejoras).toContainText('Fuerza 3 → 6');
   await page.getByRole('button', { name: 'Quedarme con +3 de Fuerza' }).click();
   await expect(page).toHaveURL(new RegExp(`/b/${slug}$`));
+  const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+  expect(ahora).toMatchObject({ weapons: ['porra'], strength: 6, speed: 4 });
+});
+
+test('si la mejora también es un arma, cada una elige lo suyo', async ({ page }) => {
+  const slug = await conSubida(page, 5, ['porra'], { armas: ['chaira', 'tranca'] });
+  await page
+    .getByRole('group', { name: 'Elige un arma' })
+    .getByRole('button', { name: /Tranca/ })
+    .click();
+  await page
+    .getByRole('group', { name: /^Tranca de Portón: elige dónde va su punto/ })
+    .getByRole('button', { name: /^Aguante/ })
+    .click();
+  await page
+    .getByRole('group', { name: 'Elige una mejora' })
+    .getByRole('button', { name: /Camote/ })
+    .click();
+  // La tercera trae dos puntos.
+  await expect(page.getByText('Falta elegir qué sube con Camote.')).toBeVisible();
+  await page
+    .getByRole('group', { name: /^Camote: elige dónde van sus 2 puntos/ })
+    .getByRole('button', { name: /^Reflejos 3 → 5/ })
+    .click();
+  await page.getByRole('button', { name: 'Quedarme con Tranca de Portón y Camote' }).click();
+  await expect(page).toHaveURL(new RegExp(`/b/${slug}$`));
+  const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+  expect(ahora).toMatchObject({ endurance: 4, strength: 3, agility: 5, speed: 3 });
+  expect(ahora.weapons).toEqual(['porra', 'tranca', 'cascote']);
+});
+
+test('los puntos de las armas de antes se reparten en la ficha, una vez', async ({ page }) => {
+  const slug = await conSubida(page, 4, ['porra', 'chaira', 'vara'], {});
+  await prisma.brute.update({
+    where: { slug },
+    data: { puntosPorRepartir: 4, levelUpChoice: { delete: true } },
+  });
+  await page.goto(`/b/${slug}`);
+  await expect(page.getByText('Tienes 4 puntos por repartir.')).toBeVisible();
+  await page.getByRole('button', { name: 'Repartir puntos' }).click();
+  const hoja = page.getByRole('dialog', { name: 'Repartir puntos' });
+  const guardar = hoja.getByRole('button', { name: 'Guardar' });
+  const ritmo = hoja.getByRole('button', { name: 'Sumar 1 a Ritmo' });
+  await ritmo.click();
+  await ritmo.click();
+  await ritmo.click();
+  await hoja.getByRole('button', { name: 'Quitar 1 de Ritmo' }).click();
+  await hoja.getByRole('button', { name: 'Sumar 1 a Aguante' }).click();
+  await expect(hoja.getByText('Queda 1 por repartir.')).toBeVisible();
+  await expect(guardar).toBeDisabled();
+  await hoja.getByRole('button', { name: 'Sumar 1 a Fuerza' }).click();
+  await expect(hoja.getByText('Listo, están todos.')).toBeVisible();
+  // Sin puntos libres, sumar mas no hace nada.
+  await ritmo.click({ force: true });
+  await guardar.click();
+  await expect(hoja).toBeHidden();
+  await expect(page.getByText(/por repartir/)).toHaveCount(0);
+  const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+  expect(ahora).toMatchObject({
+    endurance: 4,
+    strength: 4,
+    agility: 3,
+    speed: 5,
+    puntosPorRepartir: 0,
+  });
 });
 
 test('a nivel 5 se elige arma y mejora, y no se confirma sin las dos', async ({ page }) => {
@@ -58,10 +131,14 @@ test('a nivel 5 se elige arma y mejora, y no se confirma sin las dos', async ({ 
   await expect(page.getByRole('button', { name: /^Quedarme con/ })).toBeDisabled();
   await expect(mejoras).toContainText('Fuerza 3 → 6');
   await armas.getByRole('button', { name: /Tranca/ }).click();
+  await page
+    .getByRole('group', { name: /^Tranca de Portón: elige/ })
+    .getByRole('button', { name: /^Fuerza/ })
+    .click();
   // La Tranca ya suma uno: la mejora se cuenta desde ahi, y otra arma seria la tercera.
   await expect(mejoras).toContainText('Fuerza 4 → 7');
   await expect(page.locator('.tus-cifras')).toContainText('Fuerza 4');
-  await expect(mejoras).toContainText('+2 de Reflejos');
+  await expect(mejoras).toContainText('+2 a elegir');
   await page.getByRole('button', { name: 'Quedarme con Tranca de Portón y +3 de Fuerza' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/b/${slug}$`));

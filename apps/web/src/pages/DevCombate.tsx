@@ -41,6 +41,7 @@ function perfil(b: Brute): FightReplay['snapshotA'] {
     fightsLeftToday: 0,
     pendingLevelUp: false,
     pendingManas: false,
+    puntosPorRepartir: 0,
     pendingOutfit: false,
     nextResetAt: new Date(0).toISOString(),
     rank: null,

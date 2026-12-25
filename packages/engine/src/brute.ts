@@ -1,5 +1,5 @@
 /** Creacion de luchadores y progresion. Todo puro y derivado del nombre (PLAN.md §6). */
-import { FISTS, getWeapon, PUNTO_DE_ARMA, PETS, SKILLS, WEAPONS } from './catalog.js';
+import { FISTS, getWeapon, PETS, SKILLS, WEAPONS } from './catalog.js';
 import { hashString, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
 import type {
   Appearance,
@@ -90,21 +90,19 @@ export function chooseOutfit(
 
 export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 'clothColor2');
 
+/** Vida que da cada punto de aguante: 5 a nivel 1, 6,2 al 10, 6,6 al 20, y se aplana sin llegar a 7,5. */
+export const vidaPorAguante = (level: number): number => 7.5 - 25 / (level + 9);
+
 /**
- * Vida maxima (COMBATE.md §4.1). El termino por nivel sube la vida en paralelo
- * al dano, para que los combates no se acorten al subir de nivel. Base 40 y 5
- * por aguante (motor 8; era 30 + 6): a nivel 1 un punto de aguante valia el
- * triple que uno de agilidad. Las dos rectas se cruzan en aguante 10, asi que
- * arriba cambia poco. Con 2 o 2,5 por nivel los combates se quedaban cortos
- * desde el nivel 10 (`duracionObjetivo`).
+ * Vida maxima (COMBATE.md §4.1). El termino por nivel sube la vida en paralelo al dano y algo
+ * mas (motor 9): las peleas se alargan al subir, para que se usen varias armas. Cada punto de
+ * aguante vale mas a mas nivel: con 5 fijos se quedaba en la mitad de lo que daban los demas.
  *
- * Motor 9: 8 por nivel desde el 11, que las peleas deben alargarse al subir y en una larga
- * hacen falta varias armas. Y base 50 y 4 por nivel hasta el 10 (eran 40 y 3): con un arma
- * garantizada a nivel 3 y otra a nivel 5, las de nivel 3 a 10 se quedaban en 11 acciones. Va
- * en la base, y no solo desde el 3, para no agrandar el salto entre el 2 y el 3.
+ * Una curva y no tramos, para que ningun nivel de un salto. Sin potencias: `Math.pow` puede
+ * variar entre navegadores, y la web ensena la misma cifra que calcula el servidor.
  */
 export const maxHpFor = (endurance: number, level: number): number =>
-  Math.floor(50 + endurance * 5 + level * 4 + Math.max(0, level - 10) * 4);
+  Math.floor(50 + endurance * vidaPorAguante(level) + level * (4 + 0.03 * level));
 
 /**
  * XP para pasar de `level` al siguiente, por tramos. El primero sale en dos o tres
@@ -305,9 +303,19 @@ export function dejarManas(brute: Brute, quedan: readonly string[]): Brute | nul
   return { ...next, manejo: armas };
 }
 
-/** Los puntos que trae la siguiente arma: uno las dos primeras, dos desde la tercera (motor 9). */
+/**
+ * Los puntos que trae la siguiente arma: uno las dos primeras, dos desde la tercera (motor 9).
+ * Van juntos a la estadistica que elija su dueno. Sin ellos, cada arma costaba 3 puntos enteros
+ * y quien cogia armas perdia siempre: solo se empuna una a la vez.
+ */
 export const puntosDeArma = ({ weapons }: Pick<Brute, 'weapons'>): 1 | 2 =>
   weapons.length >= 2 ? 2 : 1;
+
+/** Suma los puntos de un arma que ya lleva (la sorpresa del nivel 3) a la que elija su dueno. */
+export function puntuarArma(brute: Brute, id: string, punto: Stat): Brute {
+  const otras = brute.weapons.filter((w) => w !== id);
+  return { ...brute, [punto]: brute[punto] + puntosDeArma({ weapons: otras }) };
+}
 
 /** A que nivel toca un arma por sorpresa, y a cual se elige una de dos (motor 9). */
 export const NIVEL_ARMA_SORPRESA = 3;
@@ -361,9 +369,9 @@ export function armasAElegir(brute: Brute): [string, string] | null {
 }
 
 /** Quien crece sin jugador (bots y medidas) recibe la de este nivel; de las dos, la primera. */
-export function entregarArma(brute: Brute): Brute {
+export function entregarArma(brute: Brute, punto: Stat): Brute {
   const id = armaSorpresa(brute) ?? armasAElegir(brute)?.[0];
-  return id === undefined ? brute : applyLevelUpOption(brute, { type: 'weapon', id });
+  return id === undefined ? brute : applyLevelUpOption(brute, { type: 'weapon', id }, punto);
 }
 
 function rollOption(rng: Rng, brute: Brute, reservadas: readonly string[]): LevelUpOption {
@@ -469,17 +477,16 @@ export function normalizarManejo(
   };
 }
 
-/** Aplica una mejora. Devuelve un luchador nuevo, no muta el original. */
-export function applyLevelUpOption(brute: Brute, option: LevelUpOption): Brute {
+/**
+ * Aplica una mejora. Devuelve un luchador nuevo, no muta el original. `punto`: la estadistica
+ * que sube el arma, si la mejora es un arma. Sin ella falla: un arma sin sus puntos es otra
+ * eleccion, y las medidas saldrian mal sin avisar.
+ */
+export function applyLevelUpOption(brute: Brute, option: LevelUpOption, punto?: Stat): Brute {
   switch (option.type) {
-    case 'weapon': {
-      const punto = PUNTO_DE_ARMA[getWeapon(option.id).category];
-      return {
-        ...brute,
-        weapons: [...brute.weapons, option.id],
-        [punto]: brute[punto] + puntosDeArma(brute),
-      };
-    }
+    case 'weapon':
+      if (punto === undefined) throw new Error('Falta la estadistica que sube el arma');
+      return puntuarArma({ ...brute, weapons: [...brute.weapons, option.id] }, option.id, punto);
     case 'skill':
       return { ...brute, skills: [...brute.skills, option.id] };
     case 'pet':
@@ -498,7 +505,8 @@ export function applyLevelUpOption(brute: Brute, option: LevelUpOption): Brute {
  * el siguiente nivel en la proxima pelea. Asi un cambio de `xpForLevel` que
  * deje a alguien con XP de sobra no le hace saltarse mejoras.
  *
- * `arma`: la que recibe por sorpresa en ese nivel. El peleon devuelto ya la lleva.
+ * `arma`: la que recibe por sorpresa en ese nivel. El peleon devuelto ya la lleva, sin sus
+ * puntos: donde van lo elige su dueno con la mejora (`puntuarArma`).
  */
 export function addXp(
   brute: Brute,
@@ -509,11 +517,15 @@ export function addXp(
   const subido = { ...next, xp: next.xp - xpForLevel(next.level), level: next.level + 1 };
   const arma = armaSorpresa(subido);
   return {
-    brute: arma === null ? subido : applyLevelUpOption(subido, { type: 'weapon', id: arma }),
+    brute: arma === null ? subido : { ...subido, weapons: [...subido.weapons, arma] },
     levelsGained: 1,
     arma,
   };
 }
+
+/** Aplica la mejora con los puntos del arma, si lo es, donde caigan. */
+export const aplicarAlAzar = (brute: Brute, option: LevelUpOption, rng: Rng): Brute =>
+  applyLevelUpOption(brute, option, pick(rng, STATS));
 
 /**
  * Sube al luchador hasta `targetLevel` eligiendo una de las 2 opciones con `rng`.
@@ -526,8 +538,8 @@ export function growTo(brute: Brute, targetLevel: number, rng: Rng): Brute {
     const options = rollLevelUpOptions(next);
     const elegida = options[randInt(rng, 0, 1)] ?? options[0];
     const sobra = elegida.type === 'skill' && !cabeOtraMana(next);
-    next = applyLevelUpOption(next, sobra ? options[0] : elegida);
-    next = entregarArma({ ...next, level: next.level + 1 });
+    next = aplicarAlAzar(next, sobra ? options[0] : elegida, rng);
+    next = entregarArma({ ...next, level: next.level + 1 }, pick(rng, STATS));
   }
   return next;
 }

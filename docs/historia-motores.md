@@ -103,11 +103,22 @@ quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien c
   anterior; al azar, el 32%, y las victorias no cambian.
 - **2 puntos desde la tercera arma.** Con 1, la 4.ª y la 5.ª ganaban el 43-46% contra los 3 puntos; con 2, el 47-53%.
   Dar 2 con todas hundía a quien solo sube puntos (35% a nivel 20).
+- **Los puntos del arma, donde quiera el dueño.** Primero iban a la estadística de su clase (ligeras, Ritmo; medias y
+  pesadas, Fuerza; largas, Aguante; de tirar, Reflejos). Kevin no quiso atar una cifra a cada arma, y además torcía el
+  balance: buena parte de lo que ganaban las de tirar era su punto de Reflejos. Al elegirlo, frente a los 3 puntos pasan
+  del 55-59% al 51-55% a nivel 10-20, y las largas del 38-45% al 44-47%. Quien ya tenía armas reparte los suyos una vez
+  en la ficha (`puntosPorRepartir`), sin dejar de pelear.
 - **Peso desde la tercera**, de 10 a 17. Quitar la rebaja (35), antes de la entrega y de los 2 puntos, dejaba a quien
   coge siempre armas en el 32% a nivel 30.
 - **Puños, combo de 12 a 22.** Subir el daño a 7 u 8 acortaba el nivel 1 y los dejaba casi como un arma (45-48%).
 - **Vida**, de `40 + 3 por nivel` a `50 + 4` hasta el nivel 10. Con todos armados, las peleas de nivel 3 a 10 bajaban a
   11-12 acciones; ahora, 13-15. Va en la base de todos: solo desde el nivel 3 agrandaba el escalón con el 2.
+- **Vida, en curva.** Tres puntos de Aguante daban 9 puntos de victorias a nivel 10 y 6 al 20, la mitad que los demás.
+  Que cada punto valga más al subir lo arregla en parte (12 y 7-8), pero sin freno dispara a quien vive de mañas: con
+  +0,2 o +0,3 por nivel ganaba el 74-81% a nivel 50; con +0,1, el 65%. Por eso se aplana (`7,5 − 25/(nivel+9)`): 61%,
+  cuando era el 55%. Una versión con tramos (+0,1 hasta el 20, y 7 por nivel desde el 11) medía lo mismo; se prefirió la
+  curva, que además quita el salto del nivel 11. Precio: los bichos se pagan en Aguante y pierden 2-6 puntos a nivel 20.
+- **Zancadilla, la patada pega ×2.** Ganaba el 38-39% contra los 3 puntos; ahora, el 43-47%. Con ×3, el 50-55%.
 - **Combo por diferencia de ritmo**, como la esquiva. Con el ritmo propio solo, el 66% de las armas de mano estaba en el
   tope de 45 a nivel 20 y el 93% a nivel 30: una Tranca encadenaba igual que un Afilador y el ritmo dejaba de valer.
   Ahora encadena el 20-22% de los golpes que entran desde el nivel 10 (era el 30-36%). Bajar a 2 por punto solo retrasaba
