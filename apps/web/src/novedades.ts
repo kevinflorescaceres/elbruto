@@ -52,6 +52,9 @@ export const NOVEDADES: readonly Novedad[] = [
   {
     fecha: '2026-12-25',
     titulo: 'Cambio de motor',
+    puntos: [
+      { tipo: 'nuevo', texto: 'La barra de arriba lleva luces de Navidad hasta el 6 de enero.' },
+    ],
     categorias: [
       {
         titulo: 'Armas',

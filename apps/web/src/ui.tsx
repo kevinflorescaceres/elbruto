@@ -23,6 +23,7 @@ import { Opinar } from './Opinar.js';
 import { IconoMenu } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedadesVista.js';
 import { NovedadesAlEntrar } from './NovedadesAlEntrar.js';
+import { hayLuces, marcarSaludo } from './navidad.js';
 import { AvisoPeleasModal, avisoPeleasTerminado } from './AvisoPeleasModal.js';
 import { PistaToque } from './PistaToque.js';
 import { resincronizarPush } from './push.js';
@@ -32,7 +33,11 @@ import { useMovil } from './useCarrusel.js';
 function useNovedadSinLeer(): boolean {
   const { pathname } = useLocation();
   // La primera visita deja la marca: asi el proximo cambio si le llega como novedad.
-  useEffect(() => estrenarVista(), []);
+  useEffect(() => {
+    // Y el saludo de Navidad por visto: es para quien ya jugaba.
+    if (leerVista() === null) marcarSaludo();
+    estrenarVista();
+  }, []);
   return pathname !== '/novedades' && hayNovedad(leerVista());
 }
 
@@ -382,6 +387,7 @@ export function Pagina({
         </span>
         <Navegacion novedad={novedad} />
         <Opinar className="opinar-barra" />
+        {hayLuces() && <span className="luces" aria-hidden="true" />}
       </header>
       {/* El salto lleva al titulo: el cartel va fuera de <main> porque cruza la pagina. */}
       <div id="contenido" tabIndex={-1}>

@@ -103,6 +103,8 @@ interface Props {
    * del hueco, y lo que sobresale (la punta de un arma larga) se corta en el marco.
    */
   encuadre?: 'entero' | 'busto';
+  /** Encima de la cabeza, en sus coordenadas (`Gorro.tsx`). */
+  gorro?: React.ReactNode;
 }
 
 /**
@@ -132,6 +134,7 @@ export const Fighter = memo(function Fighter({
   height = 150,
   expresion = 'neutral',
   encuadre = 'entero',
+  gorro,
 }: Props) {
   const busto = encuadre === 'busto';
   const look = lookFrom(appearance, slug);
@@ -160,7 +163,10 @@ export const Fighter = memo(function Fighter({
     return (
       <g key={name} transform={`translate(${x} ${y}) rotate(${((pose.rot ?? 0) * 180) / Math.PI})`}>
         {name === 'head' ? (
-          <Cabeza look={look} expresion={expresion} ritmo={ritmoDeParpadeo(slug)} />
+          <>
+            <Cabeza look={look} expresion={expresion} ritmo={ritmoDeParpadeo(slug)} />
+            {gorro}
+          </>
         ) : (
           shapes !== undefined && <Piezas shapes={shapes} colors={look.colors} />
         )}
