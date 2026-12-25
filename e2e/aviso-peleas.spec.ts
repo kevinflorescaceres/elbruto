@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createBrute } from '../packages/engine/src/index.js';
 import { asJson, prisma } from '../apps/server/src/db.js';
 import { BASE } from './servidor.js';
-import { VISTA_VIEJA } from './vista.js';
+import { SALUDO_VISTO, VISTA_VIEJA } from './vista.js';
 
 const nombre = (prefijo: string): string => `${prefijo} ${Math.random().toString(36).slice(2, 7)}`;
 
@@ -51,7 +51,10 @@ async function atacar(contexto: BrowserContext, atacante: string, rival: string)
  * entera. Con la vista vieja, que en la primera visita no hay novedades.
  */
 const SIN_OPCIONES = {
-  storageState: { cookies: [], origins: [{ origin: BASE, localStorage: [VISTA_VIEJA] }] },
+  storageState: {
+    cookies: [],
+    origins: [{ origin: BASE, localStorage: [VISTA_VIEJA, SALUDO_VISTO] }],
+  },
 };
 
 const aviso = (pagina: Page) => pagina.getByRole('dialog', { name: 'Mientras no estabas' });

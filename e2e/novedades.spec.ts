@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { BASE } from './servidor.js';
-import { VISTA_VIEJA } from './vista.js';
+import { SALUDO_VISTO, VISTA_VIEJA } from './vista.js';
 
 test.describe('quien vuelve', () => {
   // Sin las opciones del config, y con una vista vieja: aqui el modal tiene que salir.
   test.use({
-    storageState: { cookies: [], origins: [{ origin: BASE, localStorage: [VISTA_VIEJA] }] },
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE, localStorage: [VISTA_VIEJA, SALUDO_VISTO] }],
+    },
   });
 
   test('las novedades salen al entrar, se cierran y no vuelven', async ({ page }) => {

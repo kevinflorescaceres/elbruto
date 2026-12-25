@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BASE } from './servidor.js';
-import { VISTA_VIEJA } from './vista.js';
+import { SALUDO_VISTO, VISTA_VIEJA } from './vista.js';
 
 /** Abre «Opina», lo cierra con la equis y cuenta los cuadros en que se ve a medio desvanecer. */
 async function cerrarOpina(page: Page): Promise<{ aMedias: number; abierto: boolean }> {
@@ -71,7 +71,10 @@ test('ver la pelea otra vez la empieza con el foco en la barra', async ({ browse
 
 test.describe('con novedades sin ver', () => {
   test.use({
-    storageState: { cookies: [], origins: [{ origin: BASE, localStorage: [VISTA_VIEJA] }] },
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE, localStorage: [VISTA_VIEJA, SALUDO_VISTO] }],
+    },
   });
 
   test('recargar a medio cerrar no pierde el aviso', async ({ page }) => {
