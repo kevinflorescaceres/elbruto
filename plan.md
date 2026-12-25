@@ -361,7 +361,7 @@ Cada fase termina con tests pasando, lint limpio y un commit.
 - **Ranking:** `GET /api/ranking` y la página `/ranking`, ordenando por nivel y victorias, con los bots fuera. La ficha trae el puesto y una cuenta atrás hasta la próxima tanda de peleas. Responsive: móvil 3 columnas + barra fija pie; desktop 4 columnas + fila propia.
 - **Pupilos/Reclutamiento:** enlace `/reclutar/:slug`. Cada recluta da al maestro **+1 pelea diaria**, con tope de +3. Reclutarse a uno mismo no cuenta (se comprueba el guardián), y un bot no puede ser maestro.
 - **Feedback/Reportar:** `POST /api/feedback` + `ReportarProblema.tsx` en la ficha. Guarda motivo, slug, opcional email.
-- **Torneo diario:** `/torneo`, eliminación directa con un solo cuadro. Te inscribes hoy y se juega mañana, una ronda por hora, con la final a las 21:00 de Chile. Mínimo 4 inscritos, hasta 2 por persona, sin bots. No toca experiencia, peleas del día ni competencia; el campeón lleva la copa. Diseño en `docs/superpowers/specs/2026-12-25-torneo-diario-design.md`.
+- **Torneo diario:** `/torneo`, eliminación directa con un solo cuadro. Te inscribes hoy y se juega mañana, una ronda por hora, con la final a las 21:00 de Chile. Mínimo 4 inscritos, hasta 2 por persona, sin bots. No toca experiencia, peleas del día ni competencia; el campeón lleva la copa. En cada ronda, un aviso push a quien peleó en ella. Diseño en `docs/superpowers/specs/2026-12-25-torneo-diario-design.md`.
 - **Página legal:** `/legal` con términos, privacidad (cookie guardián) y dirección de contacto.
 - **Compartir nativo:** `CompartirEnlace` usa Web Share API en móvil, `navigator.clipboard` en escritorio; siempre confirma antes de copiar.
 

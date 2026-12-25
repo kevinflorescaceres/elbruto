@@ -7,6 +7,7 @@ import {
   horaDe,
   lineaPortada,
   lineasMias,
+  ofrecerAviso,
   rondaInicial,
   textoCupo,
   textoDeRonda,
@@ -134,6 +135,25 @@ describe('lineasMias', () => {
   it('nada si hoy no hay torneo o no tengo peleones', () => {
     expect(lineasMias(torneo(0))).toEqual([]);
     expect(lineasMias({ ...torneo(0, ['Dino']), hoy: null })).toEqual([]);
+  });
+});
+
+describe('ofrecerAviso', () => {
+  it('por pelear hoy, tambien si espera rival o paso directo', () => {
+    expect(ofrecerAviso(torneo(0, ['Caro']))).toBe('hoy');
+    expect(ofrecerAviso(torneo(1, ['Ana']))).toBe('hoy');
+  });
+
+  it('sin nadie en el cuadro, solo con algun inscrito para manana', () => {
+    const t = torneo(0, ['Gina']);
+    expect(ofrecerAviso(t)).toBeNull();
+    expect(ofrecerAviso(torneo(0))).toBeNull();
+    expect(ofrecerAviso({ ...t, mios: [{ ...quien('Gina'), inscrito: true }] })).toBe('manana');
+  });
+
+  it('quien ya cayo o ya gano no tiene mas que esperar hoy', () => {
+    expect(ofrecerAviso(torneo(1, ['Dino']))).toBeNull();
+    expect(ofrecerAviso(torneo(3, ['Ana']))).toBeNull();
   });
 });
 

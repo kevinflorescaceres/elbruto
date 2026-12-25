@@ -1,7 +1,9 @@
 /**
- * Avisos push: «Tus peleas han vuelto». Las claves VAPID son secretas (la publica
- * tambien va como secreto por comodidad: viajan juntas). Sin ellas no hay avisos.
+ * Avisos push: «Tus peleas han vuelto» y las rondas del torneo (relojTorneo.ts). Las claves
+ * VAPID son secretas (la publica tambien va como secreto por comodidad: viajan juntas).
+ * Sin ellas no hay avisos.
  */
+import type { PushSubscription } from '@prisma/client';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { sendNotification, setVapidDetails } from 'web-push';
 import {
@@ -82,21 +84,13 @@ const caducada = (error: unknown): boolean => {
   return status === 404 || status === 410;
 };
 
-/**
- * Un aviso por suscripcion de cada guardian con algun peleon que peleo el dia que
- * acaba de terminar. Las caducadas (404/410) se borran; otros fallos, al log.
- */
-export async function avisarPeleasDeVuelta(
-  ahora: Date,
+/** Por lotes. Las suscripciones caducadas (404/410) se borran; otros fallos, al log. */
+export async function enviarAvisos(
+  envios: { sub: PushSubscription; payload: string }[],
   enviar: EnviarPush,
   log?: FastifyBaseLogger,
   esperaMaxMs = ESPERA_MAX_MS,
 ): Promise<{ enviados: number; borrados: number }> {
-  const dia = diaTerminado(ahora);
-  const subs = await prisma.pushSubscription.findMany({
-    where: { keeper: { brutes: { some: { lastFightDay: dia } } } },
-  });
-
   const conTope = (envio: Promise<void>): Promise<void> => {
     let reloj: ReturnType<typeof setTimeout> | undefined;
     const tope = new Promise<never>((_, rechazar) => {
@@ -105,14 +99,12 @@ export async function avisarPeleasDeVuelta(
     return Promise.race([envio, tope]).finally(() => clearTimeout(reloj));
   };
   const resultados: PromiseSettledResult<void>[] = [];
-  for (let i = 0; i < subs.length; i += LOTE) {
-    const lote = subs.slice(i, i + LOTE);
+  for (let i = 0; i < envios.length; i += LOTE) {
+    const lote = envios.slice(i, i + LOTE);
     resultados.push(
       ...(await Promise.allSettled(
-        lote.map((s) =>
-          conTope(
-            enviar({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, PAYLOAD),
-          ),
+        lote.map(({ sub: { endpoint, p256dh, auth }, payload }) =>
+          conTope(enviar({ endpoint, keys: { p256dh, auth } }, payload)),
         ),
       )),
     );
@@ -126,7 +118,7 @@ export async function avisarPeleasDeVuelta(
       return;
     }
     if (caducada(r.reason)) {
-      borrar.push(subs[i]!.id);
+      borrar.push(envios[i]!.sub.id);
       return;
     }
     // Sin el endpoint: identifica al dispositivo.
@@ -141,22 +133,52 @@ export async function avisarPeleasDeVuelta(
   return { enviados, borrados: borrar.length };
 }
 
-// TTL: un «han vuelto» que llega al dia siguiente ya no sirve.
-const enviarConWebPush: EnviarPush = async (sub, payload) => {
-  await sendNotification(sub, payload, { timeout: ESPERA_MAX_MS, TTL: 6 * 60 * 60 });
-};
+/**
+ * Un aviso por suscripcion de cada guardian con algun peleon que peleo el dia que
+ * acaba de terminar.
+ */
+export async function avisarPeleasDeVuelta(
+  ahora: Date,
+  enviar: EnviarPush,
+  log?: FastifyBaseLogger,
+  esperaMaxMs = ESPERA_MAX_MS,
+): Promise<{ enviados: number; borrados: number }> {
+  const dia = diaTerminado(ahora);
+  const subs = await prisma.pushSubscription.findMany({
+    where: { keeper: { brutes: { some: { lastFightDay: dia } } } },
+  });
+  const envios = subs.map((sub) => ({ sub, payload: PAYLOAD }));
+  return enviarAvisos(envios, enviar, log, esperaMaxMs);
+}
+
+let clavesFijadas = false;
+
+/**
+ * Quien envia de verdad, o nulo sin claves VAPID. `ttlSegundos`: cuanto espera el aviso a un
+ * dispositivo apagado; de serie, 6 horas: un «han vuelto» del dia anterior ya no sirve.
+ */
+export function prepararPush(ttlSegundos = 6 * 60 * 60): EnviarPush | null {
+  if (!hayPush()) return null;
+  if (!clavesFijadas) {
+    setVapidDetails(
+      process.env.VAPID_SUBJECT || 'mailto:camorra@florescaceres.cl',
+      clavePublica()!,
+      process.env.VAPID_PRIVATE_KEY!,
+    );
+    clavesFijadas = true;
+  }
+  return async (sub, payload) => {
+    await sendNotification(sub, payload, { timeout: ESPERA_MAX_MS, TTL: ttlSegundos });
+  };
+}
 
 /**
  * Programa el aviso para cada medianoche del juego. Vive en memoria del proceso:
  * si un despliegue cae justo a medianoche, el aviso de ese dia se pierde.
  */
 export function programarAvisoPeleas(log: FastifyBaseLogger): void {
-  if (!hayPush()) return;
-  setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:camorra@florescaceres.cl',
-    clavePublica()!,
-    process.env.VAPID_PRIVATE_KEY!,
-  );
+  const enviar = prepararPush();
+  if (enviar === null) return;
 
   const programar = (desde: Date): void => {
     const espera = Math.max(0, nextReset(desde).getTime() - Date.now());
@@ -164,7 +186,7 @@ export function programarAvisoPeleas(log: FastifyBaseLogger): void {
       // La siguiente antes de enviar: si este envio se atasca, la de manana sigue en pie.
       // Un minuto por delante: si el temporizador se adelanto, no vuelve a esta medianoche.
       programar(new Date(Date.now() + 60_000));
-      avisarPeleasDeVuelta(new Date(), enviarConWebPush, log)
+      avisarPeleasDeVuelta(new Date(), enviar, log)
         .then((r) => log.info(r, 'Aviso de peleas enviado'))
         .catch((error: unknown) => log.error({ err: error }, 'Aviso de peleas fallido'));
     }, espera).unref();

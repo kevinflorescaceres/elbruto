@@ -121,6 +121,60 @@ test('uno se inscribe, sigue inscrito al volver y se puede quitar', async ({ pag
   await expect(page.getByRole('button', { name: `Inscribir a ${name}` })).toBeVisible();
 });
 
+test('con alguien inscrito y los avisos apagados se ofrece «Avísame»', async ({
+  page,
+  context,
+}) => {
+  const [yo] = await guardian(context, 1);
+  // Sin claves VAPID en el servidor de pruebas, y sin pantalla Chromium da los avisos por
+  // bloqueados: aqui, posibles y sin pedir.
+  await page.addInitScript(() =>
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' }),
+  );
+  await page.route('**/api/push/clave', (ruta) => ruta.fulfill({ json: { clave: 'AAAA' } }));
+  await page.goto('/opciones');
+  const casilla = page.getByLabel(/Avisarme de mis peleas/);
+  await expect(casilla).toBeEnabled();
+  await expect(casilla).not.toBeChecked();
+
+  const clave = page.waitForResponse('**/api/push/clave');
+  await page.goto('/torneo');
+  const avisame = page.getByRole('button', { name: 'Avísame' });
+  await expect(page.getByRole('button', { name: `Inscribir a ${yo!.name}` })).toBeVisible();
+  await expect(avisame).toHaveCount(0);
+  await page.getByRole('button', { name: `Inscribir a ${yo!.name}` }).click();
+  await clave;
+  await expect(avisame).toBeVisible();
+  await page.getByRole('button', { name: `Quitar a ${yo!.name}` }).click();
+  await expect(avisame).toHaveCount(0);
+});
+
+test('al llegar «Avísame», el cuadro no se mueve', async ({ browser }) => {
+  const { contexto, pagina } = await cuadroDeHoy(browser);
+  await moverRondas('porVenir');
+  await pagina.addInitScript(() =>
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' }),
+  );
+  let responder = (): void => {};
+  const espera = new Promise<void>((seguir) => (responder = seguir));
+  await pagina.route('**/api/push/clave', async (ruta) => {
+    await espera;
+    await ruta.fulfill({ json: { clave: 'AAAA' } });
+  });
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await pagina.goto('/torneo');
+  const alto = async () => (await pagina.locator('.torneo-hoy').boundingBox())?.y;
+  await expect(pagina.locator('.torneo-hoy')).toBeVisible();
+  await pagina.evaluate(() => document.fonts.ready.then(() => {}));
+  const antes = await alto();
+  const avisame = pagina.getByRole('button', { name: 'Avísame' });
+  await expect(avisame).toHaveCount(0);
+  responder();
+  await expect(avisame).toBeVisible();
+  expect(await alto()).toBe(antes);
+  await contexto.close();
+});
+
 test('antes de la hora solo se ven los cruces, y despues la pelea', async ({ browser }) => {
   const { contexto, pagina, todos } = await cuadroDeHoy(browser);
   await moverRondas('porVenir');

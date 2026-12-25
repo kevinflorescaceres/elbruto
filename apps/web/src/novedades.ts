@@ -56,7 +56,7 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'nuevo',
         sujeto: 'Torneo diario',
         texto:
-          'inscribe a tu peleón para el de mañana. Si se juntan 4, se juega: una ronda por hora y la final a las 21:00, hora de Chile. El campeón se lleva la copa.',
+          'inscribe a tu peleón para el de mañana. Si se juntan 4, se juega: una ronda por hora y la final a las 21:00, hora de Chile. El campeón se lleva la copa. Si tienes los avisos activos, te llega uno en cada ronda que juegues.',
         enlace: { a: '/torneo', texto: 'Ir al torneo' },
       },
     ],

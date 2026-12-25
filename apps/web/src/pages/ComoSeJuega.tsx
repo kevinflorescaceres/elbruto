@@ -195,11 +195,15 @@ export function ComoSeJuegaPage() {
             </li>
             <li>La inscripción vale para un día. Puedes quitarte hasta la medianoche.</li>
             <li>
-              Se necesitan {TORNEO_MINIMO} inscritos. Si no se juntan, no se juega y sigues
-              inscrito para el día siguiente.
+              Se necesitan {TORNEO_MINIMO} inscritos. Si no se juntan, no se juega y sigues inscrito
+              para el día siguiente.
             </li>
             <li>
               Hay una ronda por hora y la final es a las {TORNEO_HORA_FINAL}:00, hora de Chile.
+            </li>
+            <li>
+              Si activas los avisos en <Link to="/opciones">Opciones</Link>, te llega uno en cada
+              ronda que juegues.
             </li>
             <li>Cada peleón pelea como estaba a medianoche. Lo que subas en el día no cuenta.</li>
             <li>

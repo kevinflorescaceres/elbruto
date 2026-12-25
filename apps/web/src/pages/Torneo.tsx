@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 import { nombreDeRonda, TORNEO_HORA_FINAL } from '@camorra/engine';
 import type { Torneo, TorneoCruce, TorneoLuchador } from '@camorra/shared';
 import { api, ApiError } from '../api.js';
+import { AvisarPeleas } from '../AvisarPeleas.js';
 import { Cara } from '../Cara.js';
 import { DibujoCopa } from '../Copa.js';
 import { CrearAqui } from '../CrearPeleon.js';
@@ -13,10 +14,12 @@ import { ListaVacia } from '../Esqueleto.js';
 import { segun } from '../genero.js';
 import { Resultado } from '../historial.js';
 import { useTorneo } from '../hooks.js';
+import { soportePush } from '../push.js';
 import {
   diaDelCampeon,
   horaDe,
   lineasMias,
+  ofrecerAviso,
   rondaEnFrase,
   rondaInicial,
   textoCupo,
@@ -137,6 +140,7 @@ function Contenido({ torneo }: { torneo: Torneo }) {
   return (
     <>
       <Mios torneo={torneo} />
+      {ofrecerAviso(torneo) === 'hoy' && <Aviso />}
       {entrada.terminado ? (
         [campeon, elDeManana, cuadro]
       ) : (
@@ -156,6 +160,19 @@ function Acceso({ torneo }: { torneo: Torneo }) {
     <p className="torneo-acceso">
       <span>{texto}</span> <a href="#torneo-manana">{accion}</a>
     </p>
+  );
+}
+
+/** Vacio si los avisos ya estan activos o aqui no se puede. */
+function Aviso() {
+  // Con su sitio antes de saberlo: al llegar el boton, el cuadro no baja.
+  const [conSitio] = useState(
+    () => soportePush() === 'ok' && Notification.permission === 'default',
+  );
+  return (
+    <div className={conSitio ? 'torneo-aviso con-sitio' : 'torneo-aviso'}>
+      <AvisarPeleas modo="boton" alActivar="Te avisaremos en cada ronda." />
+    </div>
   );
 }
 
@@ -365,8 +382,8 @@ function Manana({ torneo }: { torneo: Torneo }) {
     <section className="torneo-manana" aria-labelledby="torneo-manana">
       <h2 id="torneo-manana">El de mañana</h2>
       <p>
-        Una ronda por hora. La final es a las {TORNEO_HORA_FINAL}:00, hora de Chile, y el campeón
-        se lleva la copa.
+        Una ronda por hora. La final es a las {TORNEO_HORA_FINAL}:00, hora de Chile, y el campeón se
+        lleva la copa.
       </p>
       <p>
         La inscripción cierra en{' '}
@@ -383,6 +400,7 @@ function Manana({ torneo }: { torneo: Torneo }) {
       ) : (
         <Inscribir torneo={torneo} />
       )}
+      {ofrecerAviso(torneo) === 'manana' && <Aviso />}
       {/* Lo que cambia al inscribir va debajo de la lista: encima, la movia bajo el dedo. */}
       <p className="torneo-cupo">{textoCupo(manana)}</p>
       {manana.inscritos.length > 0 && (

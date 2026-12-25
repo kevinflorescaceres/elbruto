@@ -8730,6 +8730,24 @@ button.elegir-peleon-opcion[aria-current='true'] {
   font-weight: 700;
 }
 
+/* «Avísame», pegado a la lista de los mios; lo que queda al activarlo mide lo mismo. */
+.torneo-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--e-3);
+  min-height: var(--toque);
+  margin: calc(-1 * var(--e-2)) 0 var(--e-2);
+}
+
+.torneo-aviso:empty {
+  display: none;
+}
+
+.torneo-aviso.con-sitio:empty {
+  display: flex;
+}
+
 /* La linea de la portada (TorneoPortada.tsx). Guarda el alto de dos lineas antes de
    saber que dira: al llegar no empuja lo de abajo. */
 .torneo-portada {

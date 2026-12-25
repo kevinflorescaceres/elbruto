@@ -53,6 +53,12 @@ export function lineasMias({ hoy, mios }: Torneo): LineaMia[] {
   });
 }
 
+/** Donde ofrecer el aviso de cada ronda: junto a los que pelean hoy o a los inscritos para manana. */
+export function ofrecerAviso(t: Torneo): 'hoy' | 'manana' | null {
+  if (lineasMias(t).some((l) => l.peleaId === null)) return 'hoy';
+  return t.mios.some((m) => m.inscrito) ? 'manana' : null;
+}
+
 /** La linea de la portada: lo proximo que le toca a uno de los mios o, sin nada, lo de manana. */
 export function lineaPortada(t: Torneo): string {
   // Los cruces vienen por ronda: el primero sin jugar donde hay uno mio es lo que viene antes.
