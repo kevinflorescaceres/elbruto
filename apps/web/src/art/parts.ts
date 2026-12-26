@@ -935,8 +935,6 @@ interface Cuerpo {
 export interface Atuendo {
   /** Como se llama en la interfaz, en minuscula. */
   nombre: string;
-  /** Con su articulo, para las frases: «seguir con el jubón», «estrenar los tirantes». */
-  conArticulo: string;
   torso: (c: Cuerpo) => Shape[];
   /** La manga (o el brazo desnudo), del hombro al codo, como `BRAZO`. */
   brazo: Shape[];
@@ -1034,13 +1032,11 @@ const BRAZO_ROTO: Shape[] = [
 export const ATUENDOS: readonly Atuendo[] = [
   {
     nombre: 'jubón',
-    conArticulo: 'el jubón',
     torso: ({ silueta, escote, faja }) => [silueta, escote, faja],
     brazo: BRAZO,
   },
   {
     nombre: 'chaleco',
-    conArticulo: 'el chaleco',
     // El torso en `ropa` es el chaleco; la franja clara, la camisa que asoma
     // por delante, con su cuello en pico y su botonadura.
     torso: ({ silueta, faja }) => [
@@ -1056,7 +1052,6 @@ export const ATUENDOS: readonly Atuendo[] = [
   },
   {
     nombre: 'tirantes',
-    conArticulo: 'los tirantes',
     // Camiseta sin mangas de escote hondo y tirantes hasta la faja, del color
     // de la faja: en cuero se perdian contra el contorno.
     torso: ({ silueta, faja }) => [
@@ -1073,7 +1068,6 @@ export const ATUENDOS: readonly Atuendo[] = [
   },
   {
     nombre: 'mandil',
-    conArticulo: 'el mandil',
     // Mandil de peto a rodilla, por encima de la faja y sin atadura dibujada:
     // la faja asoma a los costados. Lo que lo hace mandil es la silueta: peto
     // estrecho, sisas curvadas hacia dentro que se abren de golpe al ancho del
@@ -1113,7 +1107,6 @@ export const ATUENDOS: readonly Atuendo[] = [
   },
   {
     nombre: 'blusón',
-    conArticulo: 'el blusón',
     // Blusón largo hasta medio muslo, cenido por la faja, con cuello redondo
     // y una abertura corta. El faldón va antes que la faja, que tapa la union,
     // y sin raya en medio: con ella se leia como un pantalon corto.
@@ -1131,7 +1124,6 @@ export const ATUENDOS: readonly Atuendo[] = [
   },
   {
     nombre: 'remiendos',
-    conArticulo: 'los remiendos',
     // El jubón de quien no tiene otro: el bajo roto en picos, la manga rota,
     // el escote y la barriga rasgados y un parche en la rodilla. Con el trazo grueso, lo que se lee es la rotura
     // (cambia la silueta); un parche solo se lee si es una pieza clara y

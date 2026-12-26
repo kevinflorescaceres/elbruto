@@ -1,6 +1,13 @@
 import { describe as group, expect, it } from 'vitest';
-import { appearanceField, clothColor2For, createBrute, fieldSeed } from './brute.js';
-import type { Appearance } from './types.js';
+import {
+  aparienciaCompleta,
+  appearanceField,
+  clothColor2For,
+  createBrute,
+  fieldSeed,
+  RANGOS_APARIENCIA,
+} from './brute.js';
+import type { AparienciaElegida, Appearance } from './types.js';
 
 /**
  * Caras capturadas ANTES de introducir la semilla por campo (ARTE-Y-TOKENS.md
@@ -109,5 +116,45 @@ group('apariencia', () => {
   it('semillas distintas para campos distintos del mismo peleon', () => {
     expect(fieldSeed('mismo-slug', 'beard')).not.toBe(fieldSeed('mismo-slug', 'mark'));
     expect(fieldSeed('un-slug', 'beard')).not.toBe(fieldSeed('otro-slug', 'beard'));
+  });
+});
+
+group('apariencia elegida', () => {
+  const ELEGIDA: AparienciaElegida = { ...RANGOS_APARIENCIA };
+
+  it('solo cambia la cara: cifras y maña siguen saliendo del nombre', () => {
+    for (const [nombre] of CARAS) {
+      const suya = createBrute(nombre, 'female');
+      const elegida = createBrute(nombre, 'female', ELEGIDA);
+      expect(elegida).toEqual({ ...suya, appearance: { ...ELEGIDA, gender: 'female' } });
+    }
+  });
+
+  it('no acepta valores que el arte no conoce', () => {
+    for (const campo of Object.keys(RANGOS_APARIENCIA) as (keyof AparienciaElegida)[]) {
+      for (const malo of [-1, 0.5, RANGOS_APARIENCIA[campo] + 1]) {
+        expect(() => createBrute('Chirlo', 'male', { ...ELEGIDA, [campo]: malo }), campo).toThrow();
+      }
+    }
+  });
+
+  it('lo que sale del nombre cabe siempre en los rangos', () => {
+    for (let i = 0; i < 500; i++) {
+      const { gender: _sexo, ...cara } = createBrute(`rango ${i}`).appearance;
+      expect(() => createBrute('Chirlo', 'male', cara as AparienciaElegida)).not.toThrow();
+    }
+  });
+
+  it('a uno de antes se le completa la cara con la que ya se le ve', () => {
+    const { appearance, slug } = createBrute('Huaso del Arrabal');
+    const { body, head, hair, skinColor, hairColor, clothColor } = appearance;
+    const vieja = { body, head, hair, skinColor, hairColor, clothColor };
+    expect(aparienciaCompleta(vieja, slug)).toEqual(appearance);
+    // Lo guardado manda sobre lo que sale del nombre.
+    expect(aparienciaCompleta({ ...vieja, outfit: 0, gender: 'female' }, slug)).toEqual({
+      ...appearance,
+      outfit: 0,
+      gender: 'female',
+    });
   });
 });

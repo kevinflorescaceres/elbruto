@@ -1,13 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import {
-  campoDeApariencia,
-  createBrute,
-  FISTS,
-  getWeapon,
-  OUTFIT_DE_SIEMPRE,
-  PETS,
-  WEAPONS,
-} from '@camorra/engine';
+import { campoDeApariencia, createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
 import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
   ATUENDOS,
@@ -1113,7 +1105,7 @@ group('atuendos', () => {
   it('el de siempre es el jubón: quien se queda como estaba no cambia de ropa', () => {
     // Se guarda el numero, no el nombre: reordenar `ATUENDOS` vestiria de otra
     // cosa a los que eligieron quedarse con el suyo.
-    expect(ATUENDOS[OUTFIT_DE_SIEMPRE]?.nombre).toBe('jubón');
+    expect(ATUENDOS[0]?.nombre).toBe('jubón');
   });
 
   it('cada atuendo viste los seis cuerpos y aguanta todos los giros', () => {
