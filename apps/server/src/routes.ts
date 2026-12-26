@@ -759,6 +759,7 @@ export function registerRoutes(
       return {
         brute: rowToProfile(saved),
         anotar: {
+          tipo: 'mejora',
           slug,
           nivel: row.levelUpChoice.level,
           motor: ENGINE_VERSION,
@@ -785,7 +786,7 @@ export function registerRoutes(
     const { quedan } = manasBody.parse(request.body);
     const { id } = await loadOwnBrute(request, slug);
 
-    return prisma.$transaction(async (tx) => {
+    const { brute, anotar } = await prisma.$transaction(async (tx) => {
       // Quita la marca lo primero: dos pestanas a la vez no cobran los puntos dos veces.
       const { count } = await tx.levelUpChoice.updateMany({
         where: { bruteId: id, dejarManas: true },
@@ -794,7 +795,8 @@ export function registerRoutes(
       if (count === 0) throw new HttpError(409, 'Este peleón ya eligió sus mañas');
 
       const row = await tx.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude });
-      const elegido = dejarManas(toEngineBrute(row), quedan);
+      const antes = toEngineBrute(row);
+      const elegido = dejarManas(antes, quedan);
       if (elegido === null) throw new HttpError(400, 'Elige justo las mañas que caben');
 
       // Detras puede haber una mejora de verdad: esa se queda esperando.
@@ -807,8 +809,21 @@ export function registerRoutes(
         },
         include: bruteInclude,
       });
-      return { brute: rowToProfile(saved) };
+      return {
+        brute: rowToProfile(saved),
+        anotar: {
+          tipo: 'manas',
+          slug,
+          nivel: row.level,
+          motor: ENGINE_VERSION,
+          quedan,
+          soltadas: antes.skills.filter((m) => !quedan.includes(m)),
+          antes: fuerzaYEquipo(antes),
+        },
+      };
     });
+    await anotarMejora(request.log, anotar);
+    return { brute };
   });
 
   // --- Puntos: los de las armas que ya tenia al salir el motor 9 ---
@@ -816,7 +831,8 @@ export function registerRoutes(
   app.post('/api/brutes/:slug/puntos', async (request) => {
     const { slug } = slugParams.parse(request.params);
     const reparto = puntosBody.parse(request.body);
-    const { id, puntosPorRepartir } = await loadOwnBrute(request, slug);
+    const row = await loadOwnBrute(request, slug);
+    const { id, puntosPorRepartir } = row;
     if (puntosPorRepartir === 0) throw new HttpError(409, 'Este peleón ya repartió sus puntos');
     const total = STATS.reduce((suma, stat) => suma + reparto[stat], 0);
     if (total !== puntosPorRepartir) throw new HttpError(400, 'Reparte todos los puntos');
@@ -833,6 +849,14 @@ export function registerRoutes(
       },
     });
     if (count === 0) throw new HttpError(409, 'Este peleón ya repartió sus puntos');
+    await anotarMejora(request.log, {
+      tipo: 'puntos',
+      slug,
+      nivel: row.level,
+      motor: ENGINE_VERSION,
+      reparto,
+      antes: fuerzaYEquipo(toEngineBrute(row)),
+    });
     return {
       brute: rowToProfile(
         await prisma.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude }),

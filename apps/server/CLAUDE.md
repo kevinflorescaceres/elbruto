@@ -15,8 +15,8 @@ variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-fee
 los jugadores según el nivel del rival (de los snapshots de cada pelea), por grupos y por atacante. Solo lee
 (transacción READ ONLY). En producción: `kamal app exec --reuse "pnpm admin tasas-victoria --desde ..."`.
 
-**Mejoras elegidas:** cada elección al subir de nivel deja una línea JSON en `LOG_MEJORAS` (opciones, elegida, arma,
-puntos y cómo estaba el peleón). En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
+**Mejoras elegidas:** cada elección deja una línea JSON en `LOG_MEJORAS`, con su `tipo` (`mejora` al subir de nivel,
+`manas` que se quedan o `puntos` de armas repartidos) y cómo estaba el peleón. En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
 volumen que sobrevive a los despliegues, pero no entra en el backup.
 
 **Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de
