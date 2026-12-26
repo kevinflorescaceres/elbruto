@@ -381,6 +381,11 @@ tocan y se explican: el punteado bajo el nombre lo dice.
   desplazan las casillas. En el móvil, cara y pelo se ven de cerca.
 - Cada fila dice su título, lo que lleva puesto («Peinado Melena») y tiene su «Al azar», que siempre sale distinto. El
   del pie es «Todo al azar». El sexo no se sortea: son dos.
+- **La ventana** sube desde abajo (380 ms) y se va por ahí (420 ms, con arranque suave): llena la pantalla del móvil, y con
+  la salida corta de los demás modales parecía un corte.
+- **Movimiento:** al elegir, el peleón da un bote (280 ms) y al sortearlo entero, media vuelta (420 ms); la solapa entra en
+  200 ms. Al guardar, la ficha vuelve al escenario y él cambia ahí: polvareda, sale el nuevo y saca bola (`vestir`, en
+  `escenaFicha.ts`). Con movimiento reducido, cambia sin más.
 - Solo se ofrece lo que se dibuja distinto (`art/opciones.ts`): una variante nueva del arte entra también ahí.
 
 ### Pistas al tocar

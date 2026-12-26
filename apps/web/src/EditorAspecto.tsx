@@ -131,23 +131,32 @@ function Rasgo({
   );
 }
 
-/** Cierra el modal: tiene que ir dentro de el. */
+/**
+ * Cierra el modal (tiene que ir dentro de el) y, ya cerrado, guarda: repintar la pagina con el
+ * aspecto nuevo mientras se iba se comia la animacion en un movil.
+ */
 function BotonListo({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   const cerrar = useCerrarModal();
   return (
-    <Boton
-      tipo="principal"
-      onClick={() => {
-        onClick();
-        cerrar();
-      }}
-    >
+    <Boton tipo="principal" onClick={() => cerrar(onClick)}>
       {children}
     </Boton>
   );
 }
 
-/** Un segundo toque seguido en «Guardar» no puede caer en «Que quede así». */
+/** Lo que hace el peleon al cambiarle algo: un bote; y al sortearlo entero, media vuelta. */
+const BOTE: Keyframe[] = [
+  { transform: 'scale(1.06, 0.93)' },
+  { transform: 'scale(0.97, 1.04)', offset: 0.45 },
+  { transform: 'none' },
+];
+const VUELTA: Keyframe[] = [
+  { transform: 'scale(0.05, 1.05)' },
+  { transform: 'scale(1.08, 0.94)', offset: 0.6 },
+  { transform: 'none' },
+];
+
+/** Un segundo toque seguido en «Guardar» no puede caer en «Que quede así». Con `performance.now`: la hora puede retroceder. */
 const ESPERA_CONFIRMAR = 500;
 
 export function EditorAspecto({
@@ -185,7 +194,17 @@ export function EditorAspecto({
   const guardando = unaVez?.guardando ?? false;
   const actual = GRUPOS_ASPECTO.find((g) => g.id === grupo);
 
-  const poner = (a: Aspecto) => {
+  const escena = useRef<HTMLDivElement>(null);
+  const mover = (pasos: Keyframe[], duration: number) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const svg of escena.current?.querySelectorAll('svg') ?? []) {
+      for (const a of svg.getAnimations()) a.cancel();
+      svg.animate(pasos, { duration, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    }
+  };
+
+  const poner = (a: Aspecto, entero = false) => {
+    mover(entero ? VUELTA : BOTE, entero ? 420 : 280);
     setAspecto(a);
     setPreguntado(null);
     setSalio('');
@@ -193,7 +212,7 @@ export function EditorAspecto({
   };
   const sortear = () => {
     const a = alAzar(aspecto);
-    poner(a);
+    poner(a, true);
     const nombreDe = (campo: CampoAspecto) => nombrePuesto(campo, a).toLowerCase();
     setSalio(`Otro aspecto: ${nombreDe('hair')} y ${nombreDe('outfit')}.`);
   };
@@ -218,7 +237,7 @@ export function EditorAspecto({
         className="boton-texto"
         aria-disabled={sinCambios}
         onClick={() => {
-          if (!sinCambios) poner(vuelta);
+          if (!sinCambios) poner(vuelta, true);
         }}
       >
         {original === undefined ? 'Como estaba' : 'Volver al del nombre'}
@@ -239,7 +258,7 @@ export function EditorAspecto({
           tipo="principal"
           disabled={sinCambios}
           onClick={() => {
-            setPreguntado(Date.now());
+            setPreguntado(performance.now());
             // El boton pulsado desaparece: el foco va a la pregunta.
             requestAnimationFrame(() => pregunta.current?.focus());
           }}
@@ -274,7 +293,7 @@ export function EditorAspecto({
         <Boton
           tipo="principal"
           onClick={() => {
-            if (!guardando && Date.now() - preguntado > ESPERA_CONFIRMAR) guardar(aspecto);
+            if (!guardando && performance.now() - preguntado > ESPERA_CONFIRMAR) guardar(aspecto);
           }}
         >
           {guardando ? 'Guardando…' : 'Que quede así'}
@@ -297,7 +316,11 @@ export function EditorAspecto({
         <p role="status" className="solo-lector">
           {salio}
         </p>
-        <div className="escenario aspecto-escena" data-cerca={grupo === 'cara' || grupo === 'pelo'}>
+        <div
+          ref={escena}
+          className="escenario aspecto-escena"
+          data-cerca={grupo === 'cara' || grupo === 'pelo'}
+        >
           <Fighter appearance={aspecto} slug={slug} />
           {/* En el movil la escena es baja: la cara y el pelo se ven de cerca. */}
           <Muestra aspecto={aspecto} slug={slug} caja="busto" />

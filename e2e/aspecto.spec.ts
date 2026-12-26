@@ -83,6 +83,32 @@ test('volver al del nombre, o cerrar sin «Listo», no gasta el cambio', async (
   });
 });
 
+test('la ficha pinta el aspecto nuevo sin recargar', async ({ page }) => {
+  // Quieto: el lienzo no respira y se puede comparar.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const nombre = unico('Pinta');
+  await llenar(page, nombre);
+  const slug = await crear(page, nombre);
+  await page.goto(`/b/${slug}`);
+  const lienzo = page.locator('.ficha-escena .escena-lienzo.listo canvas');
+  await expect(lienzo).toBeVisible();
+  await page.waitForTimeout(300);
+  const antes = await lienzo.screenshot();
+
+  await page.getByRole('button', { name: 'Cambiar aspecto' }).click();
+  await editor(page).getByRole('radio', { name: 'Mujer' }).check();
+  await editor(page).getByRole('button', { name: 'Guardar' }).click();
+  await page.waitForTimeout(600);
+  await editor(page).getByRole('button', { name: 'Que quede así' }).click();
+  await expect(editor(page)).toHaveCount(0);
+  await expect.poll(async () => (await lienzo.screenshot()).equals(antes)).toBe(false);
+  const cambiado = await lienzo.screenshot();
+
+  await page.reload();
+  await expect(lienzo).toBeVisible();
+  await expect.poll(async () => (await lienzo.screenshot()).equals(cambiado)).toBe(true);
+});
+
 test('desde la ficha, su dueno lo cambia una sola vez', async ({ page, browser }) => {
   const nombre = unico('Ficha');
   await llenar(page, nombre);
@@ -155,6 +181,11 @@ test('mientras guarda no se cierra ni se cambia nada', async ({ page }) => {
   });
   const guardar = async () => {
     await editor(page).getByRole('button', { name: 'Guardar' }).click();
+    // El reloj del equipo puede retroceder entre los dos toques: no cuenta como doble toque.
+    await page.evaluate(() => {
+      const ahora = Date.now;
+      Date.now = () => ahora() - 5000;
+    });
     await page.waitForTimeout(600);
     await editor(page).getByRole('button', { name: 'Que quede así' }).click();
     await expect(editor(page).getByRole('button', { name: 'Guardando…' })).toBeFocused();

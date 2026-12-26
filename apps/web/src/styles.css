@@ -5907,7 +5907,9 @@ dialog {
   margin: 0 0 var(--e-4);
 }
 
+/* Bota sobre los pies (`mover` en EditorAspecto.tsx). */
 .aspecto-escena svg {
+  transform-origin: 50% 100%;
   width: 100%;
   height: 100%;
   max-height: 300px;
@@ -6056,6 +6058,33 @@ dialog {
 @media (hover: hover) {
   :is(.aspecto-muestra, .aspecto-color):hover {
     border-color: var(--tinta);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aspecto-rasgos {
+    animation: aspecto-solapa 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :is(.aspecto-muestra, .aspecto-color):has(:checked) {
+    animation: aspecto-elegida 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .aspecto-hecho {
+    animation: aspecto-solapa 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes aspecto-solapa {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes aspecto-elegida {
+  from {
+    transform: scale(0.92);
   }
 }
 
@@ -6270,19 +6299,44 @@ dialog {
   .modal[data-yendose] {
     animation:
       var(--entrada),
-      modal-sale var(--salida) ease-out forwards;
+      modal-sale var(--salida) var(--sale-curva, ease-out) forwards;
   }
 
   .modal[data-yendose]::backdrop {
     animation:
       modal-velo 240ms ease-out backwards,
-      modal-velo-sale var(--salida) ease-out forwards;
+      modal-velo-sale var(--salida) var(--sale-curva, ease-out) forwards;
   }
 }
 
 /* Mientras se va, un segundo toque no pulsa nada. */
 .modal[data-yendose] {
   pointer-events: none;
+}
+
+/*
+ * El editor de aspecto llena la pantalla del movil: con la salida de todos parecia un corte. Sube
+ * desde abajo y vuelve alli, y arranca despacio, que se vea irse.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .modal.aspecto-modal {
+    --entrada: aspecto-sube 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    --salida: 420ms;
+    --sale-hacia: 45%;
+    --sale-curva: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+
+  /* La pregunta y los botones se relevan en el pie. */
+  .aspecto-modal .modal-pie > * {
+    animation: aspecto-solapa 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes aspecto-sube {
+  from {
+    opacity: 0;
+    transform: translateY(30%);
+  }
 }
 
 @keyframes modal-entra {

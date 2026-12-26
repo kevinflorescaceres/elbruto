@@ -166,6 +166,8 @@ export interface EscenaFicha {
   empunar(id: string): void;
   /** El bicho elegido se levanta en guardia; los demas, y el al soltarlo, se echan. */
   enfocarBicho(indice: number | null): void;
+  /** Le cambia el aspecto ahi mismo: una nube de polvo, sale el nuevo y lo celebra. */
+  vestir(appearance: Appearance): void;
   destruir(): void;
 }
 
@@ -291,30 +293,34 @@ export function montarEscenaFicha(
   for (const [i, b] of bichos.entries())
     if (i !== puesto[0] && i !== puesto[2]) stage.addChild(b.root);
 
-  const view: ActorView = drawActor({
-    id: 'yo',
-    name: datos.name,
-    side: 'A',
-    isPet: false,
-    maxHp: 1,
-    weapon: datos.arma,
-    appearance: datos.appearance,
-    slug: datos.slug,
-    petId: null,
-    home: { x: 0, y: 0 },
-    facing: 1,
-  });
-  view.root.position.set(LIENZO_FICHA.width * SITIO_PELEON, PISA);
-  view.body.scale.set(ESCALA);
-  view.sombra.scale.set(ESCALA / 1.75);
+  let arma = datos.arma;
+  const plantar = (appearance: Appearance): ActorView => {
+    const v = drawActor({
+      id: 'yo',
+      name: datos.name,
+      side: 'A',
+      isPet: false,
+      maxHp: 1,
+      weapon: arma,
+      appearance,
+      slug: datos.slug,
+      petId: null,
+      home: { x: 0, y: 0 },
+      facing: 1,
+    });
+    v.root.position.set(LIENZO_FICHA.width * SITIO_PELEON, PISA);
+    v.body.scale.set(ESCALA);
+    v.sombra.scale.set(ESCALA / 1.75);
+    if (v.rig !== null) posar(v.rig, FRENTE);
+    return v;
+  };
+  // `vestir` los cambia por los del aspecto nuevo.
+  let view = plantar(datos.appearance);
+  let rig = view.rig;
   stage.addChild(view.root);
   const delante = bichos[puesto[0] ?? -1];
   if (delante !== undefined) stage.addChild(delante.root);
   if (tercero !== undefined) stage.addChild(tercero.root);
-
-  let arma = datos.arma;
-  const rig = view.rig;
-  if (rig !== null) posar(rig, FRENTE);
 
   /** Pone una cara y apaga las demas. */
   const cara = (tl: gsap.core.Timeline, nombre: Expresion, at: number) => {
@@ -323,8 +329,12 @@ export function montarEscenaFicha(
   };
 
   // El reposo: respira en bucle. Con menos movimiento, quieto.
-  const reposo = gsap.timeline({ repeat: -1, paused: menosMovimiento });
-  playAnimation(reposo, view, 'idle', 0, 2.4, 1);
+  const respirar = () => {
+    const tl = gsap.timeline({ repeat: -1, paused: menosMovimiento });
+    playAnimation(tl, view, 'idle', 0, 2.4, 1);
+    return tl;
+  };
+  let reposo = respirar();
   // Los bichos respiran, cada uno a su ritmo, y de vez en cuando se rascan.
   const respiros = bichos.map((b, i) =>
     gsap.to(b.respira.scale, {
@@ -553,9 +563,78 @@ export function montarEscenaFicha(
     if (view.rig !== null) setWeapon(view.rig, weaponOf(arma));
   }
 
+  /** Bocanadas que se abren desde el cuerpo y tapan el cambio. */
+  const polvareda = (tl: gsap.core.Timeline) => {
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const angulo = (i / n) * Math.PI * 2;
+      const lejos = i % 2 === 0 ? 1 : 0.55;
+      const nube = new Graphics()
+        .circle(0, 0, 46)
+        .fill(aEntero(TOKENS.papelClaro))
+        .stroke({ width: 4, color: aEntero(TRAZO) });
+      const x = view.root.x + Math.cos(angulo) * 55 * lejos;
+      const y = PISA - 62 * ESCALA + Math.sin(angulo) * 120 * lejos;
+      nube.position.set(x, y);
+      nube.scale.set(0);
+      efectos.addChild(nube);
+      tl.to(nube.scale, { x: 1.15, y: 1.15, duration: 0.16, ease: 'power2.out' }, 0);
+      tl.to(
+        nube,
+        {
+          x: x + Math.cos(angulo) * 80,
+          y: y + Math.sin(angulo) * 60 - 20,
+          duration: 0.5,
+          ease: 'power2.out',
+        },
+        0.2,
+      );
+      tl.to(nube.scale, { x: 0, y: 0, duration: 0.42, ease: 'power1.in' }, 0.26);
+      tl.call(() => nube.destroy(), [], 0.72);
+    }
+  };
+
+  function vestir(appearance: Appearance): void {
+    const tl = empezar();
+    reposo.kill();
+    const antes = view.root;
+    view = plantar(appearance);
+    rig = view.rig;
+    stage.addChildAt(view.root, stage.getChildIndex(antes));
+    reposo = respirar();
+    if (menosMovimiento || rig === null) {
+      antes.destroy({ children: true });
+      return;
+    }
+    // Parado hasta que acabe la celebracion: `empezar` lo echa a andar.
+    reposo.pause(0);
+    polvareda(tl);
+    view.root.visible = false;
+    tl.call(
+      (nuevo: Container) => {
+        antes.destroy({ children: true });
+        nuevo.visible = true;
+      },
+      [view.root],
+      0.2,
+    );
+    tl.fromTo(
+      view.root.scale,
+      { x: 1.12, y: 0.84 },
+      { x: 1, y: 1, duration: 0.55, ease: 'elastic.out(1, 0.5)' },
+      0.24,
+    );
+    const at = 0.75;
+    cara(tl, 'alegria', at);
+    tocarFrames(tl, rig, animacion('victoryBiceps').frames, at, 1.3);
+    tl.add(haciaPose(rig, FRENTE, A_FRENTE), at + 1.7);
+    cara(tl, 'neutral', at + 1.7 + A_FRENTE * 0.6);
+  }
+
   return {
     hacer,
     empunar,
+    vestir,
     enfocarBicho,
     destruir() {
       siguiente?.kill();

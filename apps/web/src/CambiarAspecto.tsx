@@ -25,21 +25,28 @@ export function CambiarAspecto({
   const [hecho, setHecho] = useState(false);
   const aviso = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (hecho && editor === 'cerrado') aviso.current?.focus({ preventScroll: true });
+    if (!hecho || editor !== 'cerrado') return;
+    aviso.current?.focus({ preventScroll: true });
+    // En el movil el peleon queda arriba, fuera de la pantalla: se vuelve a el, que cambia ahora.
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document
+      .querySelector('.ficha-escena')
+      ?.scrollIntoView({ block: 'center', behavior: quieto ? 'auto' : 'smooth' });
   }, [hecho, editor]);
 
   const guardar = useMutation({
     mutationFn: (aspecto: Aspecto) => api.cambiarAspecto(b.slug, aspecto),
-    onSuccess: ({ brute: { appearance, cambioAspecto } }) => {
-      setHecho(true);
-      setEditor('yendose');
-      queryClient.setQueryData<BruteProfile>(['brute', b.slug], (antes) =>
-        antes === undefined ? antes : { ...antes, appearance, cambioAspecto },
-      );
-      // Su cara sale en la portada, las tablas y las listas.
-      void queryClient.invalidateQueries();
-    },
+    onSuccess: () => setEditor('yendose'),
   });
+  /** Con la ventana ya cerrada: repintar mientras se iba se comia la animacion en un movil. */
+  const estrenar = ({ appearance, cambioAspecto }: BruteProfile) => {
+    setHecho(true);
+    queryClient.setQueryData<BruteProfile>(['brute', b.slug], (antes) =>
+      antes === undefined ? antes : { ...antes, appearance, cambioAspecto },
+    );
+    // Su cara sale en la portada, las tablas y las listas.
+    void queryClient.invalidateQueries();
+  };
 
   if (!b.cambioAspecto && !hecho) return null;
   return (
@@ -74,7 +81,8 @@ export function CambiarAspecto({
           guardar={(aspecto) => guardar.mutate(aspecto)}
           unaVez={{
             abierto: editor === 'abierto',
-            guardando: guardar.isPending,
+            // Tambien mientras se va: el pie no vuelve a «Que quede así».
+            guardando: guardar.isPending || editor === 'yendose',
             error:
               guardar.error === null
                 ? null
@@ -88,6 +96,7 @@ export function CambiarAspecto({
           alCerrar={() => {
             setEditor('cerrado');
             alAbrir(false);
+            if (guardar.data !== undefined) estrenar(guardar.data.brute);
           }}
         />
       )}
