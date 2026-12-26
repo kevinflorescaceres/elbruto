@@ -6061,6 +6061,67 @@ dialog {
   }
 }
 
+/* La pregunta antes de gastar el cambio: su ventana, sobre el editor a oscuras. */
+.aspecto-confirmar {
+  width: min(26rem, calc(100% - 2 * var(--e-4)));
+}
+
+.aspecto-confirmar .modal-bajada strong {
+  color: var(--tinta);
+}
+
+.aspecto-confirmar::backdrop {
+  background: rgb(20 16 13 / 82%);
+}
+
+.aspecto-foco {
+  height: clamp(150px, 42dvh, 330px);
+  box-sizing: border-box;
+  padding: var(--e-4) var(--e-4) var(--e-3);
+  background-color: var(--tinta-suave);
+  background-image:
+    radial-gradient(ellipse 46% 74% at 50% 58%, var(--papel-claro) 0 70%, transparent 71%),
+    linear-gradient(to top, var(--tinta) 0 var(--e-8), transparent var(--e-8));
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.aspecto-foco figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  height: 100%;
+  margin: 0;
+}
+
+.aspecto-foco svg {
+  flex: 1;
+  min-height: 0;
+}
+
+.aspecto-confirmar .modal-pie .boton {
+  flex: 1 1 auto;
+}
+
+@media (max-height: 30rem) {
+  .aspecto-confirmar {
+    width: min(36rem, calc(100% - 2 * var(--e-4)));
+  }
+
+  .aspecto-confirmar .modal-cuerpo {
+    padding-block: var(--e-1) var(--e-2);
+  }
+
+  .aspecto-foco {
+    height: 124px;
+    padding-block: var(--e-2);
+    background-image:
+      radial-gradient(ellipse 64px 96px at 50% 60%, var(--papel-claro) 0 98%, transparent 100%),
+      linear-gradient(to top, var(--tinta) 0 var(--e-6), transparent var(--e-6));
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .aspecto-rasgos {
     animation: aspecto-solapa 200ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -6102,12 +6163,6 @@ dialog {
   cursor: default;
 }
 
-.aspecto-pregunta {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.aspecto-pregunta:focus,
 .aspecto-hecho:focus {
   outline: none;
 }
@@ -6224,11 +6279,6 @@ dialog {
     padding-block: var(--e-1) var(--e-2);
   }
 
-  /* La pregunta, en la misma linea que sus botones. */
-  .aspecto-modal .aspecto-pregunta {
-    flex: 1 1 12rem;
-  }
-
   .aspecto {
     grid-template-columns: minmax(7rem, 22%) minmax(0, 1fr);
     gap: var(--e-4);
@@ -6326,9 +6376,53 @@ dialog {
     --sale-curva: cubic-bezier(0.45, 0, 0.4, 1);
   }
 
-  /* La pregunta y los botones se relevan en el pie. */
-  .aspecto-modal .modal-pie > * {
-    animation: aspecto-solapa 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* La pregunta: se oscurece el editor, se planta la ventana y cae el peleon bajo el foco. */
+  .modal.aspecto-confirmar {
+    --entrada: aspecto-planta 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    --salida: 300ms;
+    --sale-hacia: 24px;
+    --sale-curva: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+
+  .aspecto-foco {
+    animation: aspecto-enciende 500ms ease-out 160ms backwards;
+  }
+
+  .aspecto-foco svg {
+    transform-origin: 50% 100%;
+    animation: aspecto-cae 520ms cubic-bezier(0.3, 0, 0.3, 1) 120ms backwards;
+  }
+}
+
+@keyframes aspecto-planta {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes aspecto-enciende {
+  from {
+    background-color: var(--tinta);
+    background-size:
+      0 0,
+      100% 100%;
+  }
+}
+
+@keyframes aspecto-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.08, 0.9);
+  }
+
+  75% {
+    transform: scale(0.97, 1.04);
   }
 }
 

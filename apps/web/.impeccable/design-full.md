@@ -383,6 +383,9 @@ tocan y se explican: el punteado bajo el nombre lo dice.
   del pie es «Todo al azar». El sexo no se sortea: son dos.
 - **La ventana** sube desde abajo (380 ms) y se va por ahí (420 ms, con arranque suave): llena la pantalla del móvil, y con
   la salida corta de los demás modales parecía un corte.
+- **«¿Queda así?»** (`.aspecto-confirmar`), antes de gastar el único cambio: su propia ventana sobre el editor a oscuras (velo
+  al 82 %). El peleón solo, en grande y con su cartel, bajo un foco que se enciende mientras él cae (500 ms). Es la única
+  ventana sobre otra que lleva escena: solo para lo que no tiene vuelta atrás.
 - **Movimiento:** al elegir, el peleón da un bote (280 ms) y al sortearlo entero, media vuelta (420 ms); la solapa entra en
   200 ms. Al guardar, la ficha vuelve al escenario y él cambia ahí: polvareda, sale el nuevo y saca bola (`vestir`, en
   `escenaFicha.ts`). Con movimiento reducido, cambia sin más.

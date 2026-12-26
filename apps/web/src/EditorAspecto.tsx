@@ -3,7 +3,7 @@
  * cada opcion puesta. Lo abren el formulario de crear y, una sola vez, su dueno desde la ficha
  * (`CambiarAspecto.tsx`). Se monta al abrirlo y se quita al cerrarlo: son muchos dibujos.
  */
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal, useCerrarModal } from './Modal.js';
 import { Boton } from './ui.js';
@@ -156,8 +156,86 @@ const VUELTA: Keyframe[] = [
   { transform: 'none' },
 ];
 
-/** Un segundo toque seguido en «Guardar» no puede caer en «Que quede así». Con `performance.now`: la hora puede retroceder. */
+/** Un segundo toque seguido en «Guardar» no puede confirmar ni cerrar la pregunta por el velo. */
 const ESPERA_CONFIRMAR = 500;
+
+/**
+ * La pregunta antes de gastar el unico cambio, en su propia ventana sobre el editor: el peleon
+ * solo, en grande y bajo el foco, que es lo que se esta decidiendo.
+ */
+function Confirmar({
+  nombre,
+  slug,
+  aspecto,
+  abierto,
+  guardando,
+  error,
+  guardar,
+  alCerrar,
+}: {
+  nombre: string;
+  slug: string;
+  aspecto: Aspecto;
+  abierto: boolean;
+  guardando: boolean;
+  error: string | null;
+  guardar: () => void;
+  alCerrar: () => void;
+}) {
+  const [reciente, setReciente] = useState(true);
+  // «Seguir cambiando» vale desde el primer momento: no pasa por `retenido`.
+  const [seguir, setSeguir] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReciente(false), ESPERA_CONFIRMAR);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <Modal
+      abierto={abierto && !seguir}
+      alCerrar={alCerrar}
+      titulo="¿Queda así?"
+      bajada={
+        <>
+          Solo puedes cambiarlo esta vez. <strong>Después no hay vuelta atrás.</strong>
+        </>
+      }
+      className="aspecto-confirmar"
+      retenido={guardando || reciente}
+      pie={
+        <>
+          <Boton
+            onClick={() => {
+              if (!guardando) setSeguir(true);
+            }}
+          >
+            Seguir cambiando
+          </Boton>
+          {/* Guardando no se apaga, solo no hace nada: apagado perdia el foco. */}
+          <Boton
+            tipo="principal"
+            onClick={() => {
+              if (!guardando && !reciente) guardar();
+            }}
+          >
+            {guardando ? 'Guardando…' : 'Que quede así'}
+          </Boton>
+        </>
+      }
+    >
+      {error !== null && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="escenario aspecto-foco">
+        <figure>
+          <Fighter appearance={aspecto} slug={slug} />
+          <figcaption className="cartel">{nombre}</figcaption>
+        </figure>
+      </div>
+    </Modal>
+  );
+}
 
 export function EditorAspecto({
   nombre,
@@ -187,8 +265,7 @@ export function EditorAspecto({
   const id = useId();
   const [aspecto, setAspecto] = useState(inicial);
   const [grupo, setGrupo] = useState<(typeof GRUPOS_ASPECTO)[number]['id']>('cuerpo');
-  const [preguntado, setPreguntado] = useState<number | null>(null);
-  const pregunta = useRef<HTMLParagraphElement>(null);
+  const [preguntando, setPreguntando] = useState(false);
   // Lo que salio al azar, para el lector de pantalla: el dibujo cambia sin decir nada.
   const [salio, setSalio] = useState('');
   const guardando = unaVez?.guardando ?? false;
@@ -206,9 +283,7 @@ export function EditorAspecto({
   const poner = (a: Aspecto, entero = false) => {
     mover(entero ? VUELTA : BOTE, entero ? 420 : 280);
     setAspecto(a);
-    setPreguntado(null);
     setSalio('');
-    unaVez?.olvidarError();
   };
   const sortear = () => {
     const a = alAzar(aspecto);
@@ -251,155 +326,135 @@ export function EditorAspecto({
         {atajos}
         <BotonListo onClick={() => guardar(aspecto)}>Listo</BotonListo>
       </>
-    ) : preguntado === null ? (
-      <>
-        {atajos}
-        <Boton
-          tipo="principal"
-          disabled={sinCambios}
-          onClick={() => {
-            setPreguntado(performance.now());
-            // El boton pulsado desaparece: el foco va a la pregunta.
-            requestAnimationFrame(() => pregunta.current?.focus());
-          }}
-        >
-          Guardar
-        </Boton>
-      </>
     ) : (
       <>
-        <p ref={pregunta} tabIndex={-1} className="aspecto-pregunta">
-          Solo puedes cambiarlo esta vez. ¿Queda así?
-        </p>
-        {unaVez.error !== null && (
-          <p className="error aspecto-pregunta" role="alert">
-            {unaVez.error}
-          </p>
-        )}
-        {/* Guardando no se apagan, solo no hacen nada: apagados perdian el foco. */}
-        <Boton
-          onClick={() => {
-            if (guardando) return;
-            setPreguntado(null);
-            unaVez.olvidarError();
-            // Este boton desaparece: el foco va a «Guardar», que ocupa su pie.
-            requestAnimationFrame(() =>
-              document.querySelector<HTMLElement>('.aspecto-modal .modal-pie .principal')?.focus(),
-            );
-          }}
-        >
-          Seguir cambiando
-        </Boton>
-        <Boton
-          tipo="principal"
-          onClick={() => {
-            if (!guardando && performance.now() - preguntado > ESPERA_CONFIRMAR) guardar(aspecto);
-          }}
-        >
-          {guardando ? 'Guardando…' : 'Que quede así'}
+        {atajos}
+        <Boton tipo="principal" disabled={sinCambios} onClick={() => setPreguntando(true)}>
+          Guardar
         </Boton>
       </>
     );
 
   // En el body: no hereda los estilos del cartel de la portada ni queda dentro de otro modal.
   return createPortal(
-    <Modal
-      abierto={unaVez?.abierto ?? true}
-      alCerrar={alCerrar}
-      titulo="Su aspecto"
-      bajada={nombre}
-      className="aspecto-modal"
-      retenido={guardando}
-      pie={pie}
-    >
-      <div className="aspecto" inert={guardando}>
-        <p role="status" className="solo-lector">
-          {salio}
-        </p>
-        <div
-          ref={escena}
-          className="escenario aspecto-escena"
-          data-cerca={grupo === 'cara' || grupo === 'pelo'}
-        >
-          <Fighter appearance={aspecto} slug={slug} />
-          {/* En el movil la escena es baja: la cara y el pelo se ven de cerca. */}
-          <Muestra aspecto={aspecto} slug={slug} caja="busto" />
-        </div>
-        <div className="aspecto-panel">
-          <div className="solapas" role="group" aria-label="Qué cambiar">
-            {GRUPOS_ASPECTO.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={g.id === grupo}
-                onClick={() => setGrupo(g.id)}
-              >
-                {g.titulo}
-              </button>
-            ))}
+    <>
+      <Modal
+        abierto={unaVez?.abierto ?? true}
+        alCerrar={alCerrar}
+        titulo="Su aspecto"
+        bajada={nombre}
+        className="aspecto-modal"
+        retenido={guardando}
+        pie={pie}
+      >
+        <div className="aspecto" inert={guardando}>
+          <p role="status" className="solo-lector">
+            {salio}
+          </p>
+          <div
+            ref={escena}
+            className="escenario aspecto-escena"
+            data-cerca={grupo === 'cara' || grupo === 'pelo'}
+          >
+            <Fighter appearance={aspecto} slug={slug} />
+            {/* En el movil la escena es baja: la cara y el pelo se ven de cerca. */}
+            <Muestra aspecto={aspecto} slug={slug} caja="busto" />
           </div>
-          {/* Con clave: cada solapa empieza arriba. */}
-          <div className="aspecto-rasgos" key={grupo}>
-            {grupo === 'cuerpo' && (
-              <Rasgo
-                titulo="Sexo"
-                puesto={SEXOS.find((s) => s.valor === aspecto.gender)?.nombre ?? ''}
-              >
-                <div className="aspecto-muestras">
-                  {SEXOS.map(({ valor, nombre: sexo }) => (
-                    <Casilla
-                      key={valor}
-                      grupo={`${id}-sexo`}
-                      nombre={sexo}
-                      puesta={aspecto.gender === valor}
-                      alElegir={() => poner({ ...aspecto, gender: valor })}
-                    >
-                      <Muestra aspecto={{ ...aspecto, gender: valor }} slug={slug} caja="cuerpo" />
-                    </Casilla>
-                  ))}
-                </div>
-              </Rasgo>
-            )}
-            {actual?.campos.map(({ campo, titulo }) => {
-              const opciones = opcionesDe(campo, aspecto);
-              if (opciones.length === 0) return null;
-              const colores = COLORES[campo];
-              const puesta = marcada(campo, aspecto);
-              return (
-                <Rasgo
-                  key={campo}
-                  titulo={titulo}
-                  puesto={nombrePuesto(campo, aspecto)}
-                  sortear={() => sortearUno(campo, titulo)}
+          <div className="aspecto-panel">
+            <div className="solapas" role="group" aria-label="Qué cambiar">
+              {GRUPOS_ASPECTO.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={g.id === grupo}
+                  onClick={() => setGrupo(g.id)}
                 >
-                  <div className={colores === undefined ? 'aspecto-muestras' : 'aspecto-colores'}>
-                    {opciones.map((o) => (
+                  {g.titulo}
+                </button>
+              ))}
+            </div>
+            {/* Con clave: cada solapa empieza arriba. */}
+            <div className="aspecto-rasgos" key={grupo}>
+              {grupo === 'cuerpo' && (
+                <Rasgo
+                  titulo="Sexo"
+                  puesto={SEXOS.find((s) => s.valor === aspecto.gender)?.nombre ?? ''}
+                >
+                  <div className="aspecto-muestras">
+                    {SEXOS.map(({ valor, nombre: sexo }) => (
                       <Casilla
-                        key={o.valor}
-                        grupo={`${id}-${campo}`}
-                        nombre={o.nombre}
-                        puesta={o.valor === puesta}
-                        alElegir={() => poner({ ...aspecto, [campo]: o.valor })}
-                        color={colores?.[o.valor]}
+                        key={valor}
+                        grupo={`${id}-sexo`}
+                        nombre={sexo}
+                        puesta={aspecto.gender === valor}
+                        alElegir={() => poner({ ...aspecto, gender: valor })}
                       >
                         <Muestra
-                          aspecto={{ ...aspecto, [campo]: o.valor }}
+                          aspecto={{ ...aspecto, gender: valor }}
                           slug={slug}
-                          caja={ENCUADRE[campo] ?? 'cara'}
-                          gesto={
-                            campo === 'mouth' && o.valor === BOCA_MELLADA ? 'alegria' : 'neutral'
-                          }
+                          caja="cuerpo"
                         />
                       </Casilla>
                     ))}
                   </div>
                 </Rasgo>
-              );
-            })}
+              )}
+              {actual?.campos.map(({ campo, titulo }) => {
+                const opciones = opcionesDe(campo, aspecto);
+                if (opciones.length === 0) return null;
+                const colores = COLORES[campo];
+                const puesta = marcada(campo, aspecto);
+                return (
+                  <Rasgo
+                    key={campo}
+                    titulo={titulo}
+                    puesto={nombrePuesto(campo, aspecto)}
+                    sortear={() => sortearUno(campo, titulo)}
+                  >
+                    <div className={colores === undefined ? 'aspecto-muestras' : 'aspecto-colores'}>
+                      {opciones.map((o) => (
+                        <Casilla
+                          key={o.valor}
+                          grupo={`${id}-${campo}`}
+                          nombre={o.nombre}
+                          puesta={o.valor === puesta}
+                          alElegir={() => poner({ ...aspecto, [campo]: o.valor })}
+                          color={colores?.[o.valor]}
+                        >
+                          <Muestra
+                            aspecto={{ ...aspecto, [campo]: o.valor }}
+                            slug={slug}
+                            caja={ENCUADRE[campo] ?? 'cara'}
+                            gesto={
+                              campo === 'mouth' && o.valor === BOCA_MELLADA ? 'alegria' : 'neutral'
+                            }
+                          />
+                        </Casilla>
+                      ))}
+                    </div>
+                  </Rasgo>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
-    </Modal>,
+      </Modal>
+      {unaVez !== undefined && preguntando && (
+        <Confirmar
+          nombre={nombre}
+          slug={slug}
+          aspecto={aspecto}
+          abierto={unaVez.abierto}
+          guardando={guardando}
+          error={unaVez.error}
+          guardar={() => guardar(aspecto)}
+          alCerrar={() => {
+            setPreguntando(false);
+            unaVez.olvidarError();
+          }}
+        />
+      )}
+    </>,
     document.body,
   );
 }

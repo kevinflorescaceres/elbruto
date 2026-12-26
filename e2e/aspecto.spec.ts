@@ -22,6 +22,7 @@ async function crear(page: Page, nombre: string): Promise<string> {
 }
 
 const editor = (page: Page) => page.getByRole('dialog', { name: 'Su aspecto' });
+const pregunta = (page: Page) => page.getByRole('dialog', { name: '¿Queda así?' });
 
 test('al crear se elige el aspecto, y sobrevive a cambiar de nombre', async ({ page }) => {
   await page.goto('/');
@@ -99,7 +100,7 @@ test('la ficha pinta el aspecto nuevo sin recargar', async ({ page }) => {
   await editor(page).getByRole('radio', { name: 'Mujer' }).check();
   await editor(page).getByRole('button', { name: 'Guardar' }).click();
   await page.waitForTimeout(600);
-  await editor(page).getByRole('button', { name: 'Que quede así' }).click();
+  await pregunta(page).getByRole('button', { name: 'Que quede así' }).click();
   await expect(editor(page)).toHaveCount(0);
   await expect.poll(async () => (await lienzo.screenshot()).equals(antes)).toBe(false);
   const cambiado = await lienzo.screenshot();
@@ -131,13 +132,17 @@ test('desde la ficha, su dueno lo cambia una sola vez', async ({ page, browser }
   await editor(page).getByRole('radio', { name: 'Seria' }).check();
   // Un doble toque no lo confirma de golpe.
   await editor(page).getByRole('button', { name: 'Guardar' }).dblclick();
-  await expect(editor(page).getByText('Solo puedes cambiarlo esta vez.')).toBeFocused();
+  await page.waitForTimeout(700);
+  await expect(pregunta(page).getByText('Solo puedes cambiarlo esta vez.')).toBeVisible();
   expect((await guardado(slug)).cambioAspecto).toBe(true);
-  // Tocar otra cosa retira la pregunta.
+  // Esc cierra solo la pregunta, y el foco vuelve a «Guardar».
+  await page.keyboard.press('Escape');
+  await expect(pregunta(page)).toHaveCount(0);
+  await expect(editor(page).getByRole('button', { name: 'Guardar' })).toBeFocused();
   await editor(page).getByRole('radio', { name: 'Mellada' }).check();
   await editor(page).getByRole('button', { name: 'Guardar' }).click();
   await page.waitForTimeout(600);
-  await editor(page).getByRole('button', { name: 'Que quede así' }).click();
+  await pregunta(page).getByRole('button', { name: 'Que quede así' }).click();
 
   await expect(editor(page)).toHaveCount(0);
   await expect(page.getByText(`Listo, ${nombre} se queda así.`)).toBeFocused();
@@ -162,8 +167,8 @@ test('si ya se gasto en otra pestaña, lo dice', async ({ page }) => {
   });
   await editor(page).getByRole('button', { name: 'Guardar' }).click();
   await page.waitForTimeout(600);
-  await editor(page).getByRole('button', { name: 'Que quede así' }).click();
-  await expect(editor(page).getByRole('alert')).toHaveText('Este peleón ya cambió de aspecto');
+  await pregunta(page).getByRole('button', { name: 'Que quede así' }).click();
+  await expect(pregunta(page).getByRole('alert')).toHaveText('Este peleón ya cambió de aspecto');
 });
 
 test('mientras guarda no se cierra ni se cambia nada', async ({ page }) => {
@@ -187,24 +192,25 @@ test('mientras guarda no se cierra ni se cambia nada', async ({ page }) => {
       Date.now = () => ahora() - 5000;
     });
     await page.waitForTimeout(600);
-    await editor(page).getByRole('button', { name: 'Que quede así' }).click();
-    await expect(editor(page).getByRole('button', { name: 'Guardando…' })).toBeFocused();
+    await pregunta(page).getByRole('button', { name: 'Que quede así' }).click();
+    await expect(pregunta(page).getByRole('button', { name: 'Guardando…' })).toBeFocused();
   };
 
   await guardar();
   await page.keyboard.press('Escape');
-  await expect(editor(page).getByRole('alert')).toContainText('No se ha podido guardar');
-  await editor(page).getByRole('button', { name: 'Seguir cambiando' }).click();
+  await expect(pregunta(page).getByRole('alert')).toContainText('No se ha podido guardar');
+  await pregunta(page).getByRole('button', { name: 'Seguir cambiando' }).click();
   await expect(editor(page).getByRole('button', { name: 'Guardar' })).toBeFocused();
   // El error de antes no vuelve con la pregunta.
   await editor(page).getByRole('button', { name: 'Guardar' }).click();
-  await expect(editor(page).getByText('Solo puedes cambiarlo esta vez.')).toBeVisible();
-  await expect(editor(page).getByRole('alert')).toHaveCount(0);
-  await editor(page).getByRole('button', { name: 'Seguir cambiando' }).click();
+  await expect(pregunta(page).getByRole('heading')).toBeFocused();
+  await expect(pregunta(page).getByRole('alert')).toHaveCount(0);
+  // Arrepentirse vale desde el primer momento.
+  await pregunta(page).getByRole('button', { name: 'Seguir cambiando' }).click();
 
   falla = false;
   await guardar();
-  await editor(page).getByRole('button', { name: 'Cerrar' }).click();
+  await pregunta(page).getByRole('button', { name: 'Cerrar' }).click();
   await expect(editor(page)).toBeVisible();
   await expect(page.getByText(`Listo, ${nombre} se queda así.`)).toBeFocused();
 });
