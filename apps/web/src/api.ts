@@ -46,23 +46,35 @@ import {
   type SoloRivales,
 } from '@camorra/shared';
 
+/** Lo que trae el HTML, ya validado: cada parte con su clave en la cache de React Query. */
+type Inicial = readonly [clave: readonly string[], datos: unknown];
+
 /**
- * El /me que el servidor mete en el HTML (`datosIniciales`, apps/server/src/web.ts):
- * con el se pinta la primera pagina sin esperar otro viaje. Se valida como cualquier
- * respuesta; si no esta (en desarrollo lo sirve Vite) o no encaja, `null` y la web
- * pide /api/me como siempre. Se lee una vez: tras un cambio de cuenta ya no vale.
+ * Los datos que el servidor mete en el HTML (`datosIniciales`, apps/server/src/web.ts): quien
+ * eres y, en la pagina de una pelea, la pelea. Con ellos se pinta la primera pagina sin
+ * esperar otro viaje. Se validan como cualquier respuesta; lo que no este (en desarrollo lo
+ * sirve Vite) o no encaje no sale, y la web lo pide como siempre. Se leen una vez: tras un
+ * cambio de cuenta ya no valen.
  */
-export function meInicial(): z.infer<typeof meSchema> | null {
+export function datosDelHtml(): Inicial[] {
   const bloque = document.getElementById('datos-iniciales');
-  if (bloque === null) return null;
+  if (bloque === null) return [];
   bloque.remove();
+  let datos: { me?: unknown; pelea?: { tipo?: unknown; id?: unknown; datos?: unknown } } | null;
   try {
-    const datos: unknown = JSON.parse(bloque.textContent ?? '');
-    const me = meSchema.safeParse((datos as { me?: unknown } | null)?.me);
-    return me.success ? me.data : null;
+    datos = JSON.parse(bloque.textContent ?? '') as typeof datos;
   } catch {
-    return null;
+    return [];
   }
+  const salen: Inicial[] = [];
+  const me = meSchema.safeParse(datos?.me);
+  if (me.success) salen.push([['me'], me.data]);
+
+  const { tipo, id, datos: combate } = datos?.pelea ?? {};
+  if (typeof id !== 'string' || (tipo !== 'fight' && tipo !== 'duo')) return salen;
+  const pelea = (tipo === 'fight' ? fightReplaySchema : duoReplaySchema).safeParse(combate);
+  if (pelea.success) salen.push([[tipo, id], pelea.data]);
+  return salen;
 }
 
 export class ApiError extends Error {

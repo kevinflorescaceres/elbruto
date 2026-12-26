@@ -124,6 +124,29 @@ it('anuncia el trozo de la pagina de la ruta, sin repetir lo del trozo principal
   expect(precargas(manifiesto, '/')).toEqual([]);
 });
 
+it('una pelea anuncia tambien el reproductor', () => {
+  const manifiesto = {
+    'index.html': { file: 'assets/index-a.js', isEntry: true },
+    '_comun.js': { file: 'assets/comun-b.js', imports: ['index.html'] },
+    'src/pages/Fight.tsx': { file: 'assets/Fight-c.js', imports: ['_comun.js'] },
+    'src/pages/Brute.tsx': { file: 'assets/Brute-d.js', imports: ['_comun.js'] },
+    'src/FightPlayer.tsx': { file: 'assets/FightPlayer-e.js', imports: ['_comun.js'] },
+    'x/pixi.js/gl/WebGLRenderer.mjs': {
+      file: 'assets/WebGLRenderer-f.js',
+      imports: ['src/FightPlayer.tsx'],
+    },
+    'x/pixi.js/gpu/WebGPURenderer.mjs': { file: 'assets/WebGPURenderer-g.js' },
+  };
+  // Lo de la pagina primero; lo que comparten, una sola vez.
+  expect(precargas(manifiesto, '/fight/x-1')).toEqual([
+    '<link rel="modulepreload" crossorigin href="/assets/Fight-c.js" />',
+    '<link rel="modulepreload" crossorigin href="/assets/comun-b.js" />',
+    '<link rel="modulepreload" crossorigin fetchpriority="low" href="/assets/FightPlayer-e.js" />',
+    '<link rel="modulepreload" crossorigin fetchpriority="low" href="/assets/WebGLRenderer-f.js" />',
+  ]);
+  expect(precargas(manifiesto, '/b/el-tila').join()).not.toContain('FightPlayer');
+});
+
 it('anuncia el trozo que de verdad pinta cada ruta', () => {
   // Si no coinciden, la pagina se ve igual pero entrar directo a ella espera un viaje mas.
   const main = readFileSync(resolve(import.meta.dirname, '../../web/src/main.tsx'), 'utf8');

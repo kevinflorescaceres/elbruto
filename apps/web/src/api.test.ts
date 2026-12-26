@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, AVISO_TIMEOUT_MS } from './api.js';
+import { api, AVISO_TIMEOUT_MS, datosDelHtml } from './api.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,5 +33,32 @@ describe('api', () => {
     vi.stubGlobal('fetch', fetch);
     await api.marcarPeleasVistas(new Date(0).toISOString());
     expect(fetch.mock.calls[0]?.[1]).not.toHaveProperty('signal');
+  });
+});
+
+describe('datosDelHtml', () => {
+  const me = { brutes: [], account: null, dias: { seguidos: 0, mejor: 0, jugoHoy: false } };
+  const con = (textContent: string) => {
+    const remove = vi.fn();
+    vi.stubGlobal('document', { getElementById: () => ({ textContent, remove }) });
+    return remove;
+  };
+
+  it('saca quien eres, y se lee una sola vez', () => {
+    const remove = con(JSON.stringify({ me }));
+    expect(datosDelHtml().map(([clave]) => clave)).toEqual([['me']]);
+    expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it('una pelea que no encaja no sale, y no se lleva por delante lo demas', () => {
+    con(JSON.stringify({ me, pelea: { tipo: 'fight', id: 'x', datos: { log: 'roto' } } }));
+    expect(datosDelHtml().map(([clave]) => clave)).toEqual([['me']]);
+  });
+
+  it('sin bloque o con uno roto, la web lo pide todo como siempre', () => {
+    con('{');
+    expect(datosDelHtml()).toEqual([]);
+    vi.stubGlobal('document', { getElementById: () => null });
+    expect(datosDelHtml()).toEqual([]);
   });
 });
