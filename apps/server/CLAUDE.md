@@ -15,6 +15,10 @@ variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-fee
 los jugadores según el nivel del rival (de los snapshots de cada pelea), por grupos y por atacante. Solo lee
 (transacción READ ONLY). En producción: `kamal app exec --reuse "pnpm admin tasas-victoria --desde ..."`.
 
+**Mejoras elegidas:** cada elección al subir de nivel deja una línea JSON en `LOG_MEJORAS` (opciones, elegida, arma,
+puntos y cómo estaba el peleón). En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
+volumen que sobrevive a los despliegues, pero no entra en el backup.
+
 **Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de
 `~/.config/camorra/resend-api-key`; `MAIL_FROM` en `deploy.yml`, y su dominio debe estar verificado en Resend).
 Sin la clave, en produccion pedir un enlace responde 503; entrar con contrasena va igual. Detalle en `plan.md` §4.

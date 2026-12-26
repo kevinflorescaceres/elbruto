@@ -2,10 +2,11 @@
  * Criterio de "listo" de la Fase 2: crear un luchador, pelear, subir de nivel y
  * ver el combate, solo con llamadas HTTP.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKILLS, xpForLevel } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
@@ -530,6 +531,43 @@ describe('ciclo completo', () => {
     expect(suma(ahora)).toBe(suma(antes) + 4);
     expect(ahora.speed).toBeGreaterThan(antes.speed);
     expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(404);
+  });
+
+  describe('el registro de mejoras elegidas', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'mejoras-'));
+    afterEach(() => vi.unstubAllEnvs());
+    afterAll(() => rmSync(carpeta, { recursive: true }));
+
+    it('anota lo ofrecido y lo elegido, y nada si se rechaza', async () => {
+      const archivo = join(carpeta, 'mejoras.jsonl');
+      vi.stubEnv('LOG_MEJORAS', archivo);
+      const { yo, antes, mejora, url } = await subirDesde(4, ['porra']);
+      expect((await yo.browser.call('POST', url, { choiceIndex: 0 })).status).toBe(400);
+      expect(existsSync(archivo)).toBe(false);
+
+      const cuerpo = { choiceIndex: 0, armaIndex: 1, puntoArma: 'speed' };
+      expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(200);
+      const lineas = readFileSync(archivo, 'utf8').trimEnd().split('\n');
+      expect(lineas).toHaveLength(1);
+      expect(JSON.parse(lineas[0]!)).toMatchObject({
+        slug: yo.slug,
+        nivel: 5,
+        opciones: mejora.options,
+        elegida: mejora.options[0],
+        armas: mejora.armas,
+        arma: mejora.armas[1],
+        puntoArma: 'speed',
+        antes: { weapons: ['porra'], speed: antes.speed },
+      });
+    });
+
+    it('si no puede escribir, la mejora se aplica igual', async () => {
+      vi.stubEnv('LOG_MEJORAS', join(carpeta, 'no-existe', 'mejoras.jsonl'));
+      const { yo, url } = await subirDesde(2, []);
+      const cuerpo = { choiceIndex: 0, puntoArma: 'agility' };
+      expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(200);
+      expect((await yo.browser.call('GET', url)).status).toBe(404);
+    });
   });
 
   it('el historial dice quien ataco', async () => {

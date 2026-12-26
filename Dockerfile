@@ -66,7 +66,9 @@ COPY --from=web /app/apps/web/dist apps/web/dist
 COPY --from=web /app/apps/web/dist-og apps/web/dist-og
 
 # Sin root: si alguien rompe el proceso, no es root dentro del contenedor. El
-# codigo es de root y solo se lee; nada de la app escribe en /app.
+# codigo es de root y solo se lee; nada de la app escribe en /app. Solo en /logs, que en
+# produccion es un volumen (config/deploy.yml).
+RUN mkdir /logs && chown node:node /logs
 USER node
 
 EXPOSE 8080

@@ -63,6 +63,7 @@ import {
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { cintasDeAyer, podioDeAyer, podiosDe } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
+import { anotarMejora } from './logMejoras.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
@@ -717,7 +718,7 @@ export function registerRoutes(
     const { choiceIndex, armaIndex, puntoArma, puntoMejora } = levelUpBody.parse(request.body);
     await loadOwnBrute(request, slug);
 
-    return prisma.$transaction(async (tx) => {
+    const { brute, anotar } = await prisma.$transaction(async (tx) => {
       const row = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
       if (row?.levelUpChoice == null)
         throw new HttpError(404, 'No tienes ninguna mejora pendiente');
@@ -731,7 +732,8 @@ export function registerRoutes(
       if (armas.length > 0 && arma === undefined)
         throw new HttpError(400, 'Falta elegir el arma. Recarga la página y vuelve a probar.');
 
-      const chosen = parseOptions(row.levelUpChoice.options)[choiceIndex];
+      const opciones = parseOptions(row.levelUpChoice.options);
+      const chosen = opciones[choiceIndex];
       const deArma = arma !== undefined || recibida !== null;
       if ((deArma && puntoArma === undefined) || (chosen.type === 'weapon' && !puntoMejora))
         throw new HttpError(400, 'Falta elegir qué sube el arma. Recarga la página.');
@@ -754,8 +756,26 @@ export function registerRoutes(
         data: fuerzaYEquipo(updated),
         include: bruteInclude,
       });
-      return { brute: rowToProfile(saved) };
+      return {
+        brute: rowToProfile(saved),
+        anotar: {
+          slug,
+          nivel: row.levelUpChoice.level,
+          motor: ENGINE_VERSION,
+          opciones,
+          elegida: chosen,
+          puntoMejora,
+          armas,
+          arma,
+          recibida,
+          puntoArma,
+          antes: fuerzaYEquipo(brute),
+        },
+      };
     });
+    // Fuera de la transaccion: solo se anota lo que ha quedado guardado.
+    await anotarMejora(request.log, anotar);
+    return { brute };
   });
 
   // --- Mañas: la eleccion unica de quien tenia mas de las que caben ---
