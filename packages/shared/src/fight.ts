@@ -7,7 +7,15 @@
  * se desincronizan.
  */
 import { z } from 'zod';
-import type { Appearance, Brute, FightEvent, FightResult, Side } from '@camorra/engine';
+import {
+  RANGOS_APARIENCIA,
+  type AparienciaElegida,
+  type Appearance,
+  type Brute,
+  type FightEvent,
+  type FightResult,
+  type Side,
+} from '@camorra/engine';
 
 const id = z.string().min(1);
 const sideSchema = z.enum(['A', 'B']);
@@ -74,6 +82,25 @@ export const appearanceSchema = z.object({
   outfit: z.number().int().nonnegative().optional(),
   gender: z.enum(['male', 'female']).optional(),
 });
+
+const hasta = (campo: keyof AparienciaElegida) =>
+  z.number().int().min(0).max(RANGOS_APARIENCIA[campo]);
+
+/** La que elige el jugador: entera y solo con lo que el arte sabe dibujar. El sexo va aparte. */
+export const aparienciaElegidaSchema = z.object({
+  body: hasta('body'),
+  head: hasta('head'),
+  hair: hasta('hair'),
+  skinColor: hasta('skinColor'),
+  hairColor: hasta('hairColor'),
+  clothColor: hasta('clothColor'),
+  clothColor2: hasta('clothColor2'),
+  brow: hasta('brow'),
+  mouth: hasta('mouth'),
+  beard: hasta('beard'),
+  mark: hasta('mark'),
+  outfit: hasta('outfit'),
+}) satisfies z.ZodType<AparienciaElegida>;
 
 /** Lo que el dueno decide sobre sus armas. Con valores por defecto: lo guardado sigue valiendo si crece. */
 export const manejoSchema = z.object({

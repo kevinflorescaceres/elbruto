@@ -1,7 +1,7 @@
 /** DTOs de la API (PLAN.md §8). Se validan en los dos lados de la red. */
 import { z } from 'zod';
 import type { LevelUpOption } from '@camorra/engine';
-import { appearanceSchema, fightEventSchema } from './fight.js';
+import { aparienciaElegidaSchema, appearanceSchema, fightEventSchema } from './fight.js';
 
 /**
  * Limites del nombre, en un unico sitio: los usan el esquema, la validacion del
@@ -70,8 +70,13 @@ export const bruteProfileSchema = statsSchema.extend({
   pendingManas: z.boolean().default(false),
   /** Puntos de las armas que tenia de antes del motor 9, sin repartir. No le impiden pelear. */
   puntosPorRepartir: z.number().int().nonnegative().default(0),
-  /** Creado antes de los atuendos y con uno nuevo: su dueno elige, una vez, si lo estrena. */
-  pendingOutfit: z.boolean(),
+  /** Le queda su unico cambio de aspecto. Lo gasta tambien quien elige el aspecto al crear. */
+  cambioAspecto: z.boolean().default(false),
+  /**
+   * Retirado: siempre false. Se manda porque las pestañas abiertas con la version anterior lo
+   * exigen; quitarlo un despliegue despues del 2026-12.
+   */
+  pendingOutfit: z.boolean().default(false),
   /** Cuando vuelven las peleas. ISO, para que el cliente cuente hacia atras. */
   nextResetAt: z.string(),
   /** Puesto en el ranking. Nulo si no se ha calculado para esta respuesta. */
@@ -180,6 +185,8 @@ export const nombrePropuestoSchema = z.object({ name: nameSchema });
 export const createBruteBody = z.object({
   name: nameSchema,
   gender: z.enum(['male', 'female'], { error: 'Elige si es hombre o mujer.' }),
+  /** Sin ella, la cara sale del nombre y le queda el cambio de aspecto. */
+  appearance: aparienciaElegidaSchema.optional(),
   /** Quien lo recluta, si viene de un enlace de invitacion. */
   masterSlug: z.string().min(1).optional(),
 });
@@ -393,10 +400,11 @@ export const puntosBody = z.object({
 export type PuntosBody = z.infer<typeof puntosBody>;
 export const puntosResponse = z.object({ brute: bruteProfileSchema });
 
-// --- POST /api/brutes/:slug/outfit ---
-/** `new` estrena el atuendo que sale del nombre; `old` sigue con el jubón. */
-export const outfitBody = z.object({ keep: z.enum(['old', 'new']) });
-export const outfitResponse = z.object({ brute: bruteProfileSchema });
+// --- POST /api/brutes/:slug/appearance ---
+/** El cambio de aspecto, que es uno solo: va entero, con el sexo. */
+export const aspectoBody = aparienciaElegidaSchema.extend({ gender: z.enum(['male', 'female']) });
+export type AspectoBody = z.infer<typeof aspectoBody>;
+export const aspectoResponse = z.object({ brute: bruteProfileSchema });
 
 // --- GET /api/fights/:id ---
 export const fightReplaySchema = z.object({

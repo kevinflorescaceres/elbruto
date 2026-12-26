@@ -11,7 +11,6 @@ import {
   addXp,
   applyLevelUpOption,
   armasAElegir,
-  chooseOutfit,
   RACHA_VISIBLE,
   rachaCortada,
   createBrute,
@@ -20,7 +19,6 @@ import {
   NIVELES_ABAJO,
   NIVELES_ARRIBA,
   normalizarManejo,
-  outfitPending,
   puedeAtacar,
   puntuarArma,
   rollLevelUpOptions,
@@ -44,7 +42,7 @@ import {
   reclutasSchema,
   type Reclutas,
   opponentsQuery,
-  outfitBody,
+  aspectoBody,
   puntosBody,
   reportBody,
   startFightBody,
@@ -235,7 +233,7 @@ export function registerRoutes(
   });
 
   app.post('/api/brutes', strictLimit, async (request, reply) => {
-    const { name, gender, masterSlug } = createBruteBody.parse(request.body);
+    const { name, gender, appearance, masterSlug } = createBruteBody.parse(request.body);
     const check = checkName(name);
     if (!check.ok) throw new HttpError(400, check.reason);
 
@@ -244,7 +242,7 @@ export function registerRoutes(
     if (taken !== null) throw new HttpError(409, COGIDO);
 
     const keeperId = await requireKeeperId(request, reply);
-    const brute = createBrute(name.trim(), gender);
+    const brute = createBrute(name.trim(), gender, appearance);
     const claimToken = newToken();
 
     // Reclutarte a ti mismo no cuenta: el maestro tiene que ser de otro.
@@ -275,6 +273,7 @@ export function registerRoutes(
           skills: brute.skills,
           pets: brute.pets,
           appearance: asJson(brute.appearance),
+          cambioAspecto: appearance === undefined,
         },
         include: bruteInclude,
       })
@@ -282,6 +281,16 @@ export function registerRoutes(
         if ((error as { code?: string }).code === 'P2002') throw new HttpError(409, COGIDO);
         throw error;
       });
+
+    if (appearance !== undefined) {
+      await anotarMejora(request.log, {
+        tipo: 'aspecto',
+        slug: brute.slug,
+        alCrear: true,
+        antes: createBrute(name.trim(), gender).appearance,
+        despues: brute.appearance,
+      });
+    }
 
     // Se muestra una sola vez: no hay endpoint para volver a pedirlo.
     return reply.code(201).send({
@@ -864,28 +873,31 @@ export function registerRoutes(
     };
   });
 
-  // --- Atuendos: la eleccion unica de los peleones de antes ---
+  // --- Aspecto: un solo cambio, para siempre ---
 
-  app.post('/api/brutes/:slug/outfit', async (request) => {
+  app.post('/api/brutes/:slug/appearance', async (request) => {
     const { slug } = slugParams.parse(request.params);
-    const { keep } = outfitBody.parse(request.body);
-    await loadOwnBrute(request, slug);
+    const aspecto = aspectoBody.parse(request.body);
+    const { id, appearance: antes } = await loadOwnBrute(request, slug);
 
-    return prisma.$transaction(async (tx) => {
-      // Se relee dentro: dos pestanas que eligen a la vez no pisan la primera eleccion.
-      const row = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
-      if (row === null) throw new HttpError(404, 'No hay nadie con ese nombre');
-      const brute = toEngineBrute(row);
-      if (row.isBot || !outfitPending(brute.appearance, brute.slug))
-        throw new HttpError(409, 'Este peleón ya tiene su ropa elegida');
-
-      const saved = await tx.brute.update({
-        where: { id: row.id },
-        data: { appearance: asJson(chooseOutfit(brute.appearance, brute.slug, keep)) },
-        include: bruteInclude,
-      });
-      return { brute: rowToProfile(saved) };
+    // De una vez y solo si sigue ahi: dos pestanas no lo gastan dos veces.
+    const { count } = await prisma.brute.updateMany({
+      where: { id, cambioAspecto: true, isBot: false },
+      data: { appearance: asJson(aspecto), cambioAspecto: false },
     });
+    if (count === 0) throw new HttpError(409, 'Este peleón ya cambió de aspecto');
+    await anotarMejora(request.log, {
+      tipo: 'aspecto',
+      slug,
+      alCrear: false,
+      antes,
+      despues: aspecto,
+    });
+    return {
+      brute: rowToProfile(
+        await prisma.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude }),
+      ),
+    };
   });
 
   // --- Manejo de armas: solo lo ve y lo cambia su dueno ---

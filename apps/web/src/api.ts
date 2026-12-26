@@ -33,7 +33,8 @@ import {
   pendienteSchema,
   nombrePropuestoSchema,
   opponentsSchema,
-  outfitResponse,
+  aspectoResponse,
+  type AspectoBody,
   type PuntosBody,
   puntosResponse,
   rankingSchema,
@@ -184,8 +185,8 @@ export const api = {
     call(puntosResponse, `/brutes/${slug}/puntos`, post(reparto)),
   dejarManas: (slug: string, quedan: string[]) =>
     call(manasResponse, `/brutes/${slug}/manas`, post({ quedan })),
-  chooseOutfit: (slug: string, keep: 'old' | 'new') =>
-    call(outfitResponse, `/brutes/${slug}/outfit`, post({ keep })),
+  cambiarAspecto: (slug: string, aspecto: AspectoBody) =>
+    call(aspectoResponse, `/brutes/${slug}/appearance`, post(aspecto)),
 
   manejo: (slug: string) => call(manejoSchema, `/brutes/${slug}/manejo`),
   guardarManejo: (slug: string, manejo: ManejoArmas) =>

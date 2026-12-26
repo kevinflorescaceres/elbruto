@@ -267,13 +267,10 @@ chaleco, los brazos al aire, el faldón sobre los muslos, los picos del bajo.
 - **[Fijo]** **Lo que va encima tiene que leerse puesto.**
 - **[Fijo]** **En guardia los brazos cruzados tapan el pecho**, y lo que solo se ve de frente no basta. Cada
   atuendo necesita algo que se vea fuera de los brazos.
-- **[Fijo]** **Los peleones de antes** no tienen el campo y lo sacan de su slug (§1.3), así que estrenan ropa.
-  Si el suyo no es el jubón, su dueño puede elegir **una sola vez** seguir con el jubón: la ficha le
-  enseña los dos retratos (`EstrenarRopa.tsx`), y `POST /api/brutes/:slug/outfit` guarda el campo (el
-  0 o el derivado). Con el campo guardado ya no hay nada pendiente. La regla vive en el motor
-  (`outfitPending`, `chooseOutfit`). Los de la casa no eligen.
+- **[Fijo]** **Los peleones de antes** no tienen el campo y lo sacan de su slug (§1.3). Quien quiera otra ropa gasta su
+  cambio de aspecto: todos tienen uno, también para la cara, el pelo y el sexo (`POST /api/brutes/:slug/appearance`).
 - **[Fijo]** Las repeticiones guardan la apariencia del momento, sin el campo: un combate antiguo se ve con el
-  atuendo derivado aunque el dueño haya elegido el jubón después.
+  atuendo derivado aunque su dueño haya cambiado de ropa después.
 - **[Hoy]** **Todos conservan la faja en `ropa2`**: es lo que separa a dos peleones del mismo color.
 - **[Hoy]** **El torso se pinta encima de las piernas**, así que el mandil y el faldón del blusón bajan por los
   muslos sin tocar las piernas. Revisado en todas las animaciones (`poses.svg`): al andar y al esquivar,
