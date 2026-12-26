@@ -181,7 +181,7 @@ export type Lectura = [boolean, Dispatch<SetStateAction<boolean>>];
 /** Lo que salta cada flecha del teclado sobre el hilo, en segundos. */
 const SALTO = 5;
 
-/** Mueve el hilo sin pasar por React: va a cada fotograma. */
+/** Mueve el hilo, sin pasar por React. */
 export function pintarHilo(hilo: HTMLInputElement | null, segundo: number, duracion: number): void {
   if (hilo === null || duracion <= 0) return;
   // Antes que el valor: el campo lo recorta a su maximo.
@@ -190,6 +190,23 @@ export function pintarHilo(hilo: HTMLInputElement | null, segundo: number, durac
   hilo.style.setProperty('--avance', String(segundo / duracion));
   const dicho = `${Math.floor(segundo)} de ${Math.ceil(duracion)} segundos`;
   if (hilo.getAttribute('aria-valuetext') !== dicho) hilo.setAttribute('aria-valuetext', dicho);
+}
+
+/** En cuantos pasos recorre el hilo la pelea entera: algo menos de un pixel cada uno en un movil. */
+const PASOS = 500;
+
+/**
+ * Lo mismo con la pelea en marcha. El navegador recalcula estilo y sitio cada vez que se mueve, y
+ * hacerlo en cada fotograma costaba tanto como media escena: solo cuando el paso se nota.
+ */
+export function avanzarHilo(
+  hilo: HTMLInputElement | null,
+  segundo: number,
+  duracion: number,
+): void {
+  if (hilo === null) return;
+  const falta = Math.abs(segundo - hilo.valueAsNumber);
+  if (falta * PASOS >= duracion || segundo === duracion) pintarHilo(hilo, segundo, duracion);
 }
 
 /**
