@@ -8,8 +8,9 @@ import {
   type FightEvent,
 } from '@camorra/engine';
 import {
-  buildSteps,
+  buildTurnos,
   describe,
+  nombresDelTexto,
   resumenDelCombate,
   type Momento,
   type MomentoDuo,
@@ -22,40 +23,79 @@ const replay = (seed: number) => {
   return simulate(a, b, seed);
 };
 
-group('buildSteps', () => {
-  it('convierte todo evento con texto y descarta los estructurales', () => {
-    const fight = replay(7);
-    const steps = buildSteps(fight);
+group('buildTurnos', () => {
+  const spawn = (id: string, name: string): FightEvent => ({
+    type: 'spawn',
+    id,
+    name,
+    side: id.startsWith('A') ? 'A' : 'B',
+    isPet: false,
+    hp: 100,
+    maxHp: 100,
+    weapon: 'punos',
+  });
+  const pega: FightEvent = { type: 'attack', id: 'A', target: 'B', weapon: 'punos' };
+  const duele = (amount: number, hp: number): FightEvent => ({
+    type: 'damage',
+    id: 'B',
+    amount,
+    hp,
+  });
+  const deUno = (...eventos: FightEvent[]) =>
+    buildTurnos({
+      log: [spawn('A', 'Rufo'), spawn('B', 'Pepa'), { type: 'turn', id: 'A' }, ...eventos],
+    });
 
-    expect(steps.length).toBeGreaterThan(0);
-    // Menos lineas que eventos: start, spawn, turn, move y hit no se pintan.
-    expect(steps.length).toBeLessThan(fight.log.length);
-    for (const step of steps) expect(step.text.length).toBeGreaterThan(0);
+  it('junta los golpes de una tanda en su ataque', () => {
+    expect(deUno(pega, duele(15, 85), duele(10, 75), duele(7, 68))).toEqual([
+      { quien: 'Rufo', texto: 'Rufo ataca a Pepa con Puños: 15, 10 y 7.', vidas: [100, 68] },
+    ]);
+    // Un ataque por golpe, como la Seguidilla: se dice una vez.
+    expect(deUno(pega, duele(15, 85), pega, duele(10, 75))[0]?.texto).toBe(
+      'Rufo ataca a Pepa con Puños: 15 y 10.',
+    );
+  });
+
+  it('lo que pasa a mitad de la tanda queda en su sitio', () => {
+    const turnos = deUno(
+      pega,
+      duele(19, 81),
+      { type: 'skill', id: 'B', skill: 'resuello' },
+      duele(13, 68),
+      { type: 'evade', id: 'B' },
+    );
+    expect(turnos[0]?.texto).toBe(
+      'Rufo ataca a Pepa con Puños: 19. Pepa toma un segundo aire y se acelera. ' +
+        'Pepa recibe: 13. Pepa se aparta a tiempo.',
+    );
+  });
+
+  it('un renglon por turno, sin perder ningun golpe, y el cierre aparte', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const fight = replay(seed);
+      const turnos = buildTurnos(fight);
+      const cuantos = fight.log.filter((e) => e.type === 'turn').length;
+      expect(turnos.length).toBeLessThanOrEqual(cuantos + 1);
+      expect(turnos.at(-1)?.quien).toBe('');
+      expect(turnos.at(-1)?.texto).toMatch(/^Se acabó en \d+ turnos\.$/);
+      const golpes = turnos.flatMap((t) =>
+        [...t.texto.matchAll(/: (\d[\d, y]*)\./g)].flatMap((m) => m[1]!.match(/\d+/g)!.map(Number)),
+      );
+      expect(golpes, `semilla ${seed}`).toEqual(
+        fight.log.flatMap((e) => (e.type === 'damage' ? [e.amount] : [])),
+      );
+      for (const t of turnos) for (const v of t.vidas) expect(v).toBeGreaterThanOrEqual(0);
+      // Quien pierde acaba a 0.
+      expect(turnos.at(-1)?.vidas[fight.winner === 'B' ? 0 : 1]).toBe(0);
+    }
   });
 
   it('usa nombres, no ids, tambien para las mascotas', () => {
-    const texto = buildSteps(replay(7))
-      .map((s) => s.text)
+    const texto = buildTurnos(replay(7))
+      .map((t) => t.texto)
       .join('\n');
-
-    expect(texto).not.toMatch(/\bA-pet-0\b/);
+    expect(texto).not.toMatch(/-pet-/);
     expect(texto).toMatch(/Mastín/);
-  });
-
-  it('la vida solo baja hasta 0 y nunca es negativa', () => {
-    for (let seed = 0; seed < 50; seed++) {
-      const fight = replay(seed);
-      const steps = buildSteps(fight);
-      const last = steps.at(-1);
-
-      for (const step of steps) {
-        expect(step.hpA).toBeGreaterThanOrEqual(0);
-        expect(step.hpB).toBeGreaterThanOrEqual(0);
-      }
-      // Quien pierde acaba a 0; el log siempre termina con el evento `end`.
-      const perdedorA = fight.winner === 'B';
-      expect(perdedorA ? last?.hpA : last?.hpB).toBe(0);
-    }
   });
 });
 
@@ -133,6 +173,47 @@ group('describe', () => {
     );
   });
 
+  it('con el mismo bicho en los dos bandos, dice de quien es cada uno', () => {
+    const spawn = (id: string, name: string): FightEvent => ({
+      type: 'spawn',
+      id,
+      name,
+      side: id.startsWith('A') ? 'A' : 'B',
+      isPet: id.includes('-pet-'),
+      hp: 10,
+      maxHp: 10,
+      weapon: 'punos',
+    });
+    const reparto = [
+      spawn('A', 'Rufo'),
+      spawn('B', 'el Pepe'),
+      spawn('A-pet-0', 'Mastín'),
+      spawn('B-pet-0', 'Mastín'),
+      spawn('B-pet-1', 'Chucho'),
+    ];
+    const n = nombresDelTexto(reparto);
+    const muerde = (id: string, target: string): FightEvent => ({
+      type: 'attack',
+      id,
+      target,
+      weapon: 'pet:mastin',
+    });
+    expect(describe(muerde('A-pet-0', 'B-pet-0'), n)).toBe(
+      'El Mastín de Rufo ataca al Mastín de el Pepe con los dientes.',
+    );
+    expect(describe({ ...lanza, target: 'B-pet-0' }, n)).toBe(
+      'Rufo le tira Camote al Mastín de el Pepe.',
+    );
+    // El que no se repite va a secas, y a un peleon no se le toca el nombre.
+    expect(describe(muerde('B-pet-1', 'A'), n)).toBe('Chucho ataca a Rufo con los dientes.');
+    expect(describe(muerde('A-pet-0', 'B'), n)).toBe(
+      'El Mastín de Rufo ataca a el Pepe con los dientes.',
+    );
+    // Dos iguales del mismo dueño no se confunden con los del rival.
+    const solos = nombresDelTexto([spawn('A', 'Rufo'), spawn('A-pet-0', 'Mastín')]);
+    expect(solos('A-pet-0')).toBe('Mastín');
+  });
+
   it('la forma larga sigue nombrando a todos: es la del combate en texto', () => {
     expect(describe(ataque('A', 'B'), nameOf)).toBe('Rufo ataca a Pepa con Camote.');
     expect(describe(lanza, nameOf)).toBe('Rufo le tira Camote a Pepa.');
@@ -140,11 +221,11 @@ group('describe', () => {
 
   it('la transcripcion no repite ninguna accion', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const texto = buildSteps(replay(seed)).map((s) => s.text);
+      const texto = buildTurnos(replay(seed)).flatMap((t) => t.texto.split(/(?<=\.) /));
       for (let i = 1; i < texto.length; i++) {
-        const lanzo = /^(.+) le tira (.+) a (.+)\.$/.exec(texto[i - 1] ?? '');
+        const lanzo = /^(.+) le tira (.+) a ([^:]+)(?:: .+)?\.$/.exec(texto[i - 1] ?? '');
         if (lanzo !== null)
-          expect(texto[i]).not.toBe(`${lanzo[1]} ataca a ${lanzo[3]} con ${lanzo[2]}.`);
+          expect(texto[i]).not.toContain(`${lanzo[1]} ataca a ${lanzo[3]} con ${lanzo[2]}`);
         expect(texto[i]).not.toMatch(/responde en el acto/);
       }
     }

@@ -5,11 +5,11 @@
  * play tambien aqui.
  */
 import { useMemo } from 'react';
-import { buildSteps } from './fightLines.js';
+import { buildTurnos } from './fightLines.js';
 import { cartelDeGanador, peleonesDe, type CualquierCombate } from './combate.js';
 
 export function FightLog({ replay }: { replay: CualquierCombate }) {
-  const steps = useMemo(() => buildSteps(replay), [replay]);
+  const turnos = useMemo(() => buildTurnos(replay), [replay]);
   const peleones = peleonesDe(replay);
   // En 2v2 la vida va por parejas, "60·51 – 60·54": contar posiciones de cuatro despista.
   const deA = peleones.filter((p) => p.side === 'A').length;
@@ -21,7 +21,8 @@ export function FightLog({ replay }: { replay: CualquierCombate }) {
   return (
     <div className="log">
       <p className="apagado transcripcion-leyenda">
-        A la derecha de cada línea, la vida que les queda:{' '}
+        Cada línea es un turno. Los números son lo que quita cada golpe. A la derecha, la vida que
+        les queda:{' '}
         {porParejas(
           peleones.map((p) => p.name),
           ' · ',
@@ -29,11 +30,20 @@ export function FightLog({ replay }: { replay: CualquierCombate }) {
         .
       </p>
       <ol className="transcripcion">
-        {steps.map((step, i) => (
+        {turnos.map((turno, i) => (
           <li key={i}>
-            <span>{step.text}</span>
-            {/* La vida de los dos tras esa linea: el marcador, pero leido. */}
-            <span className="transcripcion-vida apagado">{porParejas(step.vidas, '·')}</span>
+            <span>
+              {turno.quien !== '' && turno.texto.startsWith(`${turno.quien} `) ? (
+                <>
+                  <strong>{turno.quien}</strong>
+                  {turno.texto.slice(turno.quien.length)}
+                </>
+              ) : (
+                turno.texto
+              )}
+            </span>
+            {/* La vida de los dos al acabar el turno: el marcador, pero leido. */}
+            <span className="transcripcion-vida apagado">{porParejas(turno.vidas, '·')}</span>
           </li>
         ))}
       </ol>

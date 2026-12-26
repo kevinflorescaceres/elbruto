@@ -22,7 +22,7 @@ import { cajaMascota, type Expresion } from './art/parts.js';
 import { ESCALA_ACTOR, SIZE, VENTANA_DELANTE, type Formacion } from './escala.js';
 import { victoriaDe, type AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
-import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
+import { cuentaComoPrevio, describe, EN_LA_LINEA, nombresDelTexto } from './fightLines.js';
 import { unirNombres } from './combate.js';
 
 export interface Actor {
@@ -713,8 +713,8 @@ export function planFight(replay: Replayable, formacion: Formacion = 'lados'): S
   let roturas = 0;
   const semillaRota = (): number => (replay.seed * 31 + ++roturas) >>> 0;
 
+  const names = nombresDelTexto(replay.log as FightEvent[]);
   const textos = (event: FightEvent): Pick<Crudo, 'caption' | 'linea'> => {
-    const names = (id: string): string => byId.get(id)?.name ?? id;
     const corta = describe(event, names, { previo: eventoPrevio, corto: true });
     const lado = 'id' in event && typeof event.id === 'string' ? event.id.charAt(0) : '';
     return {
@@ -937,7 +937,7 @@ export function planFight(replay: Replayable, formacion: Formacion = 'lados'): S
           impacto.fuerza = event.amount;
           previo.moves.push(...moves);
           previo.weight += WEIGHT.damage;
-          previo.caption = describe(event, (id) => byId.get(id)?.name ?? id);
+          previo.caption = describe(event, names);
           break;
         }
         push(event, moves);
