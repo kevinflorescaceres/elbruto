@@ -15,6 +15,8 @@ lo que queda en el contexto, no la salida de los tests (medido el 2026-12-14: ~1
 
 - **`pnpm check`** (lint + typecheck + vitest con reporter `dot`) en un solo turno, no tres. `pnpm balance`
   solo si cambia el catalogo o el combate.
+- **`pnpm peso`** (tras construir la web): lo que baja cada página, contra un tope. CI lo corre; si se pasa y el
+  aumento vale la pena, sube el tope en `scripts/peso.mjs` en el mismo PR.
 - Mientras iteras, el test del archivo tocado (`pnpm --filter <paquete> exec vitest run <archivo>`).
   En e2e, solo el spec afectado (`pnpm e2e e2e/<spec>.spec.ts`): la suite entera ya la corre CI en cada push.
 - **Capturas de pantalla:** generarlas todas con un solo script y leerlas juntas en un turno (varios Read en
