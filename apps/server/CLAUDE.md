@@ -16,7 +16,7 @@ los jugadores según el nivel del rival (de los snapshots de cada pelea), por gr
 (transacción READ ONLY). En producción: `kamal app exec --reuse "pnpm admin tasas-victoria --desde ..."`.
 
 **Mejoras elegidas:** cada elección deja una línea JSON en `LOG_MEJORAS`, con su `tipo` (`mejora` al subir de nivel,
-`manas` que se quedan o `puntos` de armas repartidos) y cómo estaba el peleón. En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
+`manas` que se quedan, `puntos` de armas repartidos o `aspecto` elegido, al crear o después) y cómo estaba el peleón. En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
 volumen que sobrevive a los despliegues, pero no entra en el backup.
 
 **Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de

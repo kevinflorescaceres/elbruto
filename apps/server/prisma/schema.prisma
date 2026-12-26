@@ -112,8 +112,10 @@ model Brute {
   pets       String[]
   /// Lo que su dueno decide sobre las armas (`ManejoArmas`). Nulo: se lleva todo.
   manejo     Json?
-  /// Derivada del nombre y congelada: el arte futuro no debe cambiar luchadores ya creados.
+  /// Sale del nombre o la elige su dueno, y queda congelada: el arte futuro no debe cambiar luchadores ya creados.
   appearance Json
+  /// Le queda su unico cambio de aspecto. Elegirlo al crear tambien lo gasta.
+  cambioAspecto Boolean @default(true)
 
   wins   Int @default(0)
   losses Int @default(0)

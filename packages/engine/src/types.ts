@@ -99,13 +99,15 @@ export interface Appearance {
   mark?: number;
   /**
    * Atuendo, 0-5 (jubon, chaleco, tirantes, mandil, blusón, remiendos). Los
-   * creados antes lo derivan del slug; su dueno puede quedarse, una sola vez,
-   * con el jubon de siempre, que es el 0.
+   * creados antes lo derivan del slug.
    */
   outfit?: number;
   /** Sexo. Ausente = hombre: los peleones creados antes de las luchadoras no lo tienen. */
   gender?: Gender;
 }
+
+/** La que elige el jugador: entera, porque no hay nombre del que sacar lo que falte. El sexo va aparte. */
+export type AparienciaElegida = Required<Omit<Appearance, 'gender'>>;
 
 /** Lo que decide el dueno sobre sus armas y sus manas. Sin el, se lleva todas las armas. */
 export interface ManejoArmas {

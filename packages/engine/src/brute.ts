@@ -2,6 +2,7 @@
 import { FISTS, getWeapon, PETS, SKILLS, WEAPONS } from './catalog.js';
 import { hashString, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
 import type {
+  AparienciaElegida,
   Appearance,
   Brute,
   Gender,
@@ -59,34 +60,24 @@ export const RANGOS_POR_SEMILLA = {
   outfit: 5,
 } as const;
 
+/** El valor mas alto de cada campo; todos empiezan en 0. */
+export const RANGOS_APARIENCIA: Readonly<Record<keyof AparienciaElegida, number>> = {
+  body: 2,
+  head: 3,
+  hair: 5,
+  // Nueve pieles (eran cinco hasta el 2026-12-06). Ampliar un rango no mueve
+  // nada: `randInt` gasta un solo numero sea cual sea. Solo cambia la piel de
+  // los nombres aun no creados; los guardados conservan la suya.
+  skinColor: 8,
+  hairColor: 5,
+  clothColor: 7,
+  ...RANGOS_POR_SEMILLA,
+};
+
 export type CampoPorSemilla = keyof typeof RANGOS_POR_SEMILLA;
 
 export const campoDeApariencia = (slug: string, campo: CampoPorSemilla): number =>
   appearanceField(slug, campo, RANGOS_POR_SEMILLA[campo]);
-
-/** El atuendo de antes de que hubiera atuendos: el jubón (el 0 del arte). */
-export const OUTFIT_DE_SIEMPRE = 0;
-
-/**
- * Un peleon creado antes de los atuendos no tiene el campo guardado y el arte
- * le pone el que sale de su slug. Si ese no es el jubón, su dueno puede elegir,
- * una sola vez, entre estrenarlo o seguir como estaba. Al elegir se guarda el
- * campo, y con el guardado ya no hay nada pendiente.
- */
-export function outfitPending(appearance: Appearance, slug: string): boolean {
-  return appearance.outfit === undefined && campoDeApariencia(slug, 'outfit') !== OUTFIT_DE_SIEMPRE;
-}
-
-/** La apariencia con el atuendo elegido ya guardado. Solo vale si estaba pendiente. */
-export function chooseOutfit(
-  appearance: Appearance,
-  slug: string,
-  keep: 'old' | 'new',
-): Appearance {
-  if (!outfitPending(appearance, slug)) throw new Error('Este peleon no tiene atuendo que elegir');
-  const outfit = keep === 'old' ? OUTFIT_DE_SIEMPRE : campoDeApariencia(slug, 'outfit');
-  return { ...appearance, outfit };
-}
 
 export const clothColor2For = (slug: string): number => campoDeApariencia(slug, 'clothColor2');
 
@@ -162,15 +153,18 @@ function rollStats(rng: Rng): Record<Stat, number> {
  */
 function rollAppearance(rng: Rng, slug: string): Appearance {
   return {
-    body: randInt(rng, 0, 2),
-    head: randInt(rng, 0, 3),
-    hair: randInt(rng, 0, 5),
-    // Nueve pieles (eran cinco hasta el 2026-12-06). Ampliar el rango no mueve
-    // nada: `randInt` gasta un solo numero sea cual sea. Solo cambia la piel de
-    // los nombres aun no creados; los guardados conservan la suya.
-    skinColor: randInt(rng, 0, 8),
-    hairColor: randInt(rng, 0, 5),
-    clothColor: randInt(rng, 0, 7),
+    body: randInt(rng, 0, RANGOS_APARIENCIA.body),
+    head: randInt(rng, 0, RANGOS_APARIENCIA.head),
+    hair: randInt(rng, 0, RANGOS_APARIENCIA.hair),
+    skinColor: randInt(rng, 0, RANGOS_APARIENCIA.skinColor),
+    hairColor: randInt(rng, 0, RANGOS_APARIENCIA.hairColor),
+    clothColor: randInt(rng, 0, RANGOS_APARIENCIA.clothColor),
+    ...porSemilla(slug),
+  };
+}
+
+function porSemilla(slug: string): Record<CampoPorSemilla, number> {
+  return {
     clothColor2: campoDeApariencia(slug, 'clothColor2'),
     brow: campoDeApariencia(slug, 'brow'),
     mouth: campoDeApariencia(slug, 'mouth'),
@@ -178,6 +172,24 @@ function rollAppearance(rng: Rng, slug: string): Appearance {
     mark: campoDeApariencia(slug, 'mark'),
     outfit: campoDeApariencia(slug, 'outfit'),
   };
+}
+
+/**
+ * La apariencia con todos los campos: a un peleon de antes se le ponen los que el arte
+ * ya le pinta. Para guardarla entera cuando el slug va a cambiar.
+ */
+export const aparienciaCompleta = (appearance: Appearance, slug: string): Required<Appearance> => ({
+  ...porSemilla(slug),
+  gender: 'male',
+  ...appearance,
+});
+
+function comprobarElegida(elegida: AparienciaElegida): void {
+  for (const campo of Object.keys(RANGOS_APARIENCIA) as (keyof AparienciaElegida)[]) {
+    const valor = elegida[campo];
+    if (!Number.isInteger(valor) || valor < 0 || valor > RANGOS_APARIENCIA[campo])
+      throw new Error(`Apariencia no valida: ${campo}`);
+  }
 }
 
 /** Desarmar no sirve de nada a nivel 1, donde nadie tiene arma. */
@@ -190,11 +202,18 @@ export function botGender(slug: string): Gender {
 
 /**
  * Un luchador nuevo: nivel 1, una mejora al azar y los punos. El sexo es 'male'
- * por defecto y siempre se guarda explicito en la apariencia.
+ * por defecto y siempre se guarda explicito en la apariencia. La cara sale del nombre
+ * salvo que se elija; se tira igual, para que las cifras y la maña no cambien.
  */
-export function createBrute(name: string, gender: Gender = 'male'): Brute {
+export function createBrute(
+  name: string,
+  gender: Gender = 'male',
+  elegida?: AparienciaElegida,
+): Brute {
   const slug = slugify(name);
   if (slug.length === 0) throw new Error('El nombre no produce un slug valido');
+
+  if (elegida !== undefined) comprobarElegida(elegida);
 
   const rng = mulberry32(bruteSeed(slug));
   const stats = rollStats(rng);
@@ -208,7 +227,7 @@ export function createBrute(name: string, gender: Gender = 'male'): Brute {
     weapons: [],
     skills: [],
     pets: [],
-    appearance: { ...rollAppearance(rng, slug), gender },
+    appearance: { ...rollAppearance(rng, slug), ...elegida, gender },
   };
 
   // Una mania inicial. Ni arma ni mascota: a nivel 1 se pelea a mano limpia,
