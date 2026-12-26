@@ -10,6 +10,7 @@ import {
   capaDe,
   colorOf,
   GROSOR,
+  lookDeFrente,
   lookFrom,
   pasoDeGiro,
   PUNO,
@@ -137,7 +138,7 @@ export const Fighter = memo(function Fighter({
   gorro,
 }: Props) {
   const busto = encuadre === 'busto';
-  const look = lookFrom(appearance, slug);
+  const look = lookDeFrente(appearance, slug);
   const hijos = new Map<PartName | null, Joint[]>();
   for (const part of look.rig) {
     const lista = hijos.get(part.parent) ?? [];

@@ -51,99 +51,56 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 export const NOVEDADES: readonly Novedad[] = [
   {
     fecha: '2026-12-27',
-    puntos: [
+    categorias: [
       {
-        tipo: 'nuevo',
-        texto:
-          'Bajo la pelea hay una línea que muestra cuánto falta. Arrástrala para volver a ver un golpe.',
+        titulo: 'Aspecto',
+        puntos: [
+          {
+            tipo: 'nuevo',
+            texto: 'Elige el aspecto de tu peleón al crearlo: cuerpo, cara, pelo y ropa.',
+          },
+          {
+            tipo: 'nuevo',
+            texto: 'Los que ya tienes también pueden cambiar, una sola vez. Se hace en su ficha.',
+            enlace: { a: '/mis-peleones', texto: 'Ver mis peleones' },
+          },
+        ],
       },
       {
-        tipo: 'nuevo',
-        texto:
-          'Toca la pelea para pausarla y tócala de nuevo para seguir. Con teclado, el espacio.',
+        titulo: 'La pelea',
+        puntos: [
+          {
+            tipo: 'cambio',
+            texto: 'En el celular se ve más grande. Si lo giras, ocupa toda la pantalla.',
+          },
+          {
+            tipo: 'nuevo',
+            texto: 'Tócala para pausarla. Con la línea de abajo puedes volver a ver un golpe.',
+          },
+          { tipo: 'cambio', texto: 'La velocidad que elijas se queda para las próximas.' },
+          { tipo: 'cambio', texto: 'Carga más rápido y va más fluida.' },
+          { tipo: 'nuevo', texto: 'Cada peleón lleva su nivel en una medalla.' },
+          { tipo: 'arreglo', texto: 'Los números de los golpes ya no se tapan entre ellos.' },
+          {
+            tipo: 'cambio',
+            texto:
+              'La pelea en texto es más corta y marca el turno que estás viendo. Toca otro para saltar ahí.',
+          },
+          { tipo: 'nuevo', texto: 'Al final sale la cara de tu peleón, contenta o noqueada.' },
+          { tipo: 'cambio', texto: 'El final es más simple. Si perdiste, ahí está «Revancha».' },
+        ],
       },
       {
-        tipo: 'cambio',
-        texto: 'La velocidad que elijas se queda para las próximas peleas.',
-      },
-      {
-        tipo: 'arreglo',
-        texto: 'La flecha de arriba en una pelea te lleva a tu peleón, no siempre al primero.',
-      },
-      {
-        tipo: 'arreglo',
-        texto:
-          'Si los dos peleones traen el mismo bicho, la pelea en texto dice de quién es cada uno.',
-      },
-      {
-        tipo: 'cambio',
-        texto: 'La pelea en texto es mucho más corta: ahora cada línea es un turno.',
-      },
-      {
-        tipo: 'nuevo',
-        texto:
-          'La pelea en texto va marcando el turno que estás viendo. Toca otro turno y la pelea salta ahí.',
-      },
-      {
-        tipo: 'cambio',
-        texto:
-          'Se fueron los mensajes que salían encima de la pelea. Si quieres leerla, ábrela en texto.',
-      },
-    ],
-  },
-  {
-    fecha: '2026-12-26',
-    puntos: [
-      {
-        tipo: 'cambio',
-        texto:
-          'En el celular la pelea se ve bastante más grande. Los bichos ahora van delante de su dueño.',
-      },
-      { tipo: 'nuevo', texto: 'Si giras el celular, la pelea ocupa toda la pantalla.' },
-      {
-        tipo: 'nuevo',
-        texto:
-          'Durante la pelea se ve el nivel de cada peleón, en una medalla que cambia de forma mientras más sube.',
-      },
-      {
-        tipo: 'cambio',
-        texto: 'Lo que hace cada peleón sale en un papel de su lado, sin tapar los números.',
-      },
-      {
-        tipo: 'arreglo',
-        texto: 'Los números y los avisos de los golpes ya no se tapan entre ellos.',
-      },
-      {
-        tipo: 'cambio',
-        texto:
-          'El final de la pelea queda más simple: «Revancha» si perdiste, «Buscar pelea», y el resto en «Otros rivales».',
-      },
-      {
-        tipo: 'nuevo',
-        texto: 'Al final sale la cara de tu peleón, contenta o noqueada.',
-      },
-      {
-        tipo: 'cambio',
-        texto: 'Compartir la pelea ya no es un icono suelto: ahora se lee.',
-      },
-      { tipo: 'cambio', texto: '«Ir al final» muestra el resultado sin esperas.' },
-      {
-        tipo: 'arreglo',
-        texto:
-          'Si tu navegador no puede dibujar la pelea, ahora la lees en texto y también ves el resultado.',
-      },
-      {
-        tipo: 'nuevo',
-        sujeto: 'La competencia de ayer',
-        texto:
-          'al entrar ves cómo le fue a cada uno de tus peleones y si hicieron podio. Cuando lo hayas leído, lo quitas con «Ya lo vi».',
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Competencia',
-        texto:
-          'si tu peleón sube al nivel 9 en el día, pasa a la otra tabla con las victorias que lleva. Antes se quedaba en la de los niveles 1 a 8 hasta el día siguiente.',
-        enlace: { a: '/como-se-juega#competencia', texto: 'Ver las reglas' },
+        titulo: 'Competencia',
+        puntos: [
+          { tipo: 'nuevo', texto: 'Al entrar ves cómo le fue ayer a cada peleón y si hizo podio.' },
+          {
+            tipo: 'cambio',
+            texto:
+              'Si tu peleón llega al nivel 9 en el día, pasa a la otra tabla con sus victorias.',
+            enlace: { a: '/como-se-juega#competencia', texto: 'Ver las reglas' },
+          },
+        ],
       },
     ],
   },

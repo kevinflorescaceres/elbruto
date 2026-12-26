@@ -16,7 +16,7 @@ entre ellos. Son partidas cortas, muchas veces desde el móvil y al abrir un enl
 ## Product Purpose
 
 Camorra es un juego web multijugador asíncrono de peleas automáticas. Con solo un nombre
-tienes un peleón, con cara y estadísticas que salen del nombre. Lo mandas a pelear contra
+tienes un peleón: las estadísticas salen del nombre y la cara también, si no la eliges. Lo mandas a pelear contra
 peleones de otros jugadores o bots de nivel parecido, ves el combate animado, subes de
 nivel y eliges una de dos mejoras (arma, maña, bicho o estadística).
 
@@ -27,8 +27,8 @@ gente vuelva cada día a gastar sus peleas y comparta combates y reclutamientos.
 
 - Sin registro: un nombre basta. La identidad es una cookie de guardián, con un enlace de
   recuperación que se enseña una sola vez.
-- El nombre es el personaje: aspecto y estadísticas salen de él de forma determinista, y
-  la apariencia se congela en la base de datos al crear.
+- El nombre es el personaje: las estadísticas salen de él de forma determinista, y el aspecto también, salvo que
+  se elija. Se elige al crearlo o, una sola vez, después; no cambia cómo pelea.
 - Cada combate se simula entero en el servidor y se guarda con su semilla, su log y la
   versión del motor. Cualquier combate se puede volver a ver por un enlace público, para
   siempre.

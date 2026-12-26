@@ -7,11 +7,19 @@
 import { useDeferredValue, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { createBrute, type Brute, type Gender } from '@camorra/engine';
+import {
+  aparienciaCompleta,
+  createBrute,
+  type AparienciaElegida,
+  type Brute,
+  type Gender,
+} from '@camorra/engine';
 import { NAME_MAX, type BruteProfile } from '@camorra/shared';
 import { api, ApiError } from './api.js';
 import { Boton, Tarjeta } from './ui.js';
 import { armaVisible } from './art/Fighter.js';
+import { type Aspecto, seVenIguales } from './art/opciones.js';
+import { EditorAspecto } from './EditorAspecto.js';
 import { Escenario, type Figura } from './Escenario.js';
 import { ayudaNombre, faltaParaCrear } from './nombre.js';
 import { segun } from './genero.js';
@@ -30,17 +38,20 @@ export function useCrearPeleon(
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
+  // El aspecto elegido, sin el sexo. Null: el que sale del nombre. Sobrevive a cambiar de nombre.
+  const [elegida, setElegida] = useState<AparienciaElegida | null>(null);
   const ayuda = ayudaNombre(name);
   const create = useMutation({
     mutationFn: () => {
       // El formulario ya lo pide antes de enviar; esto es solo para el tipo.
       if (gender === null) throw new Error('Falta elegir si es hombre o mujer');
-      return api.createBrute(name, gender, masterSlug);
+      return api.createBrute(name, gender, masterSlug, elegida ?? undefined);
     },
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       setName('');
       setGender(null);
+      setElegida(null);
       alCrear(
         data.brute,
         anadirPendiente({
@@ -72,10 +83,27 @@ export function useCrearPeleon(
     },
     gender,
     setGender,
+    elegida,
+    /** Con el mismo que sale del nombre no se elige nada, y le queda su cambio. */
+    personalizar: (aspecto: Aspecto | null) => {
+      if (aspecto === null) {
+        setElegida(null);
+        return;
+      }
+      const { gender: sexo, ...cara } = aspecto;
+      setGender(sexo);
+      setElegida(seVenIguales(aspecto, delNombre(name, sexo).aspecto) ? null : cara);
+    },
     ayuda,
     create,
     proponer,
   };
+}
+
+/** Quien saldria con ese nombre, sin elegir nada. */
+function delNombre(name: string, gender: Gender): { aspecto: Aspecto; slug: string } {
+  const { appearance, slug } = createBrute(name.trim(), gender);
+  return { aspecto: aparienciaCompleta(appearance, slug), slug };
 }
 
 export type NuevoPeleon = ReturnType<typeof useCrearPeleon>;
@@ -104,13 +132,16 @@ const figura = (brute: Brute, nombre: string | undefined, sombra = false): Figur
  *
  * Si alguien lo recluta, quien recluta se queda en su sitio y el nuevo sale al lado.
  */
-/** Quien saldria con ese nombre, de hombre y de mujer. Null mientras el nombre no vale. */
-export function useCandidatos({ name, ayuda }: NuevoPeleon): Brute[] | null {
+/** Quien saldria con ese nombre y lo elegido, de hombre y de mujer. Null mientras el nombre no vale. */
+export function useCandidatos({ name, ayuda, elegida }: NuevoPeleon): Brute[] | null {
   // Diferido: mientras se teclea rapido no se recalcula a cada letra.
   const diferido = useDeferredValue(ayuda.valido ? name.trim() : '');
   return useMemo(
-    () => (diferido === '' ? null : SEXOS.map(({ valor }) => createBrute(diferido, valor))),
-    [diferido],
+    () =>
+      diferido === ''
+        ? null
+        : SEXOS.map(({ valor }) => createBrute(diferido, valor, elegida ?? undefined)),
+    [diferido, elegida],
   );
 }
 
@@ -213,7 +244,7 @@ function ElegirSexo({
 }
 
 export function FormularioCrear({
-  nuevo: { name, escribir, gender, setGender, ayuda, create, proponer },
+  nuevo: { name, escribir, gender, setGender, elegida, personalizar, ayuda, create, proponer },
 }: {
   nuevo: NuevoPeleon;
 }) {
@@ -229,27 +260,37 @@ export function FormularioCrear({
   const avisa = falta !== null && intento === actual;
   // Con el nombre bien, lo unico que falta es el sexo: la ayuda lo dice.
   const textoAyuda =
-    falta !== null && (avisa || falta.campo === 'sexo') ? falta.texto : ayuda.texto;
+    falta !== null && (avisa || falta.campo === 'sexo')
+      ? falta.texto
+      : falta === null && elegida !== null
+        ? 'Ni el nombre ni el aspecto se pueden cambiar después.'
+        : ayuda.texto;
   const esError = avisa || ayuda.tipo === 'error';
   // En una columna, el error sube junto a su campo: bajo «Crear» no se veia en un movil corto.
   const sitio = !esError ? '' : falta?.campo === 'sexo' ? 'tras-sexo' : 'tras-nombre';
   // Un doble toque llega antes de que `isPending` pinte el boton apagado.
   const enviando = useRef(false);
   const error = create.error ?? proponer.error;
+  const formulario = useRef<HTMLFormElement>(null);
+  const [editando, setEditando] = useState(false);
 
-  return (
+  /** Falta el nombre o el sexo: lo dice y lleva el foco alli. */
+  const avisarFalta = (campo: 'nombre' | 'sexo') => {
+    setIntento(actual);
+    formulario.current
+      ?.querySelector<HTMLElement>(campo === 'nombre' ? 'input' : '[role="radio"][tabindex="0"]')
+      ?.focus();
+  };
+
+  const cuerpo = (
     <form
+      ref={formulario}
       aria-label="Crear peleón"
       className="crear"
       onSubmit={(e) => {
         e.preventDefault();
         if (falta !== null) {
-          setIntento(actual);
-          e.currentTarget
-            .querySelector<HTMLElement>(
-              falta.campo === 'nombre' ? 'input' : '[role="radio"][tabindex="0"]',
-            )
-            ?.focus();
+          avisarFalta(falta.campo);
           return;
         }
         if (enviando.current || create.isPending) return;
@@ -298,6 +339,30 @@ export function FormularioCrear({
         setGender={setGender}
         idError={avisa && falta.campo === 'sexo' ? `${id}-ayuda` : undefined}
       />
+      <div className="crear-aspecto">
+        <Boton
+          disabled={create.isPending}
+          onClick={() => {
+            if (falta !== null) avisarFalta(falta.campo);
+            else setEditando(true);
+          }}
+        >
+          Personalizar aspecto
+        </Boton>
+        {elegida !== null && (
+          <button
+            type="button"
+            className="boton-texto"
+            onClick={() => {
+              personalizar(null);
+              // Desaparece al pulsarlo: el foco va al de al lado.
+              formulario.current?.querySelector<HTMLElement>('.crear-aspecto .boton')?.focus();
+            }}
+          >
+            Volver al del nombre
+          </button>
+        )}
+      </div>
       <Boton type="submit" tipo="principal" disabled={create.isPending}>
         {create.isPending ? 'Creando…' : falta === null ? `Crear a ${name.trim()}` : 'Crear'}
       </Boton>
@@ -319,6 +384,22 @@ export function FormularioCrear({
         </p>
       )}
     </form>
+  );
+  if (!editando || gender === null || falta !== null) return cuerpo;
+  const { aspecto, slug } = delNombre(name, gender);
+  // Fuera del formulario: dentro, un Intro en el editor lo enviaria.
+  return (
+    <>
+      {cuerpo}
+      <EditorAspecto
+        nombre={name.trim()}
+        slug={slug}
+        inicial={elegida === null ? aspecto : { ...elegida, gender }}
+        original={aspecto}
+        guardar={personalizar}
+        alCerrar={() => setEditando(false)}
+      />
+    </>
   );
 }
 

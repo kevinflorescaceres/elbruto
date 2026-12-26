@@ -370,8 +370,26 @@ tocan y se explican: el punteado bajo el nombre lo dice.
 ### Solapas
 
 - **De madera** (`.solapas`): botones con las esquinas de arriba redondeadas sobre una raya de madera de 4 px. La
-  activa es madera y oro y cuelga de la raya; las otras, papel hundido. 44 px de alto. Arena y Competencia.
+  activa es madera y oro y cuelga de la raya; las otras, papel hundido. 44 px de alto. Arena, Competencia y el editor
+  de aspecto.
 - **Pestañas** (`.pestanas`, armería): las de dentro de un modal, sobre una raya de tinta. No son las solapas.
+
+### Editor de aspecto
+
+- `EditorAspecto.tsx`: el peleón grande y, por solapas, casillas con **él mismo** con cada opción puesta (o el color, de
+  44 px). Son radios de verdad, con nombre («Bigote»); la elegida lleva borde de tinta y un ✓ en la esquina. Solo se
+  desplazan las casillas. En el móvil, cara y pelo se ven de cerca.
+- Cada fila dice su título, lo que lleva puesto («Peinado Melena») y tiene su «Al azar», que siempre sale distinto. El
+  del pie es «Todo al azar». El sexo no se sortea: son dos.
+- **La ventana** sube desde abajo (380 ms) y se va por ahí (420 ms, con arranque suave): llena la pantalla del móvil, y con
+  la salida corta de los demás modales parecía un corte.
+- **«¿Queda así?»** (`.aspecto-confirmar`), antes de gastar el único cambio: su propia ventana sobre el editor a oscuras (velo
+  al 82 %). El peleón solo, en grande y con su cartel, bajo un foco que se enciende mientras él cae (500 ms). Es la única
+  ventana sobre otra que lleva escena: solo para lo que no tiene vuelta atrás.
+- **Movimiento:** al elegir, el peleón da un bote (280 ms) y al sortearlo entero, media vuelta (420 ms); la solapa entra en
+  200 ms. Al guardar, la ficha vuelve al escenario y él cambia ahí: polvareda, sale el nuevo y saca bola (`vestir`, en
+  `escenaFicha.ts`). Con movimiento reducido, cambia sin más.
+- Solo se ofrece lo que se dibuja distinto (`art/opciones.ts`): una variante nueva del arte entra también ahí.
 
 ### Pistas al tocar
 

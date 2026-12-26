@@ -32,6 +32,9 @@ export interface PropsEscena {
   sinLetrero?: boolean;
 }
 
+/** La parte del lienzo que tiene que verse para cambiarle el aspecto. */
+const A_LA_VISTA = 0.4;
+
 function resolucion(contenedor: HTMLElement): number {
   // La escala de lo dibujado, no la del lienzo: en uno apaisado el encaje
   // (`.ficha-escena .escena-lienzo canvas`) lo achica para no recortar mas del 15 % del alto.
@@ -59,6 +62,18 @@ export function EscenaFichaLienzo({
   const quieto = useRef(pausado);
   quieto.current = pausado;
   const escena = useRef<EscenaFicha | null>(null);
+  // El aspecto que hay pintado y el que toca: se cambia cuando se puede ver, no debajo de un
+  // modal ni fuera de la pantalla.
+  const vestido = useRef(appearance);
+  const porVestir = useRef(appearance);
+  porVestir.current = appearance;
+  const aLaVista = useRef(false);
+  const vestir = () => {
+    if (escena.current === null || quieto.current || !aLaVista.current) return;
+    if (vestido.current === porVestir.current) return;
+    vestido.current = porVestir.current;
+    escena.current.vestir(porVestir.current);
+  };
   const [listo, setListo] = useState(false);
   const clave = `${slug}|${pets.join(',')}`;
 
@@ -91,19 +106,26 @@ export function EscenaFichaLienzo({
         aplicacion.canvas.style.removeProperty('height');
         aplicacion.canvas.setAttribute('aria-hidden', 'true');
         contenedor.appendChild(aplicacion.canvas);
+        vestido.current = porVestir.current;
         escena.current = montarEscenaFicha(
           aplicacion,
-          { appearance, slug, name, arma, pets },
+          { appearance: porVestir.current, slug, name, arma, pets },
           sinMovimiento,
           sinLetrero,
         );
         // Fuera de la pantalla no se pinta: la ficha es larga y el lienzo se queda arriba.
-        mirador = new IntersectionObserver(([entrada]) => {
-          if (entrada === undefined) return;
-          visible.current = entrada.isIntersecting;
-          if (entrada.isIntersecting && !quieto.current) aplicacion.ticker.start();
-          else aplicacion.ticker.stop();
-        });
+        mirador = new IntersectionObserver(
+          (entradas) => {
+            const entrada = entradas.at(-1);
+            if (entrada === undefined) return;
+            visible.current = entrada.isIntersecting;
+            aLaVista.current = entrada.intersectionRatio >= A_LA_VISTA;
+            if (entrada.isIntersecting && !quieto.current) aplicacion.ticker.start();
+            else aplicacion.ticker.stop();
+            vestir();
+          },
+          { threshold: [0, A_LA_VISTA] },
+        );
         mirador.observe(contenedor);
         setListo(true);
       } catch (error) {
@@ -141,7 +163,8 @@ export function EscenaFichaLienzo({
     if (!listo || ticker === undefined) return;
     if (pausado || !visible.current) ticker.stop();
     else ticker.start();
-  }, [pausado, listo]);
+    vestir();
+  }, [pausado, listo, appearance]);
 
   return (
     <div className={listo ? 'escena-lienzo listo' : 'escena-lienzo'} ref={host}>
