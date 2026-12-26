@@ -150,6 +150,21 @@ export const seVenIguales = (a: Aspecto, b: Aspecto): boolean =>
   a.gender === b.gender &&
   CAMPOS.every((c) => opcionesDe(c, a).length === 0 || marcada(c, a) === marcada(c, b));
 
+/** Otra opcion de un solo campo, siempre distinta de la puesta: si no, pareceria que no hizo nada. */
+export function alAzarUno(
+  campo: CampoAspecto,
+  a: Aspecto,
+  rnd: () => number = Math.random,
+): Aspecto {
+  const otras = opcionesDe(campo, a).filter((o) => o.valor !== marcada(campo, a));
+  const elegida = otras[Math.floor(rnd() * otras.length)];
+  return elegida === undefined ? a : { ...a, [campo]: elegida.valor };
+}
+
+/** Como se llama lo que lleva puesto. */
+export const nombrePuesto = (campo: CampoAspecto, a: Aspecto): string =>
+  opcionesDe(campo, a).find((o) => o.valor === marcada(campo, a))?.nombre ?? '';
+
 /** Otro aspecto entero con el mismo sexo. La mitad, sin marca, como los que salen del nombre. */
 export function alAzar(a: Aspecto, rnd: () => number = Math.random): Aspecto {
   const nuevo = { ...a };

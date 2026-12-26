@@ -379,6 +379,8 @@ tocan y se explican: el punteado bajo el nombre lo dice.
 - `EditorAspecto.tsx`: el peleón grande y, por solapas, casillas con **él mismo** con cada opción puesta (o el color, de
   44 px). Son radios de verdad, con nombre («Bigote»); la elegida lleva borde de tinta y un ✓ en la esquina. Solo se
   desplazan las casillas. En el móvil, cara y pelo se ven de cerca.
+- Cada fila dice su título, lo que lleva puesto («Peinado Melena») y tiene su «Al azar», que siempre sale distinto. El
+  del pie es «Todo al azar». El sexo no se sortea: son dos.
 - Solo se ofrece lo que se dibuja distinto (`art/opciones.ts`): una variante nueva del arte entra también ahí.
 
 ### Pistas al tocar

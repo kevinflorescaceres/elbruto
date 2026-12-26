@@ -5948,15 +5948,32 @@ dialog {
 
 .aspecto-rasgo {
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
-.aspecto-rasgo legend {
+.aspecto-rasgo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
   margin-bottom: var(--e-2);
-  padding: 0;
-  font-weight: 700;
+}
+
+.aspecto-rasgo-cabecera p {
+  min-width: 0;
+  margin: 0;
+}
+
+.aspecto-puesto {
+  margin-left: var(--e-1);
+  color: var(--tinta-suave);
+}
+
+/* Se toca en 44 px sin separar las filas: lo que sobra entra en los huecos. */
+.aspecto-rasgo-cabecera .boton-texto {
+  flex: none;
+  margin-block: calc(-1 * var(--e-3)) calc(-1 * var(--e-2));
+  padding-top: var(--e-1);
+  font-size: var(--t-apoyo);
 }
 
 .aspecto-muestras {

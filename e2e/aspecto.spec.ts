@@ -64,14 +64,14 @@ test('volver al del nombre, o cerrar sin «Listo», no gasta el cambio', async (
   await llenar(page, nombre);
   const abrir = page.getByRole('button', { name: 'Personalizar aspecto' });
   await abrir.click();
-  await editor(page).getByRole('button', { name: 'Al azar' }).click();
+  await editor(page).getByRole('button', { name: 'Todo al azar' }).click();
   await editor(page).getByRole('button', { name: 'Cerrar' }).click();
   await expect(editor(page)).toHaveCount(0);
   await expect(abrir).toBeFocused();
   await expect(page.getByRole('button', { name: 'Volver al del nombre' })).toHaveCount(0);
 
   await abrir.click();
-  await editor(page).getByRole('button', { name: 'Al azar' }).click();
+  await editor(page).getByRole('button', { name: 'Todo al azar' }).click();
   await editor(page).getByRole('button', { name: 'Listo' }).click();
   await expect(editor(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Volver al del nombre' }).click();
@@ -98,7 +98,7 @@ test('desde la ficha, su dueno lo cambia una sola vez', async ({ page, browser }
   const abrir = page.getByRole('button', { name: 'Cambiar aspecto' });
   await abrir.click();
   await expect(editor(page).getByRole('button', { name: 'Guardar' })).toBeDisabled();
-  await editor(page).getByRole('button', { name: 'Al azar' }).click();
+  await editor(page).getByRole('button', { name: 'Todo al azar' }).click();
   await editor(page).getByRole('button', { name: 'Cara' }).click();
   await editor(page).getByRole('radio', { name: 'Parche' }).check();
   // «Al azar» puede haber sacado ya la mellada, que se marca despues.
@@ -130,7 +130,7 @@ test('si ya se gasto en otra pestaña, lo dice', async ({ page }) => {
   const slug = await crear(page, nombre);
   await page.goto(`/b/${slug}`);
   await page.getByRole('button', { name: 'Cambiar aspecto' }).click();
-  await editor(page).getByRole('button', { name: 'Al azar' }).click();
+  await editor(page).getByRole('button', { name: 'Todo al azar' }).click();
   await page.request.post(`/api/brutes/${slug}/appearance`, {
     data: { ...RANGOS_APARIENCIA, gender: 'female' },
   });
@@ -146,7 +146,7 @@ test('mientras guarda no se cierra ni se cambia nada', async ({ page }) => {
   const slug = await crear(page, nombre);
   await page.goto(`/b/${slug}`);
   await page.getByRole('button', { name: 'Cambiar aspecto' }).click();
-  await editor(page).getByRole('button', { name: 'Al azar' }).click();
+  await editor(page).getByRole('button', { name: 'Todo al azar' }).click();
   let falla = true;
   await page.route('**/api/brutes/*/appearance', async (ruta) => {
     await new Promise((r) => setTimeout(r, 800));
@@ -199,4 +199,22 @@ test('tumbado y con zoom se ve al menos una fila de muestras', async ({ page }) 
       ).toBeInViewport({ ratio: 1 });
     }
   }
+});
+
+test('cada fila dice lo que lleva puesto y se sortea sola', async ({ page }) => {
+  await llenar(page, unico('Fila'));
+  await page.getByRole('button', { name: 'Personalizar aspecto' }).click();
+  await editor(page).getByRole('button', { name: 'Pelo', exact: true }).click();
+  const peinado = editor(page).getByRole('group', { name: 'Peinado' });
+  const color = editor(page).getByRole('group', { name: 'Color' });
+  const puesto = (fila: typeof peinado) => fila.getByRole('radio', { checked: true });
+  const antes = await puesto(peinado).getAttribute('aria-label');
+  const colorAntes = await puesto(color).getAttribute('aria-label');
+
+  await editor(page).getByRole('button', { name: 'Peinado al azar' }).click();
+  await expect(puesto(peinado)).not.toHaveAttribute('aria-label', antes ?? '');
+  const ahora = await puesto(peinado).getAttribute('aria-label');
+  await expect(peinado.getByText(ahora ?? '', { exact: true })).toBeVisible();
+  // Lo demas no se mueve.
+  await expect(puesto(color)).toHaveAttribute('aria-label', colorAntes ?? '');
 });

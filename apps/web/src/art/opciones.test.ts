@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { aparienciaCompleta, createBrute, mulberry32, RANGOS_APARIENCIA } from '@camorra/engine';
 import {
   alAzar,
+  alAzarUno,
   type Aspecto,
   BOCA_MELLADA,
   type CampoAspecto,
   GRUPOS_ASPECTO,
   marcada,
+  nombrePuesto,
   opcionesDe,
   seVenIguales,
 } from './opciones.js';
@@ -86,5 +88,20 @@ describe('opciones de aspecto', () => {
       const { gender: _sexo, ...cara } = otro;
       expect(() => createBrute('Vale', 'male', cara)).not.toThrow();
     }
+  });
+
+  it('al azar de una sola cosa la cambia siempre, y nada mas', () => {
+    const rnd = mulberry32(11);
+    for (const a of muestra)
+      for (const campo of CAMPOS) {
+        const otro = alAzarUno(campo, a, rnd);
+        if (opcionesDe(campo, a).length === 0) {
+          expect(otro).toEqual(a);
+          continue;
+        }
+        expect(marcada(campo, otro)).not.toBe(marcada(campo, a));
+        expect({ ...otro, [campo]: a[campo] }).toEqual(a);
+        expect(nombrePuesto(campo, otro)).not.toBe('');
+      }
   });
 });

@@ -10,11 +10,13 @@ import { Boton } from './ui.js';
 import { Fighter } from './art/Fighter.js';
 import {
   alAzar,
+  alAzarUno,
   type Aspecto,
   BOCA_MELLADA,
   type CampoAspecto,
   GRUPOS_ASPECTO,
   marcada,
+  nombrePuesto,
   opcionesDe,
   seVenIguales,
 } from './art/opciones.js';
@@ -94,6 +96,41 @@ function Casilla({
   );
 }
 
+/** Una fila de opciones: que es, cual lleva puesta y, si se sortea, su propio «Al azar». */
+function Rasgo({
+  titulo,
+  puesto,
+  sortear,
+  children,
+}: {
+  titulo: string;
+  puesto: string;
+  sortear?: () => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="aspecto-rasgo">
+      <div className="aspecto-rasgo-cabecera">
+        <p>
+          <strong id={id}>{titulo}</strong> <span className="aspecto-puesto">{puesto}</span>
+        </p>
+        {sortear !== undefined && (
+          <button
+            type="button"
+            className="boton-texto"
+            aria-label={`${titulo} al azar`}
+            onClick={sortear}
+          >
+            Al azar
+          </button>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** Cierra el modal: tiene que ir dentro de el. */
 function BotonListo({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   const cerrar = useCerrarModal();
@@ -157,11 +194,13 @@ export function EditorAspecto({
   const sortear = () => {
     const a = alAzar(aspecto);
     poner(a);
-    const nombreDe = (campo: CampoAspecto) =>
-      opcionesDe(campo, a)
-        .find((o) => o.valor === marcada(campo, a))
-        ?.nombre.toLowerCase();
+    const nombreDe = (campo: CampoAspecto) => nombrePuesto(campo, a).toLowerCase();
     setSalio(`Otro aspecto: ${nombreDe('hair')} y ${nombreDe('outfit')}.`);
+  };
+  const sortearUno = (campo: CampoAspecto, titulo: string) => {
+    const a = alAzarUno(campo, aspecto);
+    poner(a);
+    setSalio(`${titulo}: ${nombrePuesto(campo, a)}.`);
   };
   // El sexo se elige aparte: volver al del nombre no lo cambia.
   const vuelta: Aspecto =
@@ -171,7 +210,7 @@ export function EditorAspecto({
   const atajos = (
     <div className="aspecto-atajos">
       <button type="button" className="boton-texto" onClick={sortear}>
-        Al azar
+        Todo al azar
       </button>
       {/* aria-disabled y no disabled: al pulsarlo se apaga, y el foco se perdia. */}
       <button
@@ -279,8 +318,10 @@ export function EditorAspecto({
           {/* Con clave: cada solapa empieza arriba. */}
           <div className="aspecto-rasgos" key={grupo}>
             {grupo === 'cuerpo' && (
-              <fieldset className="aspecto-rasgo">
-                <legend>Sexo</legend>
+              <Rasgo
+                titulo="Sexo"
+                puesto={SEXOS.find((s) => s.valor === aspecto.gender)?.nombre ?? ''}
+              >
                 <div className="aspecto-muestras">
                   {SEXOS.map(({ valor, nombre: sexo }) => (
                     <Casilla
@@ -294,7 +335,7 @@ export function EditorAspecto({
                     </Casilla>
                   ))}
                 </div>
-              </fieldset>
+              </Rasgo>
             )}
             {actual?.campos.map(({ campo, titulo }) => {
               const opciones = opcionesDe(campo, aspecto);
@@ -302,8 +343,12 @@ export function EditorAspecto({
               const colores = COLORES[campo];
               const puesta = marcada(campo, aspecto);
               return (
-                <fieldset className="aspecto-rasgo" key={campo}>
-                  <legend>{titulo}</legend>
+                <Rasgo
+                  key={campo}
+                  titulo={titulo}
+                  puesto={nombrePuesto(campo, aspecto)}
+                  sortear={() => sortearUno(campo, titulo)}
+                >
                   <div className={colores === undefined ? 'aspecto-muestras' : 'aspecto-colores'}>
                     {opciones.map((o) => (
                       <Casilla
@@ -325,7 +370,7 @@ export function EditorAspecto({
                       </Casilla>
                     ))}
                   </div>
-                </fieldset>
+                </Rasgo>
               );
             })}
           </div>
