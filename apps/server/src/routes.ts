@@ -63,6 +63,7 @@ import {
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
 import { cintasDeAyer, podioDeAyer, podiosDe } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
+import { anotarMejora } from './logMejoras.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
@@ -717,7 +718,7 @@ export function registerRoutes(
     const { choiceIndex, armaIndex, puntoArma, puntoMejora } = levelUpBody.parse(request.body);
     await loadOwnBrute(request, slug);
 
-    return prisma.$transaction(async (tx) => {
+    const { brute, anotar } = await prisma.$transaction(async (tx) => {
       const row = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
       if (row?.levelUpChoice == null)
         throw new HttpError(404, 'No tienes ninguna mejora pendiente');
@@ -731,7 +732,8 @@ export function registerRoutes(
       if (armas.length > 0 && arma === undefined)
         throw new HttpError(400, 'Falta elegir el arma. Recarga la página y vuelve a probar.');
 
-      const chosen = parseOptions(row.levelUpChoice.options)[choiceIndex];
+      const opciones = parseOptions(row.levelUpChoice.options);
+      const chosen = opciones[choiceIndex];
       const deArma = arma !== undefined || recibida !== null;
       if ((deArma && puntoArma === undefined) || (chosen.type === 'weapon' && !puntoMejora))
         throw new HttpError(400, 'Falta elegir qué sube el arma. Recarga la página.');
@@ -754,8 +756,27 @@ export function registerRoutes(
         data: fuerzaYEquipo(updated),
         include: bruteInclude,
       });
-      return { brute: rowToProfile(saved) };
+      return {
+        brute: rowToProfile(saved),
+        anotar: {
+          tipo: 'mejora',
+          slug,
+          nivel: row.levelUpChoice.level,
+          motor: ENGINE_VERSION,
+          opciones,
+          elegida: chosen,
+          puntoMejora,
+          armas,
+          arma,
+          recibida,
+          puntoArma,
+          antes: fuerzaYEquipo(brute),
+        },
+      };
     });
+    // Fuera de la transaccion: solo se anota lo que ha quedado guardado.
+    await anotarMejora(request.log, anotar);
+    return { brute };
   });
 
   // --- Mañas: la eleccion unica de quien tenia mas de las que caben ---
@@ -765,7 +786,7 @@ export function registerRoutes(
     const { quedan } = manasBody.parse(request.body);
     const { id } = await loadOwnBrute(request, slug);
 
-    return prisma.$transaction(async (tx) => {
+    const { brute, anotar } = await prisma.$transaction(async (tx) => {
       // Quita la marca lo primero: dos pestanas a la vez no cobran los puntos dos veces.
       const { count } = await tx.levelUpChoice.updateMany({
         where: { bruteId: id, dejarManas: true },
@@ -774,7 +795,8 @@ export function registerRoutes(
       if (count === 0) throw new HttpError(409, 'Este peleón ya eligió sus mañas');
 
       const row = await tx.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude });
-      const elegido = dejarManas(toEngineBrute(row), quedan);
+      const antes = toEngineBrute(row);
+      const elegido = dejarManas(antes, quedan);
       if (elegido === null) throw new HttpError(400, 'Elige justo las mañas que caben');
 
       // Detras puede haber una mejora de verdad: esa se queda esperando.
@@ -787,8 +809,21 @@ export function registerRoutes(
         },
         include: bruteInclude,
       });
-      return { brute: rowToProfile(saved) };
+      return {
+        brute: rowToProfile(saved),
+        anotar: {
+          tipo: 'manas',
+          slug,
+          nivel: row.level,
+          motor: ENGINE_VERSION,
+          quedan,
+          soltadas: antes.skills.filter((m) => !quedan.includes(m)),
+          antes: fuerzaYEquipo(antes),
+        },
+      };
     });
+    await anotarMejora(request.log, anotar);
+    return { brute };
   });
 
   // --- Puntos: los de las armas que ya tenia al salir el motor 9 ---
@@ -796,7 +831,8 @@ export function registerRoutes(
   app.post('/api/brutes/:slug/puntos', async (request) => {
     const { slug } = slugParams.parse(request.params);
     const reparto = puntosBody.parse(request.body);
-    const { id, puntosPorRepartir } = await loadOwnBrute(request, slug);
+    const row = await loadOwnBrute(request, slug);
+    const { id, puntosPorRepartir } = row;
     if (puntosPorRepartir === 0) throw new HttpError(409, 'Este peleón ya repartió sus puntos');
     const total = STATS.reduce((suma, stat) => suma + reparto[stat], 0);
     if (total !== puntosPorRepartir) throw new HttpError(400, 'Reparte todos los puntos');
@@ -813,6 +849,14 @@ export function registerRoutes(
       },
     });
     if (count === 0) throw new HttpError(409, 'Este peleón ya repartió sus puntos');
+    await anotarMejora(request.log, {
+      tipo: 'puntos',
+      slug,
+      nivel: row.level,
+      motor: ENGINE_VERSION,
+      reparto,
+      antes: fuerzaYEquipo(toEngineBrute(row)),
+    });
     return {
       brute: rowToProfile(
         await prisma.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude }),

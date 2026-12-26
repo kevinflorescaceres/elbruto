@@ -2,10 +2,11 @@
  * Criterio de "listo" de la Fase 2: crear un luchador, pelear, subir de nivel y
  * ver el combate, solo con llamadas HTTP.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKILLS, xpForLevel } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
@@ -14,6 +15,7 @@ import { ayerDeJuego, prisma } from './db.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
 let app: FastifyInstance;
+const carpetaRegistro = mkdtempSync(join(tmpdir(), 'mejoras-'));
 
 /** Crea un luchador en su propio navegador. */
 async function newFighter(
@@ -23,6 +25,19 @@ async function newFighter(
   const res = await browser.call('POST', '/api/brutes', { name: unique(prefix), gender: 'male' });
   expect(res.status).toBe(201);
   return { browser, slug: res.body.brute.slug, claim: res.body.claimUrl.split('/').pop() };
+}
+
+/** Manda el registro de mejoras a un archivo propio, y devuelve como leer sus lineas. */
+function registroDeMejoras(): () => any[] {
+  const archivo = join(carpetaRegistro, `${unique('registro')}.jsonl`);
+  vi.stubEnv('LOG_MEJORAS', archivo);
+  return () =>
+    existsSync(archivo)
+      ? readFileSync(archivo, 'utf8')
+          .trimEnd()
+          .split('\n')
+          .map((l) => JSON.parse(l))
+      : [];
 }
 
 /** Un bot del nivel pedido; devuelve su slug. */
@@ -51,7 +66,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
   await prisma.$disconnect();
+  rmSync(carpetaRegistro, { recursive: true });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(TRUNCATE_ALL);
@@ -530,6 +548,38 @@ describe('ciclo completo', () => {
     expect(suma(ahora)).toBe(suma(antes) + 4);
     expect(ahora.speed).toBeGreaterThan(antes.speed);
     expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(404);
+  });
+
+  describe('el registro de mejoras elegidas', () => {
+    it('anota lo ofrecido y lo elegido, y nada si se rechaza', async () => {
+      const registro = registroDeMejoras();
+      const { yo, antes, mejora, url } = await subirDesde(4, ['porra']);
+      expect((await yo.browser.call('POST', url, { choiceIndex: 0 })).status).toBe(400);
+      expect(registro()).toEqual([]);
+
+      const cuerpo = { choiceIndex: 0, armaIndex: 1, puntoArma: 'speed' };
+      expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(200);
+      expect(registro()).toHaveLength(1);
+      expect(registro()[0]).toMatchObject({
+        tipo: 'mejora',
+        slug: yo.slug,
+        nivel: 5,
+        opciones: mejora.options,
+        elegida: mejora.options[0],
+        armas: mejora.armas,
+        arma: mejora.armas[1],
+        puntoArma: 'speed',
+        antes: { weapons: ['porra'], speed: antes.speed },
+      });
+    });
+
+    it('si no puede escribir, la mejora se aplica igual', async () => {
+      vi.stubEnv('LOG_MEJORAS', join(carpetaRegistro, 'no-existe', 'mejoras.jsonl'));
+      const { yo, url } = await subirDesde(2, []);
+      const cuerpo = { choiceIndex: 0, puntoArma: 'agility' };
+      expect((await yo.browser.call('POST', url, cuerpo)).status).toBe(200);
+      expect((await yo.browser.call('GET', url)).status).toBe(404);
+    });
   });
 
   it('el historial dice quien ataco', async () => {
@@ -1372,6 +1422,7 @@ describe('mañas de más al salir el motor 9', () => {
     await migrar();
     const url = `/api/brutes/${f.slug}`;
     const quedan = seis.slice(3);
+    const registro = registroDeMejoras();
 
     const pelea = await f.browser.call('POST', `${url}/fights`, { opponentSlug: otro.slug });
     expect(pelea.status).toBe(409);
@@ -1389,6 +1440,16 @@ describe('mañas de más al salir el motor 9', () => {
     expect(dos.map((r) => r.status).sort()).toEqual([200, 409]);
     const ahora = await prisma.brute.findUniqueOrThrow({ where: { slug: f.slug } });
     expect(ahora.skills).toEqual(quedan);
+    // Ni la rechazada ni la repetida dejan linea.
+    expect(registro()).toHaveLength(1);
+    expect(registro()[0]).toMatchObject({
+      tipo: 'manas',
+      slug: f.slug,
+      nivel: 9,
+      quedan,
+      soltadas: seis.slice(0, 3),
+      antes: { skills: seis },
+    });
     expect(ahora).toMatchObject({ endurance: 8, strength: 8, agility: 8, speed: 8 });
     expect(await estado(f)).toEqual({ pendingLevelUp: false, pendingManas: false });
   });
@@ -1458,6 +1519,7 @@ describe('los puntos de las armas que ya tenía', () => {
     expect(pelea.status).toBe(200);
     expect((await f.browser.call('GET', f.url)).body.puntosPorRepartir).toBe(8);
 
+    const registro = registroDeMejoras();
     const reparto = { endurance: 0, strength: 3, agility: 0, speed: 5 };
     const repartir = (quien: Browser, cuerpo: object) =>
       quien.call('POST', `${f.url}/puntos`, cuerpo);
@@ -1471,6 +1533,13 @@ describe('los puntos de las armas que ya tenía', () => {
     const { body } = await f.browser.call('GET', f.url);
     expect(body).toMatchObject({ endurance: 5, strength: 8, agility: 7, speed: 14 });
     expect(body.puntosPorRepartir).toBe(0);
+    expect(registro()).toHaveLength(1);
+    expect(registro()[0]).toMatchObject({
+      tipo: 'puntos',
+      slug: f.slug,
+      reparto,
+      antes: { endurance: 5, strength: 5, agility: 7, speed: 9 },
+    });
   });
 });
 

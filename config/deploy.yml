@@ -39,8 +39,14 @@ proxy:
   # anadir la suya a la cadena que trae Cloudflare.
   forward_headers: true
 
+# El registro de mejoras elegidas (LOG_MEJORAS). Volumen con nombre: sobrevive a los
+# despliegues y nace con el dueño que /logs tiene en la imagen (node). No entra en `backup`.
+volumes:
+  - camorra-logs:/logs
+
 env:
   clear:
+    LOG_MEJORAS: /logs/mejoras.jsonl
     PORT: "8080"
     NODE_ENV: production
     GAME_TIMEZONE: America/Santiago
