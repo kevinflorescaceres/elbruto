@@ -23,7 +23,8 @@
     "seed": "pnpm --filter @camorra/server seed",
     "admin": "pnpm --filter @camorra/server admin",
     "e2e": "playwright test",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "peso": "node scripts/peso.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
