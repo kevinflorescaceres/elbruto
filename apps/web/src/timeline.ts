@@ -47,6 +47,7 @@ import {
   type ActorView,
 } from './pixiScene.js';
 import { ENCUADRE, type Formacion } from './escala.js';
+import { agruparPorTramos } from './tramos.js';
 
 const BLANCO = 0xffffff;
 
@@ -1951,6 +1952,7 @@ export function buildTimeline(
     }
     timeline.to(medalla, { opacity: 0, duration: 0.15, ease: 'power1.in' }, relevo);
   }
+  agruparPorTramos(timeline);
   let caras = lineaDeCaras(views, scene, escena.menosMovimiento, 1);
   timeline.add(caras, 0);
   let velocidadDeCaras = 1;
