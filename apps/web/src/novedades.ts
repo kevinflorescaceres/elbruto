@@ -58,7 +58,15 @@ export const NOVEDADES: readonly Novedad[] = [
           'En el celular la pelea se ve bastante más grande. Los bichos ahora van delante de su dueño.',
       },
       { tipo: 'nuevo', texto: 'Si giras el celular, la pelea ocupa toda la pantalla.' },
-      { tipo: 'nuevo', texto: 'Durante la pelea se ve el nivel de cada peleón.' },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Durante la pelea se ve el nivel de cada peleón, en una medalla que cambia de forma mientras más sube.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'Lo que hace cada peleón sale en un papel de su lado, sin tapar los números.',
+      },
       {
         tipo: 'arreglo',
         texto: 'Los números y los avisos de los golpes ya no se tapan entre ellos.',
@@ -77,6 +85,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto: 'Compartir la pelea ya no es un icono suelto: ahora se lee.',
       },
       { tipo: 'cambio', texto: '«Ir al final» muestra el resultado sin esperas.' },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Si tu navegador no puede dibujar la pelea, ahora la lees en texto y también ves el resultado.',
+      },
       {
         tipo: 'nuevo',
         sujeto: 'La competencia de ayer',

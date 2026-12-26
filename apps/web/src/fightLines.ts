@@ -160,14 +160,6 @@ export const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set([
   'skill',
 ]);
 
-/**
- * Si el combate trae alguna frase para la linea visible. Se sabe antes de montar
- * la escena, asi que la pagina reserva su hueco solo cuando hara falta: en los
- * combates de nivel bajo, a punos y sin mañas, era un hueco vacio de 53 px.
- */
-export const tieneFrases = (log: readonly FightEvent[]): boolean =>
-  log.some((e) => EN_LA_LINEA.has(e.type));
-
 /** Recorre el log una vez y deja cada linea con la vida que habia en ese momento. */
 export function buildSteps(replay: Pick<FightReplay, 'log'>): Step[] {
   const names = new Map<string, string>();

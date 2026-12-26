@@ -3,7 +3,7 @@
  * modal del final es mas sencillo que el del 1v1: no hay experiencia ni peleas
  * del dia que contar.
  */
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import type { DuoReplay } from '@camorra/shared';
@@ -12,23 +12,19 @@ import { api, ApiError } from '../api.js';
 import { Boton, Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
+import { adelantarReproductor, FightPlayer } from '../reproductor.js';
 import { NadieAqui } from '../Escenario.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
 import { Modal } from '../Modal.js';
 import { claseFin, EnlacesFin, MedallaFin, useFinCombate } from '../FinCombate.js';
-import { resumenDelCombate, tieneFrases } from '../fightLines.js';
+import { resumenDelCombate } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
-
-const cargarPlayer = () => import('../FightPlayer.js');
-const FightPlayer = lazy(() => cargarPlayer().then((m) => ({ default: m.FightPlayer })));
 
 export function DuoFightPage() {
   const { id = '' } = useParams();
   const duo = useQuery({ queryKey: ['duo', id], queryFn: () => api.duo(id) });
-  useEffect(() => {
-    void cargarPlayer();
-  }, []);
+  useEffect(adelantarReproductor, []);
 
   if (duo.isPending)
     return (
@@ -92,7 +88,6 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   const fin = useFinCombate();
   const titulo = tituloDe(replay);
   const texto = <FightLog replay={replay} />;
-  const conFrases = tieneFrases(replay.log);
   // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
   const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
@@ -119,12 +114,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate
-            peleones={peleonesDe(replay)}
-            pie="Montando la escena…"
-            texto={texto}
-            conFrases={conFrases}
-          />
+          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
         }
       >
         <FightPlayer
@@ -133,7 +123,6 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
-          conFrases={conFrases}
         />
       </Suspense>
 

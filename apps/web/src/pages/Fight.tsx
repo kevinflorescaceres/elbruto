@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
@@ -7,26 +7,17 @@ import { api, ApiError } from '../api.js';
 import { Boton, Pagina, useVolverAPortada } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
+import { adelantarReproductor, FightPlayer } from '../reproductor.js';
 import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
 import { FinCombate, resultadoDe, type ResultadoReciente, useFinCombate } from '../FinCombate.js';
-import { tieneFrases } from '../fightLines.js';
 import { peleonesDe } from '../combate.js';
-
-// Pixi y GSAP son la mitad del peso del bundle y solo se usan en esta pantalla.
-const cargarPlayer = () => import('../FightPlayer.js');
-const FightPlayer = lazy(() => cargarPlayer().then((m) => ({ default: m.FightPlayer })));
 
 export function FightPage() {
   const { id = '' } = useParams();
   const volver = useVolverAPortada();
   const fight = useQuery({ queryKey: ['fight', id], queryFn: () => api.fight(id) });
-  // El reproductor se pide a la vez que el combate, no despues: `lazy` no lo
-  // pediria hasta pintarlo, y eso es cuando ya han llegado los datos. En un
-  // movil son dos viajes seguidos en vez de dos a la vez.
-  useEffect(() => {
-    void cargarPlayer();
-  }, []);
+  useEffect(adelantarReproductor, []);
 
   if (fight.isPending)
     return (
@@ -105,7 +96,6 @@ export function VistaCombate({
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
   // la barra del reproductor.
   const texto = <FightLog replay={replay} />;
-  const conFrases = tieneFrases(replay.log);
 
   return (
     <Pagina
@@ -125,12 +115,7 @@ export function VistaCombate({
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate
-            peleones={peleonesDe(replay)}
-            pie="Montando la escena…"
-            texto={texto}
-            conFrases={conFrases}
-          />
+          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
         }
       >
         <FightPlayer
@@ -139,7 +124,6 @@ export function VistaCombate({
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
-          conFrases={conFrases}
         />
       </Suspense>
 

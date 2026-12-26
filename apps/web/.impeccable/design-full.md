@@ -495,6 +495,11 @@ madera) y, en pequeño, los nombres en el escenario, el podio del ranking y el n
 El combate vive sobre papel hundido, con la barra de vida en verde de vida. Los textos del lienzo usan
 las dos Alegreya y la tinta de la paleta.
 
+En el 1v1, el nivel es una **medalla** (`MedallaNivel`, 24 px) junto al nombre, hacia el centro. Su silueta cambia y se
+complica al subir: disco, hexágono (3), octágono (5), escudo (8), escudo dorado (12), estrella (16), estrella dorada (21)
+y sol (26). No sigue el bronce, plata y oro de las rachas y el podio: el oro es un adorno de los niveles altos. No es más
+alta que el nombre: el marcador se queda lo más bajo posible.
+
 Cada combate pasa en un sitio con nombre (`art/escenarios.ts`, ocho, elegido por la semilla). La cámara
 está un poco alzada: el fondo acaba en y = 262, por encima de los pies (357), y el suelo es un plano que
 fuga hacia el centro, con las paredes de lado en escorzo en las salas. Cada sitio sigue su suelo por debajo del

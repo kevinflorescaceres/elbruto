@@ -28,6 +28,8 @@ import { EN_VERTICAL, ENCUADRE, type Formacion } from './escala.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { montarCarteles } from './carteles.js';
 import { EscenaCombate } from './EscenaCombate.js';
+import type { Final } from './FinCombate.js';
+import { SinEscena } from './SinEscena.js';
 import { vigiaDeRitmo } from './ritmoAdaptativo.js';
 import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
@@ -65,7 +67,6 @@ export function FightPlayer({
   replay,
   alTerminar,
   texto,
-  conFrases,
   otraVez,
   resultado,
 }: {
@@ -74,11 +75,10 @@ export function FightPlayer({
   resultado?: { abrir: () => void; boton: Ref<HTMLButtonElement>; abierto: boolean };
   /** Para volver a verlo desde fuera: el modal del final («Ver la pelea otra vez»). */
   otraVez?: Ref<(() => void) | null>;
-  /** Avisa al acabar y al volver a empezar. `saltado`: se llego con «Ir al final». */
-  alTerminar?: (terminado: boolean, saltado: boolean) => void;
-  /** El combate en texto y si trae frases: pasan tal cual al marco. */
+  /** Avisa de como acabo, y con nulo al volver a empezar. */
+  alTerminar?: (final: Final | null) => void;
+  /** El combate en texto: pasa tal cual al marco. */
   texto?: ReactNode;
-  conFrases?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   // El relleno de cada barra del marcador, por id de peleon (`A`, `B` o `A0`...`B1`).
@@ -89,11 +89,13 @@ export function FightPlayer({
   // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
   const [aLaVista, setALaVista] = useState(true);
   const [listo, setListo] = useState(false);
-  const [fallo, setFallo] = useState<string | null>(null);
+  const [fallo, setFallo] = useState(false);
   // Quien pide menos movimiento no deberia encontrarse un combate animandose solo.
   const sinMovimiento =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [reproduciendo, setReproduciendo] = useState(!sinMovimiento);
+  // Con menos movimiento espera parado: hasta que se pulse, no hay nada que «seguir».
+  const [empezado, setEmpezado] = useState(!sinMovimiento);
   const [velocidad, setVelocidad] = useState(1);
   const [pie, setPie] = useState<Pie | null>(null);
   const [terminado, setTerminado] = useState(false);
@@ -101,7 +103,7 @@ export function FightPlayer({
   const modalAbierto = resultado?.abierto ?? false;
 
   useEffect(() => {
-    alTerminar?.(terminado, saltado.current);
+    alTerminar?.(!terminado ? null : saltado.current ? 'saltado' : 'visto');
   }, [terminado, alTerminar]);
 
   /*
@@ -115,6 +117,7 @@ export function FightPlayer({
     setPie(null);
     saltado.current = false;
     tl.restart();
+    setEmpezado(true);
     setReproduciendo(true);
     setTerminado(false);
   };
@@ -232,7 +235,10 @@ export function FightPlayer({
         // El detalle va a la consola: en pantalla, un mensaje en ingles de WebGL no
         // le dice nada al jugador.
         console.error(error);
-        if (!cancelado) setFallo('sin lienzo');
+        if (cancelado) return;
+        // Pudo fallar con el lienzo ya creado: que no siga pintando algo que no se ve.
+        app.current?.ticker.stop();
+        setFallo(true);
       }
     })();
 
@@ -296,6 +302,17 @@ export function FightPlayer({
   const preparados =
     sitio === '' ? 'Preparados…' : `${sitio[0]?.toUpperCase()}${sitio.slice(1)}. Preparados…`;
 
+  if (fallo)
+    return (
+      <SinEscena
+        replay={replay}
+        motivo="sin-lienzo"
+        {...(alTerminar !== undefined && { alTerminar })}
+        {...(resultado !== undefined && { resultado })}
+        texto={texto}
+      />
+    );
+
   return (
     <EscenaCombate
       peleones={peleonesDe(replay)}
@@ -306,24 +323,15 @@ export function FightPlayer({
       lienzo={host}
       terminado={terminado}
       texto={texto}
-      conFrases={conFrases}
-      // Sin lienzo, el texto es el combate: se abre solo.
-      textoAbierto={fallo !== null}
       pie={listo ? preparados : 'Montando la escena…'}
       frases={pie?.linea}
       narracion={pie}
-      aviso={
-        fallo !== null && (
-          <p className="error">
-            Este navegador no ha podido dibujar el combate. Te lo dejamos en texto aquí abajo.
-          </p>
-        )
-      }
       controles={
         !listo
           ? undefined
           : {
               reproduciendo,
+              empezado,
               velocidad,
               pausa: () => {
                 const tl = timeline.current;
@@ -333,6 +341,7 @@ export function FightPlayer({
                   setPie(null);
                   tl.restart();
                 } else tl.resume();
+                setEmpezado(true);
                 setReproduciendo(!reproduciendo);
               },
               acelerar: () => setVelocidad((v) => (v === 1 ? 2 : v === 2 ? 4 : 1)),
