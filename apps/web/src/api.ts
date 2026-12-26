@@ -3,7 +3,7 @@
  * `@camorra/shared`: es el otro extremo del contrato que ya cumple el servidor.
  */
 import type { z } from 'zod';
-import type { Gender, ManejoArmas } from '@camorra/engine';
+import type { AparienciaElegida, Gender, ManejoArmas } from '@camorra/engine';
 import {
   type FeedbackBody,
   avisoCompetenciaSchema,
@@ -130,8 +130,12 @@ export const api = {
       `/brutes/${encodeURIComponent(slug)}/recomendadas?${new URLSearchParams({ excluir: excluir.join(',') })}`,
     ),
   nombrePropuesto: () => call(nombrePropuestoSchema, '/nombres/propuesto'),
-  createBrute: (name: string, gender: Gender, masterSlug?: string) =>
-    call(createBruteResponse, '/brutes', post({ name, gender, masterSlug })),
+  createBrute: (
+    name: string,
+    gender: Gender,
+    masterSlug?: string,
+    appearance?: AparienciaElegida,
+  ) => call(createBruteResponse, '/brutes', post({ name, gender, masterSlug, appearance })),
   claimPreview: (token: string) =>
     call(claimPreviewResponse, `/claim/${encodeURIComponent(token)}`),
   claim: (token: string) => call(claimResponse, '/claim', post({ token })),

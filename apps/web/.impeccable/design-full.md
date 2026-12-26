@@ -370,8 +370,16 @@ tocan y se explican: el punteado bajo el nombre lo dice.
 ### Solapas
 
 - **De madera** (`.solapas`): botones con las esquinas de arriba redondeadas sobre una raya de madera de 4 px. La
-  activa es madera y oro y cuelga de la raya; las otras, papel hundido. 44 px de alto. Arena y Competencia.
+  activa es madera y oro y cuelga de la raya; las otras, papel hundido. 44 px de alto. Arena, Competencia y el editor
+  de aspecto.
 - **Pestañas** (`.pestanas`, armería): las de dentro de un modal, sobre una raya de tinta. No son las solapas.
+
+### Editor de aspecto
+
+- `EditorAspecto.tsx`: el peleón grande y, por solapas, casillas con **él mismo** con cada opción puesta (o el color, de
+  44 px). Son radios de verdad, con nombre («Bigote»); la elegida lleva borde de tinta y un ✓ en la esquina. Solo se
+  desplazan las casillas. En el móvil, cara y pelo se ven de cerca.
+- Solo se ofrece lo que se dibuja distinto (`art/opciones.ts`): una variante nueva del arte entra también ahí.
 
 ### Pistas al tocar
 

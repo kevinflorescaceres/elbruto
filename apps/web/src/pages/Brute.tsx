@@ -46,6 +46,7 @@ import { useBrute, useIsMine, useMe } from '../hooks.js';
 import { ReclutasDe } from '../Reclutas.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
+import { CambiarAspecto } from '../CambiarAspecto.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { Modal, useCerrarModalYa } from '../Modal.js';
 import {
@@ -313,6 +314,7 @@ export function BrutePage() {
   // Se pide al abrir la armeria: en la ficha no se ve.
   const manejo = useManejo(slug, mine && armeria);
   const tapada = useTapadaEntera();
+  const [cambiandoAspecto, setCambiandoAspecto] = useState(false);
   const [pestana, setPestana] = useState<Pestana>('arma');
   const pestanas = useRef<(HTMLButtonElement | null)[]>([]);
   const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
@@ -735,7 +737,7 @@ export function BrutePage() {
                 gesto={null}
                 bichoEnPie={null}
                 retrato={retrato}
-                pausado={armeria || tapada}
+                pausado={armeria || tapada || cambiandoAspecto}
               />
             </Suspense>
           </div>
@@ -848,6 +850,7 @@ export function BrutePage() {
           </section>
 
           <RachasFicha b={b} mio={mine} />
+          {mine && <CambiarAspecto key={b.slug} brute={b} alAbrir={setCambiandoAspecto} />}
         </div>
 
         {recluta}
