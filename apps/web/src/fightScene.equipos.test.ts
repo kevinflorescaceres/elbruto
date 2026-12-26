@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
 import { createBrute, growTo, mulberry32, simulateTeams, type Brute } from '@camorra/engine';
 import { planFight, puestoDe, type Move } from './fightScene.js';
-import { buildSteps } from './fightLines.js';
+import { buildTurnos } from './fightLines.js';
 
 /** Un 2v2 variado: a veces con bichos, del nivel 3 en adelante. */
 function duo(seed: number) {
@@ -87,7 +87,7 @@ group('planFight en 2v2', () => {
   });
 
   it('el texto del combate lleva la vida de los cuatro', () => {
-    const steps = buildSteps(duo(2));
-    expect(steps.every((s) => s.vidas.length === 4)).toBe(true);
+    const turnos = buildTurnos(duo(2));
+    expect(turnos.every((t) => t.vidas.length === 4)).toBe(true);
   });
 });

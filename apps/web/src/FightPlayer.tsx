@@ -22,14 +22,16 @@ import 'pixi.js/unsafe-eval';
 export { WebGLRenderer } from 'pixi.js';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { esDuo, peleonesDe, type CualquierCombate } from './combate.js';
-import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
+import { finDeLaEntrada, pieEn, planFight, turnoEn, type Pie, type Scene } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { EN_VERTICAL, ENCUADRE, type Formacion } from './escala.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { montarCarteles } from './carteles.js';
-import { EscenaCombate } from './EscenaCombate.js';
+import { avanzarHilo, EscenaCombate, pintarHilo, type Lectura } from './EscenaCombate.js';
+import { guardarVelocidad, leerVelocidad, siguienteVelocidad } from './velocidad.js';
 import type { Final } from './FinCombate.js';
 import { SinEscena } from './SinEscena.js';
+import { contarFotogramas, empezarEspera, mandarMedida } from './medida.js';
 import { vigiaDeRitmo } from './ritmoAdaptativo.js';
 import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
@@ -41,6 +43,13 @@ import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 const AMPLIACION_MAXIMA = 2;
 
 /**
+ * Densidad de pantalla hasta la que se dibuja. Muchos telefonos tienen 3, y ahi son un 30 %
+ * menos de pixeles por fotograma con el trazo casi igual de limpio. A 2 iba el doble de rapido
+ * que a 3, pero se veia mas blando.
+ */
+const DENSIDAD_MAXIMA = 2.5;
+
+/**
  * Pixeles de verdad por pixel de escena. El lienzo se dibuja a SIZE y `cover` lo
  * escala para llenar su hueco: en un movil lo encoge a la mitad, y dibujarlo a
  * la densidad entera de la pantalla era pintar cuatro veces los pixeles que se
@@ -49,11 +58,21 @@ const AMPLIACION_MAXIMA = 2;
 function resolucion(contenedor: HTMLElement, alto: number, rebaja = 1): number {
   const { width, height } = contenedor.getBoundingClientRect();
   const escala = Math.max(width / SIZE.width, height / alto);
-  const densidad = window.devicePixelRatio || 1;
+  const densidad = Math.min(DENSIDAD_MAXIMA, window.devicePixelRatio || 1);
   const plena = escala > 0 ? densidad * Math.min(AMPLIACION_MAXIMA, escala) : densidad;
   // La rebaja del vigia de ritmo nunca deja el lienzo por debajo de 0.75: mas
   // blando que eso, los trazos finos se deshacen.
   return Math.min(plena, Math.max(RESOLUCION_MINIMA, plena * rebaja));
+}
+
+/**
+ * Lo que se ve de la escena a lo ancho, en unidades suyas. En un movil en vertical son 512 de
+ * 1440: el lienzo mide solo eso, y no se pinta lo que `cover` recortaria. Dibujarla entera eran
+ * tres veces los pixeles que se ven.
+ */
+function anchoVisible(contenedor: HTMLElement, alto: number): number {
+  const { width, height } = contenedor.getBoundingClientRect();
+  return height > 0 ? Math.min(SIZE.width, Math.ceil((alto * width) / height)) : SIZE.width;
 }
 
 /** En un telefono en vertical, los bichos delante; con cuatro peleones no caben asi. */
@@ -67,6 +86,7 @@ export function FightPlayer({
   replay,
   alTerminar,
   texto,
+  lectura,
   otraVez,
   resultado,
 }: {
@@ -79,6 +99,7 @@ export function FightPlayer({
   alTerminar?: (final: Final | null) => void;
   /** El combate en texto: pasa tal cual al marco. */
   texto?: ReactNode;
+  lectura?: Lectura;
 }) {
   const host = useRef<HTMLDivElement>(null);
   // El relleno de cada barra del marcador, por id de peleon (`A`, `B` o `A0`...`B1`).
@@ -86,6 +107,12 @@ export function FightPlayer({
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const carteles = useRef<HTMLElement | null>(null);
   const app = useRef<Application | null>(null);
+  const escenaActual = useRef<Scene | null>(null);
+  const hilo = useRef<HTMLInputElement>(null);
+  const [duracion, setDuracion] = useState(1);
+  const [turno, setTurno] = useState(-1);
+  // Arrastrando el hilo: si iba andando, al soltarlo sigue. Nulo, si nadie lo tiene cogido.
+  const alSoltar = useRef<'seguir' | 'quieto' | null>(null);
   // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
   const [aLaVista, setALaVista] = useState(true);
   const [listo, setListo] = useState(false);
@@ -96,7 +123,7 @@ export function FightPlayer({
   const [reproduciendo, setReproduciendo] = useState(!sinMovimiento);
   // Con menos movimiento espera parado: hasta que se pulse, no hay nada que «seguir».
   const [empezado, setEmpezado] = useState(!sinMovimiento);
-  const [velocidad, setVelocidad] = useState(1);
+  const [velocidad, setVelocidad] = useState(leerVelocidad);
   const [pie, setPie] = useState<Pie | null>(null);
   const [terminado, setTerminado] = useState(false);
   const saltado = useRef(false);
@@ -123,6 +150,86 @@ export function FightPlayer({
   };
   useImperativeHandle(otraVez, () => verOtraVez);
 
+  const pausa = (): void => {
+    const tl = timeline.current;
+    if (tl === null) return;
+    if (reproduciendo) tl.pause();
+    else if (tl.progress() === 1) {
+      setPie(null);
+      tl.restart();
+    } else tl.resume();
+    setEmpezado(true);
+    setReproduciendo(!reproduciendo);
+  };
+
+  const alFinal = (): void => {
+    saltado.current = true;
+    timeline.current?.progress(1);
+    setReproduciendo(false);
+    setTerminado(true);
+  };
+
+  const buscar = (segundo: number): void => {
+    const tl = timeline.current;
+    if (tl === null) return;
+    // Desde el final tambien sigue: quien vuelve atras es para ver algo de nuevo.
+    alSoltar.current ??= reproduciendo || terminado ? 'seguir' : 'quieto';
+    saltado.current = false;
+    // Callada: si no, daria de golpe todos los avisos que cruza, el del final incluido.
+    tl.pause().time(segundo, true);
+    if (escenaActual.current !== null) {
+      setPie(pieEn(escenaActual.current, segundo));
+      setTurno(turnoEn(escenaActual.current.inicios, segundo));
+    }
+    setEmpezado(true);
+    setTerminado(false);
+    if (app.current?.ticker.started === false) app.current.render();
+  };
+
+  const soltar = (): void => {
+    const tl = timeline.current;
+    const luego = alSoltar.current;
+    alSoltar.current = null;
+    if (tl === null || luego === null) return;
+    if (tl.progress() === 1) {
+      alFinal();
+      return;
+    }
+    if (luego === 'quieto') return;
+    tl.play();
+    setReproduciendo(true);
+  };
+
+  const irATurno = (n: number): void => {
+    const inicio = escenaActual.current?.inicios[n];
+    if (inicio === undefined) return;
+    buscar(inicio);
+    pintarHilo(hilo.current, inicio, duracion);
+    soltar();
+  };
+
+  /*
+   * El espacio pausa, como en cualquier video, mientras la pelea se vea y el foco no este en algo
+   * que ya lo usa (un boton, un enlace, un campo). El hilo no hace nada con el.
+   */
+  const alEspacio = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    alEspacio.current = listo && aLaVista && !terminado ? pausa : null;
+  });
+  useEffect(() => {
+    const alTeclado = (e: KeyboardEvent): void => {
+      if (e.key !== ' ' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+      if (alEspacio.current === null || document.querySelector('dialog[open]') !== null) return;
+      const foco = e.target instanceof Element ? e.target : null;
+      const ocupado = foco?.closest('button, a, input, select, textarea, summary') ?? null;
+      if (ocupado !== null && ocupado !== hilo.current) return;
+      e.preventDefault();
+      if (!e.repeat) alEspacio.current();
+    };
+    document.addEventListener('keydown', alTeclado);
+    return () => document.removeEventListener('keydown', alTeclado);
+  }, []);
+
   useEffect(() => {
     const contenedor = host.current;
     if (contenedor === null) return;
@@ -133,6 +240,11 @@ export function FightPlayer({
     let vigia: ResizeObserver | null = null;
     const vertical = window.matchMedia(EN_VERTICAL);
     let alGirar: (() => void) | null = null;
+    // Lo que se anota de como fue verla (medida.ts). Nulo hasta que esta lista y tras mandarlo.
+    const espera = empezarEspera();
+    let medir: (() => void) | null = null;
+    const alIrse = (): void => medir?.();
+    window.addEventListener('pagehide', alIrse);
     const mirador = new IntersectionObserver(([entrada]) => {
       if (entrada !== undefined) setALaVista(entrada.isIntersecting);
     });
@@ -143,7 +255,7 @@ export function FightPlayer({
         const aplicacion = new Application();
         let formacion = formacionDe(replay);
         await aplicacion.init({
-          width: SIZE.width,
+          width: anchoVisible(contenedor, ENCUADRE[formacion].alto),
           height: ENCUADRE[formacion].alto,
           background: aEntero(LIENZO.fondo),
           antialias: true,
@@ -159,29 +271,41 @@ export function FightPlayer({
         }
 
         app.current = aplicacion;
-        // El lienzo llena la ventana; `cover` recorta por los LADOS cuando la
-        // pantalla es mas estrecha que la escena. Nunca por arriba: ahi estan
-        // el marcador y las cabezas.
+        // El lienzo llena la ventana. Si es mas estrecha que la escena, se pierden los LADOS
+        // (`encuadrar`), nunca lo de arriba: ahi estan el marcador y las cabezas.
         aplicacion.canvas.style.width = '100%';
         aplicacion.canvas.style.height = '100%';
         aplicacion.canvas.style.objectFit = 'cover';
         contenedor.appendChild(aplicacion.canvas);
         // En un movil flojo, si el ritmo no da, se dibuja a menos resolucion.
         const ritmo = vigiaDeRitmo();
+        // El lienzo, al ancho que se ve, con el centro de la escena en su centro.
+        const encuadrar = (nueva: number): void => {
+          const { alto } = ENCUADRE[formacion];
+          const ancho = anchoVisible(contenedor, alto);
+          aplicacion.renderer.resize(ancho, alto, nueva);
+          aplicacion.stage.x = (ancho - SIZE.width) / 2;
+        };
+        encuadrar(aplicacion.renderer.resolution);
         const redimensionar = (): void => {
           const { alto } = ENCUADRE[formacion];
           const nueva = resolucion(contenedor, alto, ritmo.rebaja);
-          if (Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
-            aplicacion.renderer.resize(SIZE.width, alto, nueva);
+          const otroAncho = anchoVisible(contenedor, alto) !== aplicacion.screen.width;
+          if (otroAncho || Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
+            encuadrar(nueva);
             // El fondo va en una textura a la resolucion de antes: se veria blando.
-            if (timeline.current !== null) ajustarResolucion(timeline.current, nueva);
+            if (timeline.current !== null) {
+              ajustarResolucion(timeline.current, nueva, aplicacion.screen.width);
+            }
             // Parado, nadie volveria a pintarlo a la medida nueva.
             if (!aplicacion.ticker.started) aplicacion.render();
           }
         };
         // `elapsedMS` y no `deltaMS`: este lo recorta Pixi a 100 ms, y el vigia
         // necesita ver las pausas de verdad para no contarlas como ritmo.
+        const contador = contarFotogramas();
         aplicacion.ticker.add((ticker) => {
+          contador.fotograma(ticker.elapsedMS);
           if (ritmo.fotograma(ticker.elapsedMS) !== null) redimensionar();
         });
         // Girar el movil o cambiar la ventana cambia lo que ocupa el lienzo.
@@ -195,6 +319,7 @@ export function FightPlayer({
           const tl = buildTimeline(aplicacion.stage, escena, setPie, barras.current, {
             menosMovimiento: sinMovimiento,
             resolucion: aplicacion.renderer.resolution,
+            ancho: aplicacion.screen.width,
             carteles: capa,
           });
           // Al acabar solo, el boton seguia diciendo "Pausa" sin nada que pausar.
@@ -202,12 +327,22 @@ export function FightPlayer({
             setReproduciendo(false);
             setTerminado(true);
           });
+          tl.eventCallback('onUpdate', () => {
+            avanzarHilo(hilo.current, tl.time(), tl.duration());
+            // Repinta solo al cambiar de turno, no en cada fotograma.
+            setTurno(turnoEn(escena.inicios, tl.time()));
+          });
           timeline.current = tl;
+          escenaActual.current = escena;
           return { tl, entrada: finDeLaEntrada(escena) };
         };
         const { tl, entrada } = montar();
+        setDuracion(tl.duration());
         // Pausado donde ya ha entrado todo el reparto: en el segundo 0 no hay nadie.
-        if (sinMovimiento) tl.pause(entrada);
+        if (sinMovimiento) {
+          tl.pause(entrada);
+          pintarHilo(hilo.current, entrada, tl.duration());
+        }
         /*
          * Girar el telefono cambia la formacion, y con ella donde pisa cada uno: se monta
          * otra vez y sigue por donde iba. Los tiempos son los mismos en las dos.
@@ -222,7 +357,7 @@ export function FightPlayer({
           capa.replaceChildren();
           const { alto } = ENCUADRE[formacion];
           const nueva = resolucion(contenedor, alto, ritmo.rebaja);
-          aplicacion.renderer.resize(SIZE.width, alto, nueva);
+          encuadrar(nueva);
           const { tl: otra } = montar();
           ajustarVelocidad(otra, velocidad);
           // Callada: los avisos de por medio (el pie, el final) ya se dieron.
@@ -230,6 +365,21 @@ export function FightPlayer({
           if (!aplicacion.ticker.started) aplicacion.render();
         };
         vertical.addEventListener('change', alGirar);
+        const listaMs = Math.round(performance.now() - espera.desde);
+        medir = () => {
+          const visto = contador.resumen();
+          if (visto === null) return;
+          medir = null;
+          mandarMedida({
+            ...visto,
+            entrada: espera.entrada,
+            modo: esDuo(replay) ? '2v2' : '1v1',
+            listaMs,
+            rebaja: ritmo.rebaja,
+            densidad: window.devicePixelRatio || 1,
+            ancho: window.innerWidth,
+          });
+        };
         setListo(true);
       } catch (error) {
         // El detalle va a la consola: en pantalla, un mensaje en ingles de WebGL no
@@ -244,6 +394,8 @@ export function FightPlayer({
 
     return () => {
       cancelado = true;
+      medir?.();
+      window.removeEventListener('pagehide', alIrse);
       if (alGirar !== null) vertical.removeEventListener('change', alGirar);
       vigia?.disconnect();
       mirador.disconnect();
@@ -321,10 +473,11 @@ export function FightPlayer({
         barras.current[id] = el;
       }}
       lienzo={host}
+      hilo={hilo}
       terminado={terminado}
       texto={texto}
       pie={listo ? preparados : 'Montando la escena…'}
-      frases={pie?.linea}
+      {...(lectura !== undefined && { lectura })}
       narracion={pie}
       controles={
         !listo
@@ -333,25 +486,19 @@ export function FightPlayer({
               reproduciendo,
               empezado,
               velocidad,
-              pausa: () => {
-                const tl = timeline.current;
-                if (tl === null) return;
-                if (reproduciendo) tl.pause();
-                else if (tl.progress() === 1) {
-                  setPie(null);
-                  tl.restart();
-                } else tl.resume();
-                setEmpezado(true);
-                setReproduciendo(!reproduciendo);
+              duracion,
+              buscar,
+              soltar,
+              pausa,
+              acelerar: () => {
+                const nueva = siguienteVelocidad(velocidad);
+                setVelocidad(nueva);
+                guardarVelocidad(nueva);
               },
-              acelerar: () => setVelocidad((v) => (v === 1 ? 2 : v === 2 ? 4 : 1)),
-              alFinal: () => {
-                saltado.current = true;
-                timeline.current?.progress(1);
-                setReproduciendo(false);
-                setTerminado(true);
-              },
+              alFinal,
               otraVez: verOtraVez,
+              turno,
+              irATurno,
             }
       }
     />

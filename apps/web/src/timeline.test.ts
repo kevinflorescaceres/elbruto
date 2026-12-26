@@ -213,7 +213,8 @@ function puno(brazo: Container, antebrazo: Container, hombro = 0): [number, numb
 /** Cuantas veces hay que ver cada clase de golpe para darla por probada. */
 const VECES = 3;
 
-group('buildTimeline', () => {
+// Cada prueba monta y recorre decenas de peleas: en una maquina de CI lenta, los 5 s de serie no alcanzan.
+group('buildTimeline', { timeout: 30_000 }, () => {
   it('en cada golpe de un combo el brazo que pega llega estirado y el otro sigue en guardia', () => {
     // Cada clase de golpe tiene sus propias reglas. Basta con verlas todas unas
     // cuantas veces: montar y recorrer ciento sesenta combates tardaba mas de 5 s.
@@ -369,6 +370,28 @@ group('buildTimeline', () => {
     ajustarResolucion(tl, 2);
     expect(cache()).toBeCloseTo(antes * 2);
     expect(decorado?.renderGroup?.textureNeedsUpdate).toBe(true);
+  });
+
+  it('del decorado solo se guarda lo que se ve, con margen para el temblor', () => {
+    const tl = buildTimeline(
+      new Container(),
+      planFight(fight(1), 'delante'),
+      () => undefined,
+      { A: null, B: null },
+      { resolucion: 1, ancho: 512 },
+    );
+    const decorado = decorados.at(-1);
+    // Con algo dentro, como el de verdad: Pixi se guarda los limites de lo que no cambia.
+    decorado?.addChild(new Container());
+    const caja = () => decorado?.getLocalBounds();
+    ajustarResolucion(tl, 1, 500);
+    // Lo mas que se mueve el mundo es 9 (`temblor`), y el fondo va agrandado 1.03.
+    expect(((caja()?.width ?? 0) / 2) * 1.03).toBeGreaterThan(500 / 2 + 9);
+    expect(caja()?.width).toBeLessThan(600);
+
+    // Al girar o ensanchar la ventana se ve mas, y no puede faltar fondo.
+    ajustarResolucion(tl, 1, SIZE.width);
+    expect(caja()?.width).toBe(SIZE.width);
   });
 
   it('en 2v2, los caidos no acaban uno encima del otro ni con el ganador encima', () => {
@@ -645,6 +668,46 @@ group('buildTimeline', () => {
         }).duration(),
       );
       expect(a, `semilla ${seed}`).toBeCloseTo(b ?? NaN, 5);
+    }
+  });
+
+  it('volver atras con el hilo deja la escena como estaba en ese segundo', () => {
+    // El giro, por su seno y coseno: una vuelta entera es la misma pose.
+    const retrato = (c: Container): string =>
+      [
+        [
+          c.x,
+          c.y,
+          Math.sin(c.rotation),
+          Math.cos(c.rotation),
+          c.alpha,
+          c.scale.x,
+          c.scale.y,
+          c.zIndex,
+        ].map((n) => (Math.abs(n) < 5e-3 ? 0 : n).toFixed(2)),
+        c.visible,
+        ...c.children.map((hijo) => (c.alpha === 0 || !c.visible ? '' : retrato(hijo))),
+      ].join(' ');
+    for (let seed = 0; seed < 12; seed++) {
+      enMano.clear();
+      const stage = new Container();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(stage, scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      const estado = () =>
+        [retrato(stage), ...scene.actors.map((a) => enMano.get(a.id) ?? a.weapon)].join(' ');
+      const puntos = Array.from({ length: 12 }, (_, i) => ((i + 1) * tl.duration()) / 13);
+      const ida = puntos.map((t) => {
+        tl.time(t, true);
+        return estado();
+      });
+      tl.progress(1);
+      // De atras adelante, como quien arrastra hacia el principio.
+      for (let i = puntos.length - 1; i >= 0; i--) {
+        tl.time(puntos[i]!, true);
+        expect(estado() === ida[i], `semilla ${seed}, segundo ${puntos[i]}`).toBe(true);
+      }
+      tl.kill();
     }
   });
 

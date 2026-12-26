@@ -6,11 +6,13 @@ import { FISTS, getSkill, getWeapon, type FightEvent } from '@camorra/engine';
 import type { FightReplay } from '@camorra/shared';
 import { unirNombres } from './combate.js';
 
-export interface Step {
-  text: string;
-  hpA: number;
-  hpB: number;
-  /** La vida de cada peleon (sin bichos), primero los de A: en 2v2 son cuatro. */
+export interface Turno {
+  /** Que turno es, contando los que no dejan texto: su sitio en `Scene.inicios`. */
+  n: number;
+  /** De quien es el turno, tal como empieza su frase. Vacio en el cierre. */
+  quien: string;
+  texto: string;
+  /** La vida de cada peleon (sin bichos) al acabar el turno, primero los de A: en 2v2 son cuatro. */
   vidas: number[];
 }
 
@@ -24,32 +26,46 @@ export interface Contexto {
    * algunas acciones en dos eventos y, sin esto, el texto las decia dos veces.
    */
   previo?: FightEvent | null;
-  /**
-   * Para la linea bajo el lienzo: no se nombra a ningun peleon. Al rival se le
-   * ve recibir, y quien hace la accion lo dice el lado en que sale la frase. A
-   * un bicho si, porque podria ser cualquiera de los de la arena.
-   */
-  corto?: boolean;
 }
 
-/** Solo los dos peleones se llaman `A` y `B`; los bichos son `A-pet-0`... */
-const esPeleon = (id: string): boolean => id === 'A' || id === 'B';
+const esBicho = (id: string): boolean => id.includes('-pet-');
+
+/**
+ * Como se llama cada uno en el texto. Si los dos bandos traen el mismo bicho, «Mastín ataca a
+ * Mastín» no dice cual: entonces cada uno va con su dueño, «el Mastín de Rufo».
+ */
+export function nombresDelTexto(log: readonly FightEvent[]): (id: string) => string {
+  const nombres = new Map<string, string>();
+  for (const e of log) if (e.type === 'spawn') nombres.set(e.id, e.name);
+  const dueno = (id: string): string => id.split('-pet-')[0] ?? id;
+  const textos = new Map(
+    [...nombres].map(([id, nombre]) => {
+      const repetido =
+        esBicho(id) &&
+        [...nombres].some(
+          ([otro, suyo]) => esBicho(otro) && suyo === nombre && dueno(otro) !== dueno(id),
+        );
+      return [id, repetido ? `el ${nombre} de ${nombres.get(dueno(id)) ?? ''}` : nombre];
+    }),
+  );
+  return (id) => textos.get(id) ?? id;
+}
 
 /** El evento que hace de `previo` para el siguiente: todos menos acercarse. */
 export const cuentaComoPrevio = (event: FightEvent): boolean => event.type !== 'move';
 
+const mayuscula = (texto: string): string => texto.charAt(0).toUpperCase() + texto.slice(1);
+
 export function describe(
   event: FightEvent,
   nameOf: (id: string) => string,
-  { previo = null, corto = false }: Contexto = {},
+  { previo = null }: Contexto = {},
 ): string | null {
-  // " a Pepa", o nada si el rival se sobreentiende.
-  const a = (id: string): string => (corto && esPeleon(id) ? '' : ` a ${nameOf(id)}`);
-  // "Pepa toma un segundo aire", o "Toma un segundo aire" si la frase sale de su lado.
+  // «a el Mastín de Pepa» se dice «al Mastín de Pepa». Solo los bichos: un peleon puede llamarse así.
+  const aQuien = (id: string): string =>
+    esBicho(id) ? `a ${nameOf(id)}`.replace(/^a el /, 'al ') : `a ${nameOf(id)}`;
   const quien = (id: string, resto: string): string =>
-    corto && esPeleon(id)
-      ? resto.charAt(0).toUpperCase() + resto.slice(1)
-      : `${nameOf(id)} ${resto}`;
+    `${esBicho(id) ? mayuscula(nameOf(id)) : nameOf(id)} ${resto}`;
 
   switch (event.type) {
     case 'attack':
@@ -68,9 +84,9 @@ export function describe(
       }
       // Contraatacar es `counter` y luego su `attack`: se cuenta con el golpe.
       if (previo?.type === 'counter' && previo.id === event.id) {
-        return quien(event.id, `responde${a(event.target)} con ${weaponName(event.weapon)}.`);
+        return quien(event.id, `responde ${aQuien(event.target)} con ${weaponName(event.weapon)}.`);
       }
-      return quien(event.id, `ataca${a(event.target)} con ${weaponName(event.weapon)}.`);
+      return quien(event.id, `ataca ${aQuien(event.target)} con ${weaponName(event.weapon)}.`);
     case 'evade':
       return quien(event.id, `se aparta a tiempo.`);
     case 'block':
@@ -89,19 +105,15 @@ export function describe(
       if (previo?.type === 'counter' && previo.id === event.id) {
         return quien(
           event.id,
-          `responde${a(event.target)} lanzándole ${weaponName(event.weapon)}.`,
+          `responde ${aQuien(event.target)} lanzándole ${weaponName(event.weapon)}.`,
         );
       }
-      return corto && esPeleon(event.target)
-        ? quien(event.id, `lanza ${weaponName(event.weapon)}.`)
-        : quien(event.id, `le tira ${weaponName(event.weapon)} a ${nameOf(event.target)}.`);
+      return quien(event.id, `le tira ${weaponName(event.weapon)} ${aQuien(event.target)}.`);
     case 'disarm':
-      return corto && esPeleon(event.target)
-        ? quien(event.id, `le quita ${weaponName(event.weapon)}.`)
-        : quien(
-            event.id,
-            `desarma a ${nameOf(event.target)}: ${weaponName(event.weapon)} al suelo.`,
-          );
+      return quien(
+        event.id,
+        `desarma ${aQuien(event.target)}: ${weaponName(event.weapon)} al suelo.`,
+      );
     case 'weaponLost':
       // "Se queda sin" concuerda con Camote y con Cuchillos de Tiro por igual.
       if (event.reason === 'agotada') {
@@ -111,9 +123,7 @@ export function describe(
       if (event.reason === 'soltada') {
         return quien(event.id, `suelta ${weaponName(event.weapon)}.`);
       }
-      return corto
-        ? `${weaponName(event.weapon)} se hace añicos.`
-        : `A ${nameOf(event.id)} se le rompe ${weaponName(event.weapon)}.`;
+      return `A ${nameOf(event.id)} se le rompe ${weaponName(event.weapon)}.`;
     case 'skill': {
       // Las pasivas de disparo no se "usan": pasan. Cada una con su frase.
       const skill = getSkill(event.skill);
@@ -146,51 +156,79 @@ export function describe(
   }
 }
 
+/** Una frase a la que se le van sumando los golpes: «Rufo ataca a Pepa con Puños: 15, 10 y 7». */
+interface Frase {
+  texto: string;
+  /** Quien recibe esos golpes. Nulo si la frase no lleva golpes detras. */
+  objetivo: string | null;
+  golpes: number[];
+}
+
+const enLista = (n: readonly number[]): string =>
+  n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n.at(-1)}`;
+
+const escribir = ({ texto, golpes }: Frase): string =>
+  golpes.length === 0 ? texto : `${texto.replace(/\.$/, '')}: ${enLista(golpes)}.`;
+
 /**
- * Lo que va en la linea visible: solo lo que el lienzo no cuenta. Fuera el dano
- * (numero y barra), la esquiva, la parada y la curacion (sus letreros), el
- * ataque (se ve quien pega, y con que), sacar y lanzar un arma (su nombre flota
- * la primera vez) y la caida (pose, cara y el cartel de quien gana). Quedan la
- * frase de cada maña, que el letrero solo nombra, y perder el arma o que te la
- * quiten. Antes iba casi todo, y dos de cada tres frases repetian el lienzo.
+ * El combate en texto, un renglon por turno. Linea a linea eran 69 en una pelea normal y hasta
+ * 151: cada golpe de una tanda repetia el nombre y la vida que quedaba, que ya va a la derecha.
  */
-export const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set([
-  'disarm',
-  'weaponLost',
-  'skill',
-]);
-
-/** Recorre el log una vez y deja cada linea con la vida que habia en ese momento. */
-export function buildSteps(replay: Pick<FightReplay, 'log'>): Step[] {
-  const names = new Map<string, string>();
+export function buildTurnos(replay: Pick<FightReplay, 'log'>): Turno[] {
+  const log = replay.log as FightEvent[];
+  const nameOf = nombresDelTexto(log);
   const hp = new Map<string, number>();
-  const steps: Step[] = [];
-  let previo: FightEvent | null = null;
   // Los peleones, primero los de A: `A0` va antes que `B0` aunque salgan intercalados.
-  const peleones = (replay.log as FightEvent[])
-    .flatMap((e) => (e.type === 'spawn' && !e.isPet ? [e.id] : []))
-    .sort();
+  const peleones = log.flatMap((e) => (e.type === 'spawn' && !e.isPet ? [e.id] : [])).sort();
+  const turnos: Turno[] = [];
+  let previo: FightEvent | null = null;
+  let n = -1;
+  let quien = '';
+  let frases: Frase[] = [];
+  const cerrar = (): void => {
+    if (frases.length === 0) return;
+    turnos.push({
+      n,
+      quien,
+      texto: frases.map(escribir).join(' '),
+      vidas: peleones.map((id) => hp.get(id) ?? 0),
+    });
+    frases = [];
+  };
 
-  for (const event of replay.log as FightEvent[]) {
+  for (const event of log) {
     if (event.type === 'spawn') {
-      names.set(event.id, event.name);
       hp.set(event.id, event.hp);
       continue;
     }
+    if (event.type === 'turn' || event.type === 'end') {
+      cerrar();
+      n++;
+      quien = event.type === 'turn' ? mayuscula(nameOf(event.id)) : '';
+    }
     if (event.type === 'damage' || event.type === 'heal') hp.set(event.id, event.hp);
 
-    const text = describe(event, (id) => names.get(id) ?? id, { previo });
+    const texto = describe(event, nameOf, { previo });
     if (cuentaComoPrevio(event)) previo = event;
-    if (text !== null) {
-      steps.push({
-        text,
-        hpA: hp.get('A') ?? 0,
-        hpB: hp.get('B') ?? 0,
-        vidas: peleones.map((id) => hp.get(id) ?? 0),
-      });
+    if (texto === null) continue;
+
+    const ultima = frases.at(-1);
+    if (event.type === 'damage') {
+      if (ultima?.objetivo === event.id) ultima.golpes.push(event.amount);
+      else {
+        // Le duele algo que no es el golpe de la frase de antes: «Pepa recibe: 8».
+        const recibe = `${mayuscula(nameOf(event.id))} recibe`;
+        frases.push({ texto: recibe, objetivo: event.id, golpes: [event.amount] });
+      }
+      continue;
     }
+    const objetivo = event.type === 'attack' || event.type === 'throwWeapon' ? event.target : null;
+    // La tanda de Seguidilla es un ataque por golpe: el mismo no se dice dos veces.
+    if (objetivo !== null && ultima?.texto === texto) continue;
+    frases.push({ texto, objetivo, golpes: [] });
   }
-  return steps;
+  cerrar();
+  return turnos;
 }
 
 /**
@@ -248,7 +286,7 @@ const MOMENTOS = {
   trago: [
     (d) => `Un Levantamuertos y ${d.G} volvió con ganas.`,
     (d) => `Un Levantamuertos a tiempo, y ${d.P} lo lamentó.`,
-    () => `Levantamuertos a tiempo, y a seguir.`,
+    (d) => `${d.G} se tomó un Levantamuertos a tiempo y siguió.`,
   ],
   resuello: [
     (d) => `${d.G} tomó un segundo aire cuando más falta hacía.`,
@@ -274,10 +312,7 @@ const GENERICAS = {
     () => `El último golpe, a puño limpio.`,
     (d) => `${d.G} remató la faena a puño limpio.`,
   ],
-  vida: [
-    (d) => `${d.G} acabó con ${d.f} de vida, más que ${d.P}.`,
-    (d) => `A ${d.G} le sobraron ${d.f} de vida.`,
-  ],
+  vida: [(d) => `${d.G} acabó con ${d.f} de vida.`, (d) => `A ${d.G} le sobraron ${d.f} de vida.`],
 } satisfies Record<string, Redaccion[]>;
 
 export type Momento = keyof typeof MOMENTOS;

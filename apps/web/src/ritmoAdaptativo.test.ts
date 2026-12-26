@@ -46,4 +46,15 @@ group('vigiaDeRitmo', () => {
     expect(vigia.fotograma(5000)).toBeNull();
     expect(correr(vigia, 25, 2.5)).toEqual([]);
   });
+
+  it('tan lento que cada fotograma pasa del hueco, tambien baja', () => {
+    expect(correr(vigiaDeRitmo(), 3, 10)[0]).toBe(RITMO.escalon);
+  });
+
+  it('dos tirones seguidos al montar no cuentan como ritmo', () => {
+    const vigia = vigiaDeRitmo();
+    vigia.fotograma(1100);
+    vigia.fotograma(900);
+    expect(correr(vigia, 60, 10)).toEqual([]);
+  });
 });

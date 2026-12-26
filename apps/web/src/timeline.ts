@@ -6,7 +6,7 @@
  */
 import { colgarCartel, colgarMedalla } from './carteles.js';
 import { gsap } from 'gsap';
-import { Container } from 'pixi.js';
+import { Container, Rectangle } from 'pixi.js';
 import { getWeapon, mulberry32 } from '@camorra/engine';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { cajaMascota, girar, MANO, type PartName } from './art/parts.js';
@@ -47,6 +47,7 @@ import {
   type ActorView,
 } from './pixiScene.js';
 import { ENCUADRE, type Formacion } from './escala.js';
+import { agruparPorTramos } from './tramos.js';
 
 const BLANCO = 0xffffff;
 
@@ -1769,16 +1770,23 @@ export function ajustarVelocidad(tl: gsap.core.Timeline, velocidad: number): voi
   rehacerCaras.get(tl)?.(velocidad);
 }
 
-/** Como repintar la cache del decorado de cada linea de tiempo a otra resolucion. */
-const recachearDecorado = new WeakMap<gsap.core.Timeline, (resolucion: number) => void>();
+/** Como repintar la cache del decorado de cada linea de tiempo a otra medida. */
+const recachearDecorado = new WeakMap<
+  gsap.core.Timeline,
+  (resolucion: number, ancho: number) => void
+>();
 
 /**
  * El renderer cambio de resolucion (girar el movil, redimensionar la ventana).
  * La cache del decorado se pinto a la de antes: al subir se veria blanda, y al
- * bajar sobraria memoria. Esto la rehace a la nueva.
+ * bajar sobraria memoria. Esto la rehace a la nueva, y al ancho que se ve ahora.
  */
-export function ajustarResolucion(tl: gsap.core.Timeline, resolucion: number): void {
-  recachearDecorado.get(tl)?.(resolucion);
+export function ajustarResolucion(
+  tl: gsap.core.Timeline,
+  resolucion: number,
+  ancho: number = SIZE.width,
+): void {
+  recachearDecorado.get(tl)?.(resolucion, ancho);
 }
 
 /** Las barras del marcador, que vive en el DOM y no en el lienzo. */
@@ -1797,6 +1805,8 @@ const CAMARA: Record<Formacion, { x: number; y: number; cerca: number }> = {
 };
 /** Cuanto se agranda el fondo para que el temblor no destape los bordes. */
 const ESCALA_FONDO = 1.03;
+/** Lo que se guarda del fondo a cada lado de lo que se ve: el temblor mueve 9 como mucho. */
+const MARGEN_FONDO = 12;
 
 export function buildTimeline(
   stage: Container,
@@ -1807,6 +1817,8 @@ export function buildTimeline(
     menosMovimiento?: boolean;
     /** Pixeles de verdad por pixel de escena: la caché del fondo se pinta a esa medida. */
     resolucion?: number;
+    /** Lo que se ve a lo ancho, en unidades de escena: del fondo solo se guarda eso. */
+    ancho?: number;
     /** La capa de HTML donde caen los carteles (`montarCarteles`). Sin ella no salen. */
     carteles?: HTMLElement;
   } = {},
@@ -1849,13 +1861,22 @@ export function buildTimeline(
   // perdia un 20 % de ritmo con la GPU por software. La textura va a la medida
   // del acercamiento mas grande (camara y margen del temblor) para no verse blanda.
   const decorado = drawEscenario(scene.escenario, scene.formacion);
-  const cachearDecorado = (resolucion: number): void =>
+  // Solo lo que se ve: entera, en un telefono a densidad 3, eran 64 MB de textura.
+  const cachearDecorado = (resolucion: number, visible: number): void => {
+    const ancho = Math.min(SIZE.width, visible + 2 * MARGEN_FONDO);
+    const { alto } = ENCUADRE[scene.formacion];
+    decorado.boundsArea = new Rectangle((SIZE.width - ancho) / 2, 0, ancho, alto);
+    // Pixi se guarda los limites y no mira si cambia `boundsArea`: quitar un hijo y
+    // ponerlo otra vez en su sitio se los hace medir de nuevo.
+    const ultimo = decorado.children.at(-1);
+    if (ultimo !== undefined) decorado.addChild(decorado.removeChild(ultimo));
     // Volver a llamarlo con otras opciones tira la textura y la pinta de nuevo.
     decorado.cacheAsTexture({
       resolution: resolucion * CAMARA[scene.formacion].cerca * ESCALA_FONDO,
       antialias: true,
     });
-  cachearDecorado(opciones.resolucion ?? 1);
+  };
+  cachearDecorado(opciones.resolucion ?? 1, opciones.ancho ?? SIZE.width);
   fondo.addChild(decorado);
   fondo.pivot.set(SIZE.width / 2, SUELO);
   fondo.position.set(SIZE.width / 2, SUELO);
@@ -1931,6 +1952,7 @@ export function buildTimeline(
     }
     timeline.to(medalla, { opacity: 0, duration: 0.15, ease: 'power1.in' }, relevo);
   }
+  agruparPorTramos(timeline);
   let caras = lineaDeCaras(views, scene, escena.menosMovimiento, 1);
   timeline.add(caras, 0);
   let velocidadDeCaras = 1;
@@ -1947,10 +1969,12 @@ export function buildTimeline(
   });
 
   let resolucionDelDecorado = opciones.resolucion ?? 1;
-  recachearDecorado.set(timeline, (resolucion) => {
-    if (resolucion === resolucionDelDecorado) return;
+  let anchoDelDecorado = opciones.ancho ?? SIZE.width;
+  recachearDecorado.set(timeline, (resolucion, ancho) => {
+    if (resolucion === resolucionDelDecorado && ancho === anchoDelDecorado) return;
     resolucionDelDecorado = resolucion;
-    cachearDecorado(resolucion);
+    anchoDelDecorado = ancho;
+    cachearDecorado(resolucion, ancho);
   });
 
   return timeline;

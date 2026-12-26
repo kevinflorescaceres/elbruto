@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
@@ -16,7 +16,12 @@ import { peleonesDe } from '../combate.js';
 export function FightPage() {
   const { id = '' } = useParams();
   const volver = useVolverAPortada();
-  const fight = useQuery({ queryKey: ['fight', id], queryFn: () => api.fight(id) });
+  const fight = useQuery({
+    queryKey: ['fight', id],
+    queryFn: () => api.fight(id),
+    // Una pelea guardada no cambia: la que ya esta (tambien la del HTML) no se vuelve a pedir.
+    staleTime: Infinity,
+  });
   useEffect(adelantarReproductor, []);
 
   if (fight.isPending)
@@ -92,15 +97,20 @@ export function VistaCombate({
   const reciente = resultado ?? resultadoDe(location.state);
   const fin = useFinCombate();
   const { snapshotA, snapshotB } = replay;
+  // La vuelta: a mi peleon si pelea aqui. Quien mira una pelea ajena no viene de ninguna de las dos fichas.
+  const portada = useVolverAPortada();
+  const mio = [snapshotA, snapshotB].find((p) => me.data?.brutes.some((b) => b.slug === p.slug));
+  const volver = mio === undefined ? portada : { a: `/b/${mio.slug}`, texto: mio.name };
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
   // la barra del reproductor.
   const texto = <FightLog replay={replay} />;
+  const lectura = useState(false);
 
   return (
     <Pagina
       sinAvisos
-      volver={{ a: `/b/${snapshotA.slug}`, texto: snapshotA.name }}
+      volver={volver}
       cabecera={{
         titulo,
         compacta: true,
@@ -115,7 +125,12 @@ export function VistaCombate({
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
+          <EscenaCombate
+            peleones={peleonesDe(replay)}
+            pie="Montando la escena…"
+            texto={texto}
+            lectura={lectura}
+          />
         }
       >
         <FightPlayer
@@ -124,6 +139,7 @@ export function VistaCombate({
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
+          lectura={lectura}
         />
       </Suspense>
 

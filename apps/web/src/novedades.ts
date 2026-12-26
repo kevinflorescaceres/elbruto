@@ -50,6 +50,48 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-27',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto:
+          'Bajo la pelea hay una línea que muestra cuánto falta. Arrástrala para volver a ver un golpe.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Toca la pelea para pausarla y tócala de nuevo para seguir. Con teclado, el espacio.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'La velocidad que elijas se queda para las próximas peleas.',
+      },
+      {
+        tipo: 'arreglo',
+        texto: 'La flecha de arriba en una pelea te lleva a tu peleón, no siempre al primero.',
+      },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Si los dos peleones traen el mismo bicho, la pelea en texto dice de quién es cada uno.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'La pelea en texto es mucho más corta: ahora cada línea es un turno.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'La pelea en texto va marcando el turno que estás viendo. Toca otro turno y la pelea salta ahí.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Se fueron los mensajes que salían encima de la pelea. Si quieres leerla, ábrela en texto.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-26',
     puntos: [
       {

@@ -29,7 +29,7 @@ import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import './styles.css';
-import { meInicial } from './api.js';
+import { datosDelHtml } from './api.js';
 import { Esqueleto } from './Esqueleto.js';
 import { paginaAparte, type PaginaAparte } from './pagina.js';
 
@@ -265,9 +265,8 @@ function paginaDeEntrada(): PaginaAparte | null {
   return 'preparar' in elemento.type ? (elemento.type as PaginaAparte) : null;
 }
 
-// Quien eres viene dentro del HTML: la primera pagina no espera a /api/me.
-const me = meInicial();
-if (me !== null) queryClient.setQueryData(['me'], me);
+// Quien eres, y la pelea si es su pagina, vienen dentro del HTML: no se espera otro viaje.
+for (const [clave, datos] of datosDelHtml()) queryClient.setQueryData(clave, datos);
 
 const pintar = (): void =>
   createRoot(document.getElementById('root')!).render(
