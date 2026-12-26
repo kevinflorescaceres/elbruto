@@ -3,7 +3,7 @@
  * modal del final es mas sencillo que el del 1v1: no hay experiencia ni peleas
  * del dia que contar.
  */
-import { Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import type { DuoReplay } from '@camorra/shared';
@@ -88,6 +88,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   const fin = useFinCombate();
   const titulo = tituloDe(replay);
   const texto = <FightLog replay={replay} />;
+  const lectura = useState(false);
   // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
   const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
@@ -114,7 +115,12 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
+          <EscenaCombate
+            peleones={peleonesDe(replay)}
+            pie="Montando la escena…"
+            texto={texto}
+            lectura={lectura}
+          />
         }
       >
         <FightPlayer
@@ -123,6 +129,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
+          lectura={lectura}
         />
       </Suspense>
 

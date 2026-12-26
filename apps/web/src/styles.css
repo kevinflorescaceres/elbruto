@@ -1130,6 +1130,11 @@ time {
     max-height: max(calc(100svh - var(--encima)), 24rem);
   }
 
+  /* Si no caben los dos, cede la escena: 12rem de texto y su margen. */
+  .escena-1v1.leyendo {
+    max-height: max(calc(100svh - var(--encima) - 13rem), 20rem);
+  }
+
   .escena-1v1 > * {
     flex: none;
   }
@@ -2272,7 +2277,9 @@ th {
   transition: width 0.15s linear;
 }
 
+/* `relative`: `FightLog` mide desde aqui donde cae cada renglon. */
 .log {
+  position: relative;
   font-variant-numeric: tabular-nums;
   max-height: 24rem;
   overflow-y: auto;
@@ -2311,10 +2318,46 @@ th {
 
 /* Texto a la izquierda, la vida de los dos alineada a la derecha. */
 .transcripcion li {
+  list-style: none;
+}
+
+.transcripcion-turno {
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   gap: var(--e-3);
-  padding: var(--e-1) 0;
+  width: 100%;
+  padding: var(--e-2);
+}
+
+button.transcripcion-turno {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.transcripcion-turno:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  button.transcripcion-turno:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--oro) 25%, transparent);
+    color: inherit;
+  }
+}
+
+/* El turno que se esta viendo en la escena. */
+.transcripcion li[aria-current] {
+  background: color-mix(in srgb, var(--oro) 50%, transparent);
+}
+
+/* Con la pelea en marcha, el texto cabe debajo sin llevarse la escena de la pantalla. */
+.aparato.leyendo ~ .combate-texto .log {
+  max-height: 12rem;
 }
 
 .transcripcion li + li {
@@ -3760,10 +3803,7 @@ details.novedad-categoria[open] summary {
   border-bottom: var(--borde) solid var(--tinta);
 }
 
-/*
- * Lo que hace cada uno, en papeles sobre el suelo de la escena y de su lado. Sin alto: cuelga del
- * canto de abajo del lienzo y crece hacia arriba, asi no gasta sitio ni mueve nada.
- */
+/* «Montando la escena…», sobre el suelo del lienzo vacio. Sin alto: no mueve nada al irse. */
 .combate-pie {
   position: relative;
   z-index: 1;
@@ -3773,54 +3813,21 @@ details.novedad-categoria[open] summary {
   margin: 0 calc(50% - 50vw);
   padding: 0 var(--e-2);
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 2px;
+  align-items: flex-end;
   font-size: var(--t-apoyo);
   line-height: 1.25;
   pointer-events: none;
   transform: translateY(calc(-1 * var(--e-2)));
 }
 
-.combate-pie > span {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.combate-pie > .frases-der {
-  align-items: flex-end;
-}
-
-.combate-pie > span:empty {
-  display: none;
-}
-
 .combate-pie .frase {
-  box-sizing: border-box;
-  max-width: 100%;
+  flex: none;
   padding: 1px var(--e-2);
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel-hondo);
   color: var(--tinta);
   font-weight: 700;
-}
-
-/* Con ancho para los dos, cada uno en su esquina y a la misma altura. */
-@media (min-width: 48rem) {
-  .combate-pie {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
-    padding-inline: var(--e-4);
-  }
-
-  .combate-pie > .frases-der {
-    margin-left: auto;
-  }
 }
 
 /*
@@ -4040,6 +4047,8 @@ details.novedad-categoria[open] summary {
 /* El combate en texto, desplegado por la barra del reproductor justo debajo. */
 .combate-texto {
   margin-top: var(--e-3);
+  /* Al abrirlo se trae a la vista (`abrirTexto`): con aire abajo. */
+  scroll-margin-bottom: var(--e-3);
 }
 
 /* --- Subida de nivel --- */

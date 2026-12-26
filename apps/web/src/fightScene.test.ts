@@ -5,6 +5,7 @@ import {
   PARPADEO,
   pistaDeCaras,
   planFight,
+  turnoEn,
   SEGUNDOS_POR_ACCION,
   CONTRA,
   type Move,
@@ -12,6 +13,7 @@ import {
 } from './fightScene.js';
 import { ENCUADRE, ESCALA_ACTOR, SIZE } from './escala.js';
 import { cajaMascota } from './art/parts.js';
+import { buildTurnos } from './fightLines.js';
 
 /** Combates variados: con mascotas, de todos los niveles. */
 function fight(seed: number) {
@@ -597,14 +599,10 @@ group('planFight', () => {
         beats[i + 1]?.moves.some((m) => m.kind === 'impact'),
         nombre,
       ).toBe(true);
-      // La frase de la mana sigue en la narracion y en la linea visible.
+      // La frase de la mana sigue en la narracion.
       const pie = beats[i + 1]?.pie;
       expect(
         pie?.narracion.some((f) => f.includes('primer golpe')),
-        nombre,
-      ).toBe(true);
-      expect(
-        pie?.linea.some((l) => l.texto.includes('primer golpe')),
         nombre,
       ).toBe(true);
     }
@@ -974,9 +972,7 @@ group('planFight', () => {
 
   it('el pie de escena usa nombres y no ids', () => {
     const scene = planFight(fight(3));
-    const textos = scene.beats.flatMap((b) =>
-      b.pie === null ? [] : [...b.pie.linea.map((f) => f.texto), ...b.pie.narracion],
-    );
+    const textos = scene.beats.flatMap((b) => b.pie?.narracion ?? []);
 
     expect(textos.length).toBeGreaterThan(0);
     for (const texto of textos) {
@@ -984,14 +980,13 @@ group('planFight', () => {
     }
   });
 
-  it('la linea del pie solo crece dentro de una accion: nada se borra antes de tiempo', () => {
+  it('la narracion solo crece dentro de una accion: nada se borra antes de tiempo', () => {
     for (let seed = 0; seed < 300; seed++) {
       let previo: Pie | null = null;
       for (const beat of planFight(fight(seed)).beats) {
         const pie = beat.pie;
         if (pie === null) continue;
         if (previo !== null && previo.accion === pie.accion) {
-          expect(pie.linea.slice(0, previo.linea.length)).toEqual(previo.linea);
           expect(pie.narracion.slice(0, previo.narracion.length)).toEqual(previo.narracion);
         }
         previo = pie;
@@ -999,54 +994,28 @@ group('planFight', () => {
     }
   });
 
-  it('la linea no repite lo que el lienzo ya ensena; la narracion lo cuenta todo', () => {
+  it('sabe en que segundo empieza cada turno del texto', () => {
     for (let seed = 0; seed < 100; seed++) {
-      const pies = planFight(fight(seed)).beats.flatMap((b) => (b.pie === null ? [] : [b.pie]));
-      const linea = pies.flatMap((p) => p.linea.map((f) => f.texto));
-      const narracion = pies.flatMap((p) => p.narracion);
-
-      // Dano, esquivas, paradas, golpes, armas que salen y caidas ya se ven.
-      for (const frase of linea) {
-        expect(frase).not.toMatch(
-          /encaja|se aparta|para el golpe|ataca|responde|echa mano|lanza|se desploma/,
-        );
+      const pelea = fight(seed);
+      const { inicios, beats, duration } = planFight(pelea);
+      const turnos = pelea.log.filter((e) => e.type === 'turn').length;
+      // Uno por turno y el cierre, en orden.
+      expect(inicios).toHaveLength(turnos + 1);
+      expect([...inicios].sort((a, b) => a - b)).toEqual(inicios);
+      expect(inicios.at(-1)).toBeLessThan(duration);
+      // Lo primero que se narra en el tramo de un turno es lo primero de su renglon.
+      for (const t of buildTurnos(pelea)) {
+        const desde = inicios[t.n] ?? NaN;
+        expect(turnoEn(inicios, desde)).toBe(t.n);
+        if (t.quien === '') continue;
+        const narrado = beats.find((b) => b.pie !== null && b.at >= desde - 1e-6)?.pie
+          ?.narracion[0];
+        const principio = t.texto.split(/[:.]/)[0]!;
+        // El golpe suelto se escribe distinto («recibe: 8»); el resto empieza igual.
+        if (!principio.endsWith(' recibe')) expect(narrado).toContain(principio);
       }
-      expect(narracion.some((f) => f.includes('recibe'))).toBe(true);
+      expect(turnoEn(inicios, 0)).toBe(-1);
     }
-  });
-
-  it('la linea no nombra a ningun peleon: cada frase sale del lado de quien la hace', () => {
-    // Los peleones de `fight` se llaman escena-<semilla>-a y escena-<semilla>-b.
-    const peleon = /escena-\d+-[ab]\b/;
-    const lados = new Set<string>();
-    for (let seed = 0; seed < 150; seed++) {
-      const pies = planFight(fight(seed)).beats.flatMap((b) => (b.pie === null ? [] : [b.pie]));
-      for (const frase of pies.flatMap((p) => p.linea)) {
-        expect(frase.texto).not.toMatch(peleon);
-        lados.add(frase.lado);
-      }
-      expect(pies.flatMap((p) => p.narracion).some((f) => peleon.test(f))).toBe(true);
-    }
-    expect(lados).toEqual(new Set(['A', 'B']));
-  });
-
-  it('la linea es de su accion: la siguiente la vacia aunque no traiga frase', () => {
-    let vaciadas = 0;
-    for (let seed = 0; seed < 150; seed++) {
-      let previo: Pie | null = null;
-      for (const beat of planFight(fight(seed)).beats) {
-        const pie = beat.pie;
-        if (pie === null) continue;
-        const cierre = pie.narracion.at(-1)?.startsWith('Se acabó') === true;
-        if (previo !== null && previo.accion !== pie.accion && !cierre && previo.linea.length > 0) {
-          // Lo primero de una accion nueva nunca arrastra las frases de la anterior.
-          expect(pie.linea.some((f) => previo?.linea.includes(f))).toBe(false);
-          vaciadas++;
-        }
-        previo = pie;
-      }
-    }
-    expect(vaciadas).toBeGreaterThan(0);
   });
 
   it('el nombre del arma flota bajo quien la usa, solo la primera vez', () => {
@@ -1066,7 +1035,7 @@ group('planFight', () => {
     expect(rotulos).toBeGreaterThan(0);
   });
 
-  it('el final no tapa la ultima accion: la linea se queda y la narracion lo suma', () => {
+  it('el final no tapa la ultima accion: la narracion lo suma', () => {
     for (let seed = 0; seed < 300; seed++) {
       const pies = planFight(fight(seed)).beats.flatMap((b) => (b.pie === null ? [] : [b.pie]));
       const ultimo = pies.at(-1);
@@ -1074,8 +1043,6 @@ group('planFight', () => {
       const accion = pies.filter((p) => !p.narracion.at(-1)?.startsWith('Se acabó')).at(-1);
 
       expect(ultimo?.narracion.at(-1)).toMatch(/^Se acabó en \d+ turnos\.$/);
-      expect(ultimo?.linea).toEqual(accion?.linea);
-      expect(ultimo?.linea.map((f) => f.texto).join(' ')).not.toMatch(/Se acabó/);
       // Misma accion: el lector de pantalla oye "Se acabó" como una frase mas.
       expect(ultimo?.accion).toBe(accion?.accion);
     }
@@ -1090,29 +1057,6 @@ group('planFight', () => {
     }
     expect(letreros).toContain('¡Esquiva!');
     expect(letreros).toContain('¡Parada!');
-  });
-
-  it('la linea visible dura lo que una accion, no lo que un evento', () => {
-    const duraciones: number[] = [];
-    for (let seed = 0; seed < 300; seed++) {
-      let texto: string | null = null;
-      let desde = 0;
-      for (const beat of planFight(fight(seed)).beats) {
-        if (beat.pie === null) continue;
-        const nuevo = beat.pie.linea.map((f) => f.texto).join(' ');
-        if (nuevo === texto) continue;
-        // Lo que crece no se pierde de vista: solo cuenta lo que se reemplaza.
-        const crece = texto !== null && nuevo.startsWith(texto);
-        if (texto !== null && !crece) duraciones.push(beat.at - desde);
-        if (!crece) desde = beat.at;
-        texto = nuevo;
-      }
-    }
-    duraciones.sort((x, y) => x - y);
-    // Antes la mediana era 0,36 s: un golpe con su dano y el siguiente en la misma accion.
-    expect(duraciones[Math.floor(duraciones.length / 2)]).toBeGreaterThanOrEqual(
-      SEGUNDOS_POR_ACCION * 0.9,
-    );
   });
 });
 
