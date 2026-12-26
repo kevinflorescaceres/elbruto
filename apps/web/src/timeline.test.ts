@@ -648,6 +648,46 @@ group('buildTimeline', () => {
     }
   });
 
+  it('volver atras con el hilo deja la escena como estaba en ese segundo', () => {
+    // El giro, por su seno y coseno: una vuelta entera es la misma pose.
+    const retrato = (c: Container): string =>
+      [
+        [
+          c.x,
+          c.y,
+          Math.sin(c.rotation),
+          Math.cos(c.rotation),
+          c.alpha,
+          c.scale.x,
+          c.scale.y,
+          c.zIndex,
+        ].map((n) => (Math.abs(n) < 5e-3 ? 0 : n).toFixed(2)),
+        c.visible,
+        ...c.children.map((hijo) => (c.alpha === 0 || !c.visible ? '' : retrato(hijo))),
+      ].join(' ');
+    for (let seed = 0; seed < 12; seed++) {
+      enMano.clear();
+      const stage = new Container();
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(stage, scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      const estado = () =>
+        [retrato(stage), ...scene.actors.map((a) => enMano.get(a.id) ?? a.weapon)].join(' ');
+      const puntos = Array.from({ length: 12 }, (_, i) => ((i + 1) * tl.duration()) / 13);
+      const ida = puntos.map((t) => {
+        tl.time(t, true);
+        return estado();
+      });
+      tl.progress(1);
+      // De atras adelante, como quien arrastra hacia el principio.
+      for (let i = puntos.length - 1; i >= 0; i--) {
+        tl.time(puntos[i]!, true);
+        expect(estado() === ida[i], `semilla ${seed}, segundo ${puntos[i]}`).toBe(true);
+      }
+      tl.kill();
+    }
+  });
+
   it('al volver al principio cada uno tiene en la mano el arma con que empezo', () => {
     let conCambios = 0;
     for (let seed = 0; seed < 80; seed++) {

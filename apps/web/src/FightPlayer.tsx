@@ -22,12 +22,13 @@ import 'pixi.js/unsafe-eval';
 export { WebGLRenderer } from 'pixi.js';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { esDuo, peleonesDe, type CualquierCombate } from './combate.js';
-import { finDeLaEntrada, planFight, type Pie } from './fightScene.js';
+import { finDeLaEntrada, pieEn, planFight, type Pie, type Scene } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { EN_VERTICAL, ENCUADRE, type Formacion } from './escala.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { montarCarteles } from './carteles.js';
-import { EscenaCombate } from './EscenaCombate.js';
+import { EscenaCombate, pintarHilo } from './EscenaCombate.js';
+import { guardarVelocidad, leerVelocidad, siguienteVelocidad } from './velocidad.js';
 import type { Final } from './FinCombate.js';
 import { SinEscena } from './SinEscena.js';
 import { vigiaDeRitmo } from './ritmoAdaptativo.js';
@@ -86,6 +87,11 @@ export function FightPlayer({
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const carteles = useRef<HTMLElement | null>(null);
   const app = useRef<Application | null>(null);
+  const escenaActual = useRef<Scene | null>(null);
+  const hilo = useRef<HTMLInputElement>(null);
+  const [duracion, setDuracion] = useState(1);
+  // Arrastrando el hilo: si iba andando, al soltarlo sigue. Nulo, si nadie lo tiene cogido.
+  const alSoltar = useRef<'seguir' | 'quieto' | null>(null);
   // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
   const [aLaVista, setALaVista] = useState(true);
   const [listo, setListo] = useState(false);
@@ -96,7 +102,7 @@ export function FightPlayer({
   const [reproduciendo, setReproduciendo] = useState(!sinMovimiento);
   // Con menos movimiento espera parado: hasta que se pulse, no hay nada que «seguir».
   const [empezado, setEmpezado] = useState(!sinMovimiento);
-  const [velocidad, setVelocidad] = useState(1);
+  const [velocidad, setVelocidad] = useState(leerVelocidad);
   const [pie, setPie] = useState<Pie | null>(null);
   const [terminado, setTerminado] = useState(false);
   const saltado = useRef(false);
@@ -122,6 +128,75 @@ export function FightPlayer({
     setTerminado(false);
   };
   useImperativeHandle(otraVez, () => verOtraVez);
+
+  const pausa = (): void => {
+    const tl = timeline.current;
+    if (tl === null) return;
+    if (reproduciendo) tl.pause();
+    else if (tl.progress() === 1) {
+      setPie(null);
+      tl.restart();
+    } else tl.resume();
+    setEmpezado(true);
+    setReproduciendo(!reproduciendo);
+  };
+
+  const alFinal = (): void => {
+    saltado.current = true;
+    timeline.current?.progress(1);
+    setReproduciendo(false);
+    setTerminado(true);
+  };
+
+  const buscar = (segundo: number): void => {
+    const tl = timeline.current;
+    if (tl === null) return;
+    // Desde el final tambien sigue: quien vuelve atras es para ver algo de nuevo.
+    alSoltar.current ??= reproduciendo || terminado ? 'seguir' : 'quieto';
+    saltado.current = false;
+    // Callada: si no, daria de golpe todos los avisos que cruza, el del final incluido.
+    tl.pause().time(segundo, true);
+    if (escenaActual.current !== null) setPie(pieEn(escenaActual.current, segundo));
+    setEmpezado(true);
+    setTerminado(false);
+    if (app.current?.ticker.started === false) app.current.render();
+  };
+
+  const soltar = (): void => {
+    const tl = timeline.current;
+    const luego = alSoltar.current;
+    alSoltar.current = null;
+    if (tl === null || luego === null) return;
+    if (tl.progress() === 1) {
+      alFinal();
+      return;
+    }
+    if (luego === 'quieto') return;
+    tl.play();
+    setReproduciendo(true);
+  };
+
+  /*
+   * El espacio pausa, como en cualquier video, mientras la pelea se vea y el foco no este en algo
+   * que ya lo usa (un boton, un enlace, un campo). El hilo no hace nada con el.
+   */
+  const alEspacio = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    alEspacio.current = listo && aLaVista && !terminado ? pausa : null;
+  });
+  useEffect(() => {
+    const alTeclado = (e: KeyboardEvent): void => {
+      if (e.key !== ' ' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+      if (alEspacio.current === null || document.querySelector('dialog[open]') !== null) return;
+      const foco = e.target instanceof Element ? e.target : null;
+      const ocupado = foco?.closest('button, a, input, select, textarea, summary') ?? null;
+      if (ocupado !== null && ocupado !== hilo.current) return;
+      e.preventDefault();
+      if (!e.repeat) alEspacio.current();
+    };
+    document.addEventListener('keydown', alTeclado);
+    return () => document.removeEventListener('keydown', alTeclado);
+  }, []);
 
   useEffect(() => {
     const contenedor = host.current;
@@ -202,12 +277,18 @@ export function FightPlayer({
             setReproduciendo(false);
             setTerminado(true);
           });
+          tl.eventCallback('onUpdate', () => pintarHilo(hilo.current, tl.time(), tl.duration()));
           timeline.current = tl;
+          escenaActual.current = escena;
           return { tl, entrada: finDeLaEntrada(escena) };
         };
         const { tl, entrada } = montar();
+        setDuracion(tl.duration());
         // Pausado donde ya ha entrado todo el reparto: en el segundo 0 no hay nadie.
-        if (sinMovimiento) tl.pause(entrada);
+        if (sinMovimiento) {
+          tl.pause(entrada);
+          pintarHilo(hilo.current, entrada, tl.duration());
+        }
         /*
          * Girar el telefono cambia la formacion, y con ella donde pisa cada uno: se monta
          * otra vez y sigue por donde iba. Los tiempos son los mismos en las dos.
@@ -321,6 +402,7 @@ export function FightPlayer({
         barras.current[id] = el;
       }}
       lienzo={host}
+      hilo={hilo}
       terminado={terminado}
       texto={texto}
       pie={listo ? preparados : 'Montando la escena…'}
@@ -333,24 +415,16 @@ export function FightPlayer({
               reproduciendo,
               empezado,
               velocidad,
-              pausa: () => {
-                const tl = timeline.current;
-                if (tl === null) return;
-                if (reproduciendo) tl.pause();
-                else if (tl.progress() === 1) {
-                  setPie(null);
-                  tl.restart();
-                } else tl.resume();
-                setEmpezado(true);
-                setReproduciendo(!reproduciendo);
+              duracion,
+              buscar,
+              soltar,
+              pausa,
+              acelerar: () => {
+                const nueva = siguienteVelocidad(velocidad);
+                setVelocidad(nueva);
+                guardarVelocidad(nueva);
               },
-              acelerar: () => setVelocidad((v) => (v === 1 ? 2 : v === 2 ? 4 : 1)),
-              alFinal: () => {
-                saltado.current = true;
-                timeline.current?.progress(1);
-                setReproduciendo(false);
-                setTerminado(true);
-              },
+              alFinal,
               otraVez: verOtraVez,
             }
       }

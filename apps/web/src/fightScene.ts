@@ -1164,6 +1164,11 @@ export function finDeLaEntrada(scene: Scene): number {
   return apertura?.at ?? 0;
 }
 
+/** El pie que toca en un segundo cualquiera: al mover el hilo, la linea de tiempo no avisa. */
+export function pieEn(scene: Scene, segundo: number): Pie | null {
+  return scene.beats.filter((b) => b.pie !== null && b.at <= segundo).at(-1)?.pie ?? null;
+}
+
 /** Un cambio de cara en la pista de un peleon. */
 export interface CambioDeCara {
   at: number;
