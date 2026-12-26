@@ -15,6 +15,7 @@ export interface Peleon {
   id: string;
   side: 'A' | 'B';
   name: string;
+  level: number;
   slug: string;
   appearance: Appearance;
 }
@@ -27,6 +28,7 @@ export function peleonesDe(replay: CualquierCombate): Peleon[] {
         id: `${side}${i}`,
         side,
         name: b.name,
+        level: b.level,
         slug: b.slug,
         appearance: b.appearance,
       }));
@@ -34,8 +36,8 @@ export function peleonesDe(replay: CualquierCombate): Peleon[] {
   }
   const { snapshotA: a, snapshotB: b } = replay;
   return [
-    { id: 'A', side: 'A', name: a.name, slug: a.slug, appearance: a.appearance },
-    { id: 'B', side: 'B', name: b.name, slug: b.slug, appearance: b.appearance },
+    { id: 'A', side: 'A', name: a.name, level: a.level, slug: a.slug, appearance: a.appearance },
+    { id: 'B', side: 'B', name: b.name, level: b.level, slug: b.slug, appearance: b.appearance },
   ];
 }
 

@@ -267,6 +267,8 @@ es ancha (72rem) y la portada de quien llega abre con la plaza a todo lo ancho.
 - **Un punto de corte, 48rem.** Por debajo, móvil; por encima, escritorio. Los demás son ajustes de una sola
   pieza: 22rem y 24rem (pantallas muy estrechas: sello «Beta», reproductor), 30rem (buscador de Mis peleones),
   40rem (pie y escena de la portada) y 60rem (portada de quien llega, con el cartel encima de la plaza).
+  El combate mira además cómo se sostiene el teléfono: en vertical, los bichos van delante y la escena crece; tumbado
+  (30rem de alto o menos), marcador, escena y controles llenan la pantalla.
 - **Espaciado en múltiplos de 4** (4 a 64 px). Un título lleva más aire encima que debajo: 40 px sobre
   un h2 y 24 px sobre un h3.
 - **Nunca scroll lateral.** El marcador y la ventana de combate miden 100vw; la página recorta con
@@ -481,7 +483,8 @@ las dos Alegreya y la tinta de la paleta.
 
 Cada combate pasa en un sitio con nombre (`art/escenarios.ts`, ocho, elegido por la semilla). La cámara
 está un poco alzada: el fondo acaba en y = 262, por encima de los pies (357), y el suelo es un plano que
-fuga hacia el centro, con las paredes de lado en escorzo en las salas. No es isométrico: el combate pasa
+fuga hacia el centro, con las paredes de lado en escorzo en las salas. Cada sitio sigue su suelo por debajo del
+lienzo (`delante`), para el encuadre alto del teléfono en vertical. No es isométrico: el combate pasa
 en un eje. Cada peleón y cada bicho lleva una sombra de tinta al 22 % en el suelo. Los objetos del suelo
 también. Los detalles del decorado (telarañas, halos de lumbre, charcos, estrellas, pájaros) van sin
 contorno de tinta, en tonos de su escena o con `alfa`, y nunca detrás de una cabeza: se ven si se buscan.

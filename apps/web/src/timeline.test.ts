@@ -19,7 +19,7 @@ import {
 } from './art/parts.js';
 
 /** Los letreros flotantes, en el orden en que se crean, para mirar donde salen. */
-const flotantes = vi.hoisted(() => [] as { x: number; y: number }[]);
+const flotantes = vi.hoisted(() => [] as { x: number; y: number; width: number }[]);
 
 /** El arma que lleva cada actor en la mano ahora mismo, por id, segun `changeWeapon`. */
 const enMano = vi.hoisted(() => new Map<string, string>());
@@ -59,8 +59,10 @@ vi.mock('./pixiScene.js', async (original) => {
       decorados.push(c);
       return c;
     },
-    makeFloater: () => {
+    makeFloater: (texto: string) => {
       const c = new Container();
+      // Sin lienzo no hay letra que medir: a ojo, media altura por caracter.
+      Object.defineProperty(c, 'width', { value: texto.length * 19 });
       flotantes.push(c);
       return c;
     },
@@ -149,8 +151,14 @@ vi.mock('./pixiScene.js', async (original) => {
   };
 });
 
-const { ajustarResolucion, buildTimeline, LETRERO_RECIENTE } = await import('./timeline.js');
-const { ESCALA_ACTOR } = await import('./escala.js');
+const { ajustarResolucion, buildTimeline } = await import('./timeline.js');
+const { ENCUADRE, ESCALA_ACTOR, SIZE } = await import('./escala.js');
+
+const sitioDe = (l: (typeof flotantes)[number] | undefined) => ({
+  x: l?.x ?? NaN,
+  y: l?.y ?? NaN,
+  medio: (l?.width ?? NaN) / 2,
+});
 
 function fight(seed: number) {
   const rng = mulberry32(seed);
@@ -515,31 +523,129 @@ group('buildTimeline', () => {
     expect(muelles).toBeGreaterThan(0);
   });
 
-  it('dos letreros seguidos sobre el mismo peleon no salen del mismo punto', () => {
-    let seguidos = 0;
-    for (let seed = 0; seed < 120; seed++) {
-      flotantes.length = 0;
-      const scene = planFight(fight(seed));
-      buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
-      // Mismo orden en que la linea de tiempo los crea: beat a beat, movimiento a movimiento.
-      const letreros = scene.beats.flatMap((beat) =>
-        beat.moves.flatMap((m) =>
-          m.kind === 'float' ? [{ at: beat.at, id: m.id, rotulo: m.rotulo === true }] : [],
-        ),
-      );
-      expect(letreros.length).toBe(flotantes.length);
-      letreros.forEach((l, i) => {
-        if (l.rotulo) return;
-        for (let j = i - 1; j >= 0; j--) {
-          const otro = letreros[j];
-          if (otro === undefined || l.at - otro.at >= LETRERO_RECIENTE) break;
-          if (otro.rotulo || otro.id !== l.id) continue;
-          seguidos++;
-          expect(flotantes[i]?.x).not.toBe(flotantes[j]?.x);
+  it('los letreros no se tapan entre ellos ni se salen de lo que se ve en un telefono', () => {
+    for (const formacion of ['lados', 'delante'] as const) {
+      const { zona } = ENCUADRE[formacion];
+      let juntos = 0;
+      let tapados = 0;
+      for (let seed = 0; seed < 40; seed++) {
+        flotantes.length = 0;
+        const scene = planFight(fight(seed), formacion);
+        buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+        // Mismo orden en que la linea de tiempo los crea: beat a beat, movimiento a movimiento.
+        const letreros = scene.beats
+          .flatMap((beat) =>
+            beat.moves.flatMap((m) =>
+              m.kind === 'float' ? [{ at: beat.at, rotulo: m.rotulo === true }] : [],
+            ),
+          )
+          .map((l, i) => ({ ...l, ...sitioDe(flotantes[i]) }))
+          .filter((l) => !l.rotulo);
+        for (const [i, l] of letreros.entries()) {
+          expect(l.x - l.medio, `${formacion}, semilla ${seed}`).toBeGreaterThanOrEqual(zona.izq);
+          expect(l.x + l.medio, `${formacion}, semilla ${seed}`).toBeLessThanOrEqual(zona.der);
+          for (const otro of letreros.slice(0, i)) {
+            // Salen casi a la vez: aun no los separa lo que han subido.
+            if (l.at - otro.at > 0.05) continue;
+            juntos++;
+            const enX = Math.abs(l.x - otro.x) < l.medio + otro.medio;
+            if (enX && Math.abs(l.y - otro.y) < 30) tapados++;
+          }
         }
-      });
+      }
+      expect(juntos, formacion).toBeGreaterThan(20);
+      expect(tapados, formacion).toBe(0);
     }
-    expect(seguidos).toBeGreaterThan(0);
+  });
+
+  it('con los bichos delante, quien pega pisa a la altura de quien recibe, y luego vuelve', () => {
+    let aBichos = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const scene = planFight(fight(seed), 'delante');
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      for (const beat of scene.beats) {
+        for (const move of beat.moves) {
+          if (move.kind !== 'approach' && move.kind !== 'retreat') continue;
+          tl.seek(beat.at + beat.duration, false);
+          const y = raices.get(move.id)?.y ?? NaN;
+          if (move.kind === 'approach') {
+            expect(y, `semilla ${seed}`).toBeCloseTo(raices.get(move.toward)?.y ?? NaN, 0);
+            if (move.toward.includes('-pet-')) aBichos++;
+          } else {
+            const casa = scene.actors.find((a) => a.id === move.id)?.home.y ?? NaN;
+            expect(y, `semilla ${seed}`).toBeCloseTo(casa * SIZE.height, 0);
+          }
+        }
+      }
+    }
+    expect(aBichos).toBeGreaterThan(5);
+  });
+
+  it('con los bichos delante, el que cae se ve entero en un telefono', () => {
+    const { zona } = ENCUADRE.delante;
+    let caidos = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const scene = planFight(fight(seed), 'delante');
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      tl.seek(tl.duration(), false);
+      for (const beat of scene.beats) {
+        for (const move of beat.moves) {
+          if (move.kind !== 'fall' || move.id.includes('-pet-')) continue;
+          // Tumbado, la cabeza queda detras de los pies: 85 unidades de dibujo.
+          const haciaAtras = Math.sign(cuerpos.get(move.id)?.scale.x ?? NaN);
+          const pies = raices.get(move.id)?.x ?? NaN;
+          const cabeza = pies - haciaAtras * 85 * ESCALA_ACTOR;
+          expect(cabeza, `semilla ${seed}`).toBeGreaterThanOrEqual(zona.izq - 1);
+          expect(cabeza, `semilla ${seed}`).toBeLessThanOrEqual(zona.der + 1);
+          caidos++;
+        }
+      }
+    }
+    expect(caidos).toBeGreaterThan(40);
+  });
+
+  it('al caer un peleon, sus bichos se apartan en fila y no uno encima de otro', () => {
+    let filas = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const scene = planFight(fight(seed));
+      const tl = buildTimeline(new Container(), scene, () => undefined, { A: null, B: null });
+      tl.pause();
+      tl.seek(tl.duration(), false);
+      const caido = scene.beats
+        .flatMap((b) => b.moves)
+        .find((m) => m.kind === 'fall' && !m.id.includes('-pet-'));
+      if (caido?.kind !== 'fall') continue;
+      const pies = raices.get(caido.id)?.x ?? NaN;
+      const atras = caido.id === 'A' ? -1 : 1;
+      const fila = scene.actors
+        .filter((a) => a.isPet && a.side === caido.id)
+        .map((a) => atras * ((raices.get(a.id)?.x ?? NaN) - pies))
+        // Los que quedaron al otro lado, junto al rival, no estan en la fila.
+        .filter((lejos) => lejos > 0)
+        .sort((a, b) => a - b);
+      for (const [i, lejos] of fila.entries()) {
+        // Fuera del cuerpo tumbado, que ocupa 85 unidades de dibujo hacia atras.
+        expect(lejos, `semilla ${seed}`).toBeGreaterThan(85 * ESCALA_ACTOR);
+        if (i === 0) continue;
+        expect(lejos - (fila[i - 1] ?? NaN), `semilla ${seed}`).toBeGreaterThan(50);
+        filas++;
+      }
+    }
+    expect(filas).toBeGreaterThan(5);
+  });
+
+  it('las dos formaciones duran lo mismo: al girar el telefono se sigue por donde se iba', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const [a, b] = (['lados', 'delante'] as const).map((f) =>
+        buildTimeline(new Container(), planFight(fight(seed), f), () => undefined, {
+          A: null,
+          B: null,
+        }).duration(),
+      );
+      expect(a, `semilla ${seed}`).toBeCloseTo(b ?? NaN, 5);
+    }
   });
 
   it('al volver al principio cada uno tiene en la mano el arma con que empezo', () => {

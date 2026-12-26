@@ -19,7 +19,7 @@ import {
 } from '@camorra/engine';
 import { aEntero, TOKENS, type FightReplay } from '@camorra/shared';
 import { cajaMascota, type Expresion } from './art/parts.js';
-import { ESCALA_ACTOR, SIZE } from './escala.js';
+import { ESCALA_ACTOR, SIZE, VENTANA_DELANTE, type Formacion } from './escala.js';
 import { victoriaDe, type AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
 import { cuentaComoPrevio, describe, EN_LA_LINEA } from './fightLines.js';
@@ -189,6 +189,8 @@ export interface Scene {
   duration: number;
   /** Indice del fondo. Sale de la semilla, asi que la repeticion no cambia. */
   escenario: number;
+  /** Como se reparten por el suelo (escala.ts). Solo cambia el sitio, nunca los tiempos. */
+  formacion: Formacion;
 }
 
 /** Un evento ya descrito, todavia sin hora: solo sabe cuanto pesa en su turno. */
@@ -453,10 +455,44 @@ const FRENTE = 0.9;
  * En 2v2, el segundo de cada equipo espera un poco detras del primero y mas al
  * fondo (mas arriba): asi se ve entero por encima de los bichos, que van al
  * frente. 0,075 son 108 px: el de atras de A queda en 432, dentro de la franja
- * que deja ver el movil (desde 326, ver `ZONA_SEGURA`).
+ * que deja ver el movil (desde 326, ver `ENCUADRE`).
  */
 const SEGUNDO_ATRAS = 0.075;
 const SEGUNDO_ARRIBA = 0.07;
+
+/**
+ * Con los bichos delante (`Formacion`): los peleones, a esto del centro cada uno. Entre los
+ * dos cabe el arma mas larga, y uno tendido en el suelo no se sale de la ventana.
+ */
+const JUNTOS = 112;
+/** La y de los pies de los bichos, una fila por delante de su dueno. */
+const FILA_DELANTE = 455;
+/** El aire entre las dos filas de bichos y entre cada una y el borde de la ventana. */
+const AIRE_DELANTE = 8;
+
+/**
+ * La fila de bichos por delante de su dueno: centrada bajo el y sin salirse de su media
+ * ventana. Si no caben (con tres), se montan mas unos sobre otros: que asomen todos.
+ */
+function bichoDelante(
+  facing: 1 | -1,
+  cajas: readonly { delante: number; detras: number }[],
+  puesto: number,
+): Actor['home'] {
+  const pasos = cajas.slice(1).map((c, i) => ((cajas[i]?.detras ?? 0) + c.delante) * ESCALA_ACTOR);
+  const extremos = ((cajas[0]?.delante ?? 0) + (cajas.at(-1)?.detras ?? 0)) * ESCALA_ACTOR;
+  const largo = pasos.reduce((a, b) => a + b, 0);
+  const cabe = VENTANA_DELANTE / 2 - 2 * AIRE_DELANTE;
+  const junta = largo === 0 ? 1 : Math.min(1 - SOLAPE, (cabe - extremos) / largo);
+  const ancho = extremos + largo * junta;
+  const hocico = Math.min(Math.max(JUNTOS - ancho / 2, AIRE_DELANTE), AIRE_DELANTE + cabe - ancho);
+  const andado = pasos.slice(0, puesto).reduce((a, b) => a + b, 0) * junta;
+  const alCentro = hocico + (cajas[0]?.delante ?? 0) * ESCALA_ACTOR + andado;
+  return {
+    x: 0.5 - (facing * alCentro) / SIZE.width,
+    y: (FILA_DELANTE - puesto * 8) / SIZE.height,
+  };
+}
 
 /**
  * Coloca a cada bando: A mira a la derecha, B a la izquierda. Los bichos van en
@@ -469,18 +505,28 @@ function placeActor(
   puesto = 0,
   /** El puesto del peleon en su equipo: 0 delante, 1 detras (solo en 2v2). */
   enEquipo = 0,
+  formacion: Formacion = 'lados',
 ): Actor['home'] {
   const facing = side === 'A' ? 1 : -1;
   // Centrados y a 360 px uno de otro: en 1440 eso es 540 y 900. La separacion
   // la manda el recorte de movil, que solo deja ver la franja central: un
   // cuerpo tendido mide casi 200 px y tiene que caber entero.
-  const bruteX = side === 'A' ? 0.375 : 0.625;
+  const alCentro = formacion === 'delante' ? JUNTOS / SIZE.width : 0.125;
+  const bruteX = 0.5 - facing * alCentro;
   // La y es la del SUELO: el rig cuelga hacia arriba desde los pies.
   if (fila === null) {
     return {
       x: bruteX - facing * SEGUNDO_ATRAS * enEquipo,
       y: 0.85 - SEGUNDO_ARRIBA * enEquipo,
     };
+  }
+
+  if (formacion === 'delante') {
+    return bichoDelante(
+      facing,
+      fila.map((id) => cajaMascota(id)),
+      puesto,
+    );
   }
 
   // El primero arranca en la espalda del peleon con el hocico; cada uno de los
@@ -567,7 +613,7 @@ function snapDe(replay: Replayable, id: string): Snap {
   return side === 'A' ? replay.snapshotA : replay.snapshotB;
 }
 
-export function planFight(replay: Replayable): Scene {
+export function planFight(replay: Replayable, formacion: Formacion = 'lados'): Scene {
   const actors: Actor[] = [];
   const byId = new Map<string, Actor>();
   // El arma en la mano en cada punto del plan. Va aparte del Actor porque el
@@ -694,8 +740,8 @@ export function planFight(replay: Replayable): Scene {
         puestos[event.side].add(puesto);
         const home =
           petId === null
-            ? placeActor(event.side, null, 0, puestoDe(event.id).puesto)
-            : placeActor(event.side, fila, puesto);
+            ? placeActor(event.side, null, 0, puestoDe(event.id).puesto, formacion)
+            : placeActor(event.side, fila, puesto, 0, formacion);
         const snap = snapDe(replay, event.id);
         const actor: Actor = {
           id: event.id,
@@ -1105,7 +1151,7 @@ export function planFight(replay: Replayable): Scene {
   }
 
   const { beats, duration } = repartirTiempo(crudos);
-  return { actors, beats, duration, escenario: escenarioDe(replay.seed) };
+  return { actors, beats, duration, escenario: escenarioDe(replay.seed), formacion };
 }
 
 /**

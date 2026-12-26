@@ -38,6 +38,11 @@ export interface Escenario {
   /** El dibujo de la medalla, en una caja de 64 x 64. Tinta sobre papel. */
   emblema: Pieza[];
   piezas: Pieza[];
+  /**
+   * El suelo que sigue por debajo del lienzo, para la formacion `delante` (escala.ts), que
+   * es mas alta. Aparte de `piezas`: en una escena ancha no se veria y agrandaria la cache.
+   */
+  delante: Pieza[];
 }
 
 const ANCHO = 1440;
@@ -497,6 +502,36 @@ function travesanos(n: number, color: string, grosor: number, enSala: boolean): 
   );
 }
 
+/** Hasta donde llega el suelo de mas: el alto de la formacion `delante` y el temblor. */
+const ALTO_DELANTE = 520;
+
+/**
+ * El mismo suelo, seguido hacia quien mira: el color y las mismas lineas, con la misma fuga.
+ * `paso`, las que se alejan (`hacia`); `n`, en cuantas franjas lo parten los `travesanos`.
+ */
+function seguido(
+  suelo: string,
+  { linea: color, paso, n }: { linea: string; paso?: number; n?: number },
+): Pieza[] {
+  // Un poco montado sobre el de siempre: a tope se veia una raya entre los dos.
+  const piezas: Pieza[] = [rect(0, ALTO - 1, ANCHO, ALTO_DELANTE - ALTO + 1, suelo)];
+  if (paso !== undefined) {
+    for (let x = CX - Math.floor(CX / paso) * paso; x <= ANCHO; x += paso) {
+      piezas.push(linea(x, ALTO, fuga(x, ALTO_DELANTE), ALTO_DELANTE, color, 3));
+    }
+  }
+  if (n !== undefined) {
+    const zFondo = (ALTO - FUGA) / (HORIZONTE - FUGA);
+    // Las franjas siguen con el mismo paso: la 0 es el borde de abajo del lienzo.
+    for (let i = 0; ; i--) {
+      const y = r(FUGA + (ALTO - FUGA) / (1 + ((zFondo - 1) * i) / n));
+      if (y >= ALTO_DELANTE) break;
+      piezas.push(linea(0, y, ANCHO, y, color, 3));
+    }
+  }
+  return piezas;
+}
+
 /** Radio de una barrica de la bodega. */
 const BARRICA = 40;
 /** El centro de la de arriba: sobre el hueco de las de abajo, a r * raiz de 3. */
@@ -563,6 +598,7 @@ const taberna: Escenario = {
     { d: 'M 14 18 L 40 18 L 38 54 L 16 54 Z', color: C.oscuro },
     { d: 'M 12 18 C 14 8 24 12 27 10 C 32 6 42 10 42 18 Z', color: C.oscuro },
   ],
+  delante: seguido(C.sueloTabla, { linea: C.vetaClara, paso: 96 }),
   piezas: [
     ...sala(C.tablaMedia, C.tablaOscura, C.sueloTabla),
     ...[64, 128, 192].map((y) => linea(XL, y, XR, y, C.tablaOscura, 3)),
@@ -635,6 +671,7 @@ const callejon: Escenario = {
     { d: 'M 26 28 L 38 28 L 36 44 L 28 44 Z', color: C.ascua },
     rect(18, 50, 28, 6, C.oscuro),
   ],
+  delante: seguido(C.sueloPiedra, { linea: C.piedra, paso: 80, n: 5 }),
   piezas: [
     ...sala(C.yeso, C.yesoLado, C.sueloPiedra),
     // El cielo asoma por encima de la tapia del fondo.
@@ -691,6 +728,7 @@ const corral: Escenario = {
       [43, 40],
     ].map(([x, y]) => circulo(x ?? 0, y ?? 0, 2, C.paja)),
   ],
+  delante: seguido(C.sueloPaja, { linea: C.pajaHonda, paso: 180, n: 4 }),
   piezas: [
     rect(0, 0, ANCHO, HORIZONTE, C.cielo),
     // Dos nubes planas y un pajaro lejos.
@@ -755,6 +793,7 @@ const puerto: Escenario = {
     { d: 'M 6 40 L 14 32 L 18 42 Z', color: C.oscuro },
     { d: 'M 58 40 L 50 32 L 46 42 Z', color: C.oscuro },
   ],
+  delante: seguido(C.tablaMedia, { linea: C.tablaOscura, paso: 240, n: 6 }),
   piezas: [
     rect(0, 0, ANCHO, 150, C.cielo),
     // La costa de enfrente, con su faro, apenas mas oscura que el cielo.
@@ -833,6 +872,7 @@ const fragua: Escenario = {
     },
     rect(12, 50, 40, 6, C.oscuro),
   ],
+  delante: seguido(C.sueloTierra, { linea: C.tablaOscura, n: 4 }),
   piezas: [
     ...sala(C.sillar, C.sillarLado, C.sueloTierra),
     // Hiladas de sillares.
@@ -917,6 +957,7 @@ const plaza: Escenario = {
     { d: 'M 6 34 L 58 34 L 52 50 L 12 50 Z', color: C.oscuro },
     rect(24, 50, 16, 8, C.oscuro),
   ],
+  delante: seguido(C.sueloLosa, { linea: C.piedra, paso: 120, n: 5 }),
   piezas: [
     rect(0, 0, ANCHO, HORIZONTE, C.cielo),
     // Fachadas de alturas distintas, cada una de su color.
@@ -1019,6 +1060,7 @@ const bodega: Escenario = {
       .filter(([x], i) => i < 8 || x === 34)
       .map(([x = 0, y = 0]) => circulo(x, y < 44 ? y : y - 1, 6, C.oscuro)),
   ],
+  delante: seguido(C.sueloBodega, { linea: C.cavaLado, paso: 160, n: 3 }),
   piezas: [
     ...sala(C.cava, C.cavaLado, C.sueloBodega),
     ...halo(720, 90, 70, C.ascua),
@@ -1067,6 +1109,7 @@ const camposanto: Escenario = {
       color: C.oscuro,
     },
   ],
+  delante: seguido(C.sueloNoche, { linea: C.nocheHonda, n: 4 }),
   piezas: [
     rect(0, 0, ANCHO, HORIZONTE, C.noche),
     rect(0, 0, ANCHO, 60, C.nocheHonda),

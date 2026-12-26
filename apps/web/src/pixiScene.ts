@@ -21,7 +21,7 @@ import { ESCENARIOS, type Pieza } from './art/escenarios.js';
 import { buildRig, dibujarArma, dibujarFormas, posar, setWeapon, type Rig } from './art/pixiRig.js';
 import { COMBATE } from './art/poses.js';
 import type { Actor } from './fightScene.js';
-import { ESCALA_ACTOR, SIZE, ZONA_SEGURA } from './escala.js';
+import { ENCUADRE, ESCALA_ACTOR, SIZE, type Formacion } from './escala.js';
 
 export { ESCALA_ACTOR, SIZE };
 
@@ -109,7 +109,7 @@ function sombraDe(actor: Actor): Graphics {
   return g.ellipse(cx, 0, rx, 7).fill({ color: aEntero(TRAZO), alpha: 0.22 });
 }
 
-export function drawActor(actor: Actor): ActorView {
+export function drawActor(actor: Actor, formacion: Formacion = 'lados'): ActorView {
   const root = new Container();
   root.x = actor.home.x * SIZE.width;
   root.y = actor.home.y * SIZE.height;
@@ -158,7 +158,8 @@ export function drawActor(actor: Actor): ActorView {
   // Dentro de lo que se ve en movil: del ultimo bicho de la fila asoma solo la
   // cabeza, y su nombre, centrado en el, salia partido por el borde.
   const mitad = nombre.width / 2 + 8;
-  const centro = Math.min(Math.max(root.x, ZONA_SEGURA.izq + mitad), ZONA_SEGURA.der - mitad);
+  const { izq, der } = ENCUADRE[formacion].zona;
+  const centro = Math.min(Math.max(root.x, izq + mitad), der - mitad);
   nombre.x = centro - root.x;
 
   root.addChild(barra, nombre);
@@ -205,9 +206,11 @@ function dibujarPiezas(piezas: readonly Pieza[]): Container {
  * El fondo, detras de todo. Es decorado: se pinta una vez y no cambia nunca.
  * Trae su propia linea de horizonte: el suelo ya no esta a la altura de los pies.
  */
-export function drawEscenario(indice: number): Container {
+export function drawEscenario(indice: number, formacion: Formacion = 'lados'): Container {
   const escenario = ESCENARIOS[indice % ESCENARIOS.length];
-  return escenario === undefined ? new Container() : dibujarPiezas(escenario.piezas);
+  if (escenario === undefined) return new Container();
+  const { piezas, delante } = escenario;
+  return dibujarPiezas(formacion === 'delante' ? [...delante, ...piezas] : piezas);
 }
 
 /**

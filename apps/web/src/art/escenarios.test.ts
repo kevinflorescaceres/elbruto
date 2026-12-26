@@ -1,5 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { enElSitio, ESCENARIOS, escenarioDe, HORIZONTE } from './escenarios.js';
+import { ENCUADRE, SIZE } from '../escala.js';
 
 /** Caja que ocupa una ruta, leyendo sus numeros por pares x,y. */
 function caja(d: string): { x1: number; x2: number; y1: number; y2: number } {
@@ -92,6 +93,23 @@ group('escenarios', () => {
 
       const salto = Math.abs(luz(suelo.color) - luz(fondo.color));
       expect(salto, `${esc.id}: suelo y fondo casi del mismo tono`).toBeGreaterThan(24);
+    }
+  });
+
+  it('el suelo sigue por debajo en la formacion delante, del mismo color', () => {
+    for (const esc of ESCENARIOS) {
+      const suelo = esc.piezas.find(
+        (p) =>
+          p.color !== 'none' && caja(p.d).y1 === HORIZONTE && caja(p.d).x2 - caja(p.d).x1 > 200,
+      );
+      const [mas, ...lineas] = esc.delante;
+      expect(mas?.color, esc.id).toBe(suelo?.color);
+      const c = caja(mas?.d ?? '');
+      // Hasta el borde de abajo, con lo que puede moverlo el temblor.
+      expect(c.y1, esc.id).toBeLessThanOrEqual(SIZE.height);
+      expect(c.y2, esc.id).toBeGreaterThanOrEqual(ENCUADRE.delante.alto + 9);
+      expect(lineas.length, esc.id).toBeGreaterThan(0);
+      for (const l of lineas) expect(l.d, esc.id).not.toMatch(/NaN|undefined/);
     }
   });
 

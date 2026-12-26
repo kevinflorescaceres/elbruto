@@ -53,6 +53,17 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-26',
     puntos: [
       {
+        tipo: 'cambio',
+        texto:
+          'En el celular la pelea se ve bastante más grande. Los bichos ahora van delante de su dueño.',
+      },
+      { tipo: 'nuevo', texto: 'Si giras el celular, la pelea ocupa toda la pantalla.' },
+      { tipo: 'nuevo', texto: 'Durante la pelea se ve el nivel de cada peleón.' },
+      {
+        tipo: 'arreglo',
+        texto: 'Los números y los avisos de los golpes ya no se tapan entre ellos.',
+      },
+      {
         tipo: 'nuevo',
         sujeto: 'La competencia de ayer',
         texto:
