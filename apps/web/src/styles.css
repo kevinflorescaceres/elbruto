@@ -4455,6 +4455,23 @@ details.novedad-categoria[open] summary {
   margin: 0;
 }
 
+/* «Personalizar aspecto» y, con uno elegido, la vuelta al del nombre. */
+.crear-aspecto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-1) var(--e-3);
+}
+
+.crear-aspecto .boton-texto {
+  font-size: var(--t-apoyo);
+}
+
+.crear-aspecto .boton,
+.crear-aspecto .boton-texto {
+  min-height: var(--toque);
+}
+
 /* Un nombre son pocas palabras: fuera de la portada no hace falta mas ancho. */
 .crear-aqui {
   max-width: 30rem;
@@ -4467,6 +4484,11 @@ details.novedad-categoria[open] summary {
 
 /* En el movil la ayuda va de una a dos lineas: con su hueco, el modal no salta. */
 @media (max-width: 47.99rem) {
+  /* «Crear» tiene que caber en la primera pantalla de la portada. */
+  .crear {
+    gap: var(--e-2);
+  }
+
   .crear .ayuda {
     min-height: 3em;
   }
@@ -5852,6 +5874,430 @@ dialog {
   }
 }
 
+/*
+ * El editor de aspecto (EditorAspecto.tsx): el peleon a la izquierda y las muestras por
+ * solapas a la derecha, que es lo unico que se desplaza. En el movil, uno sobre otro y a
+ * pantalla casi completa. El alto es fijo: no salta al cambiar de solapa.
+ */
+.aspecto-modal {
+  width: min(52rem, calc(100% - 2 * var(--e-4)));
+  height: min(40rem, calc(100dvh - 2 * var(--e-4)));
+}
+
+.aspecto-modal .modal-cuerpo {
+  display: flex;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.aspecto {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: var(--e-6);
+  min-width: 0;
+  min-height: 0;
+}
+
+.aspecto-escena {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: end center;
+  min-height: 0;
+  margin: 0 0 var(--e-4);
+}
+
+/* Bota sobre los pies (`mover` en EditorAspecto.tsx). */
+.aspecto-escena svg {
+  transform-origin: 50% 100%;
+  width: 100%;
+  height: 100%;
+  max-height: 300px;
+}
+
+/* La de cerca solo sale en el movil. */
+.aspecto-escena svg + svg {
+  display: none;
+}
+
+.aspecto-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aspecto-panel .solapas {
+  flex: none;
+  margin-bottom: 0;
+}
+
+.aspecto-panel .solapas button {
+  flex: 1;
+  padding-inline: var(--e-2);
+}
+
+.aspecto-rasgos {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: var(--e-4);
+  min-height: 0;
+  padding: var(--e-3) var(--e-1) var(--e-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.aspecto-rasgo {
+  min-width: 0;
+}
+
+.aspecto-rasgo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  margin-bottom: var(--e-2);
+}
+
+.aspecto-rasgo-cabecera p {
+  min-width: 0;
+  margin: 0;
+}
+
+.aspecto-puesto {
+  margin-left: var(--e-1);
+  color: var(--tinta-suave);
+}
+
+/* Se toca en 44 px sin separar las filas: lo que sobra entra en los huecos. */
+.aspecto-rasgo-cabecera .boton-texto {
+  flex: none;
+  margin-block: calc(-1 * var(--e-3)) calc(-1 * var(--e-2));
+  padding-top: var(--e-1);
+  font-size: var(--t-apoyo);
+}
+
+.aspecto-muestras {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+
+.aspecto-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.aspecto-muestra,
+.aspecto-color {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel-hondo);
+  cursor: pointer;
+}
+
+.aspecto-muestra svg {
+  display: block;
+  width: 100%;
+}
+
+.aspecto-color {
+  width: var(--toque);
+  height: var(--toque);
+}
+
+.aspecto-color > span:first-of-type {
+  display: block;
+  height: 100%;
+}
+
+/* El radio cubre la casilla entera: es la zona de toque. */
+:is(.aspecto-muestra, .aspecto-color) input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.aspecto-marca {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: none;
+  min-width: 20px;
+  background: var(--tinta);
+  color: var(--papel-claro);
+  font-size: var(--t-meta);
+  line-height: 20px;
+  text-align: center;
+}
+
+:is(.aspecto-muestra, .aspecto-color):has(:checked) {
+  border-color: var(--tinta);
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+
+:has(:checked) > .aspecto-marca {
+  display: block;
+}
+
+:is(.aspecto-muestra, .aspecto-color):has(:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  :is(.aspecto-muestra, .aspecto-color):hover {
+    border-color: var(--tinta);
+  }
+}
+
+/* La pregunta antes de gastar el cambio: su ventana, sobre el editor a oscuras. */
+.aspecto-confirmar {
+  width: min(26rem, calc(100% - 2 * var(--e-4)));
+}
+
+.aspecto-confirmar .modal-bajada strong {
+  color: var(--tinta);
+}
+
+.aspecto-confirmar::backdrop {
+  background: rgb(20 16 13 / 82%);
+}
+
+.aspecto-foco {
+  height: clamp(150px, 42dvh, 330px);
+  box-sizing: border-box;
+  padding: var(--e-4) var(--e-4) var(--e-3);
+  background-color: var(--tinta-suave);
+  background-image:
+    radial-gradient(ellipse 46% 74% at 50% 58%, var(--papel-claro) 0 70%, transparent 71%),
+    linear-gradient(to top, var(--tinta) 0 var(--e-8), transparent var(--e-8));
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.aspecto-foco figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  height: 100%;
+  margin: 0;
+}
+
+.aspecto-foco svg {
+  flex: 1;
+  min-height: 0;
+}
+
+.aspecto-confirmar .modal-pie .boton {
+  flex: 1 1 auto;
+}
+
+@media (max-height: 30rem) {
+  .aspecto-confirmar {
+    width: min(36rem, calc(100% - 2 * var(--e-4)));
+  }
+
+  .aspecto-confirmar .modal-cuerpo {
+    padding-block: var(--e-1) var(--e-2);
+  }
+
+  .aspecto-foco {
+    height: 124px;
+    padding-block: var(--e-2);
+    background-image:
+      radial-gradient(ellipse 64px 96px at 50% 60%, var(--papel-claro) 0 98%, transparent 100%),
+      linear-gradient(to top, var(--tinta) 0 var(--e-6), transparent var(--e-6));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aspecto-rasgos {
+    animation: aspecto-solapa 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :is(.aspecto-muestra, .aspecto-color):has(:checked) {
+    animation: aspecto-elegida 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .aspecto-hecho {
+    animation: aspecto-solapa 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes aspecto-solapa {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes aspecto-elegida {
+  from {
+    transform: scale(0.92);
+  }
+}
+
+.aspecto-atajos {
+  display: flex;
+  gap: var(--e-4);
+}
+
+.aspecto-atajos .boton-texto {
+  min-height: var(--toque);
+}
+
+.aspecto-atajos [aria-disabled='true'] {
+  color: var(--linea);
+  cursor: default;
+}
+
+.aspecto-hecho:focus {
+  outline: none;
+}
+
+/* En la ficha: que le queda el cambio, con su boton al lado. */
+.aspecto-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2) var(--e-4);
+}
+
+.aspecto-aviso > p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.aspecto-hecho {
+  margin: 0;
+}
+
+@media (max-width: 47.99rem) {
+  .aspecto-modal {
+    width: calc(100% - 2 * var(--e-2));
+    height: calc(100dvh - 2 * var(--e-2));
+    max-height: none;
+  }
+
+  .aspecto-modal .modal-cabecera {
+    padding-bottom: var(--e-1);
+  }
+
+  .aspecto-modal .modal-titulos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--e-2);
+  }
+
+  .aspecto-modal .modal-bajada {
+    margin: 0;
+  }
+
+  .aspecto-modal .modal-pie .boton {
+    padding-inline: var(--e-3);
+  }
+}
+
+/* De pie. Tumbado o con mucho zoom, siguen las dos columnas (abajo). */
+@media (max-width: 47.99rem) and (min-height: 30.01rem) {
+  .aspecto {
+    display: flex;
+    flex-direction: column;
+    gap: var(--e-3);
+  }
+
+  .aspecto-escena {
+    flex: none;
+    box-sizing: border-box;
+    height: clamp(112px, 25dvh, 210px);
+    margin: 0;
+    padding-top: var(--e-2);
+  }
+
+  /* `Fighter` lleva su display en linea. */
+  .aspecto-escena[data-cerca='true'] svg:first-child {
+    display: none !important;
+  }
+
+  .aspecto-escena[data-cerca='true'] svg + svg {
+    display: block;
+  }
+
+  .aspecto-panel {
+    flex: 1;
+  }
+
+  .aspecto-muestras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Pantalla baja (telefono tumbado, zoom al 200 %): todo el alto que se pueda para las muestras. */
+@media (max-height: 30rem) {
+  .aspecto-modal {
+    width: calc(100% - 2 * var(--e-2));
+    height: calc(100dvh - 2 * var(--e-1));
+    max-height: none;
+  }
+
+  .aspecto-modal .modal-cabecera {
+    padding: var(--e-2) var(--e-4) 0;
+  }
+
+  .aspecto-modal .modal-titulos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--e-2);
+  }
+
+  .aspecto-modal .modal-bajada,
+  .aspecto-modal .modal-iconos {
+    margin: 0;
+  }
+
+  .aspecto-modal .modal-cabecera,
+  .aspecto-modal .modal-pie {
+    align-items: center;
+  }
+
+  .aspecto-modal .modal-pie {
+    padding-block: var(--e-1) var(--e-2);
+  }
+
+  .aspecto {
+    grid-template-columns: minmax(7rem, 22%) minmax(0, 1fr);
+    gap: var(--e-4);
+  }
+
+  .aspecto-escena {
+    margin-bottom: var(--e-2);
+    padding-top: var(--e-2);
+  }
+
+  .aspecto-rasgos {
+    padding-block: var(--e-2) var(--e-3);
+  }
+
+  .aspecto-muestras {
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  }
+}
+
 @media (max-width: 47.99rem) and (max-height: 30rem) {
   /* Apaisado no sobra alto: de canto a canto, y tu peleon junto al titulo. */
   .arena-modal {
@@ -5903,19 +6349,88 @@ dialog {
   .modal[data-yendose] {
     animation:
       var(--entrada),
-      modal-sale var(--salida) ease-out forwards;
+      modal-sale var(--salida) var(--sale-curva, ease-out) forwards;
   }
 
   .modal[data-yendose]::backdrop {
     animation:
       modal-velo 240ms ease-out backwards,
-      modal-velo-sale var(--salida) ease-out forwards;
+      modal-velo-sale var(--salida) var(--sale-curva, ease-out) forwards;
   }
 }
 
 /* Mientras se va, un segundo toque no pulsa nada. */
 .modal[data-yendose] {
   pointer-events: none;
+}
+
+/*
+ * El editor de aspecto llena la pantalla del movil: con la salida de todos parecia un corte. Sube
+ * desde abajo y vuelve alli, y arranca despacio, que se vea irse.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .modal.aspecto-modal {
+    --entrada: aspecto-sube 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    --salida: 420ms;
+    --sale-hacia: 45%;
+    --sale-curva: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+
+  /* La pregunta: se oscurece el editor, se planta la ventana y cae el peleon bajo el foco. */
+  .modal.aspecto-confirmar {
+    --entrada: aspecto-planta 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    --salida: 300ms;
+    --sale-hacia: 24px;
+    --sale-curva: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+
+  .aspecto-foco {
+    animation: aspecto-enciende 500ms ease-out 160ms backwards;
+  }
+
+  .aspecto-foco svg {
+    transform-origin: 50% 100%;
+    animation: aspecto-cae 520ms cubic-bezier(0.3, 0, 0.3, 1) 120ms backwards;
+  }
+}
+
+@keyframes aspecto-planta {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes aspecto-enciende {
+  from {
+    background-color: var(--tinta);
+    background-size:
+      0 0,
+      100% 100%;
+  }
+}
+
+@keyframes aspecto-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.08, 0.9);
+  }
+
+  75% {
+    transform: scale(0.97, 1.04);
+  }
+}
+
+@keyframes aspecto-sube {
+  from {
+    opacity: 0;
+    transform: translateY(30%);
+  }
 }
 
 @keyframes modal-entra {

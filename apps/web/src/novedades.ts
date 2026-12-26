@@ -53,6 +53,17 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-26',
     puntos: [
       {
+        tipo: 'nuevo',
+        texto:
+          'Al crear un peleón puedes elegir su aspecto: cuerpo, cara, pelo y ropa. Si no eliges nada, sale del nombre, como siempre.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Los peleones que ya tienes también pueden cambiar de aspecto, una sola vez. Está en su ficha, al final. No cambia cómo pelean.',
+        enlace: { a: '/mis-peleones', texto: 'Ver mis peleones' },
+      },
+      {
         tipo: 'cambio',
         texto:
           'En el celular la pelea se ve bastante más grande. Los bichos ahora van delante de su dueño.',

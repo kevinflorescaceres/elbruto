@@ -49,7 +49,7 @@ export function ayudaNombre(name: string): AyudaNombre {
     };
   }
   return {
-    texto: 'El nombre y el sexo no se pueden cambiar después.',
+    texto: 'El nombre no se puede cambiar después.',
     tipo: 'info',
     valido: true,
   };
