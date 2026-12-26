@@ -78,6 +78,16 @@ test('un 2v2 se reta, se ve y queda en el historial de los dos', async ({ browse
   await pagina.getByRole('button', { name: /Ir al final/ }).click();
   await expect(pagina.getByRole('heading', { name: /^(Ganasteis|Perdisteis)$/ })).toBeVisible();
 
+  // Abierta desde el enlace, la pelea viene dentro del HTML: no se pide aparte.
+  const enlace = await browser.newContext();
+  const visita = await enlace.newPage();
+  const pedidos: string[] = [];
+  visita.on('request', (r) => pedidos.push(new URL(r.url()).pathname));
+  await visita.goto(pagina.url());
+  await expect(visita.getByRole('button', { name: 'Pausa' })).toBeEnabled();
+  expect(pedidos.filter((p) => p.startsWith('/api/2v2/'))).toEqual([]);
+  await enlace.close();
+
   // No gasta peleas del dia ni da experiencia.
   const despues = await prisma.brute.findMany({ where: { name: { in: mios } } });
   expect(despues.map((b) => [b.level, b.xp, b.fightsToday])).toEqual([
