@@ -16,7 +16,12 @@ import { peleonesDe } from '../combate.js';
 export function FightPage() {
   const { id = '' } = useParams();
   const volver = useVolverAPortada();
-  const fight = useQuery({ queryKey: ['fight', id], queryFn: () => api.fight(id) });
+  const fight = useQuery({
+    queryKey: ['fight', id],
+    queryFn: () => api.fight(id),
+    // Una pelea guardada no cambia: la que ya esta (tambien la del HTML) no se vuelve a pedir.
+    staleTime: Infinity,
+  });
   useEffect(adelantarReproductor, []);
 
   if (fight.isPending)

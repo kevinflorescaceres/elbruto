@@ -23,7 +23,12 @@ import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
 
 export function DuoFightPage() {
   const { id = '' } = useParams();
-  const duo = useQuery({ queryKey: ['duo', id], queryFn: () => api.duo(id) });
+  const duo = useQuery({
+    queryKey: ['duo', id],
+    queryFn: () => api.duo(id),
+    // Una pelea guardada no cambia: la que ya esta (tambien la del HTML) no se vuelve a pedir.
+    staleTime: Infinity,
+  });
   useEffect(adelantarReproductor, []);
 
   if (duo.isPending)

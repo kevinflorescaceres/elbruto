@@ -48,6 +48,26 @@ function pareja<T>(
   return [a, b];
 }
 
+/** Un 2v2 guardado, listo para verlo; nulo si no existe. Como `repeticion` en el 1v1. */
+export async function repeticionDuo(id: string) {
+  const fight = await prisma.teamFight.findUnique({
+    where: { id },
+    include: { members: true },
+  });
+  if (fight === null) return null;
+
+  return {
+    id: fight.id,
+    createdAt: fight.createdAt.toISOString(),
+    seed: fight.seed,
+    engineVersion: fight.engineVersion,
+    winner: fight.winner === 'B' ? 'B' : 'A',
+    teamA: pareja(fight, 'A', snapshotToProfile),
+    teamB: pareja(fight, 'B', snapshotToProfile),
+    log: fight.log,
+  };
+}
+
 const resumen = (brute: Brute) => ({ name: brute.name, slug: brute.slug, level: brute.level });
 
 function aDuoBrute(row: FilaPeleon): DuoBrute {
@@ -300,21 +320,8 @@ export function registerDuos(app: FastifyInstance, { duoLimit }: { duoLimit: num
 
   app.get('/api/2v2/:id', async (request) => {
     const { id } = idParams.parse(request.params);
-    const fight = await prisma.teamFight.findUnique({
-      where: { id },
-      include: { members: true },
-    });
+    const fight = await repeticionDuo(id);
     if (fight === null) throw new HttpError(404, 'Combate no encontrado');
-
-    return {
-      id: fight.id,
-      createdAt: fight.createdAt.toISOString(),
-      seed: fight.seed,
-      engineVersion: fight.engineVersion,
-      winner: fight.winner === 'B' ? 'B' : 'A',
-      teamA: pareja(fight, 'A', snapshotToProfile),
-      teamB: pareja(fight, 'B', snapshotToProfile),
-      log: fight.log,
-    };
+    return fight;
   });
 }

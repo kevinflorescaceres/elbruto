@@ -11,7 +11,9 @@ import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 import { meDeLaPeticion } from './account.js';
 import { prisma } from './db.js';
+import { repeticionDuo } from './duos.js';
 import { versionDelDibujo } from './ogImagen.js';
+import { repeticion } from './repeticion.js';
 
 const SITE = 'Camorra';
 
@@ -49,11 +51,28 @@ const RUTAS: [RegExp, string | null][] = [
 export const paginaDe = (pathname: string): string | null =>
   RUTAS.find(([r]) => r.test(pathname))?.[1] ?? null;
 
+/** Una pelea dentro del HTML. `tipo` e `id` son su clave en la cache de la web. */
+interface PeleaInicial {
+  tipo: 'fight' | 'duo';
+  id: string;
+  datos: unknown;
+}
+
 type Manifiesto = Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
+
+/** El reproductor de la pelea, que se baja con `import()` (`reproductor.tsx`). */
+const REPRODUCTOR = 'src/FightPlayer.tsx';
+
+/**
+ * El trozo que cada pagina pide siempre nada mas arrancar, ademas del suyo. Cada viaje al
+ * servidor son unos 0,4 s: si el HTML lo anuncia, baja todo a la vez y no en cadena.
+ */
+const AL_ARRANCAR: Record<string, string> = { Fight: REPRODUCTOR, DuoFight: REPRODUCTOR };
 
 /**
  * Las etiquetas `modulepreload` del trozo de la pagina de esa ruta y de lo que
- * importa, sin lo que ya trae el trozo principal (eso lo enlaza Vite en el HTML).
+ * importa, sin lo que ya trae el trozo principal (eso lo enlaza Vite en el HTML). Lo de
+ * `AL_ARRANCAR` va detras y con prioridad baja: sin ello la pagina ya se puede pintar.
  */
 export function precargas(manifiesto: Manifiesto, pathname: string): string[] {
   const pagina = paginaDe(pathname);
@@ -66,15 +85,40 @@ export function precargas(manifiesto: Manifiesto, pathname: string): string[] {
   };
   for (const [clave, trozo] of Object.entries(manifiesto))
     if (trozo.isEntry === true) marcar(clave);
-  const fuera: string[] = [];
+  let fuera: string[] = [];
   const visitar = (clave: string): void => {
     if (yaEstan.has(clave) || manifiesto[clave] === undefined) return;
     yaEstan.add(clave);
     fuera.push(manifiesto[clave].file);
     for (const i of manifiesto[clave].imports ?? []) visitar(i);
   };
+  const etiquetas = (extra = ''): string[] =>
+    fuera.map((f) => `<link rel="modulepreload" crossorigin${extra} href="/${escape(f)}" />`);
+
   visitar(`src/pages/${pagina}.tsx`);
-  return fuera.map((f) => `<link rel="modulepreload" crossorigin href="/${escape(f)}" />`);
+  const dePagina = etiquetas();
+
+  fuera = [];
+  const trozo = AL_ARRANCAR[pagina];
+  if (trozo !== undefined) {
+    visitar(trozo);
+    // Pixi elige el renderer al arrancar y lo pide aparte. El codigo ya viene con el
+    // reproductor, pero ese trozo, casi vacio, era un viaje mas antes de dibujar.
+    for (const clave of Object.keys(manifiesto))
+      if (clave.endsWith('/WebGLRenderer.mjs')) visitar(clave);
+  }
+  return [...dePagina, ...etiquetas(' fetchpriority="low"')];
+}
+
+/**
+ * La pelea de esa ruta, con el nombre que le da la cache de la web (main.tsx); nulo si la
+ * ruta no es de una pelea o la pelea no existe.
+ */
+async function peleaDe(pathname: string): Promise<PeleaInicial | null> {
+  const [, tipo, id] = /^\/(fight|2v2)\/([\w-]+)$/.exec(pathname) ?? [];
+  if (id === undefined) return null;
+  const datos = tipo === 'fight' ? await repeticion(id) : await repeticionDuo(id);
+  return datos === null ? null : { tipo: tipo === 'fight' ? 'fight' : 'duo', id, datos };
 }
 
 /** Si la web sabe pintar esa ruta. `web.test.ts` lo cruza con las de `main.tsx`. */
@@ -206,12 +250,14 @@ async function metaFor(pathname: string): Promise<Meta> {
 
 /**
  * Datos que viajan dentro del HTML para ahorrar un viaje al arrancar: sin ellos la web
- * pide /api/me despues de bajar el JS, y hasta tenerlo no sabe que portada pintar.
+ * pide /api/me despues de bajar el JS, y hasta tenerlo no sabe que portada pintar. En la
+ * pagina de una pelea va tambien la pelea. No es un `preload` porque Firefox no lo casa con
+ * el `fetch` de algo que no se guarda (`no-store`), y la pedia dos veces.
  * Va en un bloque JSON, que no se ejecuta (la CSP no deja scripts en linea), con `<`
  * escapado para que un nombre con `</script>` no lo cierre.
  */
-export function datosIniciales(me: unknown): string {
-  const json = JSON.stringify({ me }).replace(/</g, '\\u003c');
+export function datosIniciales(me: unknown, pelea: PeleaInicial | null = null): string {
+  const json = JSON.stringify(pelea === null ? { me } : { me, pelea }).replace(/</g, '\\u003c');
   return `<script type="application/json" id="datos-iniciales">${json}</script>`;
 }
 
@@ -297,12 +343,15 @@ export async function registerWeb(
     const conocida = esRutaDelFrontend(pathname);
     const meta = await metaFor(pathname);
     // Solo en paginas de verdad: un 404 no arranca nada que necesite saber quien eres.
-    // Si falla, la pagina sale igual y la web pide /api/me como siempre.
+    // Si falla, la pagina sale igual y la web los pide como siempre.
     const datos = conocida
-      ? await meDeLaPeticion(request).then(datosIniciales, (error: unknown) => {
-          request.log.warn({ err: error }, 'sin datos iniciales en el HTML');
-          return null;
-        })
+      ? await Promise.all([meDeLaPeticion(request), meta.found ? peleaDe(pathname) : null]).then(
+          ([me, pelea]) => datosIniciales(me, pelea),
+          (error: unknown) => {
+            request.log.warn({ err: error }, 'sin datos iniciales en el HTML');
+            return null;
+          },
+        )
       : null;
     return (
       reply

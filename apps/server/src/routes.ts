@@ -57,7 +57,6 @@ import {
   gratisUsadaHoy,
   prisma,
   rowToProfile,
-  snapshotToProfile,
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
@@ -69,6 +68,7 @@ import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
 import { avisarReporte } from './notify.js';
 import { redactarEnTexto, redactarTokens } from './redact.js';
+import { repeticion } from './repeticion.js';
 import { soltarReclutasPropios } from './reclutas.js';
 
 const slugParams = z.object({ slug: z.string().min(1) });
@@ -456,31 +456,9 @@ export function registerRoutes(
 
   app.get('/api/fights/:id', async (request) => {
     const { id } = idParams.parse(request.params);
-    const fight = await prisma.fight.findUnique({
-      where: { id },
-      include: { bruteA: { select: { isBot: true } }, bruteB: { select: { isBot: true } } },
-    });
+    const fight = await repeticion(id);
     if (fight === null) throw new HttpError(404, 'Combate no encontrado');
-
-    return {
-      id: fight.id,
-      createdAt: fight.createdAt.toISOString(),
-      seed: fight.seed,
-      engineVersion: fight.engineVersion,
-      winner: fight.winnerId === fight.bruteAId ? 'A' : 'B',
-      snapshotA: snapshotToProfile(toEngineBrute(fight.snapshotA as never)),
-      snapshotB: snapshotToProfile(toEngineBrute(fight.snapshotB as never)),
-      rachas: {
-        antesA: fight.rachaAntesA,
-        antesB: fight.rachaAntesB,
-        matagigantesAntesA: fight.matagigantesAntesA,
-        matagigantesAntesB: fight.matagigantesAntesB,
-        rivalAntesAB: fight.rivalAntesAB,
-      },
-      botA: fight.bruteA.isBot,
-      botB: fight.bruteB.isBot,
-      log: fight.log,
-    };
+    return fight;
   });
 
   // --- Acciones del duenio ---
