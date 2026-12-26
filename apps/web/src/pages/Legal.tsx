@@ -15,7 +15,7 @@ export function LegalPage() {
       <p>
         Para jugar no hace falta registrarse. Al entrar se crea una cookie con un identificador
         aleatorio que sirve para reconocer cuáles son tus peleones. Es la única cookie que ponemos:
-        no hay analítica ni publicidad ni seguimiento entre sitios. En el servidor solo se guarda un
+        no hay publicidad ni seguimiento, ni aquí ni entre sitios. En el servidor solo se guarda un
         resumen criptográfico de ese identificador, nunca el valor en claro.
       </p>
       <p>
@@ -48,6 +48,11 @@ export function LegalPage() {
         guardamos también la página desde la que escribes, el tamaño de la pantalla, el navegador y
         el contacto, si nos lo das. El texto de la opinión y la página nos llegan además al celular
         a través de ntfy.sh, un servicio de avisos; el contacto no.
+      </p>
+      <p>
+        Cuando ves una pelea, anotamos cuánto tardó en cargar, qué tan fluida fue y cómo es tu
+        pantalla. Sirve para saber en qué celulares el juego va lento. No anotamos quién eres, tu IP
+        ni qué pelea viste.
       </p>
       <p>
         La web pasa por Cloudflare, que la protege de ataques y la sirve. Como cualquier

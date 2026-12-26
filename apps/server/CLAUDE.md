@@ -19,6 +19,10 @@ los jugadores según el nivel del rival (de los snapshots de cada pelea), por gr
 `manas` que se quedan o `puntos` de armas repartidos) y cómo estaba el peleón. En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
 volumen que sobrevive a los despliegues, pero no entra en el backup.
 
+**Medidas de las peleas:** cada pelea vista deja en `LOG_MEDIDAS` cuánto tardó en estar lista y a cuántos fotogramas fue
+(`medidas.ts`, `medida.ts` en la web), sin sesión, IP ni qué pelea: lo promete `Legal.tsx`, y un campo nuevo obliga a
+revisarla. Leerlas: `kamal app exec --reuse "pnpm admin medidas"`.
+
 **Cuentas opcionales:** los enlaces de acceso salen por Resend (`RESEND_API_KEY`, secreto leido de
 `~/.config/camorra/resend-api-key`; `MAIL_FROM` en `deploy.yml`, y su dominio debe estar verificado en Resend).
 Sin la clave, en produccion pedir un enlace responde 503; entrar con contrasena va igual. Detalle en `plan.md` §4.

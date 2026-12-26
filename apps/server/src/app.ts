@@ -19,6 +19,7 @@ import { mailerFromEnv, type Mailer } from './mail.js';
 import { redactarTokens } from './redact.js';
 import { registerRoutes } from './routes.js';
 import { registerOg } from './ogImagen.js';
+import { registerMedidas } from './medidas.js';
 import { registerWeb } from './web.js';
 
 export interface AppOptions {
@@ -226,6 +227,7 @@ export async function buildApp({
   registerRankings(app);
   registerRecomendadas(app);
   registerPush(app);
+  registerMedidas(app);
   registerAccountRoutes(app, {
     authLimit,
     mailer: mailer === undefined ? mailerFromEnv(app.log) : mailer,

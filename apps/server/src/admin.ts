@@ -8,11 +8,14 @@
  *   pnpm admin botificar <slug> [<slug> ...]
  *   pnpm admin recalcular-rachas
  *   pnpm admin tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]   (solo lee)
+ *   pnpm admin medidas [AAAA-MM-DD]   (solo lee LOG_MEDIDAS)
  */
+import { readFile } from 'node:fs/promises';
 import { createBrute, ENGINE_VERSION } from '@camorra/engine';
 import { appearanceSchema } from '@camorra/shared';
 import { botificar } from './botificar.js';
 import { asJson, prisma } from './db.js';
+import { resumirMedidas } from './medidas.js';
 import { checkName } from './names.js';
 import { recalcularRachas } from './rachas.js';
 import { tasasVictoria } from './tasasVictoria.js';
@@ -89,7 +92,8 @@ async function main(): Promise<void> {
 
     case 'list': {
       const [filter] = args;
-      const where = filter === 'bots' ? { isBot: true } : filter === 'jugadores' ? { isBot: false } : {};
+      const where =
+        filter === 'bots' ? { isBot: true } : filter === 'jugadores' ? { isBot: false } : {};
       const brutes = await prisma.brute.findMany({
         where,
         include: { keeper: { select: { id: true, email: true } } },
@@ -97,7 +101,9 @@ async function main(): Promise<void> {
       });
       for (const b of brutes) {
         const keeper = b.keeper ? `${b.keeper.email} (${b.keeper.id.slice(0, 8)})` : 'sin keeper';
-        console.log(`${b.slug.padEnd(24)} nivel ${String(b.level).padStart(2)}  ${b.isBot ? 'BOT' : 'JUG'}  ${keeper}`);
+        console.log(
+          `${b.slug.padEnd(24)} nivel ${String(b.level).padStart(2)}  ${b.isBot ? 'BOT' : 'JUG'}  ${keeper}`,
+        );
       }
       console.log(`Total: ${brutes.length}`);
       break;
@@ -129,14 +135,23 @@ async function main(): Promise<void> {
       tabla(tasas.porDiferencia);
       console.log('\n== por grupo, segun cuanto ganan contra su nivel (8+ peleas a su nivel)');
       tabla(tasas.porGrupo);
-      console.log(`\n== por atacante (${filtro.minPeleas ?? 15}+ peleas), los que mas van al -1 primero`);
+      console.log(
+        `\n== por atacante (${filtro.minPeleas ?? 15}+ peleas), los que mas van al -1 primero`,
+      );
       tabla(tasas.porAtacante);
+      break;
+    }
+
+    case 'medidas': {
+      const archivo = process.env.LOG_MEDIDAS;
+      if (archivo === undefined || archivo === '') throw new Error('falta LOG_MEDIDAS');
+      tabla(resumirMedidas((await readFile(archivo, 'utf8')).split('\n'), args[0]));
       break;
     }
 
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N] | medidas [AAAA-MM-DD]',
       );
       process.exitCode = 1;
   }
@@ -152,7 +167,9 @@ function tabla(filas: readonly object[]): void {
   const celdas = filas.map((f) =>
     columnas.map((c) => String((f as Record<string, unknown>)[c] ?? '-')),
   );
-  const anchos = columnas.map((c, i) => Math.max(c.length, ...celdas.map((fila) => fila[i]!.length)));
+  const anchos = columnas.map((c, i) =>
+    Math.max(c.length, ...celdas.map((fila) => fila[i]!.length)),
+  );
   const linea = (valores: string[]) =>
     valores.map((v, i) => (i === 0 ? v.padEnd(anchos[i]!) : v.padStart(anchos[i]!))).join('  ');
   console.log(linea(columnas));
