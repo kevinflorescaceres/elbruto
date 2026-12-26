@@ -67,6 +67,7 @@ export function Modal({
   pie,
   children,
   foco = 'titulo',
+  retenido = false,
   className,
 }: {
   abierto: boolean;
@@ -85,6 +86,8 @@ export function Modal({
    * sirve aqui: enfoca al montar, con el dialogo aun cerrado.
    */
   foco?: 'titulo' | 'campo';
+  /** Guardando algo sin vuelta atras: el jugador no lo cierra; `abierto` a false, si. */
+  retenido?: boolean;
   className?: string;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -143,12 +146,22 @@ export function Modal({
     [avisar, terminar],
   );
 
+  const retenidoActual = useRef(retenido);
+  retenidoActual.current = retenido;
+  /** Cuando lo pide el jugador. */
+  const cerrarAMano = useCallback(
+    (luego?: () => void) => {
+      if (!retenidoActual.current) cerrar(luego);
+    },
+    [cerrar],
+  );
+
   const cerrarYa = useCallback(() => {
     avisar();
     cerrar();
   }, [avisar, cerrar]);
 
-  const contexto = useMemo(() => ({ cerrar, cerrarYa }), [cerrar, cerrarYa]);
+  const contexto = useMemo(() => ({ cerrar: cerrarAMano, cerrarYa }), [cerrarAMano, cerrarYa]);
 
   // Si la pagina se va a medio cerrar, el aviso no se pierde.
   useEffect(
@@ -191,14 +204,14 @@ export function Modal({
         pulsadoFuera.current = enElVelo(e);
       }}
       onClick={(e) => {
-        if (pulsadoFuera.current && enElVelo(e)) cerrar();
+        if (pulsadoFuera.current && enElVelo(e)) cerrarAMano();
         pulsadoFuera.current = false;
       }}
       // Esc: el navegador lo cerraria de golpe.
       onCancel={(e) => {
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        cerrar();
+        cerrarAMano();
       }}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget && e.animationName === SALIDA && !e.pseudoElement)
@@ -229,7 +242,7 @@ export function Modal({
             <button
               type="button"
               className="modal-icono modal-cerrar"
-              onClick={() => cerrar()}
+              onClick={() => cerrarAMano()}
               aria-label="Cerrar"
             >
               <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">

@@ -54,12 +54,28 @@ export function ComoSeJuegaPage() {
     >
       <div className="reglas">
         <nav className="glosario-saltos fila" aria-label="Secciones de las reglas">
+          <Link to={{ hash: 'crear' }}>Crear</Link>
           <Link to={{ hash: 'peleas' }}>Peleas</Link>
           <Link to={{ hash: 'experiencia' }}>Experiencia</Link>
           <Link to={{ hash: 'subir' }}>Subir</Link>
           <Link to={{ hash: 'competencia' }}>Competencia</Link>
           <Link to={{ hash: 'ejemplo' }}>Ejemplo</Link>
         </nav>
+
+        <section id="crear">
+          <h2>Tu peleón</h2>
+          <ul>
+            <li>Del nombre salen sus estadísticas y su primera maña.</li>
+            <li>
+              La cara también, pero la puedes elegir tú al crearlo. Es solo aspecto: no cambia cómo
+              pelea.
+            </li>
+            <li>
+              Si no la elegiste, después puedes cambiarla una sola vez, desde su ficha. El nombre no
+              se cambia.
+            </li>
+          </ul>
+        </section>
 
         <section id="peleas">
           <h2>Tus peleas del día</h2>

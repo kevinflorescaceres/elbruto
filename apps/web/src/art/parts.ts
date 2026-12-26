@@ -2903,6 +2903,18 @@ function pielDe(skinColor: number): string {
  * dibujados: el modulo reparte y sigue siendo determinista.
  */
 export function lookFrom(appearance: Appearance, slug: string): Look {
+  return montarLook(appearance, slug, true);
+}
+
+/**
+ * Lo mismo sin los giros, que son casi todo el trabajo: para una figura quieta y de frente
+ * (`REST`). En cualquier otra pose se veria sin girar.
+ */
+export function lookDeFrente(appearance: Appearance, slug: string): Look {
+  return montarLook(appearance, slug, false);
+}
+
+function montarLook(appearance: Appearance, slug: string, conGiros: boolean): Look {
   const ropa = pickFrom(PALETA.ropa, appearance.clothColor);
   // Si la faja sale del mismo color que el jubon, desaparece dentro: se coge la
   // siguiente de la lista (ARTE-Y-TOKENS.md §1.6).
@@ -2938,9 +2950,11 @@ export function lookFrom(appearance: Appearance, slug: string): Look {
   return {
     rig,
     cabeza,
-    cabezas: GIROS.map((giro) => (giro === 0 ? cabeza : cabezaPorCapas(rasgos, undefined, giro))),
-    cuarto: cabezaPorCapas(rasgos, undefined, GIRO_A_UN_CUARTO),
-    torsos: GIROS.map((giro) => torsoGirado(torso, giro)),
+    cabezas: GIROS.map((giro) =>
+      giro === 0 || !conGiros ? cabeza : cabezaPorCapas(rasgos, undefined, giro),
+    ),
+    cuarto: conGiros ? cabezaPorCapas(rasgos, undefined, GIRO_A_UN_CUARTO) : cabeza,
+    torsos: GIROS.map((giro) => (conGiros ? torsoGirado(torso, giro) : torso)),
     parts: {
       torso,
       head: [...cabeza.debajo, ...cabeza.caras.neutral, ...cabeza.encima],
