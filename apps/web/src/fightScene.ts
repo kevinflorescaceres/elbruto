@@ -22,7 +22,7 @@ import { cajaMascota, type Expresion } from './art/parts.js';
 import { ESCALA_ACTOR, SIZE, VENTANA_DELANTE, type Formacion } from './escala.js';
 import { victoriaDe, type AnimName } from './art/poses.js';
 import { escenarioDe } from './art/escenarios.js';
-import { cuentaComoPrevio, describe, EN_LA_LINEA, nombresDelTexto } from './fightLines.js';
+import { cuentaComoPrevio, describe, nombresDelTexto } from './fightLines.js';
 import { unirNombres } from './combate.js';
 
 export interface Actor {
@@ -147,25 +147,10 @@ export type Move =
   | { kind: 'announce'; text: string; grande: boolean; queda: boolean };
 
 /**
- * El pie de escena entero en un instante, no un cambio respecto al anterior:
- * al saltar o repetir, el ultimo pie que dispare GSAP basta para dejarlo bien.
- *
- * Antes cada evento cambiaba el pie, y una accion traia hasta cuatro frases en
- * poco mas de un segundo: la mediana de lo que duraba cada una era 0,36 s.
+ * Lo que oye quien no ve el lienzo, entero en cada instante y no un cambio respecto al anterior:
+ * al saltar o repetir, el ultimo que dispare GSAP basta para dejarlo bien.
  */
-/** Una frase de la linea visible y de que lado sale: el de quien la hace. */
-export interface Frase {
-  texto: string;
-  lado: 'A' | 'B';
-}
-
 export interface Pie {
-  /**
-   * Lo que se ve: las frases de la accion en curso, que van sumandose hasta que
-   * empieza la siguiente. Solo lo que el lienzo no cuenta por si solo, y sin
-   * nombres: cada frase sale del lado de quien la hace.
-   */
-  linea: Frase[];
   /** La accion en curso entera, para quien no ve el lienzo. Reutiliza la fase 3. */
   narracion: string[];
   /** Que accion es. Al cambiar, el lector de pantalla empieza de cero. */
@@ -181,12 +166,12 @@ export interface Beat {
   moves: Move[];
 }
 
-// Lo que va en la linea visible: `EN_LA_LINEA`, en fightLines.ts.
-
 export interface Scene {
   actors: Actor[];
   beats: Beat[];
   duration: number;
+  /** En que segundo empieza cada turno, y al final, el cierre (`Turno.n`, fightLines.ts). */
+  inicios: number[];
   /** Indice del fondo. Sale de la semilla, asi que la repeticion no cambia. */
   escenario: number;
   /** Como se reparten por el suelo (escala.ts). Solo cambia el sitio, nunca los tiempos. */
@@ -199,10 +184,6 @@ interface Crudo {
   weight: number;
   /** La frase entera, para la narracion. */
   caption: string | null;
-  /** La forma corta, para la linea visible. */
-  linea: Frase | null;
-  /** Lo que se le sumo de otro evento que va en la linea (una mana del golpe). */
-  lineaExtra?: Frase;
   moves: Move[];
 }
 
@@ -212,7 +193,7 @@ interface Crudo {
  * o la tanda de la Seguidilla (motor 8) alargan el turno, no lo aprietan. El
  * contraataque alarga solo media accion (ver `CONTRA`).
  */
-function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
+function repartirTiempo(crudos: Crudo[]): Pick<Scene, 'beats' | 'duration' | 'inicios'> {
   const grupos: Crudo[][] = [];
   let actual: Crudo[] = [];
   const cerrar = (): void => {
@@ -247,7 +228,6 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
         type: 'turn',
         weight: PESO_RETIRADA,
         caption: null,
-        linea: null,
         moves: final
           ? [...movidos].map((id): Move => ({ kind: 'pose', id, anim: 'idle' }))
           : [...movidos].flatMap((id): Move[] => [
@@ -270,17 +250,15 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
   cerrarConRetirada();
 
   const beats: Beat[] = [];
+  const inicios: number[] = [];
   let at = 0;
-  // La linea es de su accion: la siguiente la vacia aunque no traiga nada. Antes
-  // se quedaba la anterior, y con tan pocas frases una maña seguia ahi varios
-  // turnos despues. Solo el cierre la conserva, para no tapar la caida.
-  let lineaAnterior: Frase[] = [];
   let narracionAnterior: string[] = [];
   let accionAnterior = -1;
 
   for (const [indice, grupo] of grupos.entries()) {
     const esTurno = grupo.some((c) => c.type === 'turn');
     const esCierre = grupo.some((c) => c.type === 'end');
+    if (esTurno || esCierre) inicios.push(at);
     // El cierre sigue la ultima accion en vez de empezar otra: para el lector
     // de pantalla, "Se acabó" se suma a la caida en lugar de borrarla.
     const accion = esCierre ? accionAnterior : indice;
@@ -316,7 +294,6 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     const util = utilBase + extra;
     const total = base + extra;
     let usado = 0;
-    const linea: Frase[] = [];
     const narracion: string[] = esCierre ? [...narracionAnterior] : [];
 
     for (const crudo of grupo) {
@@ -326,10 +303,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
       let pie: Pie | null = null;
       if (crudo.caption !== null) {
         narracion.push(crudo.caption);
-        if (EN_LA_LINEA.has(crudo.type) && crudo.linea !== null) linea.push(crudo.linea);
-        if (crudo.lineaExtra !== undefined) linea.push(crudo.lineaExtra);
         pie = {
-          linea: linea.length > 0 ? [...linea] : esCierre ? lineaAnterior : [],
           narracion: [...narracion],
           accion,
         };
@@ -338,7 +312,6 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
       at += duration;
       usado += duration;
     }
-    if (!esCierre) lineaAnterior = linea;
     if (narracion.length > 0) {
       narracionAnterior = narracion;
       accionAnterior = accion;
@@ -347,7 +320,7 @@ function repartirTiempo(crudos: Crudo[]): { beats: Beat[]; duration: number } {
     at += total - usado;
   }
 
-  return { beats, duration: at };
+  return { beats, duration: at, inicios };
 }
 
 const COLOR = {
@@ -714,18 +687,12 @@ export function planFight(replay: Replayable, formacion: Formacion = 'lados'): S
   const semillaRota = (): number => (replay.seed * 31 + ++roturas) >>> 0;
 
   const names = nombresDelTexto(replay.log as FightEvent[]);
-  const textos = (event: FightEvent): Pick<Crudo, 'caption' | 'linea'> => {
-    const corta = describe(event, names, { previo: eventoPrevio, corto: true });
-    const lado = 'id' in event && typeof event.id === 'string' ? event.id.charAt(0) : '';
-    return {
-      caption: describe(event, names, { previo: eventoPrevio }),
-      linea: corta !== null && (lado === 'A' || lado === 'B') ? { texto: corta, lado } : null,
-    };
-  };
+  const texto = (event: FightEvent): string | null =>
+    describe(event, names, { previo: eventoPrevio });
   const push = (event: FightEvent, moves: Move[]): void => {
     const weight = WEIGHT[event.type];
     if (moves.length === 0 && weight === 0) return;
-    crudos.push({ type: event.type, weight, ...textos(event), moves });
+    crudos.push({ type: event.type, weight, caption: texto(event), moves });
   };
 
   for (const event of replay.log as FightEvent[]) {
@@ -1076,12 +1043,11 @@ export function planFight(replay: Replayable, formacion: Formacion = 'lados'): S
           (previo?.type === 'attack' || previo?.type === 'throwWeapon') &&
           previo.moves.some((m) => m.kind === 'pose' && m.id === event.id);
         if (previo !== undefined && delGolpe) {
-          const { caption, linea } = textos(event);
+          const caption = texto(event);
           previo.moves.push(...moves);
           if (caption !== null) {
             previo.caption = previo.caption === null ? caption : `${previo.caption} ${caption}`;
           }
-          if (linea !== null) previo.lineaExtra = linea;
           break;
         }
         push(event, moves);
@@ -1145,13 +1111,12 @@ export function planFight(replay: Replayable, formacion: Formacion = 'lados'): S
       type: 'start',
       weight: 1,
       caption: null,
-      linea: null,
       moves: [{ kind: 'announce', text: '¡Camorra!', grande: true, queda: false }],
     });
   }
 
-  const { beats, duration } = repartirTiempo(crudos);
-  return { actors, beats, duration, escenario: escenarioDe(replay.seed), formacion };
+  const { beats, duration, inicios } = repartirTiempo(crudos);
+  return { actors, beats, duration, inicios, escenario: escenarioDe(replay.seed), formacion };
 }
 
 /**
@@ -1168,6 +1133,13 @@ export function finDeLaEntrada(scene: Scene): number {
 export function pieEn(scene: Scene, segundo: number): Pie | null {
   return scene.beats.filter((b) => b.pie !== null && b.at <= segundo).at(-1)?.pie ?? null;
 }
+
+/**
+ * El turno que se ve en ese segundo, o -1 si aun entra el reparto. Con holgura: GSAP redondea el
+ * tiempo, y al saltar al principio de un turno salia el anterior.
+ */
+export const turnoEn = (inicios: readonly number[], segundo: number): number =>
+  inicios.filter((inicio) => inicio <= segundo + 1e-3).length - 1;
 
 /** Un cambio de cara en la pista de un peleon. */
 export interface CambioDeCara {

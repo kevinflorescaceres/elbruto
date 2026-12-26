@@ -48,7 +48,7 @@ group('buildTurnos', () => {
 
   it('junta los golpes de una tanda en su ataque', () => {
     expect(deUno(pega, duele(15, 85), duele(10, 75), duele(7, 68))).toEqual([
-      { quien: 'Rufo', texto: 'Rufo ataca a Pepa con Puños: 15, 10 y 7.', vidas: [100, 68] },
+      { n: 0, quien: 'Rufo', texto: 'Rufo ataca a Pepa con Puños: 15, 10 y 7.', vidas: [100, 68] },
     ]);
     // Un ataque por golpe, como la Seguidilla: se dice una vez.
     expect(deUno(pega, duele(15, 85), pega, duele(10, 75))[0]?.texto).toBe(
@@ -130,9 +130,7 @@ group('describe', () => {
       reason: 'agotada',
     };
     expect(describe(rota, nameOf)).toBe('A Rufo se le rompe Banqueta de Taberna.');
-    expect(describe(rota, nameOf, { corto: true })).toBe('Banqueta de Taberna se hace añicos.');
     expect(describe(agotada, nameOf)).toBe('Pepa se queda sin Cuchillos de Tiro.');
-    expect(describe(agotada, nameOf, { corto: true })).toBe('Se queda sin Cuchillos de Tiro.');
     // Camote es singular: "se le acaban Camote" no concordaba.
     expect(describe({ ...agotada, weapon: 'cascote' }, nameOf)).toBe('Pepa se queda sin Camote.');
   });
@@ -156,20 +154,6 @@ group('describe', () => {
     expect(describe(contra, nameOf)).toBeNull();
     expect(describe(ataque('B', 'A'), nameOf, { previo: contra })).toBe(
       'Pepa responde a Rufo con Camote.',
-    );
-    expect(describe(ataque('B', 'A'), nameOf, { previo: contra, corto: true })).toBe(
-      'Responde con Camote.',
-    );
-  });
-
-  it('la forma corta no nombra a ningun peleon (la frase sale de su lado), pero si a un bicho', () => {
-    expect(describe(ataque('A', 'B'), nameOf, { corto: true })).toBe('Ataca con Camote.');
-    expect(describe(lanza, nameOf, { corto: true })).toBe('Lanza Camote.');
-    expect(describe(ataque('A', 'B-pet-0'), nameOf, { corto: true })).toBe(
-      'Ataca a Chucho con Camote.',
-    );
-    expect(describe(ataque('B-pet-0', 'A'), nameOf, { corto: true })).toBe(
-      'Chucho ataca con Camote.',
     );
   });
 
@@ -214,7 +198,7 @@ group('describe', () => {
     expect(solos('A-pet-0')).toBe('Mastín');
   });
 
-  it('la forma larga sigue nombrando a todos: es la del combate en texto', () => {
+  it('la frase nombra a todos', () => {
     expect(describe(ataque('A', 'B'), nameOf)).toBe('Rufo ataca a Pepa con Camote.');
     expect(describe(lanza, nameOf)).toBe('Rufo le tira Camote a Pepa.');
   });

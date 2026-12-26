@@ -22,12 +22,12 @@ import 'pixi.js/unsafe-eval';
 export { WebGLRenderer } from 'pixi.js';
 import { aEntero, LIENZO } from '@camorra/shared';
 import { esDuo, peleonesDe, type CualquierCombate } from './combate.js';
-import { finDeLaEntrada, pieEn, planFight, type Pie, type Scene } from './fightScene.js';
+import { finDeLaEntrada, pieEn, planFight, turnoEn, type Pie, type Scene } from './fightScene.js';
 import { SIZE } from './pixiScene.js';
 import { EN_VERTICAL, ENCUADRE, type Formacion } from './escala.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { montarCarteles } from './carteles.js';
-import { EscenaCombate, pintarHilo } from './EscenaCombate.js';
+import { EscenaCombate, pintarHilo, type Lectura } from './EscenaCombate.js';
 import { guardarVelocidad, leerVelocidad, siguienteVelocidad } from './velocidad.js';
 import type { Final } from './FinCombate.js';
 import { SinEscena } from './SinEscena.js';
@@ -68,6 +68,7 @@ export function FightPlayer({
   replay,
   alTerminar,
   texto,
+  lectura,
   otraVez,
   resultado,
 }: {
@@ -80,6 +81,7 @@ export function FightPlayer({
   alTerminar?: (final: Final | null) => void;
   /** El combate en texto: pasa tal cual al marco. */
   texto?: ReactNode;
+  lectura?: Lectura;
 }) {
   const host = useRef<HTMLDivElement>(null);
   // El relleno de cada barra del marcador, por id de peleon (`A`, `B` o `A0`...`B1`).
@@ -90,6 +92,7 @@ export function FightPlayer({
   const escenaActual = useRef<Scene | null>(null);
   const hilo = useRef<HTMLInputElement>(null);
   const [duracion, setDuracion] = useState(1);
+  const [turno, setTurno] = useState(-1);
   // Arrastrando el hilo: si iba andando, al soltarlo sigue. Nulo, si nadie lo tiene cogido.
   const alSoltar = useRef<'seguir' | 'quieto' | null>(null);
   // Si el lienzo esta a la vista. Fuera de ella no se dibuja (ver mas abajo).
@@ -156,7 +159,10 @@ export function FightPlayer({
     saltado.current = false;
     // Callada: si no, daria de golpe todos los avisos que cruza, el del final incluido.
     tl.pause().time(segundo, true);
-    if (escenaActual.current !== null) setPie(pieEn(escenaActual.current, segundo));
+    if (escenaActual.current !== null) {
+      setPie(pieEn(escenaActual.current, segundo));
+      setTurno(turnoEn(escenaActual.current.inicios, segundo));
+    }
     setEmpezado(true);
     setTerminado(false);
     if (app.current?.ticker.started === false) app.current.render();
@@ -174,6 +180,14 @@ export function FightPlayer({
     if (luego === 'quieto') return;
     tl.play();
     setReproduciendo(true);
+  };
+
+  const irATurno = (n: number): void => {
+    const inicio = escenaActual.current?.inicios[n];
+    if (inicio === undefined) return;
+    buscar(inicio);
+    pintarHilo(hilo.current, inicio, duracion);
+    soltar();
   };
 
   /*
@@ -277,7 +291,11 @@ export function FightPlayer({
             setReproduciendo(false);
             setTerminado(true);
           });
-          tl.eventCallback('onUpdate', () => pintarHilo(hilo.current, tl.time(), tl.duration()));
+          tl.eventCallback('onUpdate', () => {
+            pintarHilo(hilo.current, tl.time(), tl.duration());
+            // Repinta solo al cambiar de turno, no en cada fotograma.
+            setTurno(turnoEn(escena.inicios, tl.time()));
+          });
           timeline.current = tl;
           escenaActual.current = escena;
           return { tl, entrada: finDeLaEntrada(escena) };
@@ -406,7 +424,7 @@ export function FightPlayer({
       terminado={terminado}
       texto={texto}
       pie={listo ? preparados : 'Montando la escena…'}
-      frases={pie?.linea}
+      {...(lectura !== undefined && { lectura })}
       narracion={pie}
       controles={
         !listo
@@ -426,6 +444,8 @@ export function FightPlayer({
               },
               alFinal,
               otraVez: verOtraVez,
+              turno,
+              irATurno,
             }
       }
     />

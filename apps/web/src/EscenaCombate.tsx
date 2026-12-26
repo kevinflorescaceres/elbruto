@@ -4,8 +4,18 @@
  * espera ocupa lo mismo que el combate. Antes era una linea de texto, y al
  * llegar el reproductor todo lo de debajo daba un salto.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
-import type { Frase, Pie } from './fightScene.js';
+import {
+  createContext,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type Ref,
+  type SetStateAction,
+} from 'react';
+import type { Pie } from './fightScene.js';
 import {
   IconoAlFinal,
   IconoOtraVez,
@@ -152,7 +162,21 @@ export interface Controles {
   acelerar: () => void;
   alFinal: () => void;
   otraVez: () => void;
+  /** El turno que se ve ahora (`Turno.n`), o -1 si aun no empieza ninguno. */
+  turno: number;
+  /** Lleva la pelea al principio de ese turno. */
+  irATurno: (n: number) => void;
 }
+
+/** Lo que necesita el combate en texto (`FightLog`) para ir con la pelea. Nulo, si no hay escena. */
+export const Sincronia = createContext<{
+  turno: number;
+  irATurno: (n: number) => void;
+  abierto: boolean;
+} | null>(null);
+
+/** Si el texto esta abierto. Lo guarda la pagina: el marco se monta otra vez al llegar la escena. */
+export type Lectura = [boolean, Dispatch<SetStateAction<boolean>>];
 
 /** Lo que salta cada flecha del teclado sobre el hilo, en segundos. */
 const SALTO = 5;
@@ -217,7 +241,6 @@ function Hilo({
 export function EscenaCombate({
   peleones,
   pie,
-  frases,
   narracion,
   controles,
   barras,
@@ -227,6 +250,7 @@ export function EscenaCombate({
   sinEscena = false,
   terminado = false,
   texto,
+  lectura,
   resultado,
 }: {
   /**
@@ -236,13 +260,8 @@ export function EscenaCombate({
   resultado?: { abrir: () => void; boton: Ref<HTMLButtonElement> };
   /** En 1v1, uno por lado; en 2v2, dos, y el marcador lleva sus cabezas. */
   peleones: readonly Peleon[];
-  /** Lo que se ve bajo el lienzo. */
+  /** Lo que se dice mientras se monta la escena. */
   pie: string;
-  /**
-   * Lo que va bajo el lienzo una vez empezado: frases sueltas, cada una del lado
-   * de quien la hace. Puede ir vacio: hay acciones que el lienzo cuenta solo.
-   */
-  frases?: Frase[];
   /** El combate contado entero; sin el, se lee `pie`. */
   narracion?: Pie | null;
   /** Sin controles, los botones salen apagados: la escena aun no esta. */
@@ -262,12 +281,26 @@ export function EscenaCombate({
   terminado?: boolean;
   /** El combate contado en texto, que la barra despliega bajo ella. */
   texto?: ReactNode;
+  lectura?: Lectura;
 }) {
   const c = controles;
   const apagado = c === undefined;
   // Tambien mientras carga: asi el boton no cambia de ancho al llegar la escena.
   const porEmpezar = c === undefined ? menosMovimiento() : !c.empezado;
-  const [leyendo, setLeyendo] = useState(sinEscena);
+  const propia = useState(sinEscena);
+  const [leyendo, setLeyendo] = lectura ?? propia;
+  const cajaTexto = useRef<HTMLDivElement>(null);
+  /** Al abrirlo, que se vea: debajo de la escena, y sin moverla mas de lo justo. */
+  const abrirTexto = (): void => {
+    setLeyendo(!leyendo);
+    if (leyendo || sinEscena) return;
+    requestAnimationFrame(() =>
+      cajaTexto.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: menosMovimiento() ? 'auto' : 'smooth',
+      }),
+    );
+  };
   const escena = useRef<HTMLDivElement>(null);
   const botonPausa = useRef<HTMLButtonElement>(null);
   // "Ver otra vez" se va de la barra al pulsarlo, y con el el foco. Ademas, al
@@ -312,11 +345,7 @@ export function EscenaCombate({
    */
   const botonTexto =
     texto === undefined ? null : (
-      <button
-        aria-expanded={leyendo}
-        aria-controls="combate-texto"
-        onClick={() => setLeyendo((v) => !v)}
-      >
+      <button aria-expanded={leyendo} aria-controls="combate-texto" onClick={abrirTexto}>
         <IconoTexto /> En texto
       </button>
     );
@@ -325,9 +354,12 @@ export function EscenaCombate({
       <IconoResultado /> Resultado
     </button>
   );
-  const clase = ['aparato', peleones.length <= 2 && 'escena-1v1', sinEscena && 'sin-escena'].filter(
-    Boolean,
-  );
+  const clase = [
+    'aparato',
+    peleones.length <= 2 && 'escena-1v1',
+    sinEscena && 'sin-escena',
+    leyendo && !sinEscena && !terminado && 'leyendo',
+  ].filter(Boolean);
   return (
     <div>
       {/* Marcador, lienzo y barra: lo que se encuadra al volver a verlo. */}
@@ -343,31 +375,9 @@ export function EscenaCombate({
           />
         )}
 
-        {/*
-         * Lo que hace cada uno, en papeles sobre el suelo de la escena y de su lado: las cifras y
-         * los avisos salen siempre por encima de las cabezas. Se salta lo que ya ensena el lienzo:
-         * no es para el lector.
-         */}
-        {!sinEscena && (
+        {!sinEscena && apagado && (
           <p className="combate-pie" aria-hidden="true">
-            {apagado ? (
-              <span className="frases-izq">
-                <span className="frase">{pie}</span>
-              </span>
-            ) : (
-              frases !== undefined &&
-              (['A', 'B'] as const).map((lado) => (
-                <span key={lado} className={lado === 'A' ? 'frases-izq' : 'frases-der'}>
-                  {frases
-                    .filter((f) => f.lado === lado)
-                    .map((f, i) => (
-                      <span key={i} className="frase">
-                        {f.texto}
-                      </span>
-                    ))}
-                </span>
-              ))
-            )}
+            <span className="frase">{pie}</span>
           </p>
         )}
 
@@ -435,8 +445,14 @@ export function EscenaCombate({
       {aviso}
 
       {texto !== undefined && (
-        <div id="combate-texto" className="combate-texto" hidden={!leyendo}>
-          {texto}
+        <div ref={cajaTexto} id="combate-texto" className="combate-texto" hidden={!leyendo}>
+          <Sincronia
+            value={
+              c === undefined ? null : { turno: c.turno, irATurno: c.irATurno, abierto: leyendo }
+            }
+          >
+            {texto}
+          </Sincronia>
         </div>
       )}
 

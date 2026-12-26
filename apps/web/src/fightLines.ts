@@ -7,6 +7,8 @@ import type { FightReplay } from '@camorra/shared';
 import { unirNombres } from './combate.js';
 
 export interface Turno {
+  /** Que turno es, contando los que no dejan texto: su sitio en `Scene.inicios`. */
+  n: number;
   /** De quien es el turno, tal como empieza su frase. Vacio en el cierre. */
   quien: string;
   texto: string;
@@ -24,16 +26,7 @@ export interface Contexto {
    * algunas acciones en dos eventos y, sin esto, el texto las decia dos veces.
    */
   previo?: FightEvent | null;
-  /**
-   * Para la linea bajo el lienzo: no se nombra a ningun peleon. Al rival se le
-   * ve recibir, y quien hace la accion lo dice el lado en que sale la frase. A
-   * un bicho si, porque podria ser cualquiera de los de la arena.
-   */
-  corto?: boolean;
 }
-
-/** Solo los dos peleones se llaman `A` y `B`; los bichos son `A-pet-0`... */
-const esPeleon = (id: string): boolean => id === 'A' || id === 'B';
 
 const esBicho = (id: string): boolean => id.includes('-pet-');
 
@@ -66,18 +59,13 @@ const mayuscula = (texto: string): string => texto.charAt(0).toUpperCase() + tex
 export function describe(
   event: FightEvent,
   nameOf: (id: string) => string,
-  { previo = null, corto = false }: Contexto = {},
+  { previo = null }: Contexto = {},
 ): string | null {
   // «a el Mastín de Pepa» se dice «al Mastín de Pepa». Solo los bichos: un peleon puede llamarse así.
   const aQuien = (id: string): string =>
     esBicho(id) ? `a ${nameOf(id)}`.replace(/^a el /, 'al ') : `a ${nameOf(id)}`;
-  // " a Pepa", o nada si el rival se sobreentiende.
-  const a = (id: string): string => (corto && esPeleon(id) ? '' : ` ${aQuien(id)}`);
-  // "Pepa toma un segundo aire", o "Toma un segundo aire" si la frase sale de su lado.
   const quien = (id: string, resto: string): string =>
-    corto && esPeleon(id)
-      ? mayuscula(resto)
-      : `${esBicho(id) ? mayuscula(nameOf(id)) : nameOf(id)} ${resto}`;
+    `${esBicho(id) ? mayuscula(nameOf(id)) : nameOf(id)} ${resto}`;
 
   switch (event.type) {
     case 'attack':
@@ -96,9 +84,9 @@ export function describe(
       }
       // Contraatacar es `counter` y luego su `attack`: se cuenta con el golpe.
       if (previo?.type === 'counter' && previo.id === event.id) {
-        return quien(event.id, `responde${a(event.target)} con ${weaponName(event.weapon)}.`);
+        return quien(event.id, `responde ${aQuien(event.target)} con ${weaponName(event.weapon)}.`);
       }
-      return quien(event.id, `ataca${a(event.target)} con ${weaponName(event.weapon)}.`);
+      return quien(event.id, `ataca ${aQuien(event.target)} con ${weaponName(event.weapon)}.`);
     case 'evade':
       return quien(event.id, `se aparta a tiempo.`);
     case 'block':
@@ -117,16 +105,15 @@ export function describe(
       if (previo?.type === 'counter' && previo.id === event.id) {
         return quien(
           event.id,
-          `responde${a(event.target)} lanzándole ${weaponName(event.weapon)}.`,
+          `responde ${aQuien(event.target)} lanzándole ${weaponName(event.weapon)}.`,
         );
       }
-      return corto && esPeleon(event.target)
-        ? quien(event.id, `lanza ${weaponName(event.weapon)}.`)
-        : quien(event.id, `le tira ${weaponName(event.weapon)} ${aQuien(event.target)}.`);
+      return quien(event.id, `le tira ${weaponName(event.weapon)} ${aQuien(event.target)}.`);
     case 'disarm':
-      return corto && esPeleon(event.target)
-        ? quien(event.id, `le quita ${weaponName(event.weapon)}.`)
-        : quien(event.id, `desarma ${aQuien(event.target)}: ${weaponName(event.weapon)} al suelo.`);
+      return quien(
+        event.id,
+        `desarma ${aQuien(event.target)}: ${weaponName(event.weapon)} al suelo.`,
+      );
     case 'weaponLost':
       // "Se queda sin" concuerda con Camote y con Cuchillos de Tiro por igual.
       if (event.reason === 'agotada') {
@@ -136,9 +123,7 @@ export function describe(
       if (event.reason === 'soltada') {
         return quien(event.id, `suelta ${weaponName(event.weapon)}.`);
       }
-      return corto
-        ? `${weaponName(event.weapon)} se hace añicos.`
-        : `A ${nameOf(event.id)} se le rompe ${weaponName(event.weapon)}.`;
+      return `A ${nameOf(event.id)} se le rompe ${weaponName(event.weapon)}.`;
     case 'skill': {
       // Las pasivas de disparo no se "usan": pasan. Cada una con su frase.
       const skill = getSkill(event.skill);
@@ -171,20 +156,6 @@ export function describe(
   }
 }
 
-/**
- * Lo que va en la linea visible: solo lo que el lienzo no cuenta. Fuera el dano
- * (numero y barra), la esquiva, la parada y la curacion (sus letreros), el
- * ataque (se ve quien pega, y con que), sacar y lanzar un arma (su nombre flota
- * la primera vez) y la caida (pose, cara y el cartel de quien gana). Quedan la
- * frase de cada maña, que el letrero solo nombra, y perder el arma o que te la
- * quiten. Antes iba casi todo, y dos de cada tres frases repetian el lienzo.
- */
-export const EN_LA_LINEA: ReadonlySet<FightEvent['type']> = new Set([
-  'disarm',
-  'weaponLost',
-  'skill',
-]);
-
 /** Una frase a la que se le van sumando los golpes: «Rufo ataca a Pepa con Puños: 15, 10 y 7». */
 interface Frase {
   texto: string;
@@ -211,11 +182,13 @@ export function buildTurnos(replay: Pick<FightReplay, 'log'>): Turno[] {
   const peleones = log.flatMap((e) => (e.type === 'spawn' && !e.isPet ? [e.id] : [])).sort();
   const turnos: Turno[] = [];
   let previo: FightEvent | null = null;
+  let n = -1;
   let quien = '';
   let frases: Frase[] = [];
   const cerrar = (): void => {
     if (frases.length === 0) return;
     turnos.push({
+      n,
       quien,
       texto: frases.map(escribir).join(' '),
       vidas: peleones.map((id) => hp.get(id) ?? 0),
@@ -230,6 +203,7 @@ export function buildTurnos(replay: Pick<FightReplay, 'log'>): Turno[] {
     }
     if (event.type === 'turn' || event.type === 'end') {
       cerrar();
+      n++;
       quien = event.type === 'turn' ? mayuscula(nameOf(event.id)) : '';
     }
     if (event.type === 'damage' || event.type === 'heal') hp.set(event.id, event.hp);

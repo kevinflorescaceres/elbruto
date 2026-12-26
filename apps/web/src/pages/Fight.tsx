@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
@@ -100,6 +100,7 @@ export function VistaCombate({
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
   // la barra del reproductor.
   const texto = <FightLog replay={replay} />;
+  const lectura = useState(false);
 
   return (
     <Pagina
@@ -119,7 +120,12 @@ export function VistaCombate({
       {extra}
       <Suspense
         fallback={
-          <EscenaCombate peleones={peleonesDe(replay)} pie="Montando la escena…" texto={texto} />
+          <EscenaCombate
+            peleones={peleonesDe(replay)}
+            pie="Montando la escena…"
+            texto={texto}
+            lectura={lectura}
+          />
         }
       >
         <FightPlayer
@@ -128,6 +134,7 @@ export function VistaCombate({
           otraVez={fin.otraVez}
           {...(fin.resultado !== undefined && { resultado: fin.resultado })}
           texto={texto}
+          lectura={lectura}
         />
       </Suspense>
 

@@ -79,6 +79,16 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         texto: 'La pelea en texto es mucho más corta: ahora cada línea es un turno.',
       },
+      {
+        tipo: 'nuevo',
+        texto:
+          'La pelea en texto va marcando el turno que estás viendo. Toca otro turno y la pelea salta ahí.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'Se fueron los mensajes que salían encima de la pelea. Si quieres leerla, ábrela en texto.',
+      },
     ],
   },
   {
