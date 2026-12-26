@@ -142,10 +142,76 @@ export interface Controles {
   /** Si ya se puso en marcha: con menos movimiento espera a que se pulse. */
   empezado: boolean;
   velocidad: number;
+  /** Lo que dura la pelea, en segundos a ×1. */
+  duracion: number;
+  /** Lleva la pelea a ese segundo; mientras se arrastra, espera ahi. */
+  buscar: (segundo: number) => void;
+  /** Se suelta el hilo: sigue si iba andando. */
+  soltar: () => void;
   pausa: () => void;
   acelerar: () => void;
   alFinal: () => void;
   otraVez: () => void;
+}
+
+/** Lo que salta cada flecha del teclado sobre el hilo, en segundos. */
+const SALTO = 5;
+
+/** Mueve el hilo sin pasar por React: va a cada fotograma. */
+export function pintarHilo(hilo: HTMLInputElement | null, segundo: number, duracion: number): void {
+  if (hilo === null || duracion <= 0) return;
+  // Antes que el valor: el campo lo recorta a su maximo.
+  if (hilo.max !== String(duracion)) hilo.max = String(duracion);
+  hilo.value = String(segundo);
+  hilo.style.setProperty('--avance', String(segundo / duracion));
+  const dicho = `${Math.floor(segundo)} de ${Math.ceil(duracion)} segundos`;
+  if (hilo.getAttribute('aria-valuetext') !== dicho) hilo.setAttribute('aria-valuetext', dicho);
+}
+
+/**
+ * El hilo de avance: dice cuanto falta y se arrastra para volver a un golpe. Va en la costura
+ * entre el lienzo y la barra, sin gastar otro boton, que en 320 px no cabe.
+ */
+function Hilo({
+  controles: c,
+  hilo,
+}: {
+  controles: Controles | undefined;
+  hilo: Ref<HTMLInputElement> | undefined;
+}) {
+  const buscar = (campo: HTMLInputElement, segundo: number): void => {
+    if (c === undefined) return;
+    const punto = Math.min(c.duracion, Math.max(0, segundo));
+    pintarHilo(campo, punto, c.duracion);
+    c.buscar(punto);
+  };
+  return (
+    <div className="hilo">
+      <input
+        ref={hilo}
+        type="range"
+        aria-label="Avance de la pelea"
+        min={0}
+        max={c?.duracion ?? 1}
+        step="any"
+        defaultValue={0}
+        disabled={c === undefined}
+        onChange={(e) => buscar(e.currentTarget, e.currentTarget.valueAsNumber)}
+        onKeyDown={(e) => {
+          const paso = { ArrowLeft: -SALTO, ArrowDown: -SALTO, ArrowRight: SALTO, ArrowUp: SALTO }[
+            e.key
+          ];
+          if (paso === undefined) return;
+          e.preventDefault();
+          buscar(e.currentTarget, e.currentTarget.valueAsNumber + paso);
+        }}
+        onKeyUp={c?.soltar}
+        onPointerUp={c?.soltar}
+        onPointerCancel={c?.soltar}
+        onBlur={c?.soltar}
+      />
+    </div>
+  );
 }
 
 export function EscenaCombate({
@@ -156,6 +222,7 @@ export function EscenaCombate({
   controles,
   barras,
   lienzo,
+  hilo,
   aviso,
   sinEscena = false,
   terminado = false,
@@ -183,6 +250,8 @@ export function EscenaCombate({
   /** El relleno de la barra de cada peleon, por su id en el log. */
   barras?: (id: string) => Ref<HTMLDivElement>;
   lienzo?: Ref<HTMLDivElement>;
+  /** El hilo de avance, que mueve el reproductor (`pintarHilo`). */
+  hilo?: Ref<HTMLInputElement>;
   aviso?: ReactNode;
   /**
    * No hay nada que ver (`SinEscena`): sin lienzo, barras de vida ni controles, que se quedarian
@@ -265,7 +334,14 @@ export function EscenaCombate({
       <div ref={escena} className={clase.join(' ')}>
         <Marcador peleones={peleones} barra={barras} />
 
-        {!sinEscena && <div ref={lienzo} className="lienzo-combate" />}
+        {/* Tocarla la pausa. Con el teclado, el espacio (FightPlayer.tsx) o el boton. */}
+        {!sinEscena && (
+          <div
+            ref={lienzo}
+            className={terminado || apagado ? 'lienzo-combate' : 'lienzo-combate se-pausa'}
+            onClick={terminado ? undefined : c?.pausa}
+          />
+        )}
 
         {/*
          * Lo que hace cada uno, en papeles sobre el suelo de la escena y de su lado: las cifras y
@@ -296,6 +372,7 @@ export function EscenaCombate({
         )}
 
         <div className="combate-mando">
+          {!sinEscena && <Hilo controles={c} hilo={hilo} />}
           {/*
            * La barra del reproductor va pegada al lienzo, como el marcador por arriba:
            * los tres son el mismo aparato. Antes eran botones de papel bajo el pie, con
@@ -339,10 +416,10 @@ export function EscenaCombate({
                 <button
                   disabled={apagado}
                   onClick={c?.acelerar}
-                  aria-label={`Velocidad por ${c?.velocidad ?? 1}`}
-                  title="Velocidad"
+                  aria-label={`Velocidad por ${c?.velocidad ?? 1}, cambiar`}
+                  title="Cambiar la velocidad"
                 >
-                  ×{c?.velocidad ?? 1}
+                  <span className="velocidad-letra">Velocidad</span>×{c?.velocidad ?? 1}
                 </button>
                 <button disabled={apagado} onClick={c?.alFinal}>
                   Ir al final <IconoAlFinal />

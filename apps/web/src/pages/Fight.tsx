@@ -92,6 +92,10 @@ export function VistaCombate({
   const reciente = resultado ?? resultadoDe(location.state);
   const fin = useFinCombate();
   const { snapshotA, snapshotB } = replay;
+  // La vuelta: a mi peleon si pelea aqui. Quien mira una pelea ajena no viene de ninguna de las dos fichas.
+  const portada = useVolverAPortada();
+  const mio = [snapshotA, snapshotB].find((p) => me.data?.brutes.some((b) => b.slug === p.slug));
+  const volver = mio === undefined ? portada : { a: `/b/${mio.slug}`, texto: mio.name };
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
   // la barra del reproductor.
@@ -100,7 +104,7 @@ export function VistaCombate({
   return (
     <Pagina
       sinAvisos
-      volver={{ a: `/b/${snapshotA.slug}`, texto: snapshotA.name }}
+      volver={volver}
       cabecera={{
         titulo,
         compacta: true,
