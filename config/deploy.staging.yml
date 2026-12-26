@@ -17,6 +17,10 @@ proxy:
   # no *.camorra.florescaceres.cl. El certificado de origen es otro (ver .kamal/secrets.staging).
   host: camorra-staging.florescaceres.cl
 
+# El suyo: el volumen de deploy.yml es el registro de mejoras de produccion, en el mismo VPS.
+volumes:
+  - camorra-staging-logs:/logs
+
 env:
   clear:
     PUBLIC_URL: https://camorra-staging.florescaceres.cl
