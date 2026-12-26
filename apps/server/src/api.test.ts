@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SKILLS, xpForLevel } from '@camorra/engine';
+import { RANGOS_APARIENCIA, SKILLS, xpForLevel } from '@camorra/engine';
 import { NAME_MAX, NAME_MIN, NAME_PATTERN } from '@camorra/shared';
 import { buildApp } from './app.js';
 import { FEEDBACK_POR_HORA, REPORTES_POR_HORA } from './routes.js';
@@ -1329,53 +1329,89 @@ describe('cache', () => {
   });
 });
 
-describe('atuendos', () => {
-  /** Un peleon de antes de los atuendos: se le borra el campo, como si nunca lo hubiera tenido. */
-  async function deAntes(prefix: string) {
-    for (;;) {
-      const f = await newFighter(prefix);
-      const row = await prisma.brute.findUniqueOrThrow({ where: { slug: f.slug } });
-      const { outfit, ...viejo } = row.appearance as Record<string, unknown>;
-      // Al que le sale el jubón no le toca elegir nada: se prueba con otro.
-      if (outfit === 0) continue;
-      await prisma.brute.update({ where: { slug: f.slug }, data: { appearance: viejo as object } });
-      return { ...f, nuevo: outfit as number };
-    }
-  }
-
-  it('uno recien creado ya lleva su atuendo y no tiene nada que elegir', async () => {
-    const { browser, slug } = await newFighter('estreno');
-    const ficha = await browser.call('GET', `/api/brutes/${slug}`);
-    expect(ficha.body.pendingOutfit).toBe(false);
-    expect(typeof ficha.body.appearance.outfit).toBe('number');
-    const res = await browser.call('POST', `/api/brutes/${slug}/outfit`, { keep: 'old' });
-    expect(res.status).toBe(409);
+describe('aspecto', () => {
+  const aspecto = { ...RANGOS_APARIENCIA };
+  const crear = async (extra: object, browser = new Browser(app)) => ({
+    browser,
+    res: await browser.call('POST', '/api/brutes', {
+      name: unique('aspecto'),
+      gender: 'male',
+      ...extra,
+    }),
   });
-
-  it('uno de antes elige una sola vez quedarse con el jubón', async () => {
-    const f = await deAntes('antiguo');
-    expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.pendingOutfit).toBe(true);
-
-    // Solo su dueno.
-    const ajeno = await new Browser(app).call('POST', `/api/brutes/${f.slug}/outfit`, {
-      keep: 'new',
+  const cambiar = (f: { browser: Browser; slug: string }, extra: object = {}) =>
+    f.browser.call('POST', `/api/brutes/${f.slug}/appearance`, {
+      ...aspecto,
+      gender: 'female',
+      ...extra,
     });
-    expect(ajeno.status).toBe(403);
 
-    const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'old' });
-    expect(res.status).toBe(200);
-    expect(res.body.brute.appearance.outfit).toBe(0);
-    expect(res.body.brute.pendingOutfit).toBe(false);
-
-    const otraVez = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
-    expect(otraVez.status).toBe(409);
+  it('crear con el aspecto elegido lo guarda y gasta el cambio', async () => {
+    const lineas = registroDeMejoras();
+    const { browser, res } = await crear({ appearance: aspecto });
+    expect(res.status).toBe(201);
+    const { slug, appearance, cambioAspecto } = res.body.brute;
+    expect(appearance).toEqual({ ...aspecto, gender: 'male' });
+    expect(cambioAspecto).toBe(false);
+    expect((await cambiar({ browser, slug })).status).toBe(409);
+    expect(lineas()).toMatchObject([
+      { tipo: 'aspecto', slug, alCrear: true, despues: { ...aspecto, gender: 'male' } },
+    ]);
   });
 
-  it('uno de antes puede estrenar el que le sale del nombre', async () => {
-    const f = await deAntes('estrena');
-    const res = await f.browser.call('POST', `/api/brutes/${f.slug}/outfit`, { keep: 'new' });
+  it('uno creado sin elegir lo cambia una sola vez, sexo incluido', async () => {
+    const f = await newFighter('cambia');
+    const lineas = registroDeMejoras();
+    const antes = (await f.browser.call('GET', `/api/brutes/${f.slug}`)).body;
+    expect(antes.cambioAspecto).toBe(true);
+
+    const res = await cambiar(f);
     expect(res.status).toBe(200);
-    expect(res.body.brute.appearance.outfit).toBe(f.nuevo);
+    expect(res.body.brute).toEqual({
+      ...antes,
+      // Solo los calcula la ficha.
+      rank: null,
+      rachas: null,
+      podios: null,
+      nextResetAt: expect.any(String),
+      appearance: { ...aspecto, gender: 'female' },
+      cambioAspecto: false,
+    });
+    expect(lineas()).toMatchObject([
+      { tipo: 'aspecto', slug: f.slug, alCrear: false, antes: antes.appearance },
+    ]);
+
+    expect((await cambiar(f, { body: 0 })).status).toBe(409);
+    expect(lineas()).toHaveLength(1);
+  });
+
+  it('dos cambios a la vez: solo vale uno', async () => {
+    const f = await newFighter('doble');
+    const estados = await Promise.all([cambiar(f), cambiar(f, { body: 0 })]);
+    expect(estados.map((r) => r.status).sort()).toEqual([200, 409]);
+  });
+
+  it('rechaza lo que el arte no conoce y lo que viene a medias, sin gastar el cambio', async () => {
+    const { outfit: _ropa, ...aMedias } = aspecto;
+    expect((await crear({ appearance: { ...aspecto, hair: 6 } })).res.status).toBe(400);
+    expect((await crear({ appearance: aMedias })).res.status).toBe(400);
+    const f = await newFighter('malo');
+    expect((await cambiar(f, { hair: 6 })).status).toBe(400);
+    expect((await cambiar(f, { outfit: undefined })).status).toBe(400);
+    expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.cambioAspecto).toBe(true);
+  });
+
+  it('solo su dueno, y nunca en un bot', async () => {
+    const f = await newFighter('ajeno');
+    expect((await cambiar({ browser: new Browser(app), slug: f.slug })).status).toBe(403);
+    await prisma.brute.update({ where: { slug: f.slug }, data: { isBot: true } });
+    expect((await cambiar(f)).status).toBe(409);
+    expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.cambioAspecto).toBe(false);
+  });
+
+  it('las pestanas de antes siguen recibiendo el campo de la ropa', async () => {
+    const f = await newFighter('vieja');
+    expect((await f.browser.call('GET', `/api/brutes/${f.slug}`)).body.pendingOutfit).toBe(false);
   });
 });
 

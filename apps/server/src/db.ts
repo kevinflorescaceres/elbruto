@@ -1,14 +1,7 @@
 /** Cliente Prisma y traduccion entre fila de BD y tipos del motor. */
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, type Brute as BruteRow } from '@prisma/client';
-import {
-  combatStats,
-  maxHpFor,
-  outfitPending,
-  xpForLevel,
-  type Brute,
-  type Cinta,
-} from '@camorra/engine';
+import { combatStats, maxHpFor, xpForLevel, type Brute, type Cinta } from '@camorra/engine';
 import {
   appearanceSchema,
   FIGHTS_PER_DAY,
@@ -136,6 +129,7 @@ export function toProfile(
     pendingLevelUp: boolean;
     pendingManas?: boolean;
     puntosPorRepartir?: number;
+    cambioAspecto?: boolean;
     rank?: number | null;
     racha: number | null;
     rachas: DetalleRachas | null;
@@ -160,13 +154,13 @@ export function toProfile(
     skills: brute.skills,
     pets: brute.pets,
     appearance: brute.appearance,
-    // Los de la casa no tienen dueno que elija: llevan el que les sale.
-    pendingOutfit: !extra.isBot && outfitPending(brute.appearance, brute.slug),
+    pendingOutfit: false,
     nextResetAt: nextReset().toISOString(),
     rank: extra.rank ?? null,
     ...extra,
     pendingManas: extra.pendingManas ?? false,
     puntosPorRepartir: extra.puntosPorRepartir ?? 0,
+    cambioAspecto: extra.cambioAspecto ?? false,
   };
 }
 
@@ -200,6 +194,8 @@ export function rowToProfile(
     pendingLevelUp: row.levelUpChoice != null,
     pendingManas: row.levelUpChoice?.dejarManas === true,
     puntosPorRepartir: row.puntosPorRepartir,
+    // Los de la casa no tienen dueno que lo gaste.
+    cambioAspecto: row.cambioAspecto && !row.isBot,
     rank: opciones.rank ?? null,
     racha: row.isBot ? null : row.racha,
     rachas: opciones.rachas ?? null,

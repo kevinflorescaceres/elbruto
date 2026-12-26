@@ -11,13 +11,12 @@
  *   pnpm admin medidas [AAAA-MM-DD]   (solo lee LOG_MEDIDAS)
  */
 import { readFile } from 'node:fs/promises';
-import { createBrute, ENGINE_VERSION } from '@camorra/engine';
-import { appearanceSchema } from '@camorra/shared';
+import { ENGINE_VERSION } from '@camorra/engine';
 import { botificar } from './botificar.js';
-import { asJson, prisma } from './db.js';
+import { prisma } from './db.js';
 import { resumirMedidas } from './medidas.js';
-import { checkName } from './names.js';
 import { recalcularRachas } from './rachas.js';
+import { renombrar } from './renombrar.js';
 import { tasasVictoria } from './tasasVictoria.js';
 import { paraTerminal as t } from './terminal.js';
 
@@ -56,23 +55,7 @@ async function main(): Promise<void> {
       const nuevo = rest.join(' ');
       if (slug === undefined || nuevo.length === 0) throw new Error('uso: rename <slug> <nombre>');
 
-      const check = checkName(nuevo);
-      if (!check.ok) throw new Error(check.reason);
-
-      // El nombre define la apariencia; se regenera para que sigan cuadrando,
-      // conservando el sexo (las filas antiguas no lo traen: eran hombres).
-      const actual = await prisma.brute.findUniqueOrThrow({ where: { slug } });
-      const gender = appearanceSchema.parse(actual.appearance).gender ?? 'male';
-      const regenerado = createBrute(nuevo, gender);
-      const updated = await prisma.brute.update({
-        where: { slug },
-        data: {
-          name: regenerado.name,
-          slug: regenerado.slug,
-          appearance: asJson(regenerado.appearance),
-        },
-      });
-      console.log(`renombrado: ${slug} -> ${updated.slug}`);
+      console.log(`renombrado: ${slug} -> ${await renombrar(slug, nuevo)}`);
       break;
     }
 

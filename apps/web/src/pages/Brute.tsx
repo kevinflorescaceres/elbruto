@@ -56,7 +56,6 @@ import {
   LlevarMana,
   useManejo,
 } from '../manejo.js';
-import { EstrenarRopa } from '../EstrenarRopa.js';
 import { RepartirPuntos } from '../RepartirPuntos.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
@@ -717,8 +716,6 @@ export function BrutePage() {
       pestana={b.name}
     >
       <div className="ficha-a">
-        {mine && b.pendingOutfit && <EstrenarRopa brute={b} />}
-
         {/* Dos columnas que no se miden una a otra: el peleon y lo que ha peleado a
             la izquierda; su nombre, la accion del dia y sus numeros a la derecha. En el
             movil las columnas se deshacen y cada pieza toma su orden. */}
