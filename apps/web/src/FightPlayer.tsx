@@ -31,6 +31,7 @@ import { avanzarHilo, EscenaCombate, pintarHilo, type Lectura } from './EscenaCo
 import { guardarVelocidad, leerVelocidad, siguienteVelocidad } from './velocidad.js';
 import type { Final } from './FinCombate.js';
 import { SinEscena } from './SinEscena.js';
+import { contarFotogramas, empezarEspera, mandarMedida } from './medida.js';
 import { vigiaDeRitmo } from './ritmoAdaptativo.js';
 import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 
@@ -239,6 +240,11 @@ export function FightPlayer({
     let vigia: ResizeObserver | null = null;
     const vertical = window.matchMedia(EN_VERTICAL);
     let alGirar: (() => void) | null = null;
+    // Lo que se anota de como fue verla (medida.ts). Nulo hasta que esta lista y tras mandarlo.
+    const espera = empezarEspera();
+    let medir: (() => void) | null = null;
+    const alIrse = (): void => medir?.();
+    window.addEventListener('pagehide', alIrse);
     const mirador = new IntersectionObserver(([entrada]) => {
       if (entrada !== undefined) setALaVista(entrada.isIntersecting);
     });
@@ -297,7 +303,9 @@ export function FightPlayer({
         };
         // `elapsedMS` y no `deltaMS`: este lo recorta Pixi a 100 ms, y el vigia
         // necesita ver las pausas de verdad para no contarlas como ritmo.
+        const contador = contarFotogramas();
         aplicacion.ticker.add((ticker) => {
+          contador.fotograma(ticker.elapsedMS);
           if (ritmo.fotograma(ticker.elapsedMS) !== null) redimensionar();
         });
         // Girar el movil o cambiar la ventana cambia lo que ocupa el lienzo.
@@ -357,6 +365,21 @@ export function FightPlayer({
           if (!aplicacion.ticker.started) aplicacion.render();
         };
         vertical.addEventListener('change', alGirar);
+        const listaMs = Math.round(performance.now() - espera.desde);
+        medir = () => {
+          const visto = contador.resumen();
+          if (visto === null) return;
+          medir = null;
+          mandarMedida({
+            ...visto,
+            entrada: espera.entrada,
+            modo: esDuo(replay) ? '2v2' : '1v1',
+            listaMs,
+            rebaja: ritmo.rebaja,
+            densidad: window.devicePixelRatio || 1,
+            ancho: window.innerWidth,
+          });
+        };
         setListo(true);
       } catch (error) {
         // El detalle va a la consola: en pantalla, un mensaje en ingles de WebGL no
@@ -371,6 +394,8 @@ export function FightPlayer({
 
     return () => {
       cancelado = true;
+      medir?.();
+      window.removeEventListener('pagehide', alIrse);
       if (alGirar !== null) vertical.removeEventListener('change', alGirar);
       vigia?.disconnect();
       mirador.disconnect();

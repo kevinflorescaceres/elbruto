@@ -8,10 +8,13 @@
  *   pnpm admin botificar <slug> [<slug> ...]
  *   pnpm admin recalcular-rachas
  *   pnpm admin tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]   (solo lee)
+ *   pnpm admin medidas [AAAA-MM-DD]   (solo lee LOG_MEDIDAS)
  */
+import { readFile } from 'node:fs/promises';
 import { ENGINE_VERSION } from '@camorra/engine';
 import { botificar } from './botificar.js';
 import { prisma } from './db.js';
+import { resumirMedidas } from './medidas.js';
 import { recalcularRachas } from './rachas.js';
 import { renombrar } from './renombrar.js';
 import { tasasVictoria } from './tasasVictoria.js';
@@ -122,9 +125,16 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'medidas': {
+      const archivo = process.env.LOG_MEDIDAS;
+      if (archivo === undefined || archivo === '') throw new Error('falta LOG_MEDIDAS');
+      tabla(resumirMedidas((await readFile(archivo, 'utf8')).split('\n'), args[0]));
+      break;
+    }
+
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N] | medidas [AAAA-MM-DD]',
       );
       process.exitCode = 1;
   }

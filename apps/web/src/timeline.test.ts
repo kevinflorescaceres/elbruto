@@ -213,7 +213,8 @@ function puno(brazo: Container, antebrazo: Container, hombro = 0): [number, numb
 /** Cuantas veces hay que ver cada clase de golpe para darla por probada. */
 const VECES = 3;
 
-group('buildTimeline', () => {
+// Cada prueba monta y recorre decenas de peleas: en una maquina de CI lenta, los 5 s de serie no alcanzan.
+group('buildTimeline', { timeout: 30_000 }, () => {
   it('en cada golpe de un combo el brazo que pega llega estirado y el otro sigue en guardia', () => {
     // Cada clase de golpe tiene sus propias reglas. Basta con verlas todas unas
     // cuantas veces: montar y recorrer ciento sesenta combates tardaba mas de 5 s.

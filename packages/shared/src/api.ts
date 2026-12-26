@@ -581,6 +581,28 @@ export const feedbackBody = z.object({
 });
 
 export const okResponse = z.object({ ok: z.literal(true) });
+/**
+ * Como fue ver una pelea en ese equipo. Nada que diga quien ni que pelea: la pagina legal lo
+ * promete, y por eso no se aceptan campos de mas.
+ */
+export const medidaPeleaBody = z.strictObject({
+  /** Si abrio la pelea desde un enlace o venia de otra pagina. */
+  entrada: z.enum(['enlace', 'dentro']),
+  modo: z.enum(['1v1', '2v2']),
+  /** Hasta que se pudo ver. */
+  listaMs: z.number().int().min(0).max(300_000),
+  fps: z.number().int().min(0).max(500),
+  /** Fotogramas de mas de 50 ms. */
+  tirones: z.number().int().min(0).max(100_000),
+  /** Lo que estuvo andando. */
+  segundos: z.number().int().min(0).max(3600),
+  /** Lo que bajo la resolucion el vigia de ritmo; 1, nada. */
+  rebaja: z.number().min(0).max(1),
+  densidad: z.number().min(0.1).max(10),
+  ancho: z.number().int().min(0).max(20_000),
+});
+export type MedidaPelea = z.infer<typeof medidaPeleaBody>;
+
 export type FeedbackBody = z.input<typeof feedbackBody>;
 
 export type DetalleRachas = z.infer<typeof detalleRachasSchema>;

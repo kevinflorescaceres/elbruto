@@ -39,7 +39,7 @@ proxy:
   # anadir la suya a la cadena que trae Cloudflare.
   forward_headers: true
 
-# El registro de mejoras elegidas (LOG_MEJORAS). Volumen con nombre: sobrevive a los
+# Los registros propios (LOG_MEJORAS, LOG_MEDIDAS). Volumen con nombre: sobrevive a los
 # despliegues y nace con el dueño que /logs tiene en la imagen (node). No entra en `backup`.
 volumes:
   - camorra-logs:/logs
@@ -47,18 +47,19 @@ volumes:
 env:
   clear:
     LOG_MEJORAS: /logs/mejoras.jsonl
-    PORT: "8080"
+    LOG_MEDIDAS: /logs/medidas.jsonl
+    PORT: '8080'
     NODE_ENV: production
     GAME_TIMEZONE: America/Santiago
     PUBLIC_URL: https://camorra.florescaceres.cl
     # Remitente de los enlaces de acceso. Su dominio tiene que estar verificado en Resend.
-    MAIL_FROM: "Camorra <no-reply@florescaceres.cl>"
+    MAIL_FROM: 'Camorra <no-reply@florescaceres.cl>'
     # Contacto que va en los avisos push (VAPID): el servicio push escribe aqui si abusamos.
-    VAPID_SUBJECT: "mailto:camorra@florescaceres.cl"
+    VAPID_SUBJECT: 'mailto:camorra@florescaceres.cl'
     # Solo por Cloudflare: lo que no llega a kamal-proxy desde un borde de TRUST_PROXY recibe
     # 403 (menos /api/health, el healthcheck). No va en el firewall porque el VPS lo comparten
     # apps que no pasan por Cloudflare. Para volver a la nube gris, quitar esto antes.
-    EXIGIR_PROXY: "true"
+    EXIGIR_PROXY: 'true'
     # De quien se cree X-Forwarded-For: kamal-proxy (red Docker) y los bordes de Cloudflare.
     # No es un numero de saltos: con "2", quien llegara directo a la IP del VPS falsificaria su
     # IP con una cabecera. Con rangos, la cadena se lee hasta la primera IP que no es de un
@@ -101,15 +102,15 @@ accessories:
     host: 213.136.85.175
     env:
       clear:
-        SCHEDULE: "@daily"            # 00:00 UTC
-        BACKUP_KEEP_DAYS: "30"
+        SCHEDULE: '@daily' # 00:00 UTC
+        BACKUP_KEEP_DAYS: '30'
         POSTGRES_HOST: camorra-db
         POSTGRES_DATABASE: camorra
         POSTGRES_USER: camorra
         S3_BUCKET: pantheon-backups
         S3_PREFIX: camorra
         S3_REGION: auto
-        S3_S3V4: "yes"
+        S3_S3V4: 'yes'
       secret:
         - POSTGRES_PASSWORD
         - S3_ENDPOINT
