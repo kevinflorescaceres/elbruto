@@ -13,11 +13,10 @@ import { Boton, Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { NadieAqui } from '../Escenario.js';
-import { CompartirEnlace } from '../CompartirEnlace.js';
 import { CrearAqui } from '../CrearPeleon.js';
 import { useMe } from '../hooks.js';
 import { Modal } from '../Modal.js';
-import { claseFin, useFinCombate, VerOtraVez } from '../FinCombate.js';
+import { claseFin, EnlacesFin, MedallaFin, useFinCombate } from '../FinCombate.js';
 import { resumenDelCombate, tieneFrases } from '../fightLines.js';
 import { cartelDeGanador, peleonesDe, tituloDe } from '../combate.js';
 
@@ -97,19 +96,10 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   // Quien mira sin peleon en el combate lee "Ganan X y Y": la frase no repite los nombres.
   const resumen = resumenDelCombate(replay, { sinGanadorDelante: miLado === undefined });
 
-  // Solo en la cabecera del modal del final: bajo la escena sobraba.
-  const compartir = (
-    <CompartirEnlace
-      url={window.location.href}
-      titulo={titulo}
-      texto={`${titulo}. ¿Quién ganó?`}
-      dondeCopiar="de la barra de direcciones"
-      textos={{
-        compartir: 'Compartir el combate',
-        copiar: 'Copiar el enlace del combate',
-      }}
-      icono
-    />
+  // De quien habla el titulo: los mios, o los que ganaron si no juego.
+  const retratados = (miLado ?? replay.winner) === 'A' ? replay.teamA : replay.teamB;
+  const enlaces = (
+    <EnlacesFin url={window.location.href} titulo={titulo} alVerOtraVez={fin.verOtraVez} />
   );
 
   return (
@@ -155,7 +145,12 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
             miLado === undefined ? undefined : miLado === replay.winner,
             fin.estreno,
           )}
-          acciones={compartir}
+          junto={
+            <MedallaFin
+              peleones={retratados}
+              gano={miLado === undefined || miLado === replay.winner}
+            />
+          }
           // Lo que decidio el combate, como en el 1v1 (`FinCombate`).
           {...(resumen !== null && {
             bajada: <span className="fin-cronica">{resumen.texto}</span>,
@@ -164,14 +159,12 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
           {...(!sinPeleon && {
             pie: (
               <>
-                <VerOtraVez alVerOtraVez={fin.verOtraVez} />
-                {miLado !== undefined && (
-                  <div className="fin-accion">
-                    <Link to="/2v2" className="boton principal">
-                      Otro 2v2
-                    </Link>
-                  </div>
-                )}
+                <div className="fin-accion">
+                  <Link to="/2v2" className="boton principal">
+                    {miLado === undefined ? 'Ir al 2v2' : 'Otro 2v2'}
+                  </Link>
+                </div>
+                {enlaces}
               </>
             ),
           })}
@@ -183,6 +176,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
                 titulo="¿Y tú?"
                 aviso="Pon un nombre y tendrás un peleón. Lo demás lo deciden él y la mala suerte."
               />
+              {enlaces}
             </div>
           )}
         </Modal>

@@ -55,6 +55,20 @@ export const IconoOtraVez = () => (
   </Icono>
 );
 
+/** Hacia abajo: hay mas, plegado. Quien lo use lo gira al abrir. */
+export const IconoDesplegar = () => (
+  <Icono>
+    <path
+      d="M3.5 6l4.5 4.5L12.5 6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Icono>
+);
+
 /** Bocadillo de tebeo con su rabo: opinar sobre el juego. */
 export const IconoBocadillo = () => (
   <Icono>
@@ -90,14 +104,6 @@ export const IconoEnlace = () => (
       strokeWidth="1.8"
       strokeLinecap="round"
     />
-  </Icono>
-);
-
-/** Cabeza y hombros: ir a la ficha de un peleon. */
-export const IconoPeleon = () => (
-  <Icono>
-    <circle cx="8" cy="5" r="3" />
-    <path d="M2.5 14.2c0-3.1 2.5-5 5.5-5s5.5 1.9 5.5 5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5Z" />
   </Icono>
 );
 

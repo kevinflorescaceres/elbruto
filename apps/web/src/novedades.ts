@@ -64,6 +64,20 @@ export const NOVEDADES: readonly Novedad[] = [
         texto: 'Los números y los avisos de los golpes ya no se tapan entre ellos.',
       },
       {
+        tipo: 'cambio',
+        texto:
+          'El final de la pelea queda más simple: «Revancha» si perdiste, «Buscar pelea», y el resto en «Otros rivales».',
+      },
+      {
+        tipo: 'nuevo',
+        texto: 'Al final sale la cara de tu peleón, contenta o noqueada.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'Compartir la pelea ya no es un icono suelto: ahora se lee.',
+      },
+      { tipo: 'cambio', texto: '«Ir al final» muestra el resultado sin esperas.' },
+      {
         tipo: 'nuevo',
         sujeto: 'La competencia de ayer',
         texto:

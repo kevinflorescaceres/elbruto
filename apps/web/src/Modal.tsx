@@ -64,7 +64,6 @@ export function Modal({
   titulo,
   bajada,
   junto,
-  acciones,
   pie,
   children,
   foco = 'titulo',
@@ -77,8 +76,6 @@ export function Modal({
   bajada?: ReactNode;
   /** Junto al titulo pero fuera del h2 (no entra en el nombre del dialogo): un sello. */
   junto?: ReactNode;
-  /** Botones de icono antes de la equis: compartir, ir a otro sitio. 44 px cada uno. */
-  acciones?: ReactNode;
   /** Las acciones: un boton principal como mucho, y la secundaria. Fijo al pie. */
   pie?: ReactNode;
   children: ReactNode;
@@ -229,7 +226,6 @@ export function Modal({
             )}
           </div>
           <div className="modal-iconos">
-            {acciones}
             <button
               type="button"
               className="modal-icono modal-cerrar"

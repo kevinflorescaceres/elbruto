@@ -219,8 +219,21 @@ test('al acabar se sigue peleando desde el modal, también con solo la gratis', 
   const primera = page.url();
   const fin = page.locator('.fin-modal[open]');
   await page.getByRole('button', { name: 'Ir al final' }).click();
-  await expect(fin.getByText('Gratis hoy')).toBeVisible();
-  // Un solo principal: el de la gratis.
+  await expect(fin).toBeVisible();
+  // Si perdio, la revancha contra ese mismo. La gratis, plegada con los demas rivales.
+  const perdio = (await page.getByRole('dialog', { name: 'Perdiste' }).count()) > 0;
+  await expect(fin.getByRole('button', { name: /^Revancha contra / })).toHaveCount(perdio ? 1 : 0);
+  await expect(fin.getByText(/^Te quedan \d peleas y una gratis$/)).toBeVisible();
+  const deGratis = fin.getByRole('button', { name: /^Retar gratis a / });
+  await expect(deGratis).toBeHidden();
+  const otros = fin.getByRole('button', { name: 'Otros rivales' });
+  await otros.click();
+  await expect(otros).toHaveAttribute('aria-expanded', 'true');
+  await expect(deGratis).toBeInViewport();
+  // Al abrir, el modal se mueve: un doble toque en «Otros rivales» no puede caer en «Retar».
+  const [abre, reta] = [(await otros.boundingBox())!, (await deGratis.boundingBox())!];
+  expect(abre.x + abre.width).toBeLessThan(reta.x);
+  // Un solo principal, tambien con la lista abierta: la revancha o «Buscar pelea».
   await expect(fin.locator('.boton.principal')).toHaveCount(1);
   await expect(fin.getByRole('link', { name: 'Buscar pelea' })).toBeVisible();
 
@@ -228,8 +241,17 @@ test('al acabar se sigue peleando desde el modal, también con solo la gratis', 
   sinPeleas = true;
   await page.reload();
   await page.getByRole('button', { name: 'Ir al final' }).click();
-  await expect(fin.getByText('Te queda la gratis de hoy.')).toBeVisible();
+  await expect(fin.getByText('Te queda la gratis de hoy')).toBeVisible();
   await expect(fin.getByText('Por hoy se acabó.', { exact: false })).toHaveCount(0);
+
+  // Si no se puede pelear, se dice ahi mismo y se puede volver a intentar.
+  const pelear = `**/api/brutes/${slug}/fights`;
+  await page.route(pelear, (ruta) =>
+    ruta.request().method() === 'POST' ? ruta.fulfill({ status: 503, json: {} }) : ruta.fallback(),
+  );
+  await fin.getByRole('button', { name: /^Retar gratis a / }).click();
+  await expect(fin.getByRole('alert')).toBeInViewport();
+  await page.unroute(pelear);
 
   await fin.getByRole('button', { name: /^Retar gratis a / }).click();
   await expect(page).not.toHaveURL(primera);
@@ -237,4 +259,6 @@ test('al acabar se sigue peleando desde el modal, también con solo la gratis', 
   await page.getByRole('button', { name: 'Ir al final' }).click();
   await expect(fin).toBeVisible();
   await expect(fin.getByText('Gratis hoy')).toHaveCount(0);
+  // Puede quedar una peticion simulada a medias: que no falle por cerrarse la pagina.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

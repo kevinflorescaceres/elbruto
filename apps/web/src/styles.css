@@ -804,7 +804,7 @@ time {
 /* Al acabar se va la letra y queda el cartel vacio, del que nace el modal (`ESPERA_LETRA`). */
 .se-borra .es-cierre .cartel-combate-letra {
   opacity: 0;
-  transition: opacity 200ms 150ms ease-in;
+  transition: opacity 200ms 800ms ease-in;
 }
 
 /*
@@ -3877,12 +3877,22 @@ details.novedad-categoria[open] summary {
   max-width: none;
 }
 
+.fin-ytu .fin-enlaces {
+  margin-bottom: calc(-1 * var(--e-3));
+}
+
 .fin-ytu .escena-crear {
-  height: 150px;
+  height: 116px;
+  padding-block: var(--e-2);
 }
 
 .fin-ytu .escena-crear svg {
   height: 92px;
+}
+
+/* El nombre ya esta en su campo y en «Crear a X»: aqui el cartel no cabe. */
+.fin-ytu .escena-crear figcaption {
+  display: none;
 }
 
 /* El combate en texto, desplegado por la barra del reproductor justo debajo. */
@@ -4365,14 +4375,11 @@ details.novedad-categoria[open] summary {
 
 .escena-crear figure.fuera {
   opacity: 0;
+  pointer-events: none;
 }
 
-/* Dos nombres largos no caben uno al lado del otro: se cortan antes de pisarse. */
-.escena-crear figure:not(.elegida) .cartel {
-  box-sizing: border-box;
-  max-width: calc(2 * var(--separacion) - var(--e-1));
-  overflow: hidden;
-  text-overflow: ellipsis;
+.escena-crear figure:not(.elegida) {
+  cursor: pointer;
 }
 
 .escena-crear .sombra {
@@ -5618,8 +5625,8 @@ dialog {
 }
 
 /*
- * Los iconos de la cabecera (compartir, ir al rival, cerrar): 44 px de toque, metidos
- * en la esquina para no empujar el titulo.
+ * Los iconos de la cabecera (cerrar): 44 px de toque, metidos en la esquina para no
+ * empujar el titulo.
  */
 .modal-iconos {
   display: flex;
@@ -5643,17 +5650,17 @@ dialog {
   height: 20px;
 }
 
-/* «Enlace copiado.», a la izquierda del icono y sin mover nada; se va solo. */
-.icono-compartir {
+/* «Enlace copiado.», encima del enlace y sin mover nada; se va solo. */
+.enlace-compartir {
   position: relative;
 }
 
 .globo-aviso {
   position: absolute;
   z-index: 1;
-  top: 50%;
-  right: 100%;
-  transform: translateY(-50%);
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   padding: var(--e-1) var(--e-2);
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
@@ -5663,6 +5670,14 @@ dialog {
   font-weight: 700;
   width: max-content;
   max-width: 190px;
+}
+
+@media (max-width: 30rem), (max-height: 30rem) {
+  .globo-aviso {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
 }
 
 .globo-aviso.error {
@@ -5924,14 +5939,20 @@ dialog {
  */
 .fin-modal {
   --sale-hacia: -48px;
+  --medalla: 76px;
 
   width: min(600px, calc(100% - 2 * var(--e-4)));
+  /* Con el sitio de la medalla, que cuelga del canto y asoma por arriba. */
+  max-height: calc(100dvh - 2 * var(--e-4) - var(--medalla) / 2);
+  overflow: visible;
+  /* Opaco del todo, Chromium no pinta el lienzo de debajo y deja un rectangulo bajo el modal. */
+  opacity: 0.999;
 }
 
 .fin-modal .modal-cabecera {
   position: relative;
   justify-content: center;
-  padding: var(--e-8) var(--e-6) var(--e-6);
+  padding: calc(var(--medalla) / 2 + var(--e-3)) var(--e-6) var(--e-6);
   background: var(--papel-hondo);
   border-bottom: var(--borde) solid var(--tinta);
   text-align: center;
@@ -5945,6 +5966,36 @@ dialog {
   border: 24px solid transparent;
   border-image: var(--filete-cartel) 24;
   pointer-events: none;
+}
+
+/*
+ * La cara de quien da titulo al cartel, montada en el canto como el emblema del sitio
+ * (`.cartel-emblema`). Verde si gano y rojo si perdio, los colores del historial.
+ */
+.fin-medalla {
+  position: absolute;
+  top: calc(var(--medalla) / -2);
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+
+.fin-medalla .cara {
+  box-sizing: border-box;
+  width: var(--medalla);
+  height: var(--medalla);
+  border: var(--borde) solid var(--tinta);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pierde) 55%, var(--papel));
+}
+
+.fin-medalla.gano .cara {
+  background: color-mix(in srgb, var(--gana) 45%, var(--papel));
+}
+
+/* En el 2v2 son dos: se pisan un poco, como una pareja. */
+.fin-medalla .cara + .cara {
+  margin-left: calc(-1 * var(--e-3));
 }
 
 .fin-modal .modal-titulo-fila {
@@ -5975,14 +6026,10 @@ dialog {
   transform: rotate(45deg);
 }
 
-/* «Gana X» lleva nombres: un escalon menos que «Ganaste», y bajo los iconos. */
+/* «Gana X» lleva nombres: un escalon menos que «Ganaste». */
 .fin-ajeno .modal-titulo {
   max-width: 13.5em;
   font-size: var(--t-h1);
-}
-
-.fin-ajeno .modal-cabecera {
-  padding-top: 58px;
 }
 
 .fin-modal .modal-bajada {
@@ -6017,29 +6064,6 @@ dialog {
   display: none;
 }
 
-.fin-modal .modal-cuerpo:empty + .modal-pie {
-  border-top: 0;
-}
-
-/*
- * Con el telefono tumbado, el cartel y el pie no dejaban ver ni la experiencia: se desplaza el
- * modal entero, y el cartel se aprieta.
- */
-@media (max-height: 30rem) {
-  .fin-modal .modal-cuerpo {
-    flex: none;
-    overflow-y: visible;
-  }
-
-  .fin-modal .modal-cabecera {
-    padding-block: var(--e-5) var(--e-4);
-  }
-
-  .fin-modal .modal-titulo {
-    font-size: var(--t-h1);
-  }
-}
-
 .fin-linea {
   margin: var(--e-3) 0 0;
   color: var(--apagado);
@@ -6055,69 +6079,203 @@ dialog {
   gap: var(--e-3);
 }
 
-.fin-agotado:not(:first-child),
-.fin-modal .retos:not(:first-child) {
+.fin-agotado:not(:first-child) {
   margin-top: var(--e-4);
 }
 
-/*
- * Los tres botones, en la misma linea: por arriba, porque bajo el principal va el aviso de
- * peleas, y del mismo alto, porque unos son enlaces y otros botones.
- */
-.fin-modal .modal-pie {
-  align-items: flex-start;
+.fin-agotado .fin-linea {
+  text-wrap: balance;
 }
 
-.fin-modal .modal-pie .boton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/*
+ * El pie, igual en todos los anchos y sin mas cajas que los botones: lo que toca, cuantas peleas
+ * quedan con los demas rivales plegados, y los enlaces.
+ */
+.fin-modal .modal-pie {
+  flex-flow: column;
+  align-items: stretch;
+  gap: 0;
+  padding-block: 0 var(--e-3);
+  border-top: 0;
+}
+
+.fin-modal .modal-cuerpo:empty + .modal-pie {
+  padding-top: var(--e-5);
+}
+
+/* El titulo de lo que toca, cuando no se entiende solo. */
+.fin-nota {
+  margin: 0 0 var(--e-3);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-entrada);
+  font-weight: 800;
   line-height: 1.2;
 }
 
-/* La revancha y el principal, juntos a la derecha. El error, debajo y a lo ancho. */
-.fin-botones {
+.fin-accion {
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-3);
-  align-items: center;
-  justify-content: flex-end;
 }
 
-.fin-revancha-error {
+/* El principal es a veces un enlace, que no centra su texto como un boton. */
+.fin-modal .fin-accion .boton {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  line-height: 1.2;
+}
+
+.fin-modal .modal-pie > .retos {
+  margin-bottom: var(--e-3);
+}
+
+.fin-modal .error-pelea {
+  margin: 0;
+}
+
+.fin-accion .error-pelea {
   order: 1;
   flex-basis: 100%;
-  margin: 0;
 }
 
-/* El principal y, debajo, cuantas peleas quedan. */
-.fin-accion {
-  display: grid;
-  justify-items: end;
-  gap: var(--e-1);
-}
-
-.fin-bajo {
-  margin: 0;
-  color: var(--apagado);
-  font-size: var(--t-meta);
-}
-
-/* El medidor: lo que habia, en oro apagado; lo de esta pelea, en oro vivo, de --desde a --hasta. */
-.medidor-fin-rotulos,
-.medidor-fin-ganado {
+.fin-cuenta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--e-1) var(--e-4);
-  align-items: baseline;
+  gap: 0 var(--e-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--e-2);
+  font-size: var(--t-apoyo);
+}
+
+.fin-cuenta p {
+  margin: 0;
+  color: var(--tinta-suave);
+}
+
+.fin-cuenta .boton-texto {
+  gap: var(--e-1);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fin-cuenta .icono {
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.fin-cuenta [aria-expanded='true'] .icono {
+  transform: rotate(180deg);
+}
+
+/* Los demas rivales: una lista a secas. La cara y el nombre mandan; el motivo, debajo. */
+.retos.fin-rivales > ul {
+  border: 0;
+  background: none;
+}
+
+.fin-rivales .reto,
+.fin-rivales .reto + .reto {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: var(--e-1) 0;
+  border: 0;
+}
+
+.fin-rivales .reto-texto {
+  column-gap: 0;
+}
+
+.fin-rivales .reto .cara {
+  width: 44px;
+  height: 44px;
+}
+
+.fin-rivales .reto-texto > b {
+  order: -1;
+  margin: 0;
+}
+
+.fin-rivales .reto-motivo:not(.gratis) {
+  padding: 0;
+  background: none;
+  font-weight: 400;
+}
+
+.fin-rivales .reto-motivo:not(.gratis)::after {
+  content: ' · ';
+  white-space: pre;
+}
+
+.fin-rivales .reto-motivo.gratis {
+  margin-right: var(--e-2);
+}
+
+/* Un paso por debajo de los de arriba: sin caja. */
+.fin-rivales .reto .boton {
+  width: auto;
+  min-width: 76px;
+  padding: 0;
+  text-align: right;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.fin-rivales .reto .boton:is(:hover, :active):not(:disabled) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .fin-rivales .reto .boton:hover:not(:disabled) {
+    color: var(--acento);
+  }
+}
+
+/* Lo que se hace con la pelea ya vista: enlaces, para no competir con lo que toca. */
+.fin-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-5);
+  align-items: center;
   justify-content: space-between;
 }
 
-.medidor-fin-rotulos {
-  margin-bottom: var(--e-2);
+.fin-modal .modal-pie > .fin-enlaces {
+  margin: 0;
+}
+
+.fin-enlaces .boton-texto {
+  gap: var(--e-2);
+  color: var(--tinta-suave);
+  font-size: var(--t-apoyo);
+}
+
+.fin-enlaces .icono {
+  flex: none;
+}
+
+/* El medidor: lo que habia, en oro apagado; lo de esta pelea, en oro vivo, de --desde a --hasta. */
+.medidor-fin {
+  display: grid;
+  grid-template: 'total nivel' 'barra barra' 'falta falta' 'cartel cartel' / minmax(0, 1fr) auto;
+  gap: 0 var(--e-4);
+  align-items: center;
+}
+
+.medidor-fin > p {
+  margin: 0;
 }
 
 .medidor-fin-nivel {
+  grid-area: nivel;
   display: inline-flex;
   gap: var(--e-2);
   align-items: baseline;
@@ -6133,6 +6291,8 @@ dialog {
 
 .medidor-fin-barra {
   position: relative;
+  grid-area: barra;
+  margin-block: var(--e-2);
   height: var(--e-5);
   border: var(--borde) solid var(--tinta);
   border-radius: var(--radio);
@@ -6157,23 +6317,23 @@ dialog {
   transform-origin: left center;
 }
 
-.medidor-fin-ganado {
-  margin: var(--e-2) 0 0;
+.medidor-fin-falta {
+  grid-area: falta;
   color: var(--apagado);
   font-size: var(--t-apoyo);
 }
 
-.medidor-fin-ganado strong {
-  color: var(--madera);
-  font-size: var(--t-entrada);
-}
-
-/* Lo ganado y su punto de mas, juntos: lo que falta para el nivel va despues, nunca en medio. */
 .medidor-fin-total {
+  grid-area: total;
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--e-2);
   align-items: baseline;
+}
+
+.medidor-fin-total strong {
+  color: var(--madera);
+  font-size: var(--t-entrada);
 }
 
 /* El punto de mas por el rival del dia, a la misma altura y tamaño que lo ganado. */
@@ -6265,6 +6425,7 @@ dialog {
 }
 
 .fin-nivel {
+  grid-area: cartel;
   display: grid;
   justify-items: center;
   gap: var(--e-2);
@@ -6285,9 +6446,9 @@ dialog {
 }
 
 @media (max-width: 47.99rem) {
-  /* Los iconos, en su fila encima: en la esquina pisaban el titulo. */
   .fin-modal .modal-cabecera {
-    padding: 58px var(--e-5) var(--e-5);
+    padding-inline: var(--e-5);
+    padding-bottom: var(--e-5);
   }
 
   .fin-ajeno .modal-titulo {
@@ -6298,41 +6459,224 @@ dialog {
     padding-top: var(--e-4);
   }
 
-  /* En columna y a todo lo ancho: el principal abajo, a mano del pulgar. */
-  .fin-modal .modal-pie {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .fin-modal .modal-pie > * {
-    margin-left: 0;
-  }
-
+  /* En columna, con la accion a mano del pulgar. */
   .fin-accion {
-    justify-items: stretch;
-    text-align: center;
-  }
-
-  .fin-botones {
     flex-direction: column;
     gap: var(--e-2);
-    align-items: stretch;
   }
 
-  /* El principal es a veces un enlace, que no centra su texto como un boton. */
-  .fin-modal .modal-pie .boton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
+  .fin-modal .fin-accion .boton {
+    flex: none;
+  }
+}
+
+/* Con el formulario de crear, en escritorio: ancho, para sus dos columnas. */
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .fin-ancho {
+    width: min(940px, calc(100% - 2 * var(--e-4)));
+  }
+
+  .fin-ancho .modal-bajada {
+    max-width: none;
+  }
+}
+
+/* «¿Y tu?» a dos columnas: las figuras a un lado, grandes, y el formulario al otro. */
+@media (min-width: 48rem) {
+  .fin-ytu .crear-aqui {
+    display: grid;
+    grid-template: 'aviso formulario' auto 'escena formulario' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--e-6);
+  }
+
+  .fin-ytu .crear-aqui > .crear {
+    grid-area: formulario;
+  }
+
+  .fin-ytu .crear-aqui > .escena-crear {
+    height: auto;
+    margin-bottom: 0;
+  }
+
+  .fin-ytu .crear-aqui > .escena-crear svg {
+    height: clamp(88px, 36vh, 168px);
   }
 }
 
 /*
- * La secuencia. Sobre el lienzo cae el cartel («Gana X») mientras el ganador celebra. Se le
- * va la letra (`.se-borra`) y en el acto crece hasta ser la cabecera entera (`fin-estreno`),
- * con solo el titulo; luego llegan la frase, el resto del modal y, al final, los enlaces.
- * Solo sube si no cabe debajo. Al reabrir con «Resultado» el modal cae entero, sin espera.
+ * Con el telefono tumbado, el cartel a la izquierda y lo demas a la derecha: caben los dos sin
+ * desplazar, y la equis no se va con el texto. Si aun asi no caben, `data-justo` (mas abajo).
+ */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .fin-modal:not([data-justo]) {
+    width: min(780px, calc(100% - 2 * var(--e-3)));
+    max-height: calc(100dvh - 2 * var(--e-2));
+  }
+
+  .fin-modal[open]:not([data-justo]) {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  /* Sin `position`: la equis se coloca respecto al modal entero y queda fija en su esquina. */
+  .fin-modal:not([data-justo]) .modal-cabecera {
+    position: static;
+    align-items: stretch;
+    grid-row: 1 / -1;
+    padding: 0;
+    border-right: var(--borde) solid var(--tinta);
+    border-bottom: 0;
+  }
+
+  .fin-modal:not([data-justo]) .modal-cabecera::before {
+    content: none;
+  }
+
+  .fin-modal:not([data-justo]) .modal-titulos {
+    position: relative;
+    display: grid;
+    align-content: safe center;
+    padding: var(--e-5);
+  }
+
+  .fin-modal:not([data-justo]) .modal-titulos::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 24px solid transparent;
+    border-image: var(--filete-cartel) 24;
+    pointer-events: none;
+  }
+
+  .fin-modal:not([data-justo]) .fin-medalla {
+    position: static;
+    order: -1;
+    justify-content: center;
+    transform: none;
+  }
+
+  .fin-modal:not([data-justo]) .modal-titulo {
+    font-size: var(--t-h1);
+  }
+
+  .fin-ajeno:not([data-justo]) .modal-titulo {
+    font-size: var(--t-h2);
+  }
+
+  .fin-modal:not([data-justo]) .modal-bajada {
+    font-size: var(--t-cuerpo);
+  }
+
+  .fin-modal:not([data-justo]) .modal-iconos {
+    top: var(--e-1);
+    right: var(--e-1);
+  }
+
+  /* El hueco de la derecha es de la equis. */
+  .fin-modal:not([data-justo]) .modal-cuerpo {
+    grid-column: 2;
+    padding: var(--e-4) calc(var(--toque) + var(--e-2)) var(--e-3) var(--e-5);
+  }
+
+  .fin-modal:not([data-justo]) .modal-pie {
+    grid-column: 2;
+    padding: 0 var(--e-5) var(--e-1);
+  }
+
+  /* Sin nada que leer, el pie se queda con la columna entera, y deja su esquina a la equis. */
+  .fin-modal:not([data-justo]) .modal-cuerpo:empty + .modal-pie {
+    grid-row: 1 / -1;
+    justify-content: center;
+    padding-right: calc(var(--toque) + var(--e-2));
+  }
+
+  .fin-accion {
+    flex-direction: row;
+  }
+
+  .fin-modal .fin-accion .boton {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+
+  .fin-cuenta {
+    margin-top: 0;
+  }
+
+  /* Con la lista abierta falta alto: ceden los enlaces («Ver otra vez» esta tambien en la barra). */
+  .fin-modal:not([data-justo]) .modal-pie:has([aria-expanded='true']) {
+    padding-top: var(--e-2);
+    border-top: 1px solid var(--papel-hondo);
+  }
+
+  .fin-modal:not([data-justo]) .modal-pie:has([aria-expanded='true']) > .fin-enlaces {
+    display: none;
+  }
+
+  /* Y las lineas que quedarian cortadas por la mitad. */
+  .fin-modal:not([data-justo]):has(.fin-cuenta [aria-expanded='true']) .fin-linea,
+  .fin-modal:not([data-justo]):has(.fin-otros .error-pelea) .medidor-fin-falta {
+    display: none;
+  }
+
+  .fin-rivales .reto,
+  .fin-rivales .reto + .reto {
+    padding-block: 0;
+  }
+
+  .fin-ancho[open]:not([data-justo]) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+    width: min(900px, calc(100% - 2 * var(--e-3)));
+  }
+}
+
+/* Tumbado, sin los iconos: asi los dos enlaces comparten linea si hay sitio. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .fin-enlaces .icono {
+    display: none;
+  }
+}
+
+/*
+ * No cabe todo (telefono chico, ventana baja, letra ampliada): se desplaza el modal entero, con la
+ * cara dentro. Lo mide `colgarDelCartel` (FinCombate.tsx): ningun ancho ni alto fijo lo acierta.
+ */
+.fin-modal[data-justo] {
+  --medalla: 60px;
+
+  max-height: calc(100dvh - 2 * var(--e-2));
+  overflow: auto;
+}
+
+.fin-modal[data-justo] .modal-cabecera {
+  padding-top: var(--e-4);
+}
+
+.fin-modal[data-justo] .fin-medalla {
+  position: static;
+  order: -1;
+  transform: none;
+}
+
+.fin-modal[data-justo] .modal-cuerpo {
+  flex: none;
+  overflow-y: visible;
+}
+
+.fin-modal[data-justo] .escena-crear {
+  height: 88px;
+}
+
+.fin-modal[data-justo] .escena-crear svg {
+  height: 64px;
+}
+
+/*
+ * La secuencia, solo si se vio la pelea hasta el final. Sobre el lienzo cae el cartel («Gana X»)
+ * y se queda mientras el ganador celebra. Se le va la letra (`.se-borra`) y en el acto crece hasta
+ * ser la cabecera entera (`fin-estreno`), con solo el titulo; luego asoma la cara, y llegan la
+ * frase y el resto del modal. Solo sube si no cabe debajo. Con «Ir al final» y al reabrir con
+ * «Resultado» el modal cae entero, sin espera.
  * Luego, si sube de nivel: la barra se llena, un destello la recorre, saltan chispas, el
  * nivel rueda, cae su cartel y late el boton principal. Sin movimiento, todo en su sitio.
  */
@@ -6343,7 +6687,7 @@ dialog {
   }
 
   .fin-estreno {
-    --espera: 1700ms;
+    --espera: 750ms;
     --entrada:
       fin-nace-del-cartel 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards,
       fin-despliega 520ms var(--espera) cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -6351,18 +6695,30 @@ dialog {
     transform-origin: 0 0;
   }
 
-  /* Por orden: el titulo, la frase, el resto del modal (`--espera`) y, al final, los enlaces. */
+  /* Tumbado, el cartel es una columna y no la cabecera de arriba: cae entero. */
+  @media (max-height: 30rem) and (min-width: 36rem) {
+    .fin-estreno {
+      --espera: 0ms;
+      --entrada: fin-cae 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+  }
+
+  /* Por orden: el titulo, la cara, la frase y el resto del modal (`--espera`). */
   .fin-estreno .modal-titulo {
     animation: modal-velo 250ms 180ms ease-out backwards;
   }
 
+  .fin-estreno .fin-medalla .cara {
+    animation: fin-asoma 420ms 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
   .fin-estreno .modal-bajada,
   .fin-estreno .modal-cabecera .sello-racha {
-    animation: modal-velo 350ms 900ms ease-out backwards;
+    animation: modal-velo 350ms 450ms ease-out backwards;
   }
 
   .fin-estreno .modal-iconos {
-    animation: modal-velo 600ms calc(var(--espera) + 600ms) ease-out backwards;
+    animation: modal-velo 300ms var(--espera) ease-out backwards;
   }
 
   /* Con el teclado se puede llegar antes: que no haya un foco invisible. */
@@ -6414,15 +6770,22 @@ dialog {
   }
 }
 
-/* El borde de arriba, los lados y la sombra quedan fuera del recorte; por abajo, la cabecera. */
+/* La medalla, los lados y la sombra quedan fuera del recorte; por abajo, la cabecera. */
 @keyframes fin-despliega {
   from {
     opacity: 0.999;
-    clip-path: inset(-12px -12px calc(100% - var(--alto-cabecera, 100%) - var(--borde)) -12px);
+    clip-path: inset(-48px -12px calc(100% - var(--alto-cabecera, 100%) - var(--borde)) -12px);
   }
 
   to {
-    clip-path: inset(-12px);
+    clip-path: inset(-48px -12px -12px);
+  }
+}
+
+@keyframes fin-asoma {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.7);
   }
 }
 
@@ -9405,6 +9768,23 @@ button.elegir-peleon-opcion[aria-current='true'] {
   padding-inline: var(--e-1);
 }
 
+/* En un telefono chico, el sitio es para el nombre: partido por la mitad no se lee. */
+@media (max-width: 22rem) {
+  .reto {
+    grid-template-columns: minmax(0, 1fr) 4.75rem;
+    gap: var(--e-2);
+  }
+
+  .reto-rival {
+    gap: var(--e-2);
+  }
+
+  .reto .cara {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .reto-texto {
   flex: 1;
   min-width: 0;
@@ -9430,7 +9810,7 @@ button.elegir-peleon-opcion[aria-current='true'] {
   background: var(--papel-hondo);
   font-size: var(--t-meta);
   font-weight: 700;
-  line-height: 20px;
+  line-height: calc(20 / 14);
 }
 
 .reto-nivel {

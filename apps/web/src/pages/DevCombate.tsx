@@ -19,7 +19,7 @@ import {
   xpForLevel,
   type Brute,
 } from '@camorra/engine';
-import type { DuoReplay, FightReplay } from '@camorra/shared';
+import type { DuoReplay, FightReplay, Recomendada } from '@camorra/shared';
 import { VistaCombate } from './Fight.js';
 import type { ResultadoReciente } from '../FinCombate.js';
 import { useQueryClient } from '@tanstack/react-query';
@@ -132,12 +132,41 @@ export function DevCombatePage() {
 }
 
 /**
- * `?dueno=sube|gano|perdio|agotado|visita`: el final como lo ve el dueño de uno de
- * los dos (o alguien sin peleon), sin servidor. Siembra la cache de `me` y de la
- * ficha con lo que devolveria la API justo despues de pelear.
+ * `?dueno=sube|gano|perdio|rival|gratis|agotado|vieja|visita|ajena`: el final como lo ve el dueño
+ * de uno de los dos, al acabar o mirando una pelea de otro dia (`vieja`), alguien sin peleon
+ * (`visita`) o alguien con uno que no peleo aqui (`ajena`), sin servidor. Siembra la cache de `me`, de la ficha y de las recomendadas con lo que devolveria la
+ * API justo despues de pelear.
  */
-type Dueno = 'sube' | 'gano' | 'perdio' | 'rival' | 'agotado' | 'visita';
-const DUENOS: readonly Dueno[] = ['sube', 'gano', 'perdio', 'rival', 'agotado', 'visita'];
+const DUENOS = [
+  'sube',
+  'gano',
+  'perdio',
+  'rival',
+  'gratis',
+  'agotado',
+  'vieja',
+  'visita',
+  'ajena',
+] as const;
+type Dueno = (typeof DUENOS)[number];
+
+/** Las que elegiria el motor en cada caso: la gratis, la revancha y quien va por encima. */
+function recomendadasDePrueba(dueno: Dueno, contrario: FightReplay['snapshotA']): Recomendada[] {
+  const otro = (nombre: string) =>
+    perfil(growTo(createBrute(nombre), contrario.level, mulberry32(nombre.length)));
+  const gratis: Recomendada = { motivo: 'gratis', rival: otro('Ceferino Trapo'), puesto: null };
+  // La del combate no viene: la excluye el modal, que ya la ofrece.
+  const revancha: Recomendada = {
+    motivo: 'revancha',
+    rival: otro('Lola del Puerto'),
+    puesto: null,
+  };
+  const puesto: Recomendada = { motivo: 'puesto', rival: otro('Jacinta Malaspulgas'), puesto: 3 };
+  if (dueno === 'gano') return [gratis, revancha, puesto];
+  if (dueno === 'perdio') return [gratis, revancha, puesto];
+  if (dueno === 'rival') return [revancha, puesto];
+  return dueno === 'gratis' ? [gratis] : [];
+}
 
 function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente | undefined {
   const cliente = useQueryClient();
@@ -148,9 +177,14 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
       cliente.setQueryData(['me'], { brutes: [], account: null, dias });
       return undefined;
     }
+    if (dueno === 'ajena') {
+      const suyo = { ...perfil(createBrute('Matías Puñetas')), isBot: false, fightsLeftToday: 3 };
+      cliente.setQueryData(['me'], { brutes: [suyo], account: null, dias });
+      return undefined;
+    }
     // 'rival': perdio la gratis contra el rival del dia, que da 1 de mas.
     const extra = dueno === 'rival' ? 1 : 0;
-    const gana = dueno !== 'perdio' && dueno !== 'rival';
+    const gana = dueno !== 'perdio' && dueno !== 'rival' && dueno !== 'vieja';
     const lado = replay.winner === (gana ? 'A' : 'B') ? 'A' : 'B';
     const snap = lado === 'A' ? replay.snapshotA : replay.snapshotB;
     const sube = dueno === 'sube';
@@ -163,15 +197,22 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
       xpToNextLevel: xpForLevel(level),
       isBot: false,
       pendingLevelUp: sube,
-      fightsLeftToday: dueno === 'agotado' || sube ? 0 : dueno === 'perdio' ? 2 : 3,
+      fightsLeftToday:
+        dueno === 'agotado' || dueno === 'gratis' || sube ? 0 : dueno === 'perdio' ? 2 : 3,
       nextResetAt: new Date(Date.now() + 6 * 3600_000 + 12 * 60_000).toISOString(),
     };
     cliente.setQueryData(['me'], { brutes: [mio], account: null, dias });
     cliente.setQueryData(['brute', mio.slug], mio);
+    const pierde = dueno === 'perdio' || dueno === 'rival';
+    const contrario = lado === 'A' ? replay.snapshotB : replay.snapshotA;
+    cliente.setQueryData(['recomendadas', mio.slug, pierde ? [contrario.slug] : []], {
+      recomendadas: recomendadasDePrueba(dueno, contrario),
+    });
     // La racha: 4 seguidas al ganar y subir, 5 al ganar, cortada de 5 al perder.
     const antes = sube || dueno === 'agotado' ? 3 : 4;
     replay.rachas =
       lado === 'A' ? { ...replay.rachas, antesA: antes } : { ...replay.rachas, antesB: antes };
+    if (dueno === 'vieja') return undefined;
     return {
       slug: mio.slug,
       won: gana,

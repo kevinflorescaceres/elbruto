@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { BruteProfile, Rankings } from '@camorra/shared';
+import type { BruteProfile, Rankings, Recomendada } from '@camorra/shared';
 import {
   peleonDeHoy,
   razonDeHoy,
+  retosDelFinal,
   cifrasDeHoy,
   etiquetaPropia,
   esperaDeRenovar,
@@ -10,6 +11,7 @@ import {
   textoMiTramo,
   textoMotivo,
   textoPodio,
+  textoQuedan,
   textoRacha,
   textoSelector,
   textoTramo,
@@ -254,6 +256,36 @@ describe('cifrasDeHoy', () => {
       'batacazo',
     ]);
     expect(cifras(0, 0, 0, 0)).toEqual([]);
+  });
+});
+
+describe('los rivales al acabar un combate', () => {
+  const r = (motivo: Recomendada['motivo'], slug: string): Recomendada => ({
+    motivo,
+    rival: p(slug),
+    puesto: null,
+  });
+  const lista = [r('gratis', 'g'), r('revancha', 'x'), r('puesto', 'y')];
+  const salen = (quedan: number, conRevancha?: string) =>
+    retosDelFinal(lista, quedan, conRevancha).map((r) => r.rival.slug);
+
+  it('con peleas, las del motor menos quien ya tiene su «Revancha»', () => {
+    expect(salen(3)).toEqual(['g', 'x', 'y']);
+    expect(salen(3, 'z')).toEqual(['g', 'x', 'y']);
+    expect(salen(3, 'x')).toEqual(['g', 'y']);
+  });
+
+  it('sin peleas solo queda la gratis, aunque la lista sea de antes', () => {
+    expect(salen(0)).toEqual(['g']);
+    expect(retosDelFinal(lista.slice(1), 0)).toEqual([]);
+  });
+
+  it('dice cuantas quedan, y la gratis aparte', () => {
+    expect(textoQuedan(3, false)).toBe('Te quedan 3 peleas hoy');
+    expect(textoQuedan(1, false)).toBe('Te queda 1 pelea hoy');
+    expect(textoQuedan(3, true)).toBe('Te quedan 3 peleas y una gratis');
+    expect(textoQuedan(1, true)).toBe('Te queda 1 pelea y una gratis');
+    expect(textoQuedan(0, true)).toBe('Te queda la gratis de hoy');
   });
 });
 
