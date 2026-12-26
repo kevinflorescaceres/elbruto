@@ -27,7 +27,7 @@ import { SIZE } from './pixiScene.js';
 import { EN_VERTICAL, ENCUADRE, type Formacion } from './escala.js';
 import { ajustarResolucion, ajustarVelocidad, buildTimeline } from './timeline.js';
 import { montarCarteles } from './carteles.js';
-import { EscenaCombate, pintarHilo, type Lectura } from './EscenaCombate.js';
+import { avanzarHilo, EscenaCombate, pintarHilo, type Lectura } from './EscenaCombate.js';
 import { guardarVelocidad, leerVelocidad, siguienteVelocidad } from './velocidad.js';
 import type { Final } from './FinCombate.js';
 import { SinEscena } from './SinEscena.js';
@@ -42,6 +42,13 @@ import { enElSitio, ESCENARIOS, escenarioDe } from './art/escenarios.js';
 const AMPLIACION_MAXIMA = 2;
 
 /**
+ * Densidad de pantalla hasta la que se dibuja. Muchos telefonos tienen 3, y ahi son un 30 %
+ * menos de pixeles por fotograma con el trazo casi igual de limpio. A 2 iba el doble de rapido
+ * que a 3, pero se veia mas blando.
+ */
+const DENSIDAD_MAXIMA = 2.5;
+
+/**
  * Pixeles de verdad por pixel de escena. El lienzo se dibuja a SIZE y `cover` lo
  * escala para llenar su hueco: en un movil lo encoge a la mitad, y dibujarlo a
  * la densidad entera de la pantalla era pintar cuatro veces los pixeles que se
@@ -50,11 +57,21 @@ const AMPLIACION_MAXIMA = 2;
 function resolucion(contenedor: HTMLElement, alto: number, rebaja = 1): number {
   const { width, height } = contenedor.getBoundingClientRect();
   const escala = Math.max(width / SIZE.width, height / alto);
-  const densidad = window.devicePixelRatio || 1;
+  const densidad = Math.min(DENSIDAD_MAXIMA, window.devicePixelRatio || 1);
   const plena = escala > 0 ? densidad * Math.min(AMPLIACION_MAXIMA, escala) : densidad;
   // La rebaja del vigia de ritmo nunca deja el lienzo por debajo de 0.75: mas
   // blando que eso, los trazos finos se deshacen.
   return Math.min(plena, Math.max(RESOLUCION_MINIMA, plena * rebaja));
+}
+
+/**
+ * Lo que se ve de la escena a lo ancho, en unidades suyas. En un movil en vertical son 512 de
+ * 1440: el lienzo mide solo eso, y no se pinta lo que `cover` recortaria. Dibujarla entera eran
+ * tres veces los pixeles que se ven.
+ */
+function anchoVisible(contenedor: HTMLElement, alto: number): number {
+  const { width, height } = contenedor.getBoundingClientRect();
+  return height > 0 ? Math.min(SIZE.width, Math.ceil((alto * width) / height)) : SIZE.width;
 }
 
 /** En un telefono en vertical, los bichos delante; con cuatro peleones no caben asi. */
@@ -232,7 +249,7 @@ export function FightPlayer({
         const aplicacion = new Application();
         let formacion = formacionDe(replay);
         await aplicacion.init({
-          width: SIZE.width,
+          width: anchoVisible(contenedor, ENCUADRE[formacion].alto),
           height: ENCUADRE[formacion].alto,
           background: aEntero(LIENZO.fondo),
           antialias: true,
@@ -248,22 +265,32 @@ export function FightPlayer({
         }
 
         app.current = aplicacion;
-        // El lienzo llena la ventana; `cover` recorta por los LADOS cuando la
-        // pantalla es mas estrecha que la escena. Nunca por arriba: ahi estan
-        // el marcador y las cabezas.
+        // El lienzo llena la ventana. Si es mas estrecha que la escena, se pierden los LADOS
+        // (`encuadrar`), nunca lo de arriba: ahi estan el marcador y las cabezas.
         aplicacion.canvas.style.width = '100%';
         aplicacion.canvas.style.height = '100%';
         aplicacion.canvas.style.objectFit = 'cover';
         contenedor.appendChild(aplicacion.canvas);
         // En un movil flojo, si el ritmo no da, se dibuja a menos resolucion.
         const ritmo = vigiaDeRitmo();
+        // El lienzo, al ancho que se ve, con el centro de la escena en su centro.
+        const encuadrar = (nueva: number): void => {
+          const { alto } = ENCUADRE[formacion];
+          const ancho = anchoVisible(contenedor, alto);
+          aplicacion.renderer.resize(ancho, alto, nueva);
+          aplicacion.stage.x = (ancho - SIZE.width) / 2;
+        };
+        encuadrar(aplicacion.renderer.resolution);
         const redimensionar = (): void => {
           const { alto } = ENCUADRE[formacion];
           const nueva = resolucion(contenedor, alto, ritmo.rebaja);
-          if (Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
-            aplicacion.renderer.resize(SIZE.width, alto, nueva);
+          const otroAncho = anchoVisible(contenedor, alto) !== aplicacion.screen.width;
+          if (otroAncho || Math.abs(nueva - aplicacion.renderer.resolution) > 0.05) {
+            encuadrar(nueva);
             // El fondo va en una textura a la resolucion de antes: se veria blando.
-            if (timeline.current !== null) ajustarResolucion(timeline.current, nueva);
+            if (timeline.current !== null) {
+              ajustarResolucion(timeline.current, nueva, aplicacion.screen.width);
+            }
             // Parado, nadie volveria a pintarlo a la medida nueva.
             if (!aplicacion.ticker.started) aplicacion.render();
           }
@@ -284,6 +311,7 @@ export function FightPlayer({
           const tl = buildTimeline(aplicacion.stage, escena, setPie, barras.current, {
             menosMovimiento: sinMovimiento,
             resolucion: aplicacion.renderer.resolution,
+            ancho: aplicacion.screen.width,
             carteles: capa,
           });
           // Al acabar solo, el boton seguia diciendo "Pausa" sin nada que pausar.
@@ -292,7 +320,7 @@ export function FightPlayer({
             setTerminado(true);
           });
           tl.eventCallback('onUpdate', () => {
-            pintarHilo(hilo.current, tl.time(), tl.duration());
+            avanzarHilo(hilo.current, tl.time(), tl.duration());
             // Repinta solo al cambiar de turno, no en cada fotograma.
             setTurno(turnoEn(escena.inicios, tl.time()));
           });
@@ -321,7 +349,7 @@ export function FightPlayer({
           capa.replaceChildren();
           const { alto } = ENCUADRE[formacion];
           const nueva = resolucion(contenedor, alto, ritmo.rebaja);
-          aplicacion.renderer.resize(SIZE.width, alto, nueva);
+          encuadrar(nueva);
           const { tl: otra } = montar();
           ajustarVelocidad(otra, velocidad);
           // Callada: los avisos de por medio (el pie, el final) ya se dieron.

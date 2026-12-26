@@ -371,6 +371,28 @@ group('buildTimeline', () => {
     expect(decorado?.renderGroup?.textureNeedsUpdate).toBe(true);
   });
 
+  it('del decorado solo se guarda lo que se ve, con margen para el temblor', () => {
+    const tl = buildTimeline(
+      new Container(),
+      planFight(fight(1), 'delante'),
+      () => undefined,
+      { A: null, B: null },
+      { resolucion: 1, ancho: 512 },
+    );
+    const decorado = decorados.at(-1);
+    // Con algo dentro, como el de verdad: Pixi se guarda los limites de lo que no cambia.
+    decorado?.addChild(new Container());
+    const caja = () => decorado?.getLocalBounds();
+    ajustarResolucion(tl, 1, 500);
+    // Lo mas que se mueve el mundo es 9 (`temblor`), y el fondo va agrandado 1.03.
+    expect(((caja()?.width ?? 0) / 2) * 1.03).toBeGreaterThan(500 / 2 + 9);
+    expect(caja()?.width).toBeLessThan(600);
+
+    // Al girar o ensanchar la ventana se ve mas, y no puede faltar fondo.
+    ajustarResolucion(tl, 1, SIZE.width);
+    expect(caja()?.width).toBe(SIZE.width);
+  });
+
   it('en 2v2, los caidos no acaban uno encima del otro ni con el ganador encima', () => {
     // Lo que mide tumbado, de la coronilla a las botas (`TUMBADO` en timeline.ts).
     const largo = 115 * ESCALA_ACTOR;

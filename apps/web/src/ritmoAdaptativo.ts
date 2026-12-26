@@ -16,8 +16,10 @@ export interface OpcionesRitmo {
   escalon: number;
   /** La rebaja mas honda: de aqui no se baja aunque siga lento. */
   suelo: number;
-  /** Un fotograma mas largo que esto es una pausa (pestana oculta, montaje), no ritmo. */
+  /** Un fotograma mas largo que esto puede ser una pausa (pestana oculta, montaje). */
   hueco: number;
+  /** Lo es si ademas tarda tantas veces mas que los de antes; si no, el equipo va asi de lento. */
+  salto: number;
 }
 
 export const RITMO: OpcionesRitmo = {
@@ -26,6 +28,7 @@ export const RITMO: OpcionesRitmo = {
   escalon: 0.75,
   suelo: 0.5,
   hueco: 250,
+  salto: 3,
 };
 
 export interface VigiaDeRitmo {
@@ -39,13 +42,17 @@ export function vigiaDeRitmo(opciones: OpcionesRitmo = RITMO): VigiaDeRitmo {
   let rebaja = 1;
   let tiempo = 0;
   let fotogramas = 0;
+  // Los dos ultimos, el mas viejo primero. Al empezar no hay con que comparar: lo largo es montaje.
+  let previos: [number, number] = [0, 0];
   return {
     get rebaja() {
       return rebaja;
     },
     fotograma(ms) {
+      const pausa = ms > opciones.hueco && ms > opciones.salto * Math.min(...previos);
+      previos = [previos[1], ms];
       // Tras una pausa la ventana empieza de cero: lo de antes no dice nada.
-      if (ms > opciones.hueco) {
+      if (pausa) {
         tiempo = 0;
         fotogramas = 0;
         return null;
