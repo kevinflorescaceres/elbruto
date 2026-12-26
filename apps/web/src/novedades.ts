@@ -70,6 +70,15 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'arreglo',
         texto: 'La flecha de arriba en una pelea te lleva a tu peleón, no siempre al primero.',
       },
+      {
+        tipo: 'arreglo',
+        texto:
+          'Si los dos peleones traen el mismo bicho, la pelea en texto dice de quién es cada uno.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'La pelea en texto es mucho más corta: ahora cada línea es un turno.',
+      },
     ],
   },
   {

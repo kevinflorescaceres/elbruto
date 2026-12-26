@@ -1005,6 +1005,8 @@ time {
 }
 
 .hilo input:disabled {
+  --linea: transparent;
+
   cursor: default;
   opacity: 1;
 }
@@ -2304,7 +2306,7 @@ th {
 
 .transcripcion {
   margin: 0;
-  padding: 0 0 0 var(--e-6);
+  padding: 0;
 }
 
 /* Texto a la izquierda, la vida de los dos alineada a la derecha. */
@@ -2312,7 +2314,11 @@ th {
   display: flex;
   justify-content: space-between;
   gap: var(--e-3);
-  padding: 2px 0;
+  padding: var(--e-1) 0;
+}
+
+.transcripcion li + li {
+  border-top: 1px solid var(--linea);
 }
 
 .transcripcion-vida {
