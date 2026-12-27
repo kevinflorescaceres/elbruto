@@ -48,7 +48,8 @@ import type {
 // punto o dos, donde quiera su dueno. La vida sube mas a mas nivel, y con ella lo que da cada
 // punto de aguante: peleas mas largas. La patada de la Zancadilla pega el doble.
 // Las manas tienen cupo: 3, 4 desde el nivel 25 y 5 desde el 50.
-export const ENGINE_VERSION = 9;
+// 10: en su primer turno nadie cambia ni lanza el arma de mano con la que empieza.
+export const ENGINE_VERSION = 10;
 
 const MAX_TURNS = 500;
 
@@ -230,6 +231,7 @@ function buildFighter(brute: Brute, side: Side, id: string): Combatant {
     weapons,
     weapon: FISTS,
     aPunos: false,
+    estrenado: false,
     manejo: {
       // Al azar y no «la mejor»: con ella, el 98% de las peleas abria con la misma.
       partida: brute.manejo?.partida ?? MANEJO_INICIAL.partida,
@@ -262,6 +264,7 @@ function buildPet(petId: string, side: Side, dueno: string, index: number): Comb
     weapons: [],
     weapon,
     aPunos: false,
+    estrenado: false,
     manejo: { partida: 'mejor', rotacion: 'nunca', punos: false },
     municion: {},
     armor: 0,
@@ -809,8 +812,9 @@ const sinArma = (c: Combatant): boolean => c.weapon.id === FISTS.id && !c.aPunos
  * (si no, se iria a punos sin haberlo elegido) y nunca con «No la suelta». Una
  * arrojadiza, siempre: es su forma de atacar.
  */
-function pesoDeLanzar({ weapon, weapons, manejo }: Combatant): number {
+function pesoDeLanzar({ weapon, weapons, manejo }: Combatant, primerTurno: boolean): number {
   if (soloSeLanza(weapon)) return weapon.throwWeight;
+  if (primerTurno) return 0;
   if (weapons.length < 2 || manejo.rotacion === 'nunca') return 0;
   return weapon.throwWeight;
 }
@@ -818,7 +822,12 @@ function pesoDeLanzar({ weapon, weapons, manejo }: Combatant): number {
 function act(state: State, actor: Combatant): void {
   if (actor.isPet) return attack(state, actor);
 
-  const pesoSacar = sinArma(actor) ? PESO_REPONER : PESO_ROTAR[actor.manejo.rotacion];
+  // El primer turno es para el arma con la que empieza (motor 10): ni la cambia ni la
+  // lanza. Si ya se la quitaron o se le rompio contestando, si puede sacar otra.
+  const primerTurno = !actor.estrenado;
+  actor.estrenado = true;
+  const pesoRotar = primerTurno ? 0 : PESO_ROTAR[actor.manejo.rotacion];
+  const pesoSacar = sinArma(actor) ? PESO_REPONER : pesoRotar;
   const canSkill = actor.actives.some((s) => canUseSkill(state, actor, s));
 
   const action = weightedPick<'attack' | 'draw' | 'throw' | 'skill'>(state.rng, [
@@ -828,7 +837,7 @@ function act(state: State, actor: Combatant): void {
     { value: 'draw', weight: otrasArmas(actor).length > 0 ? pesoSacar : 0 },
     // Lanzar el arma de mano pega x1.25 pero la deja en el suelo. Con una
     // arrojadiza es lo mismo que atacar: solo la lanza un poco mas a menudo.
-    { value: 'throw', weight: pesoDeLanzar(actor) },
+    { value: 'throw', weight: pesoDeLanzar(actor, primerTurno) },
     { value: 'skill', weight: canSkill ? 18 : 0 },
   ]);
 

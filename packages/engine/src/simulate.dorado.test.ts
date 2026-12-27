@@ -7,14 +7,13 @@ import type { Brute } from './types.js';
 /**
  * Huella del 1v1. El motor de equipos comparte el nucleo con `simulate`, y el 1v1
  * debe seguir dando logs identicos: si cambia, cambian las reglas y sube ENGINE_VERSION.
- * El valor se saca del motor 9 (rotacion, y sacar y atacar); cambia con cada paso
- * del motor 9 mientras no se publique.
+ * El valor se saca del motor 10 (en el primer turno no se cambia ni se lanza el arma).
  *
  * Los peleones salen de `growTo`, asi que tambien cambia si cambian las opciones
  * de subir de nivel, sin que cambie el combate (paso con el motor 7 al dejar de
  * ofrecer bichos que no se pueden pagar, y con el 9 al elegir donde van los puntos del arma).
  */
-const HUELLA_MOTOR_9 = '18ecb61f';
+const HUELLA_MOTOR_10 = '19ff7e14';
 
 /** FNV-1a de 32 bits: basta para notar cualquier cambio en un log. */
 function fnv1a(texto: string, h = 0x811c9dc5): number {
@@ -35,7 +34,7 @@ function peleon(nombre: string, nivel: number, seed: number, conBichos: boolean)
 }
 
 describe('simulate 1v1', () => {
-  it('da los mismos logs que el motor 9', () => {
+  it('da los mismos logs que el motor 10', () => {
     let hash = 0x811c9dc5;
     for (let seed = 0; seed < 600; seed++) {
       const nivel = (seed % 30) + 1;
@@ -43,6 +42,6 @@ describe('simulate 1v1', () => {
       const b = peleon(`dorado-${seed}-b`, nivel, seed * 2 + 1, seed % 4 === 0);
       hash = fnv1a(JSON.stringify(simulate(a, b, seed * 97 + 13)), hash);
     }
-    expect(hash.toString(16)).toBe(HUELLA_MOTOR_9);
+    expect(hash.toString(16)).toBe(HUELLA_MOTOR_10);
   });
 });

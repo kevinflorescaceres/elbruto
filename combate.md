@@ -84,7 +84,7 @@ vida entre el daño medio de un impacto; los impactos totales son el doble (`dur
 
 ---
 
-## 4. Implementación actual en el motor (ENGINE_VERSION 9)
+## 4. Implementación actual en el motor (ENGINE_VERSION 10)
 
 > **Nota:** aquí solo van las reglas vigentes. Qué cambió en cada motor, por qué y con qué medidas está en `docs/historia-motores.md`; cómo se mide el balance, en `.claude/rules/combate.md`.
 
@@ -204,6 +204,7 @@ Verificar que estén los cuatro casos y que cada uno emita su evento:
 
 - **Arma de partida** (`manejo.partida`): una al azar (por defecto), la mejor contra ese rival o una concreta; si ya no se lleva, la mejor. Los puños solo cuentan como arma si su dueño los activa (`manejo.punos`).
 - **Rotar** con un arma en la mano (`manejo.rotacion`): peso 0 («No la suelta»), 14 («A veces», por defecto) o 30 («Cambia mucho») frente a 60 de atacar. Se sortea entre las otras según `weaponScore`. Las **largas y pesadas caen al suelo** siempre y se pierden (`weaponLost` con `reason: 'soltada'`); las demás se guardan con los tiros que les queden.
+- **El primer turno es para el arma con la que empieza:** en él no se rota ni se lanza un arma de mano. Una arrojadiza sí se lanza (es su forma de atacar), y quien ya perdió la suya antes de ese turno puede sacar otra.
 - **Sacar un arma no gasta el turno**: se saca (`drawWeapon`) y se ataca con ella, y ese ataque pega ×1,3 por sorpresa (`SORPRESA`).
 - **Lanzar** el arma de mano: `throwWeight` es su peso en el sorteo de cada turno (tabla de abajo). Solo si queda otra arma y nunca con «No la suelta». Pega ×1,25, sin acercarse y sin combo, y se queda en el suelo el resto del combate: no se rompe ni se recoge. Evento `throwWeapon`.
 - **La mejor arma** (partida «la mejor» y reponer tras quedarse sin arma): la de más daño esperado por unidad de tiempo contra ese rival (`weaponScore`). Cuenta igual que el golpe: el aporte de agilidad en las arrojadizas, el combo esperado (ninguno en las arrojadizas) y la armadura del rival en cada impacto, salvo con las pesadas.

@@ -6,7 +6,7 @@ paths:
 
 ## El combate
 
-Las reglas vigentes (motor 9). `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto, y su §4 trae
+Las reglas vigentes (motor 10). `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto, y su §4 trae
 las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se probó antes: `docs/historia-motores.md`,
 **solo si vas a cambiar o deshacer una regla**. Al subir de motor, la historia va ahí, no aquí.
 
@@ -46,7 +46,8 @@ las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se
   esquiva no) y corta el combo. Rota o agotada, evento `weaponLost` y a puños; con armas encima,
   sacar otra pesa 60.
 - **Manejo de armas** (motor 9, `Brute.manejo`): partida (al azar por defecto), rotación (0 / 14 / 30) y puños. Al rotar, largas y pesadas
-  caen (`soltada`) y las demás se guardan. Se saca y se ataca en el mismo turno, ×1,3. `aPunos` separa ir a puños
+  caen (`soltada`) y las demás se guardan. Se saca y se ataca en el mismo turno, ×1,3. En su primer turno
+  (`estrenado`, motor 10) no se rota ni se lanza un arma de mano; una arrojadiza sí, y sin arma se puede sacar otra. `aPunos` separa ir a puños
   por elección de haberse quedado sin arma.
 - **Cada arma da puntos** a la estadística que elija su dueño (`puntosDeArma`; `applyLevelUpOption` falla sin ella; quien
   crece sin jugador la sortea, `aplicarAlAzar`, y `growBot` prueba las cuatro): 1 las dos primeras, 2 desde la tercera, que

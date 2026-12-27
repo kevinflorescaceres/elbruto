@@ -166,6 +166,8 @@ export interface Combatant {
   weapon: Weapon;
   /** Va a punos porque quiere (motor 9), no por haberse quedado sin arma. */
   aPunos: boolean;
+  /** Ya tuvo su primer turno: en ese ni cambia ni lanza el arma con la que empieza. */
+  estrenado: boolean;
   /** Lo que decidio su dueno, con los valores por defecto ya puestos. */
   manejo: Required<Omit<ManejoArmas, 'enCasa' | 'apagadas'>>;
   /** Tiros que le quedan a cada arrojadiza, por id. */
