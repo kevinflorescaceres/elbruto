@@ -133,3 +133,9 @@ quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien c
   puntos desde el principio, y el 78% a nivel 51.
 - **Mejorar mañas**, pendiente: una mejora pequeña da el 39-46% contra 3 puntos y una grande (Mano Zurda 15 a 27,
   Levantamuertos 50 a 85) el 44-53%, pero a nivel 50 quien vive de mañas sube del 70 al 77% contra quien solo sube puntos.
+
+## Motor 10
+
+- **El primer turno es para el arma con la que empieza:** en él no se rota ni se lanza un arma de mano. Lo pidió Kevin:
+  el dueño elige con qué empieza y a veces el peleón la cambiaba o la tiraba sin haberla usado. Las arrojadizas sí se
+  lanzan, porque no tienen otra forma de atacar, y quien perdió la suya antes de ese turno puede sacar otra.

@@ -153,8 +153,9 @@ export function ComoSeJuegaPage() {
           <h3>¿Tengo que usar todas mis armas?</h3>
           <p>
             No. En la armería, que está en la ficha de tu peleón, eliges cuáles lleva. Si lleva dos
-            o más, también eliges con cuál empieza y cuánto cambia. Al cambiar, las largas y las
-            pesadas quedan en el suelo.
+            o más, también eliges con cuál empieza y cuánto cambia. En su primer turno nunca la
+            cambia ni la lanza, salvo que sea de las que solo se lanzan. Al cambiar, las largas y
+            las pesadas quedan en el suelo.
           </p>
           <h3>¿Y las mañas?</h3>
           <p>

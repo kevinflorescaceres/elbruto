@@ -232,6 +232,69 @@ describe('rotacion (motor 9)', () => {
   });
 });
 
+describe('el primer turno (motor 10)', () => {
+  /** Lo que hace A en su primer turno, y el arma con que llega a el. */
+  const primerTurno = (log: FightEvent[]): { mano: string | undefined; tramo: FightEvent[] } => {
+    const inicio = log.findIndex((e) => e.type === 'turn' && e.id === 'A');
+    if (inicio === -1) return { mano: undefined, tramo: [] };
+    const resto = log.slice(inicio + 1);
+    const fin = resto.findIndex((e) => e.type === 'turn');
+    const perdida = log
+      .slice(0, inicio)
+      .some(
+        (e) =>
+          (e.type === 'weaponLost' && e.id === 'A') || (e.type === 'disarm' && e.target === 'A'),
+      );
+    return {
+      mano: perdida ? 'punos' : armaInicial(log),
+      tramo: fin === -1 ? resto : resto.slice(0, fin),
+    };
+  };
+  const deA = (tramo: FightEvent[], type: 'drawWeapon' | 'throwWeapon'): boolean =>
+    tramo.some((e) => e.type === type && e.id === 'A');
+
+  it('ni cambia ni lanza el arma de mano con la que empieza, y despues si', () => {
+    let despues = 0;
+    for (const partida of ['hachuela', 'tranca', 'punos']) {
+      const b = conManejo(['hachuela', 'tranca', 'jifero'], {
+        partida,
+        rotacion: 'mucho',
+        punos: true,
+      });
+      for (let s = 0; s < SEMILLAS; s++) {
+        const log = pelea(b, s);
+        const { mano, tramo } = primerTurno(log);
+        if (mano !== partida) continue;
+        expect(deA(tramo, 'drawWeapon'), `${partida}, semilla ${s}`).toBe(false);
+        expect(deA(tramo, 'throwWeapon'), `${partida}, semilla ${s}`).toBe(false);
+        if (deA(log, 'drawWeapon') || deA(log, 'throwWeapon')) despues += 1;
+      }
+    }
+    expect(despues).toBeGreaterThan(SEMILLAS);
+  });
+
+  it('una arrojadiza se lanza desde el primero: es su forma de atacar', () => {
+    const b = conManejo(['cascote', 'jifero'], { partida: 'cascote', rotacion: 'mucho' });
+    for (let s = 0; s < SEMILLAS; s++) {
+      const { mano, tramo } = primerTurno(pelea(b, s));
+      if (mano !== 'cascote' || tramo.length === 0) continue;
+      expect(deA(tramo, 'throwWeapon'), `semilla ${s}`).toBe(true);
+      expect(deA(tramo, 'drawWeapon'), `semilla ${s}`).toBe(false);
+    }
+  });
+
+  it('si le quitan el arma antes de su primer turno, puede sacar otra', () => {
+    const barre = { ...rival, skills: ['desjarrete'] };
+    const b = conManejo(['jifero', 'chaira'], { partida: 'jifero', rotacion: 'nunca' });
+    let repone = 0;
+    for (let s = 0; s < 1500; s++) {
+      const { mano, tramo } = primerTurno(simulate(b, barre, s).log);
+      if (mano === 'punos' && deA(tramo, 'drawWeapon')) repone += 1;
+    }
+    expect(repone).toBeGreaterThan(20);
+  });
+});
+
 describe('sorpresa al sacar un arma (motor 9)', () => {
   it('el ataque con el que la saca pega mas que los demas con la misma', () => {
     const danos = { saca: [] as number[], sigue: [] as number[] };

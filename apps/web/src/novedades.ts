@@ -77,6 +77,11 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'nuevo',
             texto: 'Tócala para pausarla. Con la línea de abajo puedes volver a ver un golpe.',
           },
+          {
+            tipo: 'cambio',
+            texto:
+              'En su primer turno, tu peleón ya no cambia ni lanza el arma con la que empieza.',
+          },
           { tipo: 'cambio', texto: 'La velocidad que elijas se queda para las próximas.' },
           { tipo: 'cambio', texto: 'Carga más rápido y va más fluida.' },
           { tipo: 'nuevo', texto: 'Cada peleón lleva su nivel en una medalla.' },
