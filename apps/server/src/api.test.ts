@@ -335,6 +335,32 @@ describe('ciclo completo', () => {
     expect(nuevos.filter((s) => vistos.includes(s))).toEqual([]);
   });
 
+  it('buscar encuentra por nombre a cualquiera que se pueda atacar', async () => {
+    const mine = await newFighter('sabueso');
+    const persona = await newFighter('matasiete');
+    await crearBot('don-matasiete', 1);
+    await crearBot('matasiete-gigante', 3);
+    await crearBot('matasiete-lejano', 9);
+    await crearBot('otro-cualquiera', 1);
+
+    const buscar = async (texto: string): Promise<string[]> => {
+      const res = await mine.browser.call(
+        'GET',
+        `/api/brutes/${mine.slug}/opponents?buscar=${encodeURIComponent(texto)}`,
+      );
+      expect(res.status).toBe(200);
+      return res.body.opponents.map((o: any) => o.slug);
+    };
+    // Primero los que empiezan asi, y entre ellos la gente. El lejano no se puede atacar.
+    expect(await buscar(' MÁTAsiete ')).toEqual([
+      persona.slug,
+      'matasiete-gigante',
+      'don-matasiete',
+    ]);
+    expect(await buscar(mine.slug)).toEqual([]);
+    expect(await buscar('%')).toEqual([]);
+  });
+
   it('otra tanda no repite a nadie', async () => {
     const mine = await newFighter('curioso');
     for (let i = 0; i < 14; i++) await crearBot(`bot-llano-${i}`, 1);

@@ -285,8 +285,18 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
     expect.soft(abajo, `${width}x${height}`).toBeLessThanOrEqual(barra);
   }
 
-  await page.getByRole('button', { name: 'Mostrar más' }).focus();
+  // Si la tanda automatica falla, no se pierde lo que habia: queda el boton.
+  await page.route('**/opponents*excluir=*', (ruta) => ruta.abort());
+  const fallida = page.waitForEvent('requestfailed');
+  await tarjetas.nth(4).focus();
+  await fallida;
+  const mas = page.getByRole('button', { name: 'Mostrar más' });
+  await expect(mas).toBeEnabled();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(mas).toBeFocused();
   await expect(page.getByRole('button', { name: 'Elige rival' })).toBeDisabled();
+  await page.unroute('**/opponents*excluir=*');
   await page.keyboard.press('Enter');
   await expect(tarjetas).toHaveCount(12);
   await expect(tarjetas.nth(6)).toBeFocused();
@@ -294,6 +304,11 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
     page.getByRole('button', { name: 'Pelear contra Tanda2 1 Matasiete Bravo' }),
   ).toBeEnabled();
   await expect(page.locator('.rivales-cuenta')).toHaveText('7 de 12');
+
+  // Llegando al final, la siguiente viene sola y no mueve a quien se esta mirando.
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(tarjetas).toHaveCount(18);
+  await expect(page.locator('.rivales-cuenta')).toHaveText('11 de 18');
 
   // Otra pestana empieza por el primero, y las tres caben con la cuenta en una linea.
   await page.getByRole('button', { name: 'Gigantes', exact: true }).click();
@@ -338,6 +353,40 @@ test('mientras buscan rival, la página ya ocupa su sitio, y el «?» explica la
   for (const [i, medida] of despues.entries())
     expect(Math.abs(medida - (antes[i] ?? 0)), `${antes} → ${despues}`).toBeLessThanOrEqual(2);
 });
+
+for (const [donde, width, height] of [
+  ['el móvil', 360, 640],
+  ['escritorio', 1280, 800],
+] as const)
+  test(`en ${donde} se busca a un rival por su nombre`, async ({ browser }) => {
+    const buscado = `Zutano ${Math.random().toString(36).slice(2, 7)}`;
+    const otro = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    });
+    await crear(await otro.newPage(), buscado);
+    await otro.close();
+
+    const page = await enLaArena(browser, width, height);
+    const lupa = page.getByRole('button', { name: 'Buscar por nombre' });
+    if (width < 768) await lupa.click();
+    const campo = page.getByRole('searchbox', { name: 'Buscar rival por nombre' });
+    if (width < 768) await expect(campo).toBeFocused();
+    await campo.fill(buscado.toUpperCase());
+    const tarjetas = page.locator('.rivales .tarjeta-boton');
+    await expect(tarjetas).toHaveCount(1);
+    await expect(page.locator('.rivales .rival-nombre')).toContainText(buscado);
+    await page.screenshot({ path: `test-results/arena-buscar-${width}.png` });
+
+    await campo.fill('nadie se llama asi');
+    await expect(page.getByText(/^Nadie con ese nombre entre los niveles 1 y 4/)).toBeVisible();
+
+    // Al dejarlo vuelven los de antes, y la lupa recupera el foco.
+    if (width < 768) {
+      await page.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(lupa).toBeFocused();
+    } else await page.getByRole('button', { name: 'Rivales', exact: true }).click();
+    await expect(tarjetas.nth(2)).toBeAttached();
+  });
 
 test('en escritorio sigue la rejilla, sin nadie elegido de entrada', async ({ browser }) => {
   const page = await enLaArena(browser, 1280, 800);

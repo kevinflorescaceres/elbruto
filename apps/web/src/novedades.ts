@@ -50,6 +50,21 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-29',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        texto: 'Al buscar pelea puedes escribir el nombre de alguien y pelearle altiro.',
+      },
+      { tipo: 'cambio', texto: 'Los rivales siguen saliendo solos, sin tocar «Mostrar más».' },
+      {
+        tipo: 'cambio',
+        texto:
+          'La ficha es más corta. Salen las últimas cinco peleas y un botón para verlas todas. El enlace para reclutar también va en un botón.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-28',
     puntos: [
       {

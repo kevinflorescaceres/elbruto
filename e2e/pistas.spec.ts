@@ -52,7 +52,6 @@ test('en el móvil, las cifras y los «?» se explican al tocarlos', async ({ pa
   await tocar(/^Vida \d+$/, 'si llega a cero, pierde', 'vida');
   await tocar(/^Reflejos \d+$/, 'Esquivas más', 'reflejos');
   await tocar(/^Ritmo \d+$/, 'Actúas más a menudo', 'ritmo');
-  await tocar('Cómo se recluta', 'Cuenta cada peleón', 'recluta');
 
   await page.goto('/mis-peleones');
   await tocar('Para qué sirve otro peleón', 'sus propias peleas', 'mis-peleones');

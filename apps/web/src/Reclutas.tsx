@@ -5,6 +5,7 @@ import type { Recluta } from '@camorra/shared';
 import { api } from './api.js';
 import { armaVisible, Fighter } from './art/Fighter.js';
 import { segun } from './genero.js';
+import { EnlaceCerrando } from './Modal.js';
 import { Boton, record } from './ui.js';
 
 const useReclutas = () => useQuery({ queryKey: ['reclutas'], queryFn: api.reclutas });
@@ -63,7 +64,7 @@ export function Reclutados() {
   );
 }
 
-/** En la ficha, junto al recuento: si falla o aun carga, el recuento ya esta. */
+/** En el modal de reclutar, junto al recuento: si falla o aun carga, el recuento ya esta. */
 export function ReclutasDe({ slug }: { slug: string }) {
   const { data } = useReclutas();
   const suyos = data?.reclutas.filter((r) => r.master.slug === slug) ?? [];
@@ -72,14 +73,14 @@ export function ReclutasDe({ slug }: { slug: string }) {
     <ul className="reclutas-de" aria-label="Reclutados">
       {suyos.slice(0, EN_LA_FICHA).map((r) => (
         <li key={r.slug}>
-          <Link to={`/b/${r.slug}`}>
+          <EnlaceCerrando to={`/b/${r.slug}`}>
             {r.name} (nivel {r.level})
-          </Link>
+          </EnlaceCerrando>
         </li>
       ))}
       {suyos.length > EN_LA_FICHA && (
         <li>
-          <Link to="/mis-peleones">Ver los {suyos.length}</Link>
+          <EnlaceCerrando to="/mis-peleones">Ver los {suyos.length}</EnlaceCerrando>
         </li>
       )}
     </ul>

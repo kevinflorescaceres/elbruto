@@ -17,10 +17,16 @@ async function conVencido(page: Page): Promise<void> {
   await page.route('**/api/brutes/*/opponents*', async (ruta) => {
     const res = await ruta.fetch();
     const { opponents } = (await res.json()) as { opponents: RivalArena[] };
+    // Las tandas siguientes llegan solas: el vencido es uno, de la primera.
+    const primera = !ruta.request().url().includes('excluir=');
     await ruta.fulfill({
       response: res,
       json: {
-        opponents: opponents.map((o, i) => ({ ...o, vencidoHoy: i === 0, rachaContigo: 2 })),
+        opponents: opponents.map((o, i) => ({
+          ...o,
+          vencidoHoy: primera && i === 0,
+          rachaContigo: 2,
+        })),
       },
     });
   });

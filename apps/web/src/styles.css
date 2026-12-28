@@ -2328,6 +2328,7 @@ th {
 .historial-rival {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {
@@ -6019,6 +6020,72 @@ dialog {
   color: var(--tinta);
 }
 
+/* La lupa del movil, junto al «?»: abre el buscador en el sitio de las pestanas. */
+.lupa-abrir {
+  display: grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  margin-block: -12px;
+  margin-left: calc(-1 * var(--e-3));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+}
+
+.lupa-abrir[aria-expanded='true'] {
+  color: var(--acento);
+}
+
+@media (hover: hover) {
+  .lupa-abrir:hover:not(:disabled) {
+    background: none;
+    color: var(--acento);
+  }
+}
+
+/* Con el mismo alto que las pestanas: al abrirlo no se mueve la tarjeta. */
+.buscar-rival {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: calc(var(--toque) + var(--e-1));
+  margin-bottom: var(--e-4);
+}
+
+.buscar-rival input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--toque);
+}
+
+/* Hacia dentro: pegado al borde del cuerpo del modal, por fuera salia cortado. */
+.buscar-rival input:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (min-width: 48rem) {
+  /* Las pestanas y el buscador en una fila, sobre la misma raya de madera. */
+  .arena-filtros {
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: var(--e-4);
+    border-bottom: var(--e-1) solid var(--madera);
+  }
+
+  .arena-filtros .solapas {
+    flex: 1;
+    margin: 0;
+    border: 0;
+  }
+
+  .arena-filtros .buscar-rival {
+    flex: 0 1 17rem;
+    margin: 0 0 var(--e-1);
+  }
+}
+
 .arena-modal .ayuda-abrir:focus-visible {
   outline-color: var(--acento);
 }
@@ -7857,10 +7924,6 @@ main.ancha,
   order: 1;
 }
 
-.ficha-recluta-sec {
-  order: 2;
-}
-
 .ficha-titulo {
   margin-top: calc(var(--e-3) - var(--e-6));
 }
@@ -9344,10 +9407,6 @@ body:has(main.ancha) .pie-suelto {
 /* El aire de encima, el de cualquier apartado. */
 * + .con-ayuda:has(> h2) {
   margin-block: var(--e-10) var(--e-3);
-}
-
-.ficha-recluta .con-ayuda {
-  margin-bottom: var(--e-3);
 }
 
 .ajuste-fila {
