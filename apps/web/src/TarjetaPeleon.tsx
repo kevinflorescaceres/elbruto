@@ -6,6 +6,7 @@ import { armaVisible, Fighter } from './art/Fighter.js';
 import { AvisarPeleas } from './AvisarPeleas.js';
 import { Cuenta } from './Cuenta.js';
 import { PeleaAlAzar } from './PeleaAlAzar.js';
+import { RepartirPuntos } from './RepartirPuntos.js';
 import { BuscarPelea } from './ui.js';
 
 /**
@@ -81,6 +82,7 @@ export function TarjetaPeleon({ brute }: { brute: BruteProfile }) {
           </>
         )}
       </div>
+      {brute.puntosPorRepartir > 0 && <RepartirPuntos brute={brute} />}
     </div>
   );
 }

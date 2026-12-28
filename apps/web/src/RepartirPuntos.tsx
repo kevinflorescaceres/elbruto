@@ -10,7 +10,8 @@ const NADA: Record<Stat, number> = { endurance: 0, strength: 0, agility: 0, spee
 
 /**
  * Los puntos de las armas que ya tenia al salir el motor 9: su dueno los reparte una vez,
- * como quiera. No le impide pelear, asi que es un aviso bajo las cifras y no una pantalla.
+ * como quiera. No le impide pelear, asi que es un aviso y no una pantalla. Sale en la ficha, en
+ * su tarjeta y al elegir rival: solo en la ficha, muchos no lo veian.
  */
 export function RepartirPuntos({ brute: b }: { brute: BruteProfile }) {
   const queryClient = useQueryClient();
@@ -34,10 +35,17 @@ export function RepartirPuntos({ brute: b }: { brute: BruteProfile }) {
   return (
     <div className="repartir-aviso">
       <p>
-        Tus armas ahora dan puntos. Tienes <strong>{cuenta(total, 'punto', 'puntos')}</strong> por
-        repartir.
+        <span className="repartir-marca" aria-hidden="true">
+          !
+        </span>
+        <span>
+          {total === 1 ? 'Falta' : 'Faltan'} <strong>{cuenta(total, 'punto', 'puntos')}</strong> por
+          repartir
+        </span>
       </p>
-      <Boton onClick={() => setAbierto(true)}>Repartir puntos</Boton>
+      <Boton onClick={() => setAbierto(true)}>
+        Repartir<span className="solo-lector"> los puntos de {b.name}</span>
+      </Boton>
       <Modal
         abierto={abierto}
         alCerrar={() => setAbierto(false)}
