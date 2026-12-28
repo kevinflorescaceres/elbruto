@@ -126,6 +126,7 @@ export function FightPlayer({
   const [velocidad, setVelocidad] = useState(leerVelocidad);
   const [pie, setPie] = useState<Pie | null>(null);
   const [terminado, setTerminado] = useState(false);
+  const [vista, setVista] = useState(false);
   const saltado = useRef(false);
   const modalAbierto = resultado?.abierto ?? false;
 
@@ -167,6 +168,7 @@ export function FightPlayer({
     timeline.current?.progress(1);
     setReproduciendo(false);
     setTerminado(true);
+    setVista(true);
   };
 
   const buscar = (segundo: number): void => {
@@ -326,6 +328,7 @@ export function FightPlayer({
           tl.eventCallback('onComplete', () => {
             setReproduciendo(false);
             setTerminado(true);
+            setVista(true);
           });
           tl.eventCallback('onUpdate', () => {
             avanzarHilo(hilo.current, tl.time(), tl.duration());
@@ -485,6 +488,7 @@ export function FightPlayer({
           : {
               reproduciendo,
               empezado,
+              vista,
               velocidad,
               duracion,
               buscar,
