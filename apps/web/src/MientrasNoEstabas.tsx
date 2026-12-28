@@ -15,6 +15,7 @@ import { cuando, RachaCortada } from './historial.js';
 import { useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
 import { PistaToque } from './PistaToque.js';
 import { ATAQUES_VISIBLES, conRevancha, recordarAtaques, type PeleaRecibida } from './recibidas.js';
+import { YA_VENCIDO_CORTO } from './rivalDetalle.js';
 import { Boton } from './ui.js';
 
 function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }) {
@@ -44,6 +45,7 @@ function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }
           )}
           <time dateTime={pelea.createdAt}>{cuando(pelea.createdAt)}</time>
           <Link to={`/fight/${pelea.id}`}>Ver pelea</Link>
+          {puede && pelea.vencidoHoy && <span className="ya-vencido">{YA_VENCIDO_CORTO}</span>}
         </p>
         {pelear.isError && (
           <p className="error" role="alert">

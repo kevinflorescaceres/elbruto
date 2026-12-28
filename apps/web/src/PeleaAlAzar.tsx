@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { api, ApiError } from './api.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { PELEAR, useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
+import { paraElAzar } from './rivalDetalle.js';
 import { Boton } from './ui.js';
 
 /** Un dado, con «Al azar» escrito debajo: en el movil no hay raton que ensene el nombre. */
@@ -33,7 +34,8 @@ export function PeleaAlAzar({ slug, quedan }: { slug: string; quedan: number }) 
     mutationKey: PELEAR,
     mutationFn: async () => {
       const { opponents } = await api.opponents(slug);
-      const elegido = opponents[Math.floor(Math.random() * opponents.length)];
+      const lista = paraElAzar(opponents);
+      const elegido = lista[Math.floor(Math.random() * lista.length)];
       if (elegido === undefined) throw new Error('Ahora mismo no hay nadie con quien pelear.');
       return elegido.slug;
     },

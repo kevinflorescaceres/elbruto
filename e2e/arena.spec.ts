@@ -205,6 +205,7 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
       level: 4,
       puestoHoy: 7,
       rachaContigo: -3,
+      vencidoHoy: true,
       weapons: ['chaira', 'puntilla', 'jifero', 'porra', 'verduguillo'],
       skills: ['cuero-curtido', 'callo-viejo', 'pies-ligeros', 'brazo-de-fragua'],
       pets: ['chucho', 'mastin'],
@@ -232,6 +233,7 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
     ['Lleva 7 victorias seguidas', 'Lleva 7 victorias seguidas', 'racha'],
     ['Quedó 1.º en la competencia de ayer', 'Quedó 1.º en la competencia de ayer', 'cinta'],
     ['+3 niveles', gigante, 'gigante'],
+    ['Ya vencido', 'Ya le ganaste hoy. Puedes repetir, pero no suma en la competencia.', 'vencido'],
     ['7.º del día', 'Va 7.º en la competencia de hoy', 'puesto'],
   ] as const) {
     const sello = primera.getByRole('button', { name: nombre, exact: true });

@@ -277,6 +277,8 @@ export const peleaRecibidaSchema = z.object({
   atacable: z.boolean(),
   /** El mio ya le ha ganado despues, atacandole el: no hay revancha pendiente. */
   cobrada: z.boolean(),
+  /** El mio ya le gano hoy atacandole: otra victoria no le suma en la competencia. */
+  vencidoHoy: z.boolean(),
   /** La racha de victorias que el defensor traia y esta derrota le cortó. */
   rachaCortada: z.number().int().positive().nullable(),
 });
@@ -332,6 +334,8 @@ export const rivalArenaSchema = bruteProfileSchema.extend({
   puestoHoy: z.number().int().positive().nullable(),
   /** Tu racha contra el: positiva si le vienes ganando, negativa si te gana. Nula sin historial. */
   rachaContigo: z.number().int().nullable(),
+  /** Ya le ganaste hoy: ganarle otra vez no suma en la competencia. */
+  vencidoHoy: z.boolean(),
 });
 export const opponentsSchema = z.object({ opponents: z.array(rivalArenaSchema) });
 /** Rivales por tanda en la arena, contando el hueco del gigante. */
@@ -459,7 +463,11 @@ const recomendadaSchema = z.object({
   /** Su puesto en la tabla del dia, solo con el motivo `puesto`. */
   puesto: z.number().int().positive().nullable(),
 });
-export const recomendadasSchema = z.object({ recomendadas: z.array(recomendadaSchema).max(3) });
+export const recomendadasSchema = z.object({
+  recomendadas: z.array(recomendadaSchema).max(3),
+  /** Los slugs de todos a los que ya vencio hoy: repetir no suma en la competencia. */
+  vencidos: z.array(z.string()),
+});
 
 // --- GET /api/hoy ---
 /** Un peleon en la tabla del dia: victorias y derrotas solo de hoy. */

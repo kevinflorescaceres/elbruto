@@ -213,9 +213,15 @@ describe('GET /api/avisos/peleas?hoy=1 (la portada)', () => {
     const gana = (winnerId: string) =>
       prisma.fight.update({ where: { id: vuelta }, data: { winnerId } });
     await gana(bruteBId);
-    expect((await aviso(b.browser, RUTA)).peleas[0]?.cobrada).toBe(false);
+    expect((await aviso(b.browser, RUTA)).peleas[0]).toMatchObject({
+      cobrada: false,
+      vencidoHoy: false,
+    });
     await gana(bruteAId);
-    expect((await aviso(b.browser, RUTA)).peleas[0]?.cobrada).toBe(true);
+    expect((await aviso(b.browser, RUTA)).peleas[0]).toMatchObject({
+      cobrada: true,
+      vencidoHoy: true,
+    });
   });
 
   it('dice con que cara te atacaron y si aun puedes devolversela', async () => {

@@ -12,10 +12,11 @@ import {
   type AvisoCompetencia,
   type AvisoPeleas,
 } from '@camorra/shared';
-import { puedeAtacar, rachaCortada, type TramoId } from '@camorra/engine';
+import { puedeAtacar, rachaCortada, vencidosDelDia, type TramoId } from '@camorra/engine';
 import { ayerDeJuego, inicioDelDia, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 import { podioDeAyer } from './podios.js';
+import { tablasDeHoy } from './tablas.js';
 
 /** Las filas del modal son compactas: caben 10 sin que se haga largo. */
 export const AVISO_MAX = 10;
@@ -74,6 +75,8 @@ export function registerAvisos(app: FastifyInstance): void {
             select: { bruteAId: true, bruteBId: true, winnerId: true, createdAt: true },
           });
 
+    const tablas = fights.length === 0 ? null : await tablasDeHoy();
+
     return {
       peleas: fights.map((fight) => ({
         id: fight.id,
@@ -94,6 +97,7 @@ export function registerAvisos(app: FastifyInstance): void {
             v.winnerId === v.bruteAId &&
             v.createdAt > fight.createdAt,
         ),
+        vencidoHoy: tablas !== null && vencidosDelDia(tablas, fight.bruteBId).has(fight.bruteAId),
         rachaCortada: rachaCortada(fight.winnerId === fight.bruteBId, fight.rachaAntesB),
       })),
       total,

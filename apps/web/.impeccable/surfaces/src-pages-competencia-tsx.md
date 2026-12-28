@@ -10,7 +10,7 @@ related_targets: ["src/Cajon.tsx", "src/MiSituacion.tsx"]
 - **Quién:** quien ya juega y quiere saber si hoy llega al podio; quien curiosea y ve que hay sitio.
 - **Composición:** cuánto falta para el cierre; una solapa por tramo de nivel (`?ver=`), con cómo voy en cada uno; mi peleón, con su rótulo; el cajón de madera en la plaza con los tres primeros de cuerpo entero y, pegada a él, la lista del 4.º al 10.º: podio y lista son una sola tabla, sin nada en medio.
 - **Podio:** el primero y el segundo celebran, quietos. Un puesto vacío lo dice («Puesto libre»): invita, no es un error.
-- **Ayer:** el cartel del campeón (madera y oro, con su cara), pegado encima del cajón, y la cinta (escarapela en su metal) en quien estuvo en el podio. No se parece a la ficha del puesto de hoy. Sin podio de ayer, nada.
+- **Ayer:** una línea bajo la tabla, «Ganador anterior: X», sin caja ni cara (encima y en grande parecía el primero de hoy), y la cinta (escarapela en su metal) en quien estuvo en el podio. No se parece a la ficha del puesto de hoy. Sin podio de ayer, nada.
 - **Mi peleón:** el último que vi, si es del tramo. El botón solo sale si atacar aún le sirve para el podio; con una mejora pendiente o solo con la gratis, lleva a eso.
 - **Estados:** sin nadie, sin peleones, sin nadie mío en el tramo, sin ataques, error al cargar, cierre del día con la página abierta, nombres de 20 letras a 360 px.
 - **Qué no es:** el ranking de siempre. «La pizarra» (palitos de tiza por victoria) queda para otra pantalla.

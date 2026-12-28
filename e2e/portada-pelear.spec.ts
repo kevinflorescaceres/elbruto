@@ -79,7 +79,7 @@ test('elegir a uno agotado no da el dia por terminado', async ({ page, context }
     await ruta.fulfill({ response: respuesta, json: me });
   });
   await page.route(`**/api/brutes/${slugAgotado}/recomendadas**`, (ruta) =>
-    ruta.fulfill({ json: { recomendadas: [] } }),
+    ruta.fulfill({ json: { recomendadas: [], vencidos: [] } }),
   );
   await page.goto('/');
   await page.getByRole('radio', { name: new RegExp(agotado) }).check();

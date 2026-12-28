@@ -8,7 +8,7 @@ import { Cinta } from './Cinta.js';
 import { explicaCinta } from './competencia.js';
 import { PistaToque } from './PistaToque.js';
 import { selloDeRacha } from './rachas.js';
-import { textoHistorial } from './rivalDetalle.js';
+import { PISTA_VENCIDO, textoHistorial } from './rivalDetalle.js';
 import { SelloRacha } from './SelloRacha.js';
 import { cifraEnCombate, cuenta, ESTADISTICAS, record } from './ui.js';
 
@@ -47,9 +47,18 @@ export function TarjetaRival({
       <div className="rival-grande" id={idTarjetaRival(rival.slug)}>
         <div className="rival-cabeza">
           <strong className="rival-nombre">{rival.name}</strong>
-          <span className="rival-nivel">Nivel {rival.level}</span>
         </div>
-        <span className="rival-record">{record(rival.wins, rival.losses)}</span>
+        <span className="rival-record">
+          <span className="rival-nivel">Nivel {rival.level}</span>
+          <span className="rival-balance"> · {record(rival.wins, rival.losses)}</span>
+        </span>
+        {rival.vencidoHoy && (
+          <div className="rival-liston">
+            <PistaToque texto={PISTA_VENCIDO} tabIndex={enTab} describe>
+              <span>Ya vencido</span>
+            </PistaToque>
+          </div>
+        )}
         <div className="rival-grande-sellos">
           {gigante && (
             <PistaToque

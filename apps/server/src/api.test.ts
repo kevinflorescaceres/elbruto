@@ -2270,6 +2270,32 @@ describe('arena: tarjeta del rival', () => {
     if (res.body.opponents.some((o: any) => o.slug === bot)) expect(puesto(bot)).toBeNull();
   });
 
+  it('dice a quien ya vencio hoy ese peleon atacando, y solo de hoy', async () => {
+    const mine = await newFighter('repetidor');
+    const vencido = await newFighter('yavencido');
+    const nuevo = await newFighter('sinvencer');
+    await prisma.brute.update({ where: { slug: mine.slug }, data: fuerte });
+    const pelea = await mine.browser.call('POST', `/api/brutes/${mine.slug}/fights`, {
+      opponentSlug: vencido.slug,
+    });
+    expect(pelea.body.won).toBe(true);
+
+    const vencidos = async (quien: typeof mine) => {
+      const res = await quien.browser.call('GET', `/api/brutes/${quien.slug}/opponents`);
+      return res.body.opponents.filter((o: any) => o.vencidoHoy).map((o: any) => o.slug);
+    };
+    expect(await vencidos(mine)).toEqual([vencido.slug]);
+    expect(await vencidos(nuevo)).toEqual([]);
+    const res = await mine.browser.call('GET', `/api/brutes/${mine.slug}/recomendadas`);
+    expect(res.body.vencidos).toEqual([vencido.slug]);
+
+    // La de ayer ya no cuenta: hoy vuelve a sumar.
+    await prisma.fight.updateMany({
+      data: { createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    });
+    expect(await vencidos(mine)).toEqual([]);
+  });
+
   it('opponents trae la racha contra ti: positiva si le vienes ganando, nula sin historial', async () => {
     const mine = await newFighter('historia');
     const a = await newFighter('rachaa');

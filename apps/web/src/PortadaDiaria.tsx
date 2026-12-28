@@ -143,7 +143,7 @@ function APelear({
   turno,
   brutes,
   alElegir,
-  recomendadas: { lista, cargando },
+  recomendadas: { lista, vencidos, cargando },
   dias,
   crearOtro,
   quedaGratis,
@@ -183,7 +183,7 @@ function APelear({
       )}
       <div className={lista.length > 0 || cargando ? 'pelear-cuerpo con-retos' : 'pelear-cuerpo'}>
         {lista.length > 0 ? (
-          <Recomendadas key={brute.slug} brute={brute} lista={lista} />
+          <Recomendadas key={brute.slug} brute={brute} lista={lista} vencidos={vencidos} />
         ) : (
           // Sin peleas solo puede quedar la gratis.
           cargando && <EsperaRecomendadas filas={turno.tipo === 'pelear' ? 3 : 1} />

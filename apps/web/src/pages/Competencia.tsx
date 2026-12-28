@@ -10,7 +10,7 @@ import type { Rankings } from '@camorra/shared';
 import { api } from '../api.js';
 import { AyudaRanking } from '../AyudaRanking.js';
 import { Cajon } from '../Cajon.js';
-import { Campeon } from '../Cinta.js';
+import { GanadorAnterior } from '../Cinta.js';
 import { podioDe } from '../competencia.js';
 import { Cuenta } from '../Cuenta.js';
 import { ListaVacia } from '../Esqueleto.js';
@@ -108,7 +108,6 @@ function Tabla({ tramo, mios }: { tramo: Rankings['tramos'][number]; mios: Ranki
       {/* Encima y no en medio: el podio y los demas puestos son una sola tabla. */}
       <MiSituacion tramo={tramo.id} mios={mios} />
       <div className="puestos">
-        <Campeon quien={tramo.ganoAyer} />
         <Cajon puestos={podioDe(tramo.filas)} mios={suyos} />
         {resto.length > 0 && (
           <div className="rk-panel">
@@ -124,6 +123,7 @@ function Tabla({ tramo, mios }: { tramo: Rankings['tramos'][number]; mios: Ranki
           </div>
         )}
       </div>
+      <GanadorAnterior quien={tramo.ganoAyer} />
     </section>
   );
 }

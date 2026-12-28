@@ -18,6 +18,7 @@ import {
   puedeAtacar,
   RECOMENDADAS_PELEAS,
   tramoDeNivel,
+  vencidosDelDia,
 } from '@camorra/engine';
 import { recomendadasQuery, type Recomendadas } from '@camorra/shared';
 import {
@@ -113,7 +114,7 @@ export function registerRecomendadas(app: FastifyInstance): void {
     const { excluir } = recomendadasQuery.parse(request.query);
     const row = await loadOwnBrute(request, slug);
     // Con una mejora por elegir no se puede pelear: ni se elige rival del dia.
-    if (row.levelUpChoice !== null) return { recomendadas: [] };
+    if (row.levelUpChoice !== null) return { recomendadas: [], vencidos: [] };
 
     const lado = { select: { slug: true, level: true, keeperId: true } };
     const [gratis, peleas, tablas] = await Promise.all([
@@ -160,14 +161,19 @@ export function registerRecomendadas(app: FastifyInstance): void {
       excluir,
     });
 
-    const [rivales, cintas] = await Promise.all([
+    const [rivales, cintas, vencidos] = await Promise.all([
       prisma.brute.findMany({
         where: { slug: { in: elegidas.map((e) => e.slug) } },
         include: bruteInclude,
       }),
       cintasDeAyer(),
+      prisma.brute.findMany({
+        where: { id: { in: [...vencidosDelDia(tablas, row.id)] } },
+        select: { slug: true },
+      }),
     ]);
     return {
+      vencidos: vencidos.map((v) => v.slug),
       recomendadas: elegidas.flatMap(({ slug: elegido, motivo, puesto }) => {
         const rival = rivales.find((r) => r.slug === elegido);
         if (rival === undefined) return [];
