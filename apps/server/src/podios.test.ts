@@ -331,6 +331,20 @@ describe('lo que se ve al dia siguiente', () => {
       ]);
     });
 
+    it('no salen los que ganaron sin puesto, por tener ya dos companeros en la tabla', async () => {
+      const a = await crear('a');
+      const [b, c, d] = [await hermano(a, 'b'), await hermano(a, 'c'), await hermano(a, 'd')];
+      await prisma.resultado.createMany({
+        data: [
+          resultado(a, 1),
+          resultado(b, 2),
+          { ...resultado(c, null), ganadas: 2 },
+          resultado(d, null),
+        ],
+      });
+      expect((await aviso(a)).resultados.map((r) => r.slug)).toEqual([a.slug, b.slug, d.slug]);
+    });
+
     it('un dia cerrado antes de guardar resultados ensena al menos su podio', async () => {
       const a = await crear('a');
       await podioDe(a);

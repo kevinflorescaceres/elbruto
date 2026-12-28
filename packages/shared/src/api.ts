@@ -296,7 +296,10 @@ export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 export const avisoCompetenciaSchema = z.object({
   /** El dia que se cuenta, el de ayer: se devuelve tal cual al descartarlo. */
   dia: z.iso.date(),
-  /** Los mios que compitieron ayer, del mejor puesto al peor y al final los que no tienen. */
+  /**
+   * Los mios que compitieron ayer, del mejor puesto al peor y al final los que no ganaron. Sin
+   * los que se quedaron fuera por tener ya dos companeros en la tabla.
+   */
   resultados: z.array(
     z.object({
       name: z.string(),
