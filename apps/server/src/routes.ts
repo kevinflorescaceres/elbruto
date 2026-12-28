@@ -12,7 +12,6 @@ import {
   applyLevelUpOption,
   armasAElegir,
   RACHA_VISIBLE,
-  rachaCortada,
   createBrute,
   ENGINE_VERSION,
   GIGANTE_DESDE,
@@ -52,16 +51,17 @@ import {
 import { z } from 'zod';
 import {
   asJson,
+  bruteInclude,
   fightsLeftToday,
   gameDay,
   gratisUsadaHoy,
   prisma,
   rowToProfile,
-  SIN_REPETICION,
   toEngineBrute,
 } from './db.js';
+import { historialDe, PELEAS_POR_TANDA, perfilDe } from './ficha.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
-import { cintasDeAyer, podioDeAyer, podiosDe } from './podios.js';
+import { cintasDeAyer, podioDeAyer } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
 import { anotarMejora } from './logMejoras.js';
 import { checkName } from './names.js';
@@ -75,40 +75,12 @@ import { soltarReclutasPropios } from './reclutas.js';
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
 
-export const bruteInclude = {
-  levelUpChoice: true,
-  // El recuento de pupilos decide cuantas peleas diarias tiene.
-  _count: { select: { pupils: true } },
-  master: { select: { name: true, slug: true } },
-} as const;
-
 /** Primero el nivel, luego las victorias, y a igualdad el mas veterano. */
 const ORDEN_RANKING = [
   { level: 'desc' },
   { wins: 'desc' },
   { createdAt: 'asc' },
 ] satisfies Prisma.BruteOrderByWithRelationInput[];
-
-/**
- * Cuantos van por delante, mas uno. Es una consulta extra por ficha vista.
- * ponytail: cuenta sobre el indice (isBot, level); si algun dia hay muchos
- * jugadores, guardar el puesto y recalcularlo al terminar un combate.
- */
-async function puestoDe(row: { level: number; wins: number; createdAt: Date }): Promise<number> {
-  // Mismo orden que ORDEN_RANKING, desempate incluido. Sin el, la ficha daba un
-  // puesto mejor que el de la lista a quien empataba con otros mas veteranos.
-  const porDelante = await prisma.brute.count({
-    where: {
-      isBot: false,
-      OR: [
-        { level: { gt: row.level } },
-        { level: row.level, wins: { gt: row.wins } },
-        { level: row.level, wins: row.wins, createdAt: { lt: row.createdAt } },
-      ],
-    },
-  });
-  return porDelante + 1;
-}
 
 export class HttpError extends Error {
   constructor(
@@ -117,37 +89,6 @@ export class HttpError extends Error {
   ) {
     super(message);
   }
-}
-
-/** Las rachas con detalle de la ficha: contra quien gana o pierde seguido (solo personas). */
-async function detalleRachas(row: {
-  id: string;
-  mejorRacha: number;
-  matagigantes: number;
-  mejorMatagigantes: number;
-}) {
-  const contra = (racha: Prisma.IntFilter, orden: 'asc' | 'desc') =>
-    prisma.rachaRival
-      .findMany({
-        where: { desdeId: row.id, racha, contra: { isBot: false } },
-        orderBy: { racha: orden },
-        take: 5,
-        include: { contra: { select: { name: true, slug: true } } },
-      })
-      .then((filas) =>
-        filas.map((f) => ({ name: f.contra.name, slug: f.contra.slug, racha: f.racha })),
-      );
-  const [domina, bestiaNegra] = await Promise.all([
-    contra({ gte: RACHA_VISIBLE }, 'desc'),
-    contra({ lte: -RACHA_VISIBLE }, 'asc'),
-  ]);
-  return {
-    mejorRacha: row.mejorRacha,
-    matagigantes: row.matagigantes,
-    mejorMatagigantes: row.mejorMatagigantes,
-    domina,
-    bestiaNegra,
-  };
 }
 
 async function loadBrute(slug: string) {
@@ -380,16 +321,7 @@ export function registerRoutes(
 
   app.get('/api/brutes/:slug', async (request) => {
     const { slug } = slugParams.parse(request.params);
-    const row = await loadBrute(slug);
-    // Los bots no compiten en el ranking ni llevan rachas: sin puesto ni detalle.
-    if (row.isBot) return rowToProfile(row);
-    const [rank, rachas, cintas, podios] = await Promise.all([
-      puestoDe(row),
-      detalleRachas(row),
-      cintasDeAyer(),
-      podiosDe(row.id),
-    ]);
-    return rowToProfile(row, { rank, rachas, cinta: cintas.get(row.id), podios });
+    return perfilDe(await loadBrute(slug));
   });
 
   app.get('/api/ranking', async (request) => {
@@ -426,7 +358,7 @@ export function registerRoutes(
     const { cursor, limit } = z
       .object({
         cursor: z.string().optional(),
-        limit: z.coerce.number().int().min(1).max(50).default(20),
+        limit: z.coerce.number().int().min(1).max(50).default(PELEAS_POR_TANDA),
       })
       .parse(request.query);
 
@@ -439,32 +371,7 @@ export function registerRoutes(
       });
       if (desde === null) throw new HttpError(400, 'Ese cursor no vale');
     }
-    const fights = await prisma.fight.findMany({
-      where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
-      include: { bruteA: true, bruteB: true },
-      omit: SIN_REPETICION,
-      orderBy: { createdAt: 'desc' },
-      take: limit + 1,
-      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
-    });
-
-    const page = fights.slice(0, limit);
-    return {
-      fights: page.map((fight) => {
-        const atacaste = fight.bruteAId === row.id;
-        const opponent = atacaste ? fight.bruteB : fight.bruteA;
-        const won = fight.winnerId === row.id;
-        return {
-          id: fight.id,
-          createdAt: fight.createdAt.toISOString(),
-          opponent: { name: opponent.name, slug: opponent.slug, level: opponent.level },
-          won,
-          atacaste,
-          rachaCortada: rachaCortada(won, atacaste ? fight.rachaAntesA : fight.rachaAntesB),
-        };
-      }),
-      nextCursor: fights.length > limit ? (page.at(-1)?.id ?? null) : null,
-    };
+    return historialDe(row.id, limit, cursor);
   });
 
   app.get('/api/fights/:id', async (request) => {

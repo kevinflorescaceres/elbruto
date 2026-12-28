@@ -55,6 +55,15 @@ describe('datosDelHtml', () => {
     expect(datosDelHtml().map(([clave]) => clave)).toEqual([['me']]);
   });
 
+  it('de la ficha sale cada parte por su lado: las peleas, como primera tanda', () => {
+    const fights = { fights: [], nextCursor: null };
+    con(JSON.stringify({ me, ficha: { slug: 'el-tila', brute: { name: 'roto' }, fights } }));
+    expect(datosDelHtml()).toEqual([
+      [['me'], me],
+      [['fights', 'el-tila'], { pages: [fights], pageParams: [undefined] }],
+    ]);
+  });
+
   it('sin bloque o con uno roto, la web lo pide todo como siempre', () => {
     con('{');
     expect(datosDelHtml()).toEqual([]);

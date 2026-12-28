@@ -25,6 +25,13 @@ test('la ficha enseña cinco peleas, y el resto en una lista que sigue abierta a
     });
   });
 
+  // Las de verdad vienen dentro del HTML: sin ellas, la web pide las inventadas.
+  await page.route(`**/b/${brute.slug}`, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const html = await respuesta.text();
+    await ruta.fulfill({ response: respuesta, body: html.replace('"ficha":', '"sin-ficha":') });
+  });
+
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(`/b/${brute.slug}`);
   const ficha = page.getByRole('region', { name: 'Peleas' });

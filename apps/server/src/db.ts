@@ -173,6 +173,14 @@ export function toProfile(
 
 /** Ficha a partir de una fila, con los contadores ya resueltos. */
 /** Lo que la ficha necesita saber y no vive en la fila del luchador. */
+/** Lo que hay que traer con un peleon para sacar su perfil (`rowToProfile`). */
+export const bruteInclude = {
+  levelUpChoice: true,
+  // El recuento de pupilos decide cuantas peleas diarias tiene.
+  _count: { select: { pupils: true } },
+  master: { select: { name: true, slug: true } },
+} as const;
+
 export type BruteRowConExtras = BruteRow & {
   levelUpChoice?: { dejarManas: boolean } | null;
   _count?: { pupils: number };

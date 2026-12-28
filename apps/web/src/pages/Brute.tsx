@@ -40,7 +40,7 @@ import { cuando, RachaCortada, Resultado } from '../historial.js';
 import { RachasFicha } from '../RachasFicha.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
-import { useBrute, useIsMine, useMe } from '../hooks.js';
+import { FRESCO_DEL_HTML, useBrute, useIsMine, useMe } from '../hooks.js';
 import { ReclutasDe } from '../Reclutas.js';
 import { CompartirEnlace } from '../CompartirEnlace.js';
 import { NadieAqui } from '../Escenario.js';
@@ -134,11 +134,14 @@ function Desafio({ rival }: { rival: BruteProfile }) {
 
   const desafiar = useMutation({
     mutationFn: (mio: string) => api.startFight(mio, rival.slug),
-    onSuccess: async (res) => {
+    onSuccess: async (res, mio) => {
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       await queryClient.invalidateQueries({ queryKey: ['hoy'] });
       await queryClient.invalidateQueries({ queryKey: ['rankings'] });
-      await queryClient.invalidateQueries({ queryKey: ['brute', rival.slug] });
+      for (const slug of [rival.slug, mio]) {
+        await queryClient.invalidateQueries({ queryKey: ['brute', slug] });
+        await queryClient.invalidateQueries({ queryKey: ['fights', slug] });
+      }
       await navigate(`/fight/${res.fightId}`);
     },
   });
@@ -309,13 +312,14 @@ function Historial({ peleas }: { peleas: FightSummary[] }) {
 
 export function BrutePage() {
   const { slug = '' } = useParams();
-  const brute = useBrute(slug);
+  const brute = useBrute(slug, true, FRESCO_DEL_HTML);
   const { mio: mine, sabido: saberDeQuienEs } = useIsMine(slug);
   const history = useInfiniteQuery({
     queryKey: ['fights', slug],
     queryFn: ({ pageParam }) => api.fights(slug, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (ultima) => ultima.nextCursor ?? undefined,
+    staleTime: FRESCO_DEL_HTML,
   });
   const peleas = history.data?.pages.flatMap((p) => p.fights) ?? [];
   // El boton se desactiva al cargar (y desaparece si no quedan mas): el foco iria a <body>.
