@@ -19,6 +19,7 @@ import { leerOpciones } from '../opciones.js';
 import { YA_VENCIDO } from '../rivalDetalle.js';
 import { idTarjetaRival, TarjetaRival } from '../TarjetaRival.js';
 import { api, ApiError } from '../api.js';
+import { RepartirPuntos } from '../RepartirPuntos.js';
 
 interface Pestana {
   solo: SoloRivales | undefined;
@@ -465,6 +466,7 @@ export function ArenaEncima({
         </>
       }
     >
+      {yo.data !== undefined && yo.data.puntosPorRepartir > 0 && <RepartirPuntos brute={yo.data} />}
       <Filtro arena={arena} />
       {movil && !carrusel.activo && <MisCifras yo={yo} />}
       <Rivales arena={arena} />

@@ -91,8 +91,8 @@ test('los puntos de las armas de antes se reparten en la ficha, una vez', async 
     data: { puntosPorRepartir: 4, levelUpChoice: { delete: true } },
   });
   await page.goto(`/b/${slug}`);
-  await expect(page.getByText('Tienes 4 puntos por repartir.')).toBeVisible();
-  await page.getByRole('button', { name: 'Repartir puntos' }).click();
+  await expect(page.getByText('Faltan 4 puntos por repartir')).toBeVisible();
+  await page.getByRole('button', { name: /^Repartir los puntos de/ }).click();
   const hoja = page.getByRole('dialog', { name: 'Repartir puntos' });
   const guardar = hoja.getByRole('button', { name: 'Guardar' });
   const ritmo = hoja.getByRole('button', { name: 'Sumar 1 a Ritmo' });

@@ -13,6 +13,8 @@
   /* Los metales de la racha: bronce (3), plata (5) y oro (10). Sello y tablilla de la ficha. */
   --bronce: #cc8d5b;
   --plata: #cfcdc6;
+  /* Lo que falta por hacer. Fuera de la paleta a proposito: tiene que saltar a la vista. */
+  --pendiente: #f07f1e;
   --linea: #8a7860;
   --acento: #7a3a3a;
   --acento-hondo: #5c2b2b;
@@ -4210,18 +4212,83 @@ details.novedad-categoria[open] summary {
 }
 
 /* Los puntos de las armas de antes: el aviso bajo las cifras y su reparto. */
+/* Puntos sin repartir: naranja y boton de tinta, para que no parezca un premio (oro) ni otra
+   forma de pelear (acento). El mismo en la ficha, en su tarjeta y al elegir rival. */
 .repartir-aviso {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--e-2) var(--e-4);
+  gap: var(--e-3);
   margin-top: var(--e-3);
+  padding: var(--e-2) var(--e-3);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--pendiente);
+  color: var(--tinta);
 }
 
 .repartir-aviso > p {
-  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
   margin: 0;
+  line-height: 1.2;
+}
+
+.repartir-marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tinta);
+  color: var(--pendiente);
+  font-family: var(--letra-titulo);
+  font-size: var(--t-h3);
+  font-weight: 800;
+  line-height: 1;
+  animation: latido-repartir 1.6s ease-out 0.8s 3;
+}
+
+.repartir-aviso > .boton {
+  flex: none;
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+@media (hover: hover) {
+  .repartir-aviso > .boton:hover:not(:disabled) {
+    background: var(--papel-claro);
+    color: var(--tinta);
+  }
+}
+
+@keyframes latido-repartir {
+  0% {
+    box-shadow: 0 0 0 0 rgb(36 31 28 / 60%);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(36 31 28 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repartir-marca {
+    animation: none;
+  }
+}
+
+.modal-cuerpo > .repartir-aviso {
+  margin: 0 0 var(--e-3);
+}
+
+/* Bajo el retrato y los datos, en un renglon propio de la tarjeta. */
+.peleon-propio > .repartir-aviso {
+  grid-column: 1 / -1;
+  margin: 0;
+  border-width: var(--borde) 0 0;
+  border-radius: 0;
 }
 
 .repartir {

@@ -11,6 +11,7 @@ colors:
   oro: '#e4c07a'
   bronce: '#cc8d5b'
   plata: '#cfcdc6'
+  pendiente: '#f07f1e'
   linea: '#8a7860'
   acento: '#7a3a3a'
   acento-hondo: '#5c2b2b'
@@ -151,6 +152,7 @@ Spacing: e-1 4px, e-2 8px, e-3 12px, e-4 16px, e-5 20px, e-6 24px, e-8 32px, e-1
 Radius: radio 3px
 North Star: "El tablero de la timba"
 Rules:
+- The Pendiente Rule. El naranja (`--pendiente`) es solo para lo que al jugador le falta por hacer y puede pasar por alto, con botón de tinta. Hoy, los puntos sin repartir. Nunca para premiar ni decorar.
 - The Cartel Rule. La madera con letra de oro es el color de lo que se gana: la barra superior, el
 - The Ganó-Perdió Rule. El verde y el rojo de resultado solo aparecen en «Ganó» y «Perdió», con la
 - The One Pen Rule. No hay colores a pelo: todo sale de una variable de `:root`, y la tinta de la

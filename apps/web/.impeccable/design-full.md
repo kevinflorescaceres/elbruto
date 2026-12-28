@@ -11,6 +11,7 @@ colors:
   oro: '#e4c07a'
   bronce: '#cc8d5b'
   plata: '#cfcdc6'
+  pendiente: '#f07f1e'
   linea: '#8a7860'
   acento: '#7a3a3a'
   acento-hondo: '#5c2b2b'
@@ -211,6 +212,8 @@ actuar y la madera y el oro para premiar.
 - **Bronce** (bronce), **plata** (plata) y oro: los escalones de la racha y las cintas del podio.
 
 ### Named Rules
+
+**The Pendiente Rule.** El naranja (`--pendiente`) es solo para lo que al jugador le falta por hacer y puede pasar por alto, con botón de tinta. Hoy, los puntos sin repartir. Nunca para premiar ni decorar.
 
 **The Cartel Rule.** La madera con letra de oro es el color de lo que se gana: la barra superior, el
 cartel de la pantalla, los nombres en el escenario, el podio, el nivel al subir y la solapa activa (`.solapas`), que cuelga de ese cartel. Nunca decora. Las

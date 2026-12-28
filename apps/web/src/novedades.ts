@@ -76,6 +76,11 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         texto: '«Al azar» te busca primero a alguien a quien no le hayas ganado hoy.',
       },
+      {
+        tipo: 'cambio',
+        texto:
+          'Si te quedan puntos de las armas por repartir, ahora sale en Mis peleones y al elegir rival. Los repartes ahí mismo.',
+      },
     ],
   },
   {
