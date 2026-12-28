@@ -152,6 +152,8 @@ export interface Controles {
   /** Si ya se puso en marcha: con menos movimiento espera a que se pulse. */
   empezado: boolean;
   velocidad: number;
+  /** Ya llego al final alguna vez: el hilo no le adelanta nada. */
+  vista: boolean;
   /** Lo que dura la pelea, en segundos a ×1. */
   duracion: number;
   /** Lleva la pelea a ese segundo; mientras se arrastra, espera ahi. */
@@ -212,6 +214,9 @@ export function avanzarHilo(
 /**
  * El hilo de avance: dice cuanto falta y se arrastra para volver a un golpe. Va en la costura
  * entre el lienzo y la barra, sin gastar otro boton, que en 320 px no cabe.
+ *
+ * Cuanto falta delata como acaba (con poca vida y media linea por delante, remonta), asi que la
+ * primera vez, en marcha, se esconde: sale al pausar, o al ir a el con el raton o el teclado.
  */
 function Hilo({
   controles: c,
@@ -227,7 +232,7 @@ function Hilo({
     c.buscar(punto);
   };
   return (
-    <div className="hilo">
+    <div className={c?.reproduciendo === true && !c.vista ? 'hilo hilo-escondido' : 'hilo'}>
       <input
         ref={hilo}
         type="range"

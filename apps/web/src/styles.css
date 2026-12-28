@@ -1057,6 +1057,26 @@ time {
   visibility: hidden;
 }
 
+/* En marcha y sin haberla visto entera: ni linea ni bola, solo la costura (EscenaCombate.tsx). */
+.hilo-escondido input:not(:hover, :active, :focus-visible) {
+  --linea: transparent;
+}
+
+.hilo-escondido input:not(:hover, :active, :focus-visible)::-webkit-slider-thumb {
+  visibility: hidden;
+}
+
+.hilo-escondido input:not(:hover, :active, :focus-visible)::-moz-range-thumb {
+  visibility: hidden;
+}
+
+/* Con el dedo no se coge lo que no se ve: ese toque es de la escena, y la pausa. */
+@media (hover: none) {
+  .hilo-escondido input {
+    pointer-events: none;
+  }
+}
+
 .hilo input:focus-visible {
   outline: 3px solid var(--oro);
   outline-offset: -3px;
