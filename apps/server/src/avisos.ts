@@ -13,7 +13,7 @@ import {
   type AvisoPeleas,
 } from '@camorra/shared';
 import { puedeAtacar, rachaCortada, vencidosDelDia, type TramoId } from '@camorra/engine';
-import { ayerDeJuego, inicioDelDia, prisma } from './db.js';
+import { ayerDeJuego, inicioDelDia, prisma, SIN_REPETICION } from './db.js';
 import { currentKeeperId } from './keeper.js';
 import { podioDeAyer } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
@@ -57,6 +57,7 @@ export function registerAvisos(app: FastifyInstance): void {
       prisma.fight.findMany({
         where,
         include: { bruteA: true, bruteB: true },
+        omit: SIN_REPETICION,
         orderBy: { createdAt: 'desc' },
         take: AVISO_MAX,
       }),

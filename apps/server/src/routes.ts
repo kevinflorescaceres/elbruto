@@ -56,6 +56,7 @@ import {
   gratisUsadaHoy,
   prisma,
   rowToProfile,
+  SIN_REPETICION,
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
@@ -440,6 +441,7 @@ export function registerRoutes(
     const fights = await prisma.fight.findMany({
       where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
       include: { bruteA: true, bruteB: true },
+      omit: SIN_REPETICION,
       orderBy: { createdAt: 'desc' },
       take: limit + 1,
       ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
