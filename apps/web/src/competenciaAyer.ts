@@ -14,11 +14,8 @@ export function textoBalance({
   return `${ganadas} ${ganadas === 1 ? 'ganada' : 'ganadas'}, ${perdidas} ${perdidas === 1 ? 'perdida' : 'perdidas'}`;
 }
 
-/** Con victorias y sin puesto solo se queda quien tiene dos companeros por delante. */
-export function textoPuesto({ puesto, ganadas }: Pick<Resultado, 'puesto' | 'ganadas'>): string {
-  if (puesto !== null) return `Quedó ${puesto}.º`;
-  return ganadas > 0 ? 'Sin puesto: ya entraban dos tuyos' : 'Sin puesto';
-}
+export const textoPuesto = ({ puesto }: Pick<Resultado, 'puesto'>): string =>
+  puesto === null ? 'Sin puesto' : `Quedó ${puesto}.º`;
 
 const DIA = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
 

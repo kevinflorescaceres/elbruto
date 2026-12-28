@@ -7,10 +7,9 @@ describe('la competencia de ayer', () => {
     expect(textoBalance({ ganadas: 5, perdidas: 0 })).toBe('5 ganadas, 0 perdidas');
   });
 
-  it('el puesto, y por que no lo tiene quien si gano', () => {
-    expect(textoPuesto({ puesto: 6, ganadas: 3 })).toBe('Quedó 6.º');
-    expect(textoPuesto({ puesto: null, ganadas: 0 })).toBe('Sin puesto');
-    expect(textoPuesto({ puesto: null, ganadas: 2 })).toBe('Sin puesto: ya entraban dos tuyos');
+  it('el puesto, si lo tiene', () => {
+    expect(textoPuesto({ puesto: 6 })).toBe('Quedó 6.º');
+    expect(textoPuesto({ puesto: null })).toBe('Sin puesto');
   });
 
   it('el dia es el del calendario, sin moverlo la zona horaria', () => {

@@ -12,7 +12,7 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
   });
   await context.addCookies([{ name: 'camorra', value: token, url: BASE }]);
   const nuevos = await Promise.all(
-    ['Primero', 'Sexto', 'Tercero', 'Nadie'].map((prefijo) => {
+    ['Primero', 'Sexto', 'Séptimo', 'Nadie', 'Tapado'].map((prefijo) => {
       const b = createBrute(`${prefijo} ${Math.random().toString(36).slice(2, 7)}`, 'male');
       const { endurance, strength, agility, speed, weapons, skills, pets, name, slug } = b;
       return prisma.brute.create({
@@ -26,7 +26,8 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
       });
     }),
   );
-  const [primero, sexto, tercero, nadie] = nuevos as [
+  const [primero, sexto, septimo, nadie, tapado] = nuevos as [
+    (typeof nuevos)[0],
     (typeof nuevos)[0],
     (typeof nuevos)[0],
     (typeof nuevos)[0],
@@ -44,8 +45,10 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
     data: [
       { dia, bruteId: primero.id, tramo: 'bajo', puesto: 1, ganadas: 5, perdidas: 1 },
       { dia, bruteId: sexto.id, tramo: 'alto', puesto: 6, ganadas: 3, perdidas: 2 },
-      { dia, bruteId: tercero.id, tramo: 'bajo', puesto: null, ganadas: 1, perdidas: 4 },
+      { dia, bruteId: septimo.id, tramo: 'alto', puesto: 7, ganadas: 1, perdidas: 4 },
       { dia, bruteId: nadie.id, tramo: 'bajo', puesto: null, ganadas: 0, perdidas: 4 },
+      // Ya entraban dos de los suyos: no sale.
+      { dia, bruteId: tapado.id, tramo: 'bajo', puesto: null, ganadas: 2, perdidas: 4 },
     ],
   });
   await prisma.podio.deleteMany({ where: { dia: anteayer, tramo: 'bajo', puesto: 2 } });
@@ -62,7 +65,7 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
   await expect(filas.nth(0)).toContainText('Quedó 1.º');
   await expect(filas.nth(0)).toContainText('5 ganadas, 1 perdida');
   await expect(filas.nth(1)).toContainText('Quedó 6.º');
-  await expect(filas.nth(2)).toContainText('ya entraban dos tuyos');
+  await expect(filas.nth(2)).toContainText('Quedó 7.º');
   await expect(seccion).toContainText(`${sexto.name} quedó 2.º el `);
   await page.screenshot({ path: 'test-results/competencia-ayer-360.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -74,6 +77,7 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
   await seccion.getByRole('button', { name: 'Ver 1 más' }).click();
   await expect(filas).toHaveCount(4);
   await expect(filas.nth(3)).toContainText('Sin puesto');
+  await expect(seccion).not.toContainText(tapado.name);
   await expect(filas.nth(3).getByRole('link')).toBeFocused();
 
   await seccion.getByRole('button', { name: 'Ya lo vi' }).click();

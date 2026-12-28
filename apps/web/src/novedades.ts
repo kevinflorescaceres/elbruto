@@ -57,6 +57,11 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'La línea que avanza bajo la pelea ya no te adelanta el final. Sale al pausar o cuando ya la viste.',
       },
+      {
+        tipo: 'cambio',
+        texto:
+          'En la competencia de ayer ya no salen los peleones que quedaron fuera porque ya entraban dos tuyos.',
+      },
     ],
   },
   {

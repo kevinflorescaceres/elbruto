@@ -125,7 +125,12 @@ export function registerAvisos(app: FastifyInstance): void {
     const brute = { select: { name: true, slug: true, appearance: true } };
     const [resultados, podios] = await Promise.all([
       prisma.resultado.findMany({
-        where: { dia, brute: { keeperId } },
+        where: {
+          dia,
+          brute: { keeperId },
+          // Gano y no tiene puesto: ya entraban dos de los suyos. No se cuenta.
+          NOT: { puesto: null, ganadas: { gt: 0 } },
+        },
         include: { brute },
         orderBy: [{ puesto: { sort: 'asc', nulls: 'last' } }, { ganadas: 'desc' }],
       }),
