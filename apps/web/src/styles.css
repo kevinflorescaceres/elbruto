@@ -1342,6 +1342,17 @@ time {
   margin-bottom: var(--e-1);
 }
 
+/* A quien ya se le gano hoy: pelear se puede, pero no suma en la competencia. */
+.ya-vencido {
+  color: var(--tinta);
+  font-size: var(--t-meta);
+  font-weight: 700;
+}
+
+.reto-texto > .ya-vencido {
+  flex-basis: 100%;
+}
+
 /*
  * El rival que va dos o tres niveles por delante. Es un riesgo que se elige, no
  * algo ganado: tinta, no oro (The Cartel Rule), y sin verde ni rojo.
@@ -1599,7 +1610,42 @@ time {
     pointer-events: none;
   }
 
-  /* El nombre a la izquierda y el nivel a la derecha, en la misma linea. */
+  /* En la esquina, sobre el margen de la tarjeta: a quien ya se le gano hoy. */
+  .rival-liston {
+    position: absolute;
+    top: calc(-1 * var(--margen-alto, var(--e-4)));
+    right: calc(-1 * var(--e-4));
+    width: 80px;
+    height: 80px;
+    overflow: hidden;
+  }
+
+  .rival-liston > button {
+    position: absolute;
+    top: 18px;
+    right: -31px;
+    width: 122px;
+    transform: rotate(45deg);
+  }
+
+  /* Recortado por la esquina: el foco, por dentro. */
+  .rival-liston > button:focus-visible {
+    outline-color: var(--oro);
+    outline-offset: -3px;
+  }
+
+  /* El color, en el texto: el del boton cambia al pasar el raton. */
+  .rival-liston > button > span {
+    flex: 1;
+    background: var(--tinta);
+    color: var(--papel-claro);
+    font-size: var(--t-marca);
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
   .rival-cabeza {
     grid-area: cabeza;
     display: flex;
@@ -1619,12 +1665,12 @@ time {
 
   .rival-nivel {
     flex: none;
-    font-family: var(--letra-titulo);
-    font-size: var(--t-apoyo);
+    color: var(--tinta);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
+  /* Con el nivel delante: la esquina de arriba es del liston. */
   .rival-record {
     grid-area: record;
     margin-bottom: var(--e-2);
@@ -2057,6 +2103,7 @@ time {
    quepa entero sobre la barra de pelear. */
 @media (max-width: 47.99rem) and (max-height: 43rem) {
   .rival-ficha {
+    --margen-alto: var(--e-3);
     padding-block: calc(var(--e-3) + var(--borde));
   }
 
@@ -2094,6 +2141,7 @@ time {
   }
 
   .rival-ficha {
+    --margen-alto: var(--e-2);
     padding-block: calc(var(--e-2) + var(--borde));
   }
 
@@ -2109,8 +2157,28 @@ time {
     column-gap: var(--e-3);
   }
 
+  /* Del record solo cabe el nivel, tras el nombre. */
   .rival-record {
+    grid-area: cabeza;
+    justify-self: end;
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  .rival-balance {
     display: none;
+  }
+
+  .rival-cabeza {
+    padding-right: 3.5rem;
+  }
+
+  .rival-grande:has(.rival-liston) > :is(.rival-cabeza, .rival-record) {
+    margin-right: 3rem;
+  }
+
+  .rival-grande:has(.rival-liston) > .rival-equipo {
+    align-self: end;
   }
 
   .rival-cabeza .rival-nombre {
@@ -3919,64 +3987,31 @@ details.novedad-categoria[open] summary {
   margin-top: var(--e-3);
 }
 
-/* El cartel del campeon de ayer: oro sobre madera, lo que se gana (The Cartel Rule). */
-.campeon {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+/* Quien gano ayer: una nota bajo la tabla de hoy, sin caja para no leerse como un puesto. */
+.ganador-anterior {
+  display: flex;
   align-items: center;
-  gap: var(--e-3);
-  padding: var(--e-2) var(--e-3);
-  border: var(--borde) solid var(--tinta);
-  border-radius: var(--radio);
-  background:
-    radial-gradient(
-      circle at 0 50%,
-      color-mix(in srgb, var(--oro) 34%, transparent),
-      transparent 62%
-    ),
-    var(--madera);
-  color: var(--oro);
-  text-decoration: none;
+  gap: var(--e-2);
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: var(--t-apoyo);
 }
 
-.campeon:hover b {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+.ganador-anterior svg {
+  flex: none;
+  width: 1rem;
 }
 
-.campeon:focus-visible {
-  outline: 3px solid var(--oro);
-  outline-offset: -6px;
-}
-
-.campeon .cara {
-  width: 56px;
-  height: 56px;
-  border: 3px solid var(--oro);
-}
-
-.campeon-quien {
-  display: grid;
-  line-height: 1.15;
-}
-
-.campeon-rotulo {
-  color: var(--papel-claro);
-  font-size: var(--t-meta);
+.ganador-anterior a {
+  display: inline-block;
+  min-height: 24px;
+  color: var(--tinta);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.campeon b {
   overflow-wrap: anywhere;
-  font-family: var(--letra-titulo);
-  font-size: var(--t-h2);
-  font-weight: 800;
 }
 
-.campeon .cinta svg {
-  width: 2.4rem;
+.tabla-tramo .ganador-anterior {
+  margin-top: var(--e-2);
 }
 
 .rk-nombre-texto .cinta {
@@ -9590,18 +9625,18 @@ body:has(main.ancha) .pie-suelto {
   gap: var(--e-4);
 }
 
-/* Campeon, podio y lista son una pieza: sin hueco ni esquinas entre ellos. */
+/* Podio y lista son una pieza: sin hueco ni esquinas entre ellos. */
 .puestos .rk-panel {
   margin-bottom: 0;
 }
 
-.puestos > :is(.campeon, .cajon) + :is(.cajon, .rk-panel) {
+.puestos > .cajon + .rk-panel {
   border-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
 
-.puestos > :is(.campeon, .cajon):has(+ :is(.cajon, .rk-panel)) {
+.puestos > .cajon:has(+ .rk-panel) {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }

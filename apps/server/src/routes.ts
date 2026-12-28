@@ -24,6 +24,7 @@ import {
   rollLevelUpOptions,
   simulate,
   STATS,
+  vencidosDelDia,
   xpPorPelea,
   type Brute,
   type LevelUpOption,
@@ -512,6 +513,7 @@ export function registerRoutes(
     ]);
     // El puesto de cada uno en su propia tabla, la de su tramo.
     const puestoPorId = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
+    const vencidos = vencidosDelDia(tablas, row.id);
     // Una racha a 0 no dice nada: se muestra igual que no haberse cruzado nunca.
     const rachaPorId = new Map(
       rachas.filter((r) => r.racha !== 0).map((r) => [r.contraId, r.racha]),
@@ -527,6 +529,7 @@ export function registerRoutes(
           ...rowToProfile(rival, { cinta: cintas.get(rival.id) }),
           puestoHoy: puestoPorId.get(rival.id) ?? null,
           rachaContigo: rachaPorId.get(rival.id) ?? null,
+          vencidoHoy: vencidos.has(rival.id),
         })),
     };
   });

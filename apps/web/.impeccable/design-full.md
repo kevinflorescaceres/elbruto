@@ -400,8 +400,8 @@ tocan y se explican: el punteado bajo el nombre lo dice.
 ### La competencia
 
 - **El cajón** (`Cajon.tsx`): la plaza apagada con los tres primeros de pie en sus escalones, el 1.º en medio; un
-  puesto sin dueño dice «Puesto libre». Encima, el campeón de ayer en oro sobre madera y debajo la lista: una sola
-  pieza, sin huecos ni esquinas entre ellos.
+  puesto sin dueño dice «Puesto libre». Debajo la lista: una sola pieza, sin huecos ni
+  esquinas entre ellos. El ganador anterior va en una línea bajo la tabla, sin caja: encima parecía el primero de hoy.
 - **Cinta** (`Cinta.tsx`): escarapela en bronce, plata u oro por el podio de ayer. Con «1.º ayer» al lado, o
   compacta (solo el dibujo) donde se confundiría con el puesto de hoy.
 

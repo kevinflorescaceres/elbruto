@@ -10,6 +10,7 @@ import { candadoActivo } from './enlacesPendientes.js';
 import { ErrorDePelea } from './ErrorDePelea.js';
 import { consultaRecomendadas, useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
 import { textoMotivo } from './portada.js';
+import { YA_VENCIDO_CORTO } from './rivalDetalle.js';
 import { Boton } from './ui.js';
 
 /**
@@ -19,7 +20,7 @@ import { Boton } from './ui.js';
 export function useRecomendadas(
   brute: BruteProfile | undefined,
   excluir: string[] | null,
-): { lista: Recomendada[]; cargando: boolean } {
+): { lista: Recomendada[]; vencidos: string[]; cargando: boolean } {
   const me = useMe();
   const pendientes = usePendientes();
   const slug = brute?.slug ?? '';
@@ -33,8 +34,8 @@ export function useRecomendadas(
     // Al cobrarse una revancha cambia `excluir`: las de este mismo peleon siguen a la vista.
     placeholderData: (previas, consulta) => (consulta?.queryKey[1] === slug ? previas : undefined),
   });
-  if (!puede) return { lista: [], cargando: false };
-  return { lista: data?.recomendadas ?? [], cargando: isPending };
+  if (!puede) return { lista: [], vencidos: [], cargando: false };
+  return { lista: data?.recomendadas ?? [], vencidos: data?.vencidos ?? [], cargando: isPending };
 }
 
 /** El hueco de la lista mientras llega, del mismo alto. */
@@ -56,10 +57,13 @@ export function EsperaRecomendadas({ filas }: { filas: number }) {
 export function Recomendadas({
   brute,
   lista,
+  vencidos,
   segundas = false,
 }: {
   brute: BruteProfile;
   lista: Recomendada[];
+  /** Los que ya vencio hoy. */
+  vencidos: string[];
   /** Tras «Otros rivales», en el final del combate: lo principal ya esta arriba, y aqui no hay cajas. */
   segundas?: boolean;
 }) {
@@ -83,6 +87,9 @@ export function Recomendadas({
                   </span>
                   <span className="reto-nivel">Nivel {rival.level}</span>
                   <b>{rival.name}</b>
+                  {vencidos.includes(rival.slug) && (
+                    <span className="ya-vencido">{YA_VENCIDO_CORTO}</span>
+                  )}
                 </span>
               </Link>
               <Boton

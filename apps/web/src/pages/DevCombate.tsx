@@ -208,6 +208,7 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
     const contrario = lado === 'A' ? replay.snapshotB : replay.snapshotA;
     cliente.setQueryData(['recomendadas', mio.slug, pierde ? [contrario.slug] : []], {
       recomendadas: recomendadasDePrueba(dueno, contrario),
+      vencidos: [],
     });
     // La racha: 4 seguidas al ganar y subir, 5 al ganar, cortada de 5 al perder.
     const antes = sube || dueno === 'agotado' ? 3 : 4;

@@ -89,9 +89,6 @@ export function EsperaRival({ grande = false }: { grande?: boolean }) {
             <strong className="rival-nombre">
               <Hueco ancho="7rem" />
             </strong>
-            <span className="rival-nivel">
-              <Hueco ancho="3.5rem" />
-            </span>
           </div>
           <span className="rival-record">
             <Hueco ancho="9rem" />

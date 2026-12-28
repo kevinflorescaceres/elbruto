@@ -62,6 +62,20 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'En la competencia de ayer ya no salen los peleones que quedaron fuera porque ya entraban dos tuyos.',
       },
+      {
+        tipo: 'cambio',
+        texto:
+          'El ganador anterior de la competencia sale en una línea debajo de la tabla, para no confundirlo con los de hoy.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Al buscar pelea ves a quién ya le ganaste hoy. Puedes repetir, pero no suma en la competencia.',
+      },
+      {
+        tipo: 'cambio',
+        texto: '«Al azar» te busca primero a alguien a quien no le hayas ganado hoy.',
+      },
     ],
   },
   {

@@ -2,7 +2,6 @@
 import { Link } from 'react-router';
 import type { Cinta as Metal } from '@camorra/engine';
 import type { Rankings } from '@camorra/shared';
-import { Cara } from './Cara.js';
 import { puestoDeAyer, textoCinta } from './competencia.js';
 import { segun } from './genero.js';
 
@@ -37,23 +36,20 @@ export function Escarapela({ metal: cinta }: { metal: Metal }) {
 }
 
 /**
- * El cartel de quien gano ayer: tabla de madera sobre la plaza, con su cara. En oro, que es
- * lo ganado. Va pegado a la tabla de hoy (`.puestos`): es a quien hay que quitarle el sitio.
+ * Quien gano ayer, en una linea bajo la tabla de hoy. Encima de ella y en grande parecia su
+ * primer puesto.
  */
-export function Campeon({ quien }: { quien: Rankings['tramos'][number]['ganoAyer'] }) {
+export function GanadorAnterior({ quien }: { quien: Rankings['tramos'][number]['ganoAyer'] }) {
   if (quien === null) return null;
   return (
-    <Link to={`/b/${quien.slug}`} className="campeon">
-      <Cara appearance={quien.appearance} slug={quien.slug} />
-      <span className="campeon-quien">
-        <span className="campeon-rotulo">
-          {segun(quien.appearance.gender, 'Campeón', 'Campeona')} de ayer
-        </span>{' '}
-        <b>{quien.name}</b>
-      </span>
+    <p className="ganador-anterior">
       <span className="cinta" data-metal="oro">
         <Escarapela metal="oro" />
       </span>
-    </Link>
+      <span>
+        {segun(quien.appearance.gender, 'Ganador anterior', 'Ganadora anterior')}:{' '}
+        <Link to={`/b/${quien.slug}`}>{quien.name}</Link>
+      </span>
+    </p>
   );
 }

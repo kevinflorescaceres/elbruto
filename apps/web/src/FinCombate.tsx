@@ -370,7 +370,7 @@ export function FinCombate({
   const conRevancha = gano === false && cabeRevancha;
   const pideRevancha = recien !== undefined && conRevancha;
   // Fuera de la lista: asi entre los demas puede salir la revancha contra otro.
-  const { lista, cargando } = useRecomendadas(recien, pideRevancha ? [rival.slug] : []);
+  const { lista, vencidos, cargando } = useRecomendadas(recien, pideRevancha ? [rival.slug] : []);
   const quedan = b?.fightsLeftToday ?? 0;
   const retos = retosDelFinal(lista, quedan, pideRevancha ? rival.slug : undefined);
   const gratis = lista.find((r) => r.motivo === 'gratis');
@@ -402,7 +402,9 @@ export function FinCombate({
           <BuscarPelea slug={b.slug} quedan={quedan} secundario={pideRevancha} />
         </>
       );
-      otros = <OtrosRivales key={b.slug} brute={b} lista={retos} />;
+      if (pideRevancha && vencidos.includes(rival.slug))
+        nota = 'Hoy ya le ganaste: la revancha no suma en la competencia';
+      otros = <OtrosRivales key={b.slug} brute={b} lista={retos} vencidos={vencidos} />;
     } else {
       // Sin peleas, lo que queda por hacer esta en los otros peleones.
       accion = <IrAMisPeleones principal={retos.length === 0 && !cargando} />;
@@ -463,7 +465,7 @@ export function FinCombate({
             {nota !== null && <p className="fin-nota">{nota}</p>}
             {quedan === 0 && cargando && <EsperaRecomendadas filas={1} />}
             {quedan === 0 && recien !== undefined && retos.length > 0 && (
-              <Recomendadas key={recien.slug} brute={recien} lista={retos} />
+              <Recomendadas key={recien.slug} brute={recien} lista={retos} vencidos={vencidos} />
             )}
             {accion !== null && <div className="fin-accion">{accion}</div>}
             {otros}
@@ -508,7 +510,15 @@ export function FinCombate({
  * Bajo los botones: cuantas peleas quedan y, plegados, a quien mas retar. Plegados porque lo que
  * toca es lo de arriba: a la vista, competian con ello.
  */
-function OtrosRivales({ brute, lista }: { brute: BruteProfile; lista: Recomendada[] }) {
+function OtrosRivales({
+  brute,
+  lista,
+  vencidos,
+}: {
+  brute: BruteProfile;
+  lista: Recomendada[];
+  vencidos: string[];
+}) {
   const [abierto, setAbierto] = useState(false);
   const id = useId();
   const caja = useRef<HTMLDivElement>(null);
@@ -547,7 +557,7 @@ function OtrosRivales({ brute, lista }: { brute: BruteProfile; lista: Recomendad
         <p>{textoQuedan(brute.fightsLeftToday, hayGratis)}</p>
       </div>
       <div ref={caja} id={id} className="fin-otros" hidden={!abierto || lista.length === 0}>
-        <Recomendadas brute={brute} lista={lista} segundas />
+        <Recomendadas brute={brute} lista={lista} vencidos={vencidos} segundas />
       </div>
     </>
   );

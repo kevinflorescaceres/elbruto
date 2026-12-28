@@ -65,9 +65,11 @@ export interface FilaTabla {
   quedan: number;
   /** Uno de los que quedan es la gratis. */
   gratis: boolean;
+  /** Los rivales cuya victoria ya le sumo hoy: ganarles otra vez no le suma. */
+  vencidos: readonly string[];
 }
 
-interface Cuenta extends FilaTabla {
+interface Cuenta extends Omit<FilaTabla, 'vencidos'> {
   tramo: TramoId;
   vencidos: Set<string>;
   normales: number;
@@ -91,9 +93,8 @@ function clasificar(cuentas: Cuenta[]): FilaTabla[] {
   const conPuesto: FilaTabla[] = [];
   const sinPuesto: FilaTabla[] = [];
   const porDueno = new Map<string, number>();
-  for (const { peleon, dueno, wins, losses, ventaja, normales, gratisUsada } of cuentas.sort(
-    comparar,
-  )) {
+  for (const c of cuentas.sort(comparar)) {
+    const { peleon, dueno, wins, losses, ventaja, normales, gratisUsada } = c;
     const suyos = dueno === null ? 0 : (porDueno.get(dueno) ?? 0);
     const entra = wins > 0 && suyos < PELEONES_POR_PERSONA;
     if (entra && dueno !== null) porDueno.set(dueno, suyos + 1);
@@ -106,6 +107,7 @@ function clasificar(cuentas: Cuenta[]): FilaTabla[] {
       ventaja,
       quedan: ATAQUES_DE_TABLA - normales + (gratisUsada ? 0 : 1),
       gratis: !gratisUsada,
+      vencidos: [...c.vencidos],
     });
   }
   return [...conPuesto, ...sinPuesto];
@@ -175,6 +177,15 @@ export function faltanParaPodio(
   const tercero = delante[PODIO - 1];
   const faltan = tercero === undefined ? 1 : tercero.wins - (mio?.wins ?? 0) + 1;
   return faltan <= ataquesQueQuedan(tabla, peleon).quedan ? faltan : null;
+}
+
+/** A quienes ya vencio hoy ese peleon, este en la tabla que este. */
+export function vencidosDelDia(
+  tablas: Record<TramoId, readonly FilaTabla[]>,
+  peleon: string,
+): ReadonlySet<string> {
+  const fila = [...tablas.bajo, ...tablas.alto].find((f) => f.peleon === peleon);
+  return new Set(fila?.vencidos);
 }
 
 /** Ataques que aun le cuentan hoy. Quien no sale en la tabla los tiene todos, con la gratis. */

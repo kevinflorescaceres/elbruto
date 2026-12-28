@@ -2,7 +2,7 @@
 import { useId, type ReactNode } from 'react';
 import type { Rankings } from '@camorra/shared';
 import { AyudaRanking } from './AyudaRanking.js';
-import { Campeon } from './Cinta.js';
+import { GanadorAnterior } from './Cinta.js';
 import { Cuenta } from './Cuenta.js';
 import { FilaRanking } from './FilaRanking.js';
 import { etiquetaPropia, textoTramo } from './portada.js';
@@ -55,7 +55,6 @@ export function TablaTramo({
         </p>
       </div>
       <div className="puestos">
-        <Campeon quien={tramo.ganoAyer} />
         {visibles.length === 0 ? (
           <p className="apagado">Nadie ha ganado todavía hoy. Estrena el día.</p>
         ) : (
@@ -83,6 +82,7 @@ export function TablaTramo({
           />
         </div>
       )}
+      <GanadorAnterior quien={tramo.ganoAyer} />
     </section>
   );
 }

@@ -15,6 +15,7 @@ const pelea = (id: string, extra: Partial<Recibida> = {}): Recibida => ({
   gane: false,
   atacable: true,
   cobrada: false,
+  vencidoHoy: false,
   rachaCortada: null,
   ...extra,
 });

@@ -155,8 +155,12 @@ test('quien gano ayer se anuncia, y los del podio llevan su cinta', async ({ pag
     };
   });
   await page.goto('/competencia?ver=bajo');
-  const anuncio = page.getByRole('link', { name: 'Campeón de ayer Cuatro' });
-  await expect(anuncio).toHaveAttribute('href', '/b/otro-4');
+  const anuncio = page.locator('.ganador-anterior');
+  await expect(anuncio).toHaveText('Ganador anterior: Cuatro');
+  await expect(anuncio.getByRole('link')).toHaveAttribute('href', '/b/otro-4');
+  // Debajo de la tabla de hoy: encima parecia su primer puesto.
+  const [tabla, nota] = [await page.locator('.puestos').boundingBox(), await anuncio.boundingBox()];
+  expect(nota!.y).toBeGreaterThanOrEqual(tabla!.y + tabla!.height);
   await expect(puestos(page).nth(0).getByRole('link')).toHaveAccessibleName(
     /Cinta de plata: 2\.º ayer/,
   );

@@ -16,6 +16,7 @@ import { EsperaCifras, EsperaRival } from '../Esqueleto.js';
 import { EnlaceCerrando, Modal } from '../Modal.js';
 import { useCarrusel, useMovil } from '../useCarrusel.js';
 import { leerOpciones } from '../opciones.js';
+import { YA_VENCIDO } from '../rivalDetalle.js';
 import { idTarjetaRival, TarjetaRival } from '../TarjetaRival.js';
 import { api, ApiError } from '../api.js';
 
@@ -345,6 +346,7 @@ function Rivales({ arena }: { arena: Arena }) {
                     {cuenta(rival.skills.length, 'maña', 'mañas')} ·{' '}
                     {cuenta(rival.pets.length, 'bicho', 'bichos')}
                   </span>
+                  {rival.vencidoHoy && <span className="ya-vencido">{YA_VENCIDO}</span>}
                 </div>
                 {/* En la esquina: bajo el nombre hacian mas alta la tarjeta de quien los lleva. */}
                 <div className="rival-sellos">

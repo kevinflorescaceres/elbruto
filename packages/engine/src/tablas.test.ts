@@ -5,6 +5,7 @@ import {
   faltanParaPodio,
   tablasDelDia,
   tramoDeNivel,
+  vencidosDelDia,
   type AtaqueDelDia,
   type FilaTabla,
 } from './tablas.js';
@@ -61,6 +62,19 @@ describe('que cuenta', () => {
   it('cuentan los seis primeros y la gratis, aunque sea la ultima', () => {
     const ataques = [...veces(7, 'a'), ataque('a', { gratis: true })];
     expect(fila(ataques, 'a')).toMatchObject({ wins: 7, losses: 0, quedan: 0 });
+  });
+
+  it('los vencidos son los que ya le sumaron: ni derrotas, ni defensas, ni fuera de cupo', () => {
+    const tablas = tablasDelDia([
+      ataque('a', { rival: 'x', nivelActual: 9 }),
+      ataque('a', { rival: 'x', nivelActual: 9 }),
+      ataque('a', { rival: 'y', nivelActual: 9, gano: false }),
+      ataque('z', { rival: 'a', gano: false }),
+      ...veces(3, 'a', { rival: 'x', nivelActual: 9 }),
+      ataque('a', { rival: 'tarde', nivelActual: 9 }),
+    ]);
+    expect([...vencidosDelDia(tablas, 'a')]).toEqual(['x']);
+    expect([...vencidosDelDia(tablas, 'nadie')]).toEqual([]);
   });
 
   it('repetir victoria contra el mismo no suma, pero gasta cupo', () => {

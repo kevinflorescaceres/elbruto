@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { textoHistorial } from './rivalDetalle.js';
+import { paraElAzar, textoHistorial } from './rivalDetalle.js';
+
+describe('paraElAzar', () => {
+  const nuevo = { slug: 'nuevo', vencidoHoy: false };
+  const vencido = { slug: 'vencido', vencidoHoy: true };
+
+  it('deja fuera a los ya vencidos hoy', () => {
+    expect(paraElAzar([vencido, nuevo])).toEqual([nuevo]);
+  });
+
+  it('si no queda nadie mas, valen', () => {
+    expect(paraElAzar([vencido])).toEqual([vencido]);
+    expect(paraElAzar([])).toEqual([]);
+  });
+});
 
 describe('textoHistorial', () => {
   it('sin historial o con la racha a cero, nada', () => {
