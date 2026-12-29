@@ -35,6 +35,7 @@ export function DuoFightPage() {
     return (
       <Pagina
         sinAvisos
+        sinOpinar
         pegada
         esperando
         volver={{ a: '/2v2', texto: '2v2' }}
@@ -106,6 +107,7 @@ export function VistaDuo({ replay, extra }: { replay: DuoReplay; extra?: ReactNo
   return (
     <Pagina
       sinAvisos
+      sinOpinar={!fin.yaSeCerro}
       volver={{ a: '/2v2', texto: '2v2' }}
       cabecera={{
         titulo,

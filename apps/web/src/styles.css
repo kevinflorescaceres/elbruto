@@ -3117,7 +3117,7 @@ details.novedad-categoria[open] summary {
 
 @media (hover: hover) {
   .boton.opinar-barra:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--oro) 16%, transparent);
+    background: color-mix(in srgb, var(--oro) 16%, var(--madera));
     transform: translateY(-1px);
     box-shadow: 0 3px 0 var(--tinta);
   }
@@ -3130,10 +3130,12 @@ details.novedad-categoria[open] summary {
   transition-duration: 60ms;
 }
 
-.boton.opinar-barra::after {
-  content: '';
-  position: absolute;
-  inset: calc((var(--pieza-chica) - var(--toque)) / 2) 0;
+@media (max-width: 59.99rem) {
+  .boton.opinar-barra::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--pieza-chica) - var(--toque)) / 2) 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3239,7 +3241,55 @@ details.novedad-categoria[open] summary {
     background-color 180ms ease-out,
     color 180ms ease-out,
     transform 180ms ease-out,
-    box-shadow 180ms ease-out;
+    box-shadow 180ms ease-out,
+    opacity 240ms ease-out;
+}
+
+/*
+ * En escritorio flota abajo a la derecha, en el margen, y la barra queda para navegar.
+ * En el movil no: ahi abajo van la accion de la ficha y tu puesto del ranking. Sobre el
+ * papel necesita su madera, y la zona de toque ya es la pieza.
+ */
+@media (min-width: 60rem) {
+  .boton.opinar-barra {
+    position: fixed;
+    right: var(--e-3);
+    bottom: var(--e-3);
+    min-width: var(--toque);
+    min-height: var(--toque);
+    justify-content: center;
+    background: var(--madera);
+  }
+}
+
+/* Donde el margen no da para la palabra, solo el bocadillo: las paginas anchas y las ventanas justas. */
+@media (min-width: 60rem) and (max-width: 65.99rem) {
+  .opinar-barra:not(:hover, :focus-visible) .opinar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 66rem) and (max-width: 85.99rem) {
+  body:has(main.ancha) .opinar-barra:not(:hover, :focus-visible) .opinar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* En el combate espera a que se cierre el final, con su hueco guardado; despues llega. */
+.boton.opinar-barra.escondido {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--e-2));
 }
 
 @media (hover: hover) {
@@ -8808,6 +8858,21 @@ body:has(main.ancha) .pie-suelto {
   background: var(--papel-hondo);
   box-shadow: none;
   color: var(--apagado);
+}
+
+/* Sin margen a la derecha, se le deja sitio a Opina, que flota ahi: no pisa ningun boton. */
+@media (min-width: 60rem) and (max-width: 79.99rem) {
+  .barra-superior,
+  body:has(main.ancha) .pie-suelto,
+  .cabecera.ancha .cabecera-dentro,
+  main.ancha {
+    padding-right: 4rem;
+  }
+
+  /* Lleva su ancho puesto: el hueco sale de dentro. */
+  body:has(main.ancha) .pie-suelto {
+    box-sizing: border-box;
+  }
 }
 
 .falta .pieza-dibujo svg {

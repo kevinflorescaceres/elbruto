@@ -30,6 +30,7 @@ export function FightPage() {
         sinAvisos
         pegada
         esperando
+        sinOpinar
         volver={volver}
         cabecera={{
           titulo: (
@@ -110,6 +111,7 @@ export function VistaCombate({
   return (
     <Pagina
       sinAvisos
+      sinOpinar={!fin.yaSeCerro}
       volver={volver}
       cabecera={{
         titulo,

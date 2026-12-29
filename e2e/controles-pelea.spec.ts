@@ -114,6 +114,9 @@ test('la primera vez, el hilo no adelanta cuánto falta', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Pausa' })).toBeEnabled();
   await page.mouse.move(0, 0);
   await expect.poll(linea).toBe('transparent');
+  // Tampoco sale Opina, que distrae.
+  const opina = page.locator('.opinar-barra');
+  await expect(opina).toBeHidden();
 
   // Con el raton encima, sale.
   const caja = (await hilo(page).boundingBox())!;
@@ -131,12 +134,16 @@ test('la primera vez, el hilo no adelanta cuánto falta', async ({ page }) => {
   // Vista entera, ya no hay nada que esconder.
   await page.getByRole('button', { name: 'Ir al final' }).click();
   await expect(page.getByRole('dialog', { name: /^(Ganaste|Perdiste)/ })).toBeVisible();
+  await expect(opina).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
+  // Cerrado el final, llega Opina, y ya no se va.
+  await expect(opina).toBeVisible();
   // Con su grupo: el modal, al cerrarse, tiene otro igual.
   const controles = page.getByRole('group', { name: 'Controles del combate' });
   await controles.getByRole('button', { name: 'Ver otra vez' }).click();
   await expect(page.getByRole('button', { name: 'Pausa' })).toBeVisible();
+  await expect(opina).toBeVisible();
   await page.mouse.move(0, 0);
   await expect.poll(linea).not.toBe('transparent');
 });

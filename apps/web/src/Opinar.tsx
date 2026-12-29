@@ -1,5 +1,5 @@
 /**
- * El boton de la beta, en la barra de madera de cada pantalla: contar lo que sea
+ * El boton de la beta, en cada pantalla (en la barra; en escritorio, flotando abajo a la derecha): contar lo que sea
  * (un fallo, una idea, algo que gusto o que sobra) sin buscar donde y sin quitarle
  * sitio al juego. Se guarda en la tabla `Feedback` y avisa por ntfy; la pagina y el
  * tamano de pantalla van solos, para no pedirselos al jugador.
@@ -40,7 +40,14 @@ function porQueFallo(error: Error): string {
   return 'No se ha podido enviar. Revisa la conexión y vuelve a probar.';
 }
 
-export function Opinar({ className }: { className?: string }) {
+export function Opinar({
+  className,
+  escondido = false,
+}: {
+  className?: string;
+  /** Guarda su hueco pero no se ve ni se enfoca: el combate, hasta cerrar su final. */
+  escondido?: boolean;
+}) {
   // Puede haber dos en la misma pagina (barra y texto): ids propios de cada uno.
   const id = useId();
   const { pathname, search } = useLocation();
@@ -48,8 +55,8 @@ export function Opinar({ className }: { className?: string }) {
   const [contacto, setContacto] = useState('');
   const [latir] = useState(primeraVez);
   useEffect(() => {
-    if (latir) marcarVisto();
-  }, [latir]);
+    if (latir && !escondido) marcarVisto();
+  }, [latir, escondido]);
 
   const enviar = useMutation({
     mutationFn: () =>
@@ -70,7 +77,13 @@ export function Opinar({ className }: { className?: string }) {
     enviar.reset();
     setAbierto(true);
   };
-  const clases = ['boton', 'opinar', latir ? 'latir' : '', className ?? ''].filter(Boolean);
+  const clases = [
+    'boton',
+    'opinar',
+    latir && !escondido ? 'latir' : '',
+    escondido ? 'escondido' : '',
+    className ?? '',
+  ].filter(Boolean);
   const listo = enviar.isSuccess;
   const recibido = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -81,7 +94,7 @@ export function Opinar({ className }: { className?: string }) {
     <>
       <button type="button" className={clases.join(' ')} onClick={abrir}>
         <IconoBocadillo />
-        Opina
+        <span className="opinar-texto">Opina</span>
       </button>
 
       <Modal

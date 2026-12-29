@@ -37,6 +37,8 @@ async function comprobarSinEscena(page: Page): Promise<void> {
   await expect(barra.getByRole('button')).toHaveText([/Resultado/, /En texto/]);
   // No se abre solo: taparia el texto, que aqui es la pelea.
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Algo fallo: Opina ya esta, sin esperar al final.
+  await expect(page.locator('.opinar-barra')).toBeVisible();
 
   await barra.getByRole('button', { name: 'Resultado' }).click();
   const final = page.getByRole('dialog', { name: /^(Ganaste|Perdiste)/ });

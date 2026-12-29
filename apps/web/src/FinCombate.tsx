@@ -219,6 +219,7 @@ export function useFinCombate() {
   const [final, setFinal] = useState<Final | null>(null);
   const [yaTermino, setYaTermino] = useState(false);
   const [abierto, setAbierto] = useState(false);
+  const [cerrado, setCerrado] = useState(false);
   // Lo abrio el combate y no «Resultado»: la cabecera sale del cartel del lienzo y se despliega.
   const [estreno, setEstreno] = useState(false);
   const otraVez = useRef<(() => void) | null>(null);
@@ -285,6 +286,8 @@ export function useFinCombate() {
   return {
     alTerminar: setFinal,
     yaTermino,
+    /** El final ya se vio y se cerro (en texto, no se abre solo). No vuelve atras al repetir. */
+    yaSeCerro: cerrado || final === 'leido',
     abierto,
     estreno,
     /** Para el reproductor: «Resultado» en su barra, una vez acabado. */
@@ -306,6 +309,7 @@ export function useFinCombate() {
     ),
     cerrar: useCallback(() => {
       setAbierto(false);
+      setCerrado(true);
       // El dialogo devuelve el foco a lo que lo abrio, pero si lo abrio el final del
       // combate (o «Ir al final», que ya no esta) se queda en el body: va a «Resultado».
       requestAnimationFrame(() => {

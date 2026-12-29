@@ -294,6 +294,7 @@ export function Pagina({
   cabecera,
   pegada,
   sinAvisos,
+  sinOpinar,
   avisoDentro,
   ancha,
   llegada,
@@ -320,6 +321,8 @@ export function Pagina({
   pegada?: boolean;
   /** Sin los avisos al entrar (peleas recibidas y novedades): el combate y la propia /novedades. */
   sinAvisos?: boolean;
+  /** Sin «Opina» por ahora: el combate, que lo saca al cerrar su final. */
+  sinOpinar?: boolean;
   /** La pagina ensena ella las peleas recibidas (la portada): sin su modal, y las novedades no esperan. */
   avisoDentro?: boolean;
   /** Mas ancho que el texto corrido: la ficha, con su escenario al lado de los datos. */
@@ -386,7 +389,7 @@ export function Pagina({
           <span className="sello-beta">Beta</span>
         </span>
         <Navegacion novedad={novedad} />
-        <Opinar className="opinar-barra" />
+        <Opinar className="opinar-barra" escondido={sinOpinar === true} />
         {hayLuces() && <span className="luces" aria-hidden="true" />}
       </header>
       {/* El salto lleva al titulo: el cartel va fuera de <main> porque cruza la pagina. */}
