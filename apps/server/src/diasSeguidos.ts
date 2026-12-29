@@ -13,15 +13,16 @@ type Fila = { diasSeguidos: number; mejorDiasSeguidos: number; ultimoDiaJugado: 
  * Apunta que el guardian ha peleado hoy. Sin bloquear la fila del guardian (las
  * cuentas la bloquean antes que a los peleones, y la pelea al reves): se escribe
  * solo si nadie la ha cambiado desde que se leyo. Si otra pelea suya se adelanta,
- * ya ha dejado hoy apuntado y no queda nada que hacer.
+ * ya ha dejado hoy apuntado y no queda nada que hacer. Devuelve los dias que lleva.
  */
 export async function sumarDiaJugado(
   tx: Prisma.TransactionClient,
   keeperId: string,
   hoy: string,
-): Promise<void> {
+): Promise<number> {
   const fila = await tx.keeper.findUnique({ where: { id: keeperId } });
-  if (fila === null || fila.ultimoDiaJugado === hoy) return;
+  if (fila === null) return 0;
+  if (fila.ultimoDiaJugado === hoy) return fila.diasSeguidos;
   const dias = siguientesDiasSeguidos(fila.diasSeguidos, fila.ultimoDiaJugado, hoy, ayerDeJuego());
   await tx.keeper.updateMany({
     where: { id: keeperId, ultimoDiaJugado: fila.ultimoDiaJugado },
@@ -31,6 +32,7 @@ export async function sumarDiaJugado(
       ultimoDiaJugado: hoy,
     },
   });
+  return dias;
 }
 
 export const SIN_DIAS: Me['dias'] = { seguidos: 0, mejor: 0, jugoHoy: false };

@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
-import type { BruteProfile, FightReplay, Recomendada } from '@camorra/shared';
+import type { BruteProfile, FightReplay, LogroNuevo, Recomendada } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
 import { Cara } from './Cara.js';
 import { peleonDeHoy, retosDelFinal, textoQuedan } from './portada.js';
@@ -24,6 +24,7 @@ import { CompartirEnlace } from './CompartirEnlace.js';
 import { Cuenta } from './Cuenta.js';
 import { resumenDelCombate } from './fightLines.js';
 import { CrearAqui } from './CrearPeleon.js';
+import { fraseDeLogros } from './logros.js';
 import { lineasDeRachas } from './rachas.js';
 import { Modal, useCerrarModal } from './Modal.js';
 import { progresoXp, type ProgresoXp } from './progresoXp.js';
@@ -38,6 +39,8 @@ export interface ResultadoReciente {
   /** La parte de `xpGained` que da el rival del dia. Falta en el historial de antes de existir. */
   xpExtra?: number;
   leveledUp: boolean;
+  /** Los logros ganados con esta pelea. Falta en el historial de antes de existir. */
+  logros?: LogroNuevo[];
 }
 
 export function resultadoDe(estado: unknown): ResultadoReciente | null {
@@ -49,7 +52,8 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
     typeof o.won === 'boolean' &&
     typeof o.xpGained === 'number' &&
     (o.xpExtra === undefined || typeof o.xpExtra === 'number') &&
-    typeof o.leveledUp === 'boolean'
+    typeof o.leveledUp === 'boolean' &&
+    (o.logros === undefined || Array.isArray(o.logros))
     ? (o as unknown as ResultadoReciente)
     : null;
 }
@@ -359,6 +363,7 @@ export function FinCombate({
 
   const propia = rachas.find((l) => l.propia !== undefined)?.propia ?? null;
   const otrasRachas = rachas.filter((l) => l.propia === undefined);
+  const logros = fraseDeLogros(reciente?.logros ?? []);
   const progreso = reciente !== null && b !== undefined ? progresoXp(b, reciente) : null;
 
   // El mio recien peleado: solo entonces se recomienda con quien seguir. El resultado queda en
@@ -476,6 +481,14 @@ export function FinCombate({
     >
       {/* Lo ganado es lo que manda: la barra de experiencia y, si toca, el nivel nuevo. */}
       {progreso !== null && <MedidorFin progreso={progreso} extra={reciente?.xpExtra ?? 0} />}
+      {logros !== null && (
+        <p className="fin-linea">
+          {logros}{' '}
+          <Link to="/mis-logros" className="enlace-toque">
+            Ver mis logros
+          </Link>
+        </p>
+      )}
       {otrasRachas.map((l) => (
         <p key={l.texto} className="fin-linea">
           {l.texto}

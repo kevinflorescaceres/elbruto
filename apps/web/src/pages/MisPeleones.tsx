@@ -4,12 +4,24 @@ import { CrearAqui } from '../CrearPeleon.js';
 import { EnlaceRecuperacion } from '../EnlaceRecuperacion.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { porGuardar, quitarPendiente } from '../enlacesPendientes.js';
-import { useMe, usePendientes } from '../hooks.js';
+import { useLogros, useMe, usePendientes } from '../hooks.js';
 import { Modal } from '../Modal.js';
 import { Ayuda } from '../PistaToque.js';
 import { Reclutados } from '../Reclutas.js';
-import { Boton, Pagina, useVolverAPortada } from '../ui.js';
+import { Boton, Pagina, PuntoNovedad, useVolverAPortada } from '../ui.js';
 import { MisPeleones } from './Home.js';
+
+/** A los logros, con el punto si hay alguno por ver. Si no cargan, el enlace sigue. */
+function EnlaceLogros() {
+  const { data } = useLogros();
+  const nuevos = data?.logros.some((l) => l.ganados.some((g) => g.nuevo)) ?? false;
+  return (
+    <Link to="/mis-logros" className="enlace-toque enlace-logros">
+      Mis logros
+      {nuevos && <PuntoNovedad texto="hay nuevos" />}
+    </Link>
+  );
+}
 
 /** Todos los tuyos, aunque sea uno, y los que entraron con su enlace. */
 export function MisPeleonesPage() {
@@ -60,6 +72,7 @@ export function MisPeleonesPage() {
             texto="Cada uno tiene sus propias peleas al día."
           />
         </div>
+        <EnlaceLogros />
       </div>
       {/* Al crearlo lleva a la portada, que lo presenta y, sin cuenta, pide guardar su enlace. */}
       <Modal abierto={creando} alCerrar={() => setCreando(false)} titulo="Otro peleón" foco="campo">

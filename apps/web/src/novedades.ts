@@ -10,6 +10,10 @@
  * va en un trozo aparte: no lo importes desde nada que se baje al arrancar (`ui.tsx`, la portada).
  */
 
+import { formatearFecha } from './fecha.js';
+
+export { formatearFecha };
+
 export type TipoNovedad = 'nuevo' | 'cambio' | 'arreglo';
 
 export interface PuntoNovedad {
@@ -61,6 +65,12 @@ export const NOVEDADES: readonly Novedad[] = [
         tipo: 'cambio',
         texto:
           'La ficha es más corta. Salen las últimas cinco peleas y un botón para verlas todas. El enlace para reclutar también va en un botón.',
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Ahora hay logros. Son doce, por tus peleas, la competencia, los días seguidos y los reclutas. Lo que ya habías hecho cuenta.',
+        enlace: { a: '/mis-logros', texto: 'Ver mis logros' },
       },
       { tipo: 'cambio', texto: 'La página de cada peleón carga más rápido.' },
     ],
@@ -1275,27 +1285,6 @@ export const NOVEDADES: readonly Novedad[] = [
     ],
   },
 ];
-
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-/** Sin `Date`: con zona horaria, el 28 a medianoche UTC se pintaba 27 en Chile. */
-export function formatearFecha(iso: string): string {
-  const [anio, mes, dia] = iso.split('-').map(Number);
-  return `${dia} de ${MESES[(mes ?? 1) - 1]} de ${anio}`;
-}
 
 /** Como mucho, las que caben en el modal de entrada; el resto, en /novedades. */
 const MAX_EN_MODAL = 3;

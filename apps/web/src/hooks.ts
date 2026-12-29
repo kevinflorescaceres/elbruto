@@ -69,6 +69,10 @@ export function usePendientes(): EnlacePendiente[] {
   return lista;
 }
 
+/** Los logros de quien juega: su pagina y el punto del enlace. */
+export const useLogros = (enabled = true) =>
+  useQuery({ queryKey: ['logros'], queryFn: api.logros, enabled });
+
 /** Tambien la lleva el sorteo de «Pelea al azar», que es el principio de una pelea. */
 export const PELEAR = ['pelear'];
 /** Hay una pelea arrancando, desde el boton que sea: mientras, ni otra ni cambiar de peleon. */
@@ -103,6 +107,7 @@ export function usePelear(slug: string) {
             xpGained: result.xpGained,
             xpExtra: result.xpExtra,
             leveledUp: result.leveledUp,
+            logros: result.logros,
           },
         },
       });
@@ -119,6 +124,7 @@ export function usePelear(slug: string) {
           ['brute', rival],
           ['fights', rival],
           ['avisos'],
+          ['logros'],
           ['me'],
           ['hoy'],
           ['rankings'],

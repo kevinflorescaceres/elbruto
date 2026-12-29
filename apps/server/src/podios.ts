@@ -4,6 +4,7 @@
  */
 import { cintaDePuesto, PODIO, TRAMOS, type Cinta, type TramoId } from '@camorra/engine';
 import { ayerDeJuego, diaSiguiente, limitesDelDia, prisma } from './db.js';
+import { apuntarLogros, registrarLogros, type Avance } from './logros.js';
 import { tablasEntre } from './tablas.js';
 
 export interface PuestoDeAyer {
@@ -17,19 +18,18 @@ export interface PuestoDeAyer {
  * queda fuera del podio. Son milisegundos; si pasa, esperar un poco antes de cerrar.
  */
 async function cerrarDia(dia: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  const nuevos = await prisma.$transaction(async (tx) => {
     // La fila es el cerrojo: quien llega a la vez espera aqui y luego ve que ya esta.
     const { count } = await tx.diaCerrado.createMany({ data: [{ dia }], skipDuplicates: true });
-    if (count === 0) return;
+    if (count === 0) return [];
     const { desde, hasta } = limitesDelDia(dia);
     const tablas = await tablasEntre(desde, hasta, tx);
-    await tx.podio.createMany({
-      data: TRAMOS.flatMap(({ id: tramo }) =>
-        tablas[tramo].flatMap(({ peleon, rank }) =>
-          rank === null || rank > PODIO ? [] : [{ dia, tramo, puesto: rank, bruteId: peleon }],
-        ),
+    const podios = TRAMOS.flatMap(({ id: tramo }) =>
+      tablas[tramo].flatMap(({ peleon, rank }) =>
+        rank === null || rank > PODIO ? [] : [{ dia, tramo, puesto: rank, bruteId: peleon }],
       ),
-    });
+    );
+    await tx.podio.createMany({ data: podios });
     await tx.resultado.createMany({
       data: TRAMOS.flatMap(({ id: tramo }) =>
         tablas[tramo].map(({ peleon, rank, wins, losses }) => ({
@@ -42,7 +42,22 @@ async function cerrarDia(dia: string): Promise<void> {
         })),
       ),
     });
+    const peleones = await tx.brute.findMany({
+      where: { id: { in: podios.map((p) => p.bruteId) } },
+      select: { id: true, keeperId: true },
+    });
+    const dueno = new Map(peleones.map((b) => [b.id, b.keeperId]));
+    return apuntarLogros(
+      tx,
+      podios.flatMap(({ bruteId, puesto }): Avance[] => {
+        const keeperId = dueno.get(bruteId) ?? null;
+        if (keeperId === null) return [];
+        const podio: Avance = { keeperId, logro: 'podios', valor: 1, dia };
+        return puesto === 1 ? [podio, { ...podio, logro: 'primero' }] : [podio];
+      }),
+    );
   });
+  registrarLogros(nuevos);
 }
 
 /** Cierra los dias que falten hasta ayer, aunque nadie entrara en varios. */

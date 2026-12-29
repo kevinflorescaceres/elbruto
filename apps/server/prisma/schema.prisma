@@ -338,3 +338,32 @@ model DiaCerrado {
   dia       String   @id
   cerradoEn DateTime @default(now())
 }
+
+/// Hasta donde ha llegado un guardian en cada logro. Nunca baja, aunque pierda al peleon que lo dio.
+/// Sin relacion con Keeper a proposito: la clave foranea bloquearia su fila despues de las de los
+/// peleones, al reves que las cuentas (interbloqueo). `entrar` traspasa y borra las suyas.
+model ProgresoLogro {
+  keeperId String
+  /// LogroId del motor.
+  logro    String
+  progreso Int
+
+  @@id([keeperId, logro])
+}
+
+/// Un nivel ganado de un logro. Tampoco lleva relacion con Keeper.
+model LogroGanado {
+  keeperId String
+  /// LogroId del motor.
+  logro    String
+  /// Desde 1.
+  nivel    Int
+  /// Dia de juego en que lo gano, "YYYY-MM-DD".
+  dia      String
+  /// Lo gano antes de `dia`, pero no se sabe cuando: ya lo tenia al salir los logros.
+  antesDe  Boolean   @default(false)
+  /// Cuando lo vio en «Mis logros». Nulo: esta por ver.
+  vistoEn  DateTime?
+
+  @@id([keeperId, logro, nivel])
+}

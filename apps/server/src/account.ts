@@ -14,7 +14,7 @@ import {
   registerBody,
   useLoginLinkBody,
 } from '@camorra/shared';
-import { bruteInclude, prisma, rowToProfile } from './db.js';
+import { bruteInclude, gameDay, prisma, rowToProfile } from './db.js';
 import {
   currentKeeperId,
   sessionOf,
@@ -24,6 +24,7 @@ import {
   requireKeeperId,
   startSession,
 } from './keeper.js';
+import { fundirLogros, registrarLogros } from './logros.js';
 import type { Mailer, TipoCorreo } from './mail.js';
 import { soltarReclutasPropios } from './reclutas.js';
 import { bloqueado, olvidarFallos, registrarFallo } from './intentos.js';
@@ -119,12 +120,12 @@ async function entrar(
   // Sin adoptar, el guardian anonimo se queda como esta: sus peleones vuelven con
   // su enlace de recuperacion.
   if (adoptar && anterior !== null && anterior !== keeperId) {
-    await prisma.$transaction(async (tx) => {
+    const nuevos = await prisma.$transaction(async (tx) => {
       // Bloqueado hasta terminar: dos entradas a la vez no adoptan dos veces, y
       // crear un peleon en ese guardian espera en vez de quedarse sin dueno.
       const [previo] = await tx.$queryRaw<{ email: string | null }[]>`
         SELECT "email" FROM "Keeper" WHERE "id" = ${anterior} FOR UPDATE`;
-      if (previo === undefined || previo.email !== null) return;
+      if (previo === undefined || previo.email !== null) return [];
       // Los peleones que se tocan, bloqueados por id como hace una pelea: si no, una
       // pelea entre un peleon de cada guardian puede interbloquearse con esto.
       await tx.$queryRaw`
@@ -134,7 +135,9 @@ async function entrar(
       await soltarReclutasPropios(tx, keeperId);
       // Se lleva por delante su sesion (en cascada).
       await tx.keeper.deleteMany({ where: { id: anterior } });
+      return fundirLogros(tx, anterior, keeperId, gameDay());
     });
+    registrarLogros(nuevos);
   }
   await endSession(request, reply);
   return meDe(keeperId, await startSession(reply, keeperId, porEnlace));
