@@ -12,7 +12,7 @@ import { AyudaRanking } from '../AyudaRanking.js';
 import { Cajon } from '../Cajon.js';
 import { GanadorAnterior } from '../Cinta.js';
 import { podioDe } from '../competencia.js';
-import { Cuenta } from '../Cuenta.js';
+import { CuentaCierre } from '../Cuenta.js';
 import { ListaVacia } from '../Esqueleto.js';
 import { FilaRanking } from '../FilaRanking.js';
 import { useRenovarAlCierre } from '../hooks.js';
@@ -47,7 +47,7 @@ export function CompetenciaPage() {
             {/* Con su sitio antes de saberlo: al llegar empujaba las solapas. */}
             {(data !== undefined || !isError) && (
               <span className="cierre">
-                Cierra en <b>{data === undefined ? '…' : <Cuenta hasta={data.cierraA} />}</b>
+                Cierra en <b>{data === undefined ? '…' : <CuentaCierre hasta={data.cierraA} />}</b>
               </span>
             )}
           </>

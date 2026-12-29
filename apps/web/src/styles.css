@@ -10558,6 +10558,47 @@ button.elegir-peleon-opcion[aria-current='true'] {
   color: var(--tiza-suave);
 }
 
+/* El cierre de la competencia: naranja la ultima hora; granate y latiendo los ultimos 10 minutos. */
+.cuenta-atras[data-prisa='hora'] :is(b, i) {
+  color: var(--pendiente);
+}
+
+.cuenta-atras[data-prisa='final'] {
+  --tiza-suave: var(--tiza);
+
+  background: var(--acento);
+}
+
+.cuenta-cierre[data-prisa] {
+  padding: 0 var(--e-2);
+  border-radius: var(--radio);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.cuenta-cierre[data-prisa='hora'] {
+  background: var(--pendiente);
+  color: var(--tinta);
+}
+
+.cuenta-cierre[data-prisa='final'] {
+  background: var(--acento);
+  color: var(--tiza);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cuenta-atras[data-prisa='final'],
+  .cuenta-cierre[data-prisa='final'] {
+    animation: cierre-late 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes cierre-late {
+  to {
+    background: color-mix(in srgb, var(--acento) 60%, var(--pendiente));
+  }
+}
+
 @media (min-width: 48rem) {
   .cabecera.con-extra:has(.cuenta-atras) .cabecera-dentro {
     align-items: center;

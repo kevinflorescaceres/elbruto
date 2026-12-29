@@ -11,6 +11,15 @@ export function partesDeCuenta(hasta: number, ahora: number): { h: string; m: st
   };
 }
 
+export type Prisa = 'hora' | 'final';
+
+/** La ultima hora antes del cierre, y los ultimos 10 minutos. Nulo: queda mas, o ya cerro. */
+export function prisaDe(hasta: number, ahora: number): Prisa | null {
+  const minutos = (hasta - ahora) / 60_000;
+  if (!(minutos > 0 && minutos <= 60)) return null;
+  return minutos > 10 ? 'hora' : 'final';
+}
+
 /** La hora de ahora, cada segundo. */
 export function useAhora(): number {
   const [ahora, setAhora] = useState(() => Date.now());
@@ -44,4 +53,14 @@ export function Cuenta({ hasta }: { hasta: string }) {
   if (Number.isNaN(objetivo)) return null;
   if (objetivo <= ahora) return <>ya mismo</>;
   return <>{faltan(objetivo, ahora)}</>;
+}
+
+/** Lo que queda de competencia: cambia de color en la ultima hora y late al final. */
+export function CuentaCierre({ hasta }: { hasta: string }) {
+  const prisa = prisaDe(new Date(hasta).getTime(), useAhora());
+  return (
+    <span className="cuenta-cierre" data-prisa={prisa ?? undefined}>
+      <Cuenta hasta={hasta} />
+    </span>
+  );
 }

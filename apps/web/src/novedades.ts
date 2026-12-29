@@ -82,6 +82,11 @@ export const NOVEDADES: readonly Novedad[] = [
           'está aparte de la competencia y cuenta todas tus peleas del día, también cuando te atacan. No da premios.',
         enlace: { a: '/ranking/hoy', texto: 'Ver el ranking de hoy' },
       },
+      {
+        tipo: 'cambio',
+        sujeto: 'Reloj de la competencia',
+        texto: 'cambia de color en la última hora, y en los últimos 10 minutos late.',
+      },
     ],
   },
   {
