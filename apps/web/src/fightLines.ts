@@ -250,7 +250,7 @@ const MOMENTOS = {
   paliza: [
     (d) => `${d.G} apenas se despeinó.`,
     (d) => `A ${d.G} casi no le tocaron.`,
-    (d) => `${d.G} salió casi sin un rasguño.`,
+    (d) => `${d.G} terminó como si nada.`,
   ],
   aguante: [
     (d) => `Con 1 de vida, ${d.G} decidió que aún no tocaba caer.`,

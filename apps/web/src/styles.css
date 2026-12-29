@@ -11451,3 +11451,161 @@ body:has(.glosario-saltos) .luces {
   font-size: var(--t-h3);
   font-weight: 700;
 }
+
+/* «Mis logros»: una linea por logro; los pasos se despliegan al tocarla. */
+.logros {
+  max-width: 44rem;
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+}
+
+.logro + .logro {
+  border-top: 1px solid var(--linea);
+}
+
+.logro summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: 52px;
+  padding: 0 var(--e-4);
+  list-style: none;
+  cursor: pointer;
+}
+
+.logro summary::-webkit-details-marker {
+  display: none;
+}
+
+.logro summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.logro[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+/* El primero ya va separado de la cabecera. */
+.logros-grupo h2 {
+  margin: var(--e-6) 0 var(--e-2);
+  font-size: var(--t-h3);
+}
+
+.logro h3 {
+  margin: 0;
+  font-size: var(--t-entrada);
+}
+
+/* El nivel que lleva, en un sello: vacio hasta ganar el primero. */
+.logro-sello {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: var(--borde) solid var(--linea);
+  border-radius: 50%;
+  font-family: var(--letra-titulo);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.logro-sello.ganado {
+  border-color: var(--tinta);
+  background: var(--oro);
+}
+
+/* Nombre a un lado y progreso al otro. Si no caben (letra grande), el progreso baja. */
+.logro-linea {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--e-3);
+  min-width: 0;
+  padding-block: var(--e-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.logro-que {
+  display: none;
+}
+
+.logro-ultimo {
+  display: block;
+  color: var(--apagado);
+  font-size: var(--t-apoyo);
+}
+
+@media (min-width: 48rem) {
+  .logro-que {
+    display: inline;
+  }
+
+  .logro-linea > div {
+    display: flex;
+    align-items: baseline;
+    gap: var(--e-3);
+  }
+}
+
+.logro-detalle {
+  padding: var(--e-2) var(--e-4) var(--e-3);
+}
+
+.logro-detalle > p {
+  margin: 0 0 var(--e-3);
+  color: var(--apagado);
+}
+
+.logro-detalle > .logro-peldano {
+  margin: var(--e-3) 0 var(--e-1);
+  color: inherit;
+}
+
+.logro-niveles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logro-niveles li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--e-3);
+  padding-block: var(--e-1);
+}
+
+.logro-niveles .actual {
+  font-weight: 700;
+}
+
+.logro-niveles :is(.pasado, .logro-falta) {
+  color: var(--apagado);
+}
+
+.logro-niveles :is(time, .logro-falta) {
+  font-size: var(--t-meta);
+}
+
+/* Un enlace suelto junto a texto, con alto de sobra para el dedo. */
+.enlace-toque {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+}
+
+/* Sobre papel el oro no se ve. */
+:is(.logro, .enlace-logros) .punto-novedad {
+  background: var(--acento);
+}

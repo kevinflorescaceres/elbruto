@@ -42,11 +42,11 @@ function useNovedadSinLeer(): boolean {
 }
 
 /** El punto de novedades: en oro, pegado a lo que lo lleva, con su texto para el lector. */
-function PuntoNovedad() {
+export function PuntoNovedad({ texto = 'sin leer' }: { texto?: string }) {
   return (
     <>
       <span className="punto-novedad" aria-hidden="true" />
-      <span className="solo-lector"> (sin leer)</span>
+      <span className="solo-lector"> ({texto})</span>
     </>
   );
 }

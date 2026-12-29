@@ -33,8 +33,8 @@ export function LegalPage() {
       </p>
       <p>
         Además guardamos lo que creas: el nombre de tus peleones, sus estadísticas y sus combates.
-        Los perfiles y los combates son <strong>públicos</strong>: cualquiera con el enlace puede
-        verlos.
+        También tus logros y el día en que los ganaste, que solo ves tú. Los perfiles y los combates
+        son <strong>públicos</strong>: cualquiera con el enlace puede verlos.
       </p>
       <p>
         Si activas los avisos de peleas, guardamos la dirección de avisos de ese navegador. Los

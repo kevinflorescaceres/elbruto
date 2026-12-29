@@ -9,12 +9,14 @@ import {
   dejarManas,
   actualizarRachas,
   addXp,
+  avancesDeVictoria,
   applyLevelUpOption,
   armasAElegir,
   RACHA_VISIBLE,
   createBrute,
   ENGINE_VERSION,
   GIGANTE_DESDE,
+  NIVEL_DEL_RECLUTA,
   NIVELES_ABAJO,
   NIVELES_ARRIBA,
   normalizarManejo,
@@ -64,6 +66,7 @@ import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.
 import { cintasDeAyer, podioDeAyer } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
 import { anotarMejora } from './logMejoras.js';
+import { apuntarLogros, registrarLogros, type Avance } from './logros.js';
 import { checkName } from './names.js';
 import { proponerNombre } from './nombresPropuestos.js';
 import { sumarDiaJugado } from './diasSeguidos.js';
@@ -226,6 +229,9 @@ export function registerRoutes(
         throw error;
       });
 
+    const nivel: Avance = { keeperId, logro: 'nivel', valor: brute.level, dia: gameDay() };
+    await apuntarLogros(prisma, [nivel]);
+
     if (appearance !== undefined) {
       await anotarMejora(request.log, {
         tipo: 'aspecto',
@@ -281,14 +287,17 @@ export function registerRoutes(
     // El enlace cambia al reclamar: quien tuviera el viejo no puede llevarselo de
     // vuelta. Condicionado al enlace viejo: con dos a la vez, solo uno lo gasta.
     const nuevo = newToken();
-    await prisma.$transaction(async (tx) => {
+    const nuevos = await prisma.$transaction(async (tx) => {
       const { count } = await tx.brute.updateMany({
         where: { id: row.id, claimTokenHash: hashToken(token) },
         data: { keeperId, claimTokenHash: hashToken(nuevo) },
       });
       if (count !== 1) throw new HttpError(404, 'Ese enlace no vale');
       await soltarReclutasPropios(tx, keeperId);
+      const nivel: Avance = { keeperId, logro: 'nivel', valor: row.level, dia: gameDay() };
+      return apuntarLogros(tx, [nivel]);
     });
+    registrarLogros(nuevos);
     const updated = await prisma.brute.findUniqueOrThrow({
       where: { id: row.id },
       include: bruteInclude,
@@ -467,7 +476,7 @@ export function registerRoutes(
     await podioDeAyer();
 
     // Todo dentro de la transaccion: los limites se comprueban sobre lo que se escribe.
-    return prisma.$transaction(async (tx) => {
+    const { nuevos, ...resultado } = await prisma.$transaction(async (tx) => {
       // Las filas de los dos, bloqueadas hasta el final y en orden de id (si A ataca a B
       // mientras B ataca a A no se esperan en cruz). Sin esto, peticiones en paralelo
       // leian todas "quedan peleas" y pasaban todas del limite diario, la XP escrita por
@@ -582,7 +591,39 @@ export function registerRoutes(
           ...rachas.b,
         },
       });
-      if (me.keeperId !== null) await sumarDiaJugado(tx, me.keeperId, today);
+      const avances: Avance[] = [];
+      if (me.keeperId !== null) {
+        const dias = await sumarDiaJugado(tx, me.keeperId, today);
+        avances.push(
+          { keeperId: me.keeperId, logro: 'dias', valor: dias, dia: today },
+          { keeperId: me.keeperId, logro: 'nivel', valor: grown.brute.level, dia: today },
+        );
+      }
+      const ganador = won ? me : rival;
+      const deQuien = ganador.keeperId;
+      if (deQuien !== null) {
+        const victoria = avancesDeVictoria({
+          lado: result.winner,
+          nivel: ganador.level,
+          nivelRival: (won ? rival : me).level,
+          racha: (won ? rachas.a : rachas.b).racha,
+          rachaDelRival: (won ? rival : me).racha,
+          contraElRival: won ? antesRivalAB : antesRivalBA,
+          log: result.log,
+        });
+        avances.push(...victoria.map((v) => ({ ...v, keeperId: deQuien, dia: today })));
+      }
+      // El nivel nunca baja: cada recluta llega una sola vez.
+      if (
+        grown.levelsGained > 0 &&
+        grown.brute.level === NIVEL_DEL_RECLUTA &&
+        me.masterId !== null
+      ) {
+        const maestro = await tx.brute.findUnique({ where: { id: me.masterId } });
+        if (maestro !== null && maestro.keeperId !== null && maestro.keeperId !== me.keeperId)
+          avances.push({ keeperId: maestro.keeperId, logro: 'reclutas', valor: 1, dia: today });
+      }
+      const logros = await apuntarLogros(tx, avances);
       await tx.rachaRival.upsert({
         where: { desdeId_contraId: { desdeId: me.id, contraId: rival.id } },
         create: { desdeId: me.id, contraId: rival.id, racha: rachas.rivalAB },
@@ -614,8 +655,14 @@ export function registerRoutes(
         xpGained,
         xpExtra,
         leveledUp: grown.levelsGained > 0,
+        logros: logros
+          .filter((l) => l.keeperId === me.keeperId)
+          .map(({ logro, nivel }) => ({ logro, nivel })),
+        nuevos: logros,
       };
     });
+    registrarLogros(nuevos);
+    return resultado;
   });
 
   app.get('/api/brutes/:slug/level-up', async (request) => {

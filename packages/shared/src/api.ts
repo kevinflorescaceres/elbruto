@@ -217,6 +217,47 @@ export const claimResponse = z.object({
   claimUrl: z.string().nullable(),
 });
 
+// --- GET /api/logros, POST /api/logros/vistos ---
+export const logroIdSchema = z.enum([
+  'victorias',
+  'racha',
+  'defensa',
+  'matagigantes',
+  'aguafiestas',
+  'abuso',
+  'rasguno',
+  'podios',
+  'primero',
+  'nivel',
+  'dias',
+  'reclutas',
+]);
+export const logroNuevoSchema = z.object({
+  logro: logroIdSchema,
+  nivel: z.number().int().positive(),
+});
+/** Los de este guardian, siempre todos. Privados: no se sirven de nadie mas. */
+export const logrosSchema = z.object({
+  logros: z.array(
+    z.object({
+      id: logroIdSchema,
+      progreso: z.number().int().nonnegative(),
+      ganados: z.array(
+        z.object({
+          nivel: z.number().int().positive(),
+          dia: z.iso.date(),
+          /** Lo gano antes de `dia`, sin saber cuando. */
+          antesDe: z.boolean(),
+          /** Todavia no lo ha visto en «Mis logros». */
+          nuevo: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+});
+export type LogroNuevo = z.infer<typeof logroNuevoSchema>;
+export type Logros = z.infer<typeof logrosSchema>;
+
 // --- GET /api/reclutas ---
 /** Uno que entro con el enlace de un peleon tuyo. */
 export const reclutaSchema = bruteProfileSchema
@@ -372,6 +413,8 @@ export const startFightResponse = z.object({
   /** Lo que, dentro de `xpGained`, se debe a que era la gratis contra el rival del dia. */
   xpExtra: z.number().int().nonnegative().default(0),
   leveledUp: z.boolean(),
+  /** Los niveles de logros que quien ataca acaba de ganar con esta pelea. */
+  logros: z.array(logroNuevoSchema).default([]),
 });
 
 // --- GET|POST /api/brutes/:slug/level-up ---

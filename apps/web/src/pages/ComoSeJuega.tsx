@@ -4,6 +4,7 @@ import {
   ATAQUES_DE_TABLA,
   NIVEL_ARMA_A_ELEGIR,
   NIVEL_ARMA_SORPRESA,
+  NIVEL_DEL_RECLUTA,
   PELEONES_POR_PERSONA,
   TRAMOS,
   createBrute,
@@ -197,6 +198,22 @@ export function ComoSeJuegaPage() {
           </p>
           <p>
             <Link to="/competencia">Ver la competencia de hoy</Link>
+          </p>
+        </section>
+
+        <section id="logros">
+          <h2>Los logros</h2>
+          <p>
+            Son tuyos, no de un peleón. Se ganan peleando, en la competencia, jugando varios días
+            seguidos y con reclutas que llegan a nivel {NIVEL_DEL_RECLUTA}. Casi todos tienen varios
+            niveles, y queda anotado el día en que ganaste cada uno.
+          </p>
+          <p>
+            No dan premio. Tampoco se pierden, aunque se te corte la racha. Las peleas 2v2 no
+            cuentan, y solo tú los ves.
+          </p>
+          <p>
+            <Link to="/mis-logros">Ver mis logros</Link>
           </p>
         </section>
 

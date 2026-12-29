@@ -104,6 +104,10 @@ const MisPeleonesPage = paginaAparte(
   () => import('./pages/MisPeleones.js'),
   (m) => m.MisPeleonesPage,
 );
+const MisLogrosPage = paginaAparte(
+  () => import('./pages/MisLogros.js'),
+  (m) => m.MisLogrosPage,
+);
 const DuoFightPage = paginaAparte(
   () => import('./pages/DuoFight.js'),
   (m) => m.DuoFightPage,
@@ -186,6 +190,7 @@ const rutas = createRoutesFromElements(
     <Route path="/entrar" element={<EntrarPage />} />
     <Route path="/reclutar/:slug" element={<Home />} />
     <Route path="/mis-peleones" element={<MisPeleonesPage />} />
+    <Route path="/mis-logros" element={<MisLogrosPage />} />
     <Route path="/competencia" element={<CompetenciaPage />} />
     <Route path="/ranking" element={<RankingPage />} />
     <Route path="/2v2" element={<DuosPage />} />

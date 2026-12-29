@@ -39,6 +39,7 @@ import {
   puntosResponse,
   rankingSchema,
   reclutasSchema,
+  logrosSchema,
   hoySchema,
   rankingsSchema,
   recomendadasSchema,
@@ -147,6 +148,8 @@ export const api = {
   me: () => call(meSchema, '/me'),
   ranking: () => call(rankingSchema, '/ranking'),
   reclutas: () => call(reclutasSchema, '/reclutas'),
+  logros: () => call(logrosSchema, '/logros'),
+  logrosVistos: () => call(okResponse, '/logros/vistos', post({})),
   hoy: () => call(hoySchema, '/hoy'),
   /** Las tablas de hoy, una por tramo de nivel. */
   rankings: () => call(rankingsSchema, '/rankings'),
