@@ -181,6 +181,7 @@ export function ComoSeJuegaPage() {
               Cuentan las {ATAQUES_DE_TABLA} primeras y la gratis. Las de los reclutas te dan
               experiencia, pero no sirven para la competencia.
             </li>
+            <li>Ganarle a un bot cuenta igual que ganarle a otro jugador.</li>
             <li>No sirve ganarle dos veces al mismo, cuenta una sola.</li>
             <li>Si tienes varios peleones, entran los {CUANTOS[PELEONES_POR_PERSONA]} mejores.</li>
           </ul>

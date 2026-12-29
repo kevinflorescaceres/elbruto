@@ -23,6 +23,7 @@ import {
   puntuarArma,
   rollLevelUpOptions,
   simulate,
+  slugify,
   STATS,
   vencidosDelDia,
   xpPorPelea,
@@ -56,6 +57,7 @@ import {
   gratisUsadaHoy,
   prisma,
   rowToProfile,
+  SIN_REPETICION,
   toEngineBrute,
 } from './db.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
@@ -440,6 +442,7 @@ export function registerRoutes(
     const fights = await prisma.fight.findMany({
       where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
       include: { bruteA: true, bruteB: true },
+      omit: SIN_REPETICION,
       orderBy: { createdAt: 'desc' },
       take: limit + 1,
       ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
@@ -475,8 +478,12 @@ export function registerRoutes(
 
   app.get('/api/brutes/:slug/opponents', async (request) => {
     const { slug } = slugParams.parse(request.params);
-    const { solo, excluir } = opponentsQuery.parse(request.query);
+    const { solo, excluir, buscar } = opponentsQuery.parse(request.query);
     const row = await loadOwnBrute(request, slug);
+    // El slug ya va sin tildes ni mayusculas, y solo con letras, cifras y guiones: nada que
+    // escapar en el LIKE. Sin ninguna letra no se busca a nadie.
+    const trozo = buscar === undefined ? '' : slugify(buscar);
+    if (buscar !== undefined && trozo === '') return { opponents: [] };
 
     // ponytail: ORDER BY random() escanea los candidatos; con muchos luchadores
     // por nivel, cambiar a un salto por offset aleatorio.
@@ -489,14 +496,24 @@ export function registerRoutes(
         ? [row.level + GIGANTE_DESDE, row.level + NIVELES_ARRIBA]
         : [row.level - NIVELES_ABAJO, row.level + GIGANTE_DESDE - 1];
     const opponents =
-      solo === 'bots'
-        ? await prisma.$queryRaw<{ id: string }[]>`
+      buscar !== undefined
+        ? // Por nombre, en todo su rango: primero los que empiezan asi, y la gente antes que los bots.
+          await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Brute"
+      WHERE level BETWEEN ${row.level - NIVELES_ABAJO} AND ${row.level + NIVELES_ARRIBA}
+        AND id <> ${row.id}
+        AND ("keeperId" IS NULL OR "keeperId" <> ${row.keeperId ?? ''})
+        AND slug LIKE ${`%${trozo}%`}
+        AND slug <> ALL(${excluir}::text[])
+      ORDER BY slug LIKE ${`${trozo}%`} DESC, "isBot" ASC, slug LIMIT ${ARENA_RIVALES}`
+        : solo === 'bots'
+          ? await prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND "isBot" = true
         AND slug <> ALL(${excluir}::text[])
       ORDER BY random() LIMIT ${ARENA_RIVALES}`
-        : await prisma.$queryRaw<{ id: string }[]>`
+          : await prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Brute"
       WHERE level BETWEEN ${desde} AND ${hasta}
         AND id <> ${row.id}

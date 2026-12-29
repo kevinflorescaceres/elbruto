@@ -158,10 +158,11 @@ export const api = {
       fightListSchema,
       `/brutes/${slug}/fights${cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`}`,
     ),
-  /** `excluir`: los ya vistos, para pedir otra tanda sin repetirlos. */
-  opponents: (slug: string, solo?: SoloRivales, excluir: string[] = []) => {
+  /** `excluir`: los ya vistos, para pedir otra tanda sin repetirlos. `buscar`: por nombre. */
+  opponents: (slug: string, solo?: SoloRivales, excluir: string[] = [], buscar = '') => {
     const query = new URLSearchParams();
-    if (solo !== undefined) query.set('solo', solo);
+    if (buscar !== '') query.set('buscar', buscar);
+    else if (solo !== undefined) query.set('solo', solo);
     if (excluir.length > 0) query.set('excluir', excluir.join(','));
     const qs = query.toString();
     return call(opponentsSchema, `/brutes/${slug}/opponents${qs === '' ? '' : `?${qs}`}`);

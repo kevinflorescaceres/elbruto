@@ -21,6 +21,18 @@ function Icono({ children }: { children: ReactNode }) {
   );
 }
 
+export const IconoLupa = () => (
+  <Icono>
+    <path
+      d="M10.2 10.2 14 14M11.5 6.75a4.75 4.75 0 1 1-9.5 0 4.75 4.75 0 0 1 9.5 0Z"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </Icono>
+);
+
 export const IconoPausa = () => (
   <Icono>
     <rect x="3.5" y="2.5" width="3" height="11" rx="0.5" />

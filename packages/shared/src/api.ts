@@ -246,6 +246,7 @@ export const fightSummarySchema = z.object({
   /** La racha de victorias que este peleon traia y esta derrota le cortó. */
   rachaCortada: z.number().int().positive().nullable(),
 });
+export type FightSummary = z.infer<typeof fightSummarySchema>;
 export const fightListSchema = z.object({
   fights: z.array(fightSummarySchema),
   nextCursor: z.string().nullable(),
@@ -346,7 +347,9 @@ export const EXCLUIR_MAX = 120;
  * `?solo=bots` y `?solo=gigantes`: las otras dos pestanas de la arena. Sin parametro,
  * gente de tu nivel, con bots de relleno.
  * `?excluir=a,b,c`: slugs ya vistos; pide otra tanda sin repetirlos.
+ * `?buscar=texto`: por nombre, entre todos los que puede atacar; no mira `solo`.
  */
+export const BUSCAR_MAX = 40;
 const soloSchema = z.enum(['bots', 'gigantes']);
 export type SoloRivales = z.infer<typeof soloSchema>;
 const excluirSchema = z
@@ -354,7 +357,11 @@ const excluirSchema = z
   .optional()
   .transform((s) => (s === undefined ? [] : s.split(',').filter((x) => x !== '')))
   .pipe(z.array(z.string()).max(EXCLUIR_MAX));
-export const opponentsQuery = z.object({ solo: soloSchema.optional(), excluir: excluirSchema });
+export const opponentsQuery = z.object({
+  solo: soloSchema.optional(),
+  excluir: excluirSchema,
+  buscar: z.string().trim().min(1).max(BUSCAR_MAX).optional(),
+});
 
 // --- POST /api/brutes/:slug/fights ---
 export const startFightBody = z.object({ opponentSlug: z.string().min(1) });

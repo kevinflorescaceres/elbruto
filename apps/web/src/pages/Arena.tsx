@@ -3,10 +3,17 @@
  * desde la que se llego. En el movil, centrado y con su carrusel (o la lista, si
  * se apago en Opciones); en escritorio, ancho y con la rejilla.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
-import { esGigante, GIGANTE_DESDE, NIVELES_ARRIBA, xpPorPelea } from '@camorra/engine';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  esGigante,
+  GIGANTE_DESDE,
+  NIVELES_ABAJO,
+  NIVELES_ARRIBA,
+  xpPorPelea,
+} from '@camorra/engine';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ARENA_RIVALES, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
+import { ARENA_RIVALES, BUSCAR_MAX, EXCLUIR_MAX, type SoloRivales } from '@camorra/shared';
+import { IconoLupa } from '../iconos.js';
 import { Cinta } from '../Cinta.js';
 import { SelloRacha } from '../SelloRacha.js';
 import { armaVisible, CabezaRetrato, Fighter } from '../art/Fighter.js';
@@ -56,6 +63,9 @@ const PESTANAS: readonly [Pestana, ...Pestana[]] = [
   },
 ];
 
+/** Lo que se espera tras la ultima tecla antes de buscar. */
+const ESPERA_TECLEO_MS = 300;
+
 /** El «?» junto al titulo: en una bajada, cada pestana movia la pagina o quedaba suelta. */
 function AyudaPeleas() {
   const [abierto, setAbierto] = useState(false);
@@ -103,11 +113,22 @@ function useArena(slug: string, yo: Yo, vez: number) {
   const [tocado, setTocado] = useState<string | null>(null);
   // Pelear con un bot o con un gigante cuenta igual.
   const [pestana, setPestana] = useState(PESTANAS[0]);
-  // Cada pagina es una tanda al azar; "Mostrar mas" pide otra excluyendo a los
+  // Lo escrito en el buscador y lo que ya se busca: se espera a que pare de teclear.
+  const [texto, setTexto] = useState('');
+  const [buscar, setBuscar] = useState('');
+  useEffect(() => {
+    if (texto.trim() === buscar) return;
+    const id = window.setTimeout(() => {
+      setBuscar(texto.trim());
+      setTocado(null);
+    }, ESPERA_TECLEO_MS);
+    return () => window.clearTimeout(id);
+  }, [texto, buscar]);
+  // Cada pagina es una tanda al azar; la siguiente se pide excluyendo a los
   // ya vistos. Una tanda corta quiere decir que no queda nadie mas.
   const opponents = useInfiniteQuery({
-    queryKey: ['opponents', slug, pestana.texto, vez],
-    queryFn: ({ pageParam }) => api.opponents(slug, pestana.solo, pageParam),
+    queryKey: ['opponents', slug, pestana.texto, buscar, vez],
+    queryFn: ({ pageParam }) => api.opponents(slug, pestana.solo, pageParam, buscar),
     initialPageParam: [] as string[],
     getNextPageParam: (ultima, _paginas, vistos) => {
       if (ultima.opponents.length < ARENA_RIVALES) return undefined;
@@ -134,22 +155,59 @@ function useArena(slug: string, yo: Yo, vez: number) {
     ? rivales[carrusel.indice]
     : rivales.find((r) => r.slug === tocado);
 
-  // Otra tanda: se queda en el primero de los nuevos. Sin esto el navegador sigue a la
-  // tarjeta de «Mostrar mas», que se ha ido al final, y se los salta.
+  // Otra tanda: quien estaba en la tarjeta de «Mostrar mas» se queda en el primero de los
+  // nuevos (el navegador la seguiria hasta el final y se los saltaria). Los demas no se mueven:
+  // la tanda llega sola, mientras miran a otro.
   const antes = useRef(0);
+  const pedidaAMano = useRef(false);
+  const { indice } = carrusel;
   useLayoutEffect(() => {
     if (antes.current > 0 && rivales.length > antes.current) {
-      if (carrusel.activo) centrar(antes.current, true);
-      // «Mostrar mas» se apaga mientras carga y pierde el foco: sigue en el primero nuevo. Si
-      // la tanda llega antes del siguiente cuadro, el navegador aun no se lo ha quitado.
-      const foco = document.activeElement;
-      if (foco === document.body || foco?.closest('.mas-rivales') != null) enfocar(antes.current);
+      if (carrusel.activo && indice >= antes.current) centrar(antes.current, true);
+      // El boton se apaga mientras carga y pierde el foco: sigue en el primero nuevo.
+      if (pedidaAMano.current) enfocar(antes.current);
     }
+    pedidaAMano.current = false;
     antes.current = rivales.length;
+    // `indice` solo se lee al llegar la tanda: moverse no es una tanda nueva.
   }, [carrusel.activo, centrar, enfocar, rivales.length]);
+
+  // La tanda siguiente se pide sola un poco antes del final. Si falla no insiste: queda el boton.
+  const [final, setFinal] = useState<HTMLElement | null>(null);
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = opponents;
+  const puedePedir = hasNextPage && !isFetching && !isFetchNextPageError;
+  const cercaDelFinal = carrusel.activo && indice >= rivales.length - 2;
+  useEffect(() => {
+    if (!puedePedir) return;
+    if (carrusel.activo) {
+      if (cercaDelFinal) void fetchNextPage();
+      return;
+    }
+    if (final === null) return;
+    const vigia = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting === true) void fetchNextPage();
+      },
+      { root: final.closest('.modal-cuerpo'), rootMargin: '0px 0px 240px' },
+    );
+    vigia.observe(final);
+    return () => vigia.disconnect();
+  }, [carrusel.activo, cercaDelFinal, fetchNextPage, final, puedePedir]);
+
+  const pedirMas = () => {
+    pedidaAMano.current = true;
+    void fetchNextPage();
+  };
 
   const elegirPestana = (p: Pestana) => {
     setPestana(p);
+    setTocado(null);
+    setTexto('');
+    setBuscar('');
+  };
+  const dejarDeBuscar = () => {
+    setTexto('');
+    setBuscar('');
     setTocado(null);
   };
 
@@ -166,6 +224,12 @@ function useArena(slug: string, yo: Yo, vez: number) {
     tocar: setTocado,
     pestana,
     elegirPestana,
+    texto,
+    setTexto,
+    buscar,
+    dejarDeBuscar,
+    pedirMas,
+    setFinal,
   };
 }
 
@@ -173,7 +237,8 @@ type Arena = ReturnType<typeof useArena>;
 
 /** Por que no hay rivales, para el titulo y el texto; `null` si no ha fallado. */
 function falloDe({ opponents }: Arena): { titulo: string; texto: string } | null {
-  if (!opponents.error) return null;
+  // Con gente ya a la vista, que falle otra tanda no se la quita: queda «Mostrar más».
+  if (!opponents.error || opponents.data !== undefined) return null;
   // Solo un 403 quiere decir que no es tuyo; un 404, un limite o la red caida son otra cosa.
   const estado = opponents.error instanceof ApiError ? opponents.error.status : 0;
   if (estado === 403)
@@ -222,15 +287,49 @@ function QuienPelea({ yo }: { yo: Yo }) {
   );
 }
 
+/** `alCancelar`: en el movil, donde ocupa el sitio de las pestanas. */
+function Buscador({ arena, alCancelar }: { arena: Arena; alCancelar?: () => void }) {
+  return (
+    <form
+      role="search"
+      className="buscar-rival"
+      onSubmit={(e) => {
+        e.preventDefault();
+        // Ya se busca al teclear: Intro solo recoge el teclado del telefono.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      }}
+    >
+      <input
+        type="search"
+        aria-label="Buscar rival por nombre"
+        placeholder="Buscar por nombre"
+        maxLength={BUSCAR_MAX}
+        enterKeyHint="search"
+        autoComplete="off"
+        // Solo al abrirlo con la lupa: en escritorio esta siempre y no roba el foco del titulo.
+        autoFocus={alCancelar !== undefined}
+        value={arena.texto}
+        onChange={(e) => arena.setTexto(e.target.value)}
+      />
+      {alCancelar !== undefined && (
+        <button type="button" className="boton-texto" onClick={alCancelar}>
+          Cancelar
+        </button>
+      )}
+    </form>
+  );
+}
+
 function Filtro({ arena }: { arena: Arena }) {
-  const { pestana, elegirPestana, carrusel, rivales, elegido } = arena;
+  const { pestana, elegirPestana, carrusel, rivales, elegido, buscar } = arena;
   return (
     <div className="solapas" role="group" aria-label="Contra quién pelear">
       {PESTANAS.map((p) => (
         <button
           key={p.texto}
           type="button"
-          aria-pressed={pestana === p}
+          // Al buscar por nombre se mira en todas.
+          aria-pressed={pestana === p && buscar === ''}
           onClick={() => elegirPestana(p)}
         >
           {p.texto}
@@ -245,6 +344,12 @@ function Filtro({ arena }: { arena: Arena }) {
   );
 }
 
+/** Dice entre que niveles se busco: el que falta puede existir y no estar a su alcance. */
+const nadieSeLlama = (nivel: number | undefined): string =>
+  nivel === undefined
+    ? 'No hay nadie con ese nombre.'
+    : `Nadie con ese nombre entre los niveles ${Math.max(1, nivel - NIVELES_ABAJO)} y ${nivel + NIVELES_ARRIBA}, que son los que puedes pelear.`;
+
 function Rivales({ arena }: { arena: Arena }) {
   const {
     yo,
@@ -257,6 +362,9 @@ function Rivales({ arena }: { arena: Arena }) {
     elegido,
     tocar,
     pestana,
+    buscar,
+    pedirMas,
+    setFinal,
   } = arena;
   const { centrar, enfocar } = carrusel;
 
@@ -272,17 +380,19 @@ function Rivales({ arena }: { arena: Arena }) {
         </p>
       )}
       {opponents.data !== undefined && rivales.length === 0 && (
-        <p className="apagado">{pestana.nadie}</p>
+        <p className="apagado" role="status">
+          {buscar === '' ? pestana.nadie : nadieSeLlama(yo.data?.level)}
+        </p>
       )}
       <div
         // Otra pestana, otra caja: las tarjetas de espera guardarian el scroll de la anterior.
-        key={pestana.texto}
+        key={`${pestana.texto}|${buscar}`}
         ref={carrusel.ref}
         aria-busy={opponents.isPending}
         // Sin `rivales`, ninguna regla del carrusel aplica: la lista de siempre, tambien en el movil.
         className={carruselRivales ? 'rejilla rivales' : 'rejilla'}
         role="group"
-        aria-label={pestana.texto}
+        aria-label={buscar === '' ? pestana.texto : 'Resultados'}
         onKeyDown={(e) => {
           const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
           if (!carrusel.activo || paso === 0) return;
@@ -362,17 +472,19 @@ function Rivales({ arena }: { arena: Arena }) {
           ),
         )}
         {hayFinal && (
-          <div className="mas-rivales">
+          <div className="mas-rivales" ref={setFinal}>
             {opponents.hasNextPage ? (
               <Boton
                 tabIndex={enTab(rivales.length)}
                 disabled={opponents.isFetchingNextPage}
-                onClick={() => void opponents.fetchNextPage()}
+                onClick={pedirMas}
               >
                 {opponents.isFetchingNextPage ? 'Buscando…' : 'Mostrar más'}
               </Boton>
             ) : (
-              <p className="apagado">{pestana.noHayMas}</p>
+              <p className="apagado">
+                {buscar === '' ? pestana.noHayMas : 'No hay nadie más con ese nombre.'}
+              </p>
             )}
           </div>
         )}
@@ -428,6 +540,14 @@ export function ArenaEncima({
   const arena = useArena(slug, yo, vez);
   const { fight, carrusel, elegido } = arena;
   const movil = useMovil();
+  const [buscando, setBuscando] = useState(false);
+  const lupa = useRef<HTMLButtonElement>(null);
+  const enBusqueda = movil && buscando;
+  const cerrarBuscador = () => {
+    arena.dejarDeBuscar();
+    setBuscando(false);
+    lupa.current?.focus();
+  };
   // Sin peleon no se abre: con el enlace directo, ya lo dice la ficha de debajo.
   const abierto = pedido && !yo.isError;
   const fallo = falloDe(arena);
@@ -445,7 +565,23 @@ export function ArenaEncima({
       abierto={abierto}
       alCerrar={alCerrar}
       titulo="Elige rival"
-      junto={<AyudaPeleas />}
+      junto={
+        <>
+          <AyudaPeleas />
+          {movil && (
+            <button
+              ref={lupa}
+              type="button"
+              className="lupa-abrir"
+              aria-label="Buscar por nombre"
+              aria-expanded={buscando}
+              onClick={() => (buscando ? cerrarBuscador() : setBuscando(true))}
+            >
+              <IconoLupa />
+            </button>
+          )}
+        </>
+      }
       bajada={carrusel.activo ? <QuienPelea yo={yo} /> : undefined}
       className="arena-modal"
       pie={
@@ -467,7 +603,14 @@ export function ArenaEncima({
       }
     >
       {yo.data !== undefined && yo.data.puntosPorRepartir > 0 && <RepartirPuntos brute={yo.data} />}
-      <Filtro arena={arena} />
+      {enBusqueda ? (
+        <Buscador arena={arena} alCancelar={cerrarBuscador} />
+      ) : (
+        <div className="arena-filtros">
+          <Filtro arena={arena} />
+          {!movil && <Buscador arena={arena} />}
+        </div>
+      )}
       {movil && !carrusel.activo && <MisCifras yo={yo} />}
       <Rivales arena={arena} />
     </Modal>

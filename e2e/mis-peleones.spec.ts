@@ -44,9 +44,13 @@ test('mis peleones: se ve el unico que tienes y a quien ha reclutado', async ({ 
   await salidas.getByRole('link', { name: 'Mis peleones' }).click();
   await expect(mia).toHaveURL(/\/mis-peleones$/);
   await mia.goBack();
-  await expect(mia.getByText('1 reclutado.')).toBeVisible();
-  await mia.getByRole('link', { name: `${recluta} (nivel 1)` }).click();
+  await mia.getByRole('button', { name: /1 recluta .*Reclutar/ }).click();
+  const reclutar = mia.getByRole('dialog', { name: 'Recluta gente' });
+  await expect(reclutar.getByText(`/reclutar/${slug}`)).toBeVisible();
+  await expect(reclutar.getByText('1 reclutado.')).toBeVisible();
+  await reclutar.getByRole('link', { name: `${recluta} (nivel 1)` }).click();
   await expect(mia).toHaveURL(/\/b\/recluta/);
+  await expect(mia.getByRole('dialog')).toHaveCount(0);
   // El recluta no es mio: de su ficha solo se vuelve a la portada.
   await expect(mia.getByRole('link', { name: '← La calle' })).toBeVisible();
   await expect(mia.getByRole('navigation', { name: 'Ruta' })).toHaveCount(0);

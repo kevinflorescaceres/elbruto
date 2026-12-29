@@ -295,6 +295,8 @@ export function registerDuos(app: FastifyInstance, { duoLimit }: { duoLimit: num
     const fights = await prisma.teamFight.findMany({
       where: { OR: [{ challengerKeeperId: keeperId }, { rivalKeeperId: keeperId }] },
       include: { members: true },
+      // Pesa varios KB por combate y solo lo usa la repeticion.
+      omit: { log: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),

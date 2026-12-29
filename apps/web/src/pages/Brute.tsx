@@ -1,7 +1,7 @@
 import { AvisarPeleas } from '../AvisarPeleas.js';
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   aguanteEnCombate,
   armasQueLleva,
@@ -24,7 +24,7 @@ import type { Gesto } from '../escenaFicha.js';
 import { Cinta } from '../Cinta.js';
 import { textoPodios } from '../competencia.js';
 import { Cuenta } from '../Cuenta.js';
-import { MAX_PUPIL_BONUS, type BruteProfile } from '@camorra/shared';
+import { MAX_PUPIL_BONUS, type BruteProfile, type FightSummary } from '@camorra/shared';
 import {
   Barra,
   Boton,
@@ -33,12 +33,10 @@ import {
   Estadistica,
   Pagina,
   record,
-  Tarjeta,
   useTapadaEntera,
   useVolverAPortada,
 } from '../ui.js';
 import { cuando, RachaCortada, Resultado } from '../historial.js';
-import { Ayuda } from '../PistaToque.js';
 import { RachasFicha } from '../RachasFicha.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
@@ -285,6 +283,30 @@ const PESTANAS = [
 
 type Pestana = (typeof PESTANAS)[number]['id'];
 
+/** Las que se ven sin abrir la lista entera, que alargaba la ficha varias pantallas. */
+const PELEAS_EN_LA_FICHA = 5;
+
+function Historial({ peleas }: { peleas: FightSummary[] }) {
+  return (
+    <ul className="historial">
+      {peleas.map((fight) => (
+        <li key={fight.id}>
+          <Link to={`/fight/${fight.id}`}>
+            <Resultado gano={fight.won} />
+            <span className="historial-rival">
+              contra {fight.opponent.name}{' '}
+              <span className="apagado">(nivel {fight.opponent.level})</span>
+            </span>
+            {fight.rachaCortada !== null && <RachaCortada racha={fight.rachaCortada} />}
+            <span className="historial-rol">{fight.atacaste ? 'Atacó' : 'Defendió'}</span>
+            <time dateTime={fight.createdAt}>{cuando(fight.createdAt)}</time>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function BrutePage() {
   const { slug = '' } = useParams();
   const brute = useBrute(slug);
@@ -306,9 +328,22 @@ export function BrutePage() {
   };
   useEffect(() => {
     if (enfocarPelea === null) return;
-    document.querySelectorAll<HTMLAnchorElement>('.historial li > a')[enfocarPelea]?.focus();
+    document
+      .querySelectorAll<HTMLAnchorElement>('.peleas-modal .historial li > a')
+      [enfocarPelea]?.focus();
     setEnfocarPelea(null);
   }, [enfocarPelea, peleas.length]);
+  // Que esta abierto se guarda en la entrada del navegador: al volver de ver una pelea, la
+  // lista sigue ahi. Asi se repasan varias sin abrirla cada vez.
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const todasLasPeleas = (state as { todasLasPeleas?: boolean } | null)?.todasLasPeleas === true;
+  const verTodas = (abierta: boolean) =>
+    void navigate('.', {
+      replace: true,
+      state: { ...(state as object | null), todasLasPeleas: abierta },
+    });
+  const [reclutando, setReclutando] = useState(false);
   const volver = useVolverAPortada();
   const [armeria, setArmeria] = useState(false);
   // Se pide al abrir la armeria: en la ficha no se ve.
@@ -671,20 +706,46 @@ export function BrutePage() {
   );
 
   const recluta = mine && (
-    <section className="ficha-recluta-sec" aria-labelledby="recluta-titulo">
+    <section aria-labelledby="recluta-titulo">
       <h2 className="rotulo" id="recluta-titulo">
         Recluta gente
       </h2>
-      <Tarjeta hundida className="ficha-recluta">
-        <div className="con-ayuda">
-          <p>
-            <strong>+1 pelea diaria</strong> por recluta, hasta {MAX_PUPIL_BONUS}.
-          </p>
-          <Ayuda
-            nombre="Cómo se recluta"
-            texto="Cuenta cada peleón que entre con tu enlace. A quien entra no le quita nada: empieza igual que todos."
-          />
-        </div>
+      <button
+        type="button"
+        className="ficha-armeria"
+        aria-haspopup="dialog"
+        onClick={() => setReclutando(true)}
+      >
+        <span className="ficha-armeria-cifras">
+          {b.pupils === 0 ? (
+            <span>
+              <b>+1</b> pelea diaria por recluta
+            </span>
+          ) : (
+            <>
+              <span>
+                <b>{b.pupils}</b> {b.pupils === 1 ? 'recluta' : 'reclutas'}
+              </span>
+              <span>
+                <b>+{Math.min(b.pupils, MAX_PUPIL_BONUS)}</b>{' '}
+                {b.pupils === 1 ? 'pelea diaria' : 'peleas diarias'}
+              </span>
+            </>
+          )}
+        </span>
+        <span className="ficha-armeria-ver">Reclutar ›</span>
+      </button>
+      <Modal
+        abierto={reclutando}
+        alCerrar={() => setReclutando(false)}
+        titulo="Recluta gente"
+        className="modal-hoja"
+      >
+        <p>
+          Pásale este enlace a alguien. Por cada peleón que entre con él tienes{' '}
+          <strong>una pelea más al día</strong>, hasta {MAX_PUPIL_BONUS}.
+        </p>
+        <p className="apagado">A quien entra no le quita nada, empieza igual que todos.</p>
         <code className="enlace-url">{enlaceRecluta}</code>
         <div className="fila enlace-recluta">
           <CompartirEnlace
@@ -701,7 +762,7 @@ export function BrutePage() {
           </CompartirEnlace>
         </div>
         {b.pupils > 0 && <ReclutasDe slug={b.slug} />}
-      </Tarjeta>
+      </Modal>
     </section>
   );
 
@@ -737,7 +798,7 @@ export function BrutePage() {
                 gesto={null}
                 bichoEnPie={null}
                 retrato={retrato}
-                pausado={armeria || tapada || cambiandoAspecto}
+                pausado={armeria || tapada || cambiandoAspecto || reclutando || todasLasPeleas}
               />
             </Suspense>
           </div>
@@ -749,28 +810,16 @@ export function BrutePage() {
             {history.data !== undefined && peleas.length === 0 && (
               <p className="apagado">Todavía no ha peleado.</p>
             )}
-            {peleas.length > 0 && (
-              <ul className="historial">
-                {peleas.map((fight) => (
-                  <li key={fight.id}>
-                    <Link to={`/fight/${fight.id}`}>
-                      <Resultado gano={fight.won} />
-                      <span className="historial-rival">
-                        contra {fight.opponent.name}{' '}
-                        <span className="apagado">(nivel {fight.opponent.level})</span>
-                      </span>
-                      {fight.rachaCortada !== null && <RachaCortada racha={fight.rachaCortada} />}
-                      <span className="historial-rol">{fight.atacaste ? 'Atacó' : 'Defendió'}</span>
-                      <time dateTime={fight.createdAt}>{cuando(fight.createdAt)}</time>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {history.hasNextPage && (
-              <Boton onClick={() => void verMasPeleas()} disabled={history.isFetchingNextPage}>
-                {history.isFetchingNextPage ? 'Cargando…' : 'Ver más peleas'}
-              </Boton>
+            {peleas.length > 0 && <Historial peleas={peleas.slice(0, PELEAS_EN_LA_FICHA)} />}
+            {peleas.length > PELEAS_EN_LA_FICHA && (
+              <button
+                type="button"
+                className="boton-texto"
+                aria-haspopup="dialog"
+                onClick={() => verTodas(true)}
+              >
+                Ver todas las peleas
+              </button>
             )}
           </section>
         </div>
@@ -850,12 +899,24 @@ export function BrutePage() {
           </section>
 
           <RachasFicha b={b} mio={mine} />
+          {recluta}
           {mine && <CambiarAspecto key={b.slug} brute={b} alAbrir={setCambiandoAspecto} />}
         </div>
-
-        {recluta}
       </div>
       {modalArmeria}
+      <Modal
+        abierto={todasLasPeleas}
+        alCerrar={() => verTodas(false)}
+        titulo={`Peleas de ${b.name}`}
+        className="modal-hoja peleas-modal"
+      >
+        <Historial peleas={peleas} />
+        {history.hasNextPage && (
+          <Boton onClick={() => void verMasPeleas()} disabled={history.isFetchingNextPage}>
+            {history.isFetchingNextPage ? 'Cargando…' : 'Ver más peleas'}
+          </Boton>
+        )}
+      </Modal>
     </Pagina>
   );
 }

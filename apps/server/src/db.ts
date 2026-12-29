@@ -16,6 +16,13 @@ const connectionString =
 
 export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
+/** Para listar peleas: el log y las copias pesan unos 6 KB por pelea y solo los usa la repeticion. */
+export const SIN_REPETICION = {
+  log: true,
+  snapshotA: true,
+  snapshotB: true,
+} satisfies Prisma.FightOmit;
+
 // Crearlos es lo caro (decimas de milisegundo), y se usan varias veces por peticion.
 const timeZone = process.env.GAME_TIMEZONE ?? 'America/Santiago';
 const FECHA = new Intl.DateTimeFormat('en-CA', { timeZone });
