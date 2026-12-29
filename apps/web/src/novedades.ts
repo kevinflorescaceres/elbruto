@@ -73,6 +73,10 @@ export const NOVEDADES: readonly Novedad[] = [
         enlace: { a: '/mis-logros', texto: 'Ver mis logros' },
       },
       { tipo: 'cambio', texto: 'La página de cada peleón carga más rápido.' },
+      {
+        tipo: 'arreglo',
+        texto: 'Al entrar a un peleón desde el final de la lista, su página se abre desde arriba.',
+      },
     ],
   },
   {

@@ -1,6 +1,15 @@
 // El primero: tiene que correr antes de que se cree ningun esquema.
 import './zodSinEval.js';
-import { isValidElement, lazy, StrictMode, Suspense, useEffect, useState } from 'react';
+import {
+  isValidElement,
+  lazy,
+  StrictMode,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -12,6 +21,7 @@ import {
   Route,
   useLocation,
   useNavigate,
+  useNavigationType,
   useRoutes,
 } from 'react-router';
 import { Pagina, Tapada, type ConFondo } from './ui.js';
@@ -206,6 +216,21 @@ const rutas = createRoutesFromElements(
 );
 
 /**
+ * El router cambia de pagina sin recargar, y la nueva heredaba el scroll de la anterior.
+ * Con «atras» y «adelante» no se toca: lo repone el navegador. Antes de pintar y antes de los
+ * `useEffect` de la pagina, que son los que bajan a un ancla (Glosario, ComoSeJuega).
+ */
+function useEmpezarArriba(pagina: string): void {
+  const tipo = useNavigationType();
+  const anterior = useRef(pagina);
+  useLayoutEffect(() => {
+    if (anterior.current === pagina) return;
+    anterior.current = pagina;
+    if (tipo !== 'POP') window.scrollTo(0, 0);
+  }, [pagina, tipo]);
+}
+
+/**
  * `/b/:slug/arena` no cambia de pagina: debajo sigue la de antes (el
  * `fondo` que guarda `BuscarPelea`) y el modal se abre encima. Con el enlace directo o una
  * recarga sin fondo, debajo va la ficha. Asi «atras» lo cierra y la pagina no se monta
@@ -221,6 +246,7 @@ function Rutas() {
   // Siempre con la direccion: sin ella `useRoutes` no envuelve las paginas en su propio
   // contexto, y al abrir el modal cambiaria el arbol y la pagina se montaria otra vez.
   const paginas = useRoutes(rutas, debajo);
+  useEmpezarArriba(debajo.pathname);
 
   // Cada apertura monta su modal; al cerrar sigue montado, para irse animado, mientras
   // no se cambie de pagina: cerrado, sus tarjetas seguirian en el DOM de la siguiente.
