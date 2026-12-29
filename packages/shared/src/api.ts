@@ -625,6 +625,7 @@ export type FeedbackBody = z.input<typeof feedbackBody>;
 
 export type DetalleRachas = z.infer<typeof detalleRachasSchema>;
 export type BruteProfile = z.infer<typeof bruteProfileSchema>;
+export type FightList = z.infer<typeof fightListSchema>;
 export type RivalArena = z.infer<typeof rivalArenaSchema>;
 export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
- * Abrir una pelea desde un enlace. Cada viaje al servidor son unos 0,4 s: lo que hace falta para
+ * Abrir una pelea o una ficha desde un enlace. Cada viaje al servidor son unos 0,4 s: lo que hace falta para
  * verla viene en el HTML o se anuncia ahi (apps/server/src/web.ts) y baja a la vez. Si un cambio
  * mete otro viaje en cadena, la pelea se ve igual pero tarda mas, y solo lo nota esta prueba.
  */
@@ -50,4 +50,19 @@ test('al abrir una pelea, todo lo que necesita viene en el HTML o anunciado', as
   expect(js.filter((p) => !html.includes(`"${p}"`))).toEqual([]);
   // La pelea viene dentro del HTML: no se pide.
   expect(pedidos).not.toContain(`/api${ruta.replace('/fight/', '/fights/')}`);
+});
+
+test('la ficha viene en el HTML y no se vuelve a pedir', async ({ page }) => {
+  const slug = await crear(page);
+  const pedidos: string[] = [];
+  page.on('request', (r) => pedidos.push(new URL(r.url()).pathname));
+
+  await page.goto(`/b/${slug}`);
+  await expect(page.getByRole('button', { name: /^Buscar pelea/ }).first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(pedidos).not.toContain(`/api/brutes/${slug}`);
+  expect(pedidos).not.toContain(`/api/brutes/${slug}/fights`);
+
+  const js = pedidos.filter((p) => /^\/assets\/.*\.js$/.test(p));
+  expect(js.some((p) => p.includes('Brute'))).toBe(true);
 });

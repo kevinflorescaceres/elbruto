@@ -62,6 +62,7 @@ export const NOVEDADES: readonly Novedad[] = [
         texto:
           'La ficha es más corta. Salen las últimas cinco peleas y un botón para verlas todas. El enlace para reclutar también va en un botón.',
       },
+      { tipo: 'cambio', texto: 'La página de cada peleón carga más rápido.' },
     ],
   },
   {

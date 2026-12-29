@@ -22,6 +22,7 @@ import {
 } from '@camorra/engine';
 import { recomendadasQuery, type Recomendadas } from '@camorra/shared';
 import {
+  bruteInclude,
   fightsLeftToday,
   gameDay,
   gratisUsadaHoy,
@@ -31,7 +32,7 @@ import {
 } from './db.js';
 import { cintasDeAyer } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
-import { bruteInclude, loadOwnBrute } from './routes.js';
+import { loadOwnBrute } from './routes.js';
 import { z } from 'zod';
 
 const slugParams = z.object({ slug: z.string().min(1) });

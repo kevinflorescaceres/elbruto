@@ -265,7 +265,8 @@ function paginaDeEntrada(): PaginaAparte | null {
   return 'preparar' in elemento.type ? (elemento.type as PaginaAparte) : null;
 }
 
-// Quien eres, y la pelea si es su pagina, vienen dentro del HTML: no se espera otro viaje.
+// Quien eres, y la pelea o la ficha si es su pagina, vienen dentro del HTML: no se espera
+// otro viaje.
 for (const [clave, datos] of datosDelHtml()) queryClient.setQueryData(clave, datos);
 
 const pintar = (): void =>

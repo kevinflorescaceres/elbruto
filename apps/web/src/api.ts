@@ -51,8 +51,8 @@ type Inicial = readonly [clave: readonly string[], datos: unknown];
 
 /**
  * Los datos que el servidor mete en el HTML (`datosIniciales`, apps/server/src/web.ts): quien
- * eres y, en la pagina de una pelea, la pelea. Con ellos se pinta la primera pagina sin
- * esperar otro viaje. Se validan como cualquier respuesta; lo que no este (en desarrollo lo
+ * eres y, en la pagina de una pelea, la pelea; en la ficha, el peleon y sus peleas. Con ellos
+ * se pinta la primera pagina sin esperar otro viaje. Se validan como cualquier respuesta; lo que no este (en desarrollo lo
  * sirve Vite) o no encaje no sale, y la web lo pide como siempre. Se leen una vez: tras un
  * cambio de cuenta ya no valen.
  */
@@ -60,7 +60,11 @@ export function datosDelHtml(): Inicial[] {
   const bloque = document.getElementById('datos-iniciales');
   if (bloque === null) return [];
   bloque.remove();
-  let datos: { me?: unknown; pelea?: { tipo?: unknown; id?: unknown; datos?: unknown } } | null;
+  let datos: {
+    me?: unknown;
+    pelea?: { tipo?: unknown; id?: unknown; datos?: unknown };
+    ficha?: { slug?: unknown; brute?: unknown; fights?: unknown };
+  } | null;
   try {
     datos = JSON.parse(bloque.textContent ?? '') as typeof datos;
   } catch {
@@ -69,6 +73,16 @@ export function datosDelHtml(): Inicial[] {
   const salen: Inicial[] = [];
   const me = meSchema.safeParse(datos?.me);
   if (me.success) salen.push([['me'], me.data]);
+
+  const { slug, brute, fights } = datos?.ficha ?? {};
+  if (typeof slug === 'string') {
+    const perfil = bruteProfileSchema.safeParse(brute);
+    if (perfil.success) salen.push([['brute', slug], perfil.data]);
+    const peleas = fightListSchema.safeParse(fights);
+    // La lista va por tandas (`useInfiniteQuery`): esta es la primera, sin cursor.
+    if (peleas.success)
+      salen.push([['fights', slug], { pages: [peleas.data], pageParams: [undefined] }]);
+  }
 
   const { tipo, id, datos: combate } = datos?.pelea ?? {};
   if (typeof id !== 'string' || (tipo !== 'fight' && tipo !== 'duo')) return salen;

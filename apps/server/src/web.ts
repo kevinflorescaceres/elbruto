@@ -12,6 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import { meDeLaPeticion } from './account.js';
 import { prisma } from './db.js';
 import { repeticionDuo } from './duos.js';
+import { fichaDe } from './ficha.js';
 import { versionDelDibujo } from './ogImagen.js';
 import { repeticion } from './repeticion.js';
 
@@ -56,6 +57,15 @@ interface PeleaInicial {
   tipo: 'fight' | 'duo';
   id: string;
   datos: unknown;
+}
+
+/** Una ficha dentro del HTML: lo mismo que contestan `/api/brutes/:slug` y su `/fights`. */
+type FichaInicial = NonNullable<Awaited<ReturnType<typeof fichaDe>>>;
+
+/** Lo de la pagina que se abre; lo que no toca, nulo. */
+interface DatosDePagina {
+  pelea?: PeleaInicial | null;
+  ficha?: FichaInicial | null;
 }
 
 type Manifiesto = Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
@@ -119,6 +129,12 @@ async function peleaDe(pathname: string): Promise<PeleaInicial | null> {
   if (id === undefined) return null;
   const datos = tipo === 'fight' ? await repeticion(id) : await repeticionDuo(id);
   return datos === null ? null : { tipo: tipo === 'fight' ? 'fight' : 'duo', id, datos };
+}
+
+/** La ficha de esa ruta, tambien con la arena encima; nula si no es de una o no existe. */
+async function fichaDeLaRuta(pathname: string): Promise<FichaInicial | null> {
+  const slug = /^\/b\/([\w-]+)(?:\/arena)?$/.exec(pathname)?.[1];
+  return slug === undefined ? null : fichaDe(slug);
 }
 
 /** Si la web sabe pintar esa ruta. `web.test.ts` lo cruza con las de `main.tsx`. */
@@ -251,13 +267,18 @@ async function metaFor(pathname: string): Promise<Meta> {
 /**
  * Datos que viajan dentro del HTML para ahorrar un viaje al arrancar: sin ellos la web
  * pide /api/me despues de bajar el JS, y hasta tenerlo no sabe que portada pintar. En la
- * pagina de una pelea va tambien la pelea. No es un `preload` porque Firefox no lo casa con
- * el `fetch` de algo que no se guarda (`no-store`), y la pedia dos veces.
+ * pagina de una pelea va tambien la pelea, y en la ficha, el peleon y sus peleas. No es un
+ * `preload` porque Firefox no lo casa con el `fetch` de algo que no se guarda (`no-store`),
+ * y la pedia dos veces.
  * Va en un bloque JSON, que no se ejecuta (la CSP no deja scripts en linea), con `<`
  * escapado para que un nombre con `</script>` no lo cierre.
  */
-export function datosIniciales(me: unknown, pelea: PeleaInicial | null = null): string {
-  const json = JSON.stringify(pelea === null ? { me } : { me, pelea }).replace(/</g, '\\u003c');
+export function datosIniciales(me: unknown, { pelea, ficha }: DatosDePagina = {}): string {
+  const json = JSON.stringify({
+    me,
+    ...(pelea == null ? {} : { pelea }),
+    ...(ficha == null ? {} : { ficha }),
+  }).replace(/</g, '\\u003c');
   return `<script type="application/json" id="datos-iniciales">${json}</script>`;
 }
 
@@ -345,8 +366,12 @@ export async function registerWeb(
     // Solo en paginas de verdad: un 404 no arranca nada que necesite saber quien eres.
     // Si falla, la pagina sale igual y la web los pide como siempre.
     const datos = conocida
-      ? await Promise.all([meDeLaPeticion(request), meta.found ? peleaDe(pathname) : null]).then(
-          ([me, pelea]) => datosIniciales(me, pelea),
+      ? await Promise.all([
+          meDeLaPeticion(request),
+          meta.found ? peleaDe(pathname) : null,
+          meta.found ? fichaDeLaRuta(pathname) : null,
+        ]).then(
+          ([me, pelea, ficha]) => datosIniciales(me, { pelea, ficha }),
           (error: unknown) => {
             request.log.warn({ err: error }, 'sin datos iniciales en el HTML');
             return null;

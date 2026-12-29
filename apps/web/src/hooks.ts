@@ -12,10 +12,13 @@ import { api } from './api.js';
 import { esperaDeRenovar } from './portada.js';
 
 /**
- * Fresco 5 s: el que llega dentro del HTML (main.tsx) no se vuelve a pedir al montar
- * la pagina. Lo que cambia /me (crear, entrar, salir) lo invalida igual.
+ * Lo que llega dentro del HTML (main.tsx) vale 5 s: no se vuelve a pedir al montar la pagina.
+ * Lo que lo cambia (crear, entrar, pelear, subir de nivel) lo invalida igual.
  */
-export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: 5_000 });
+export const FRESCO_DEL_HTML = 5_000;
+
+export const useMe = () =>
+  useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: FRESCO_DEL_HTML });
 
 /**
  * Un luchador es mio si esta en /me. Es la unica forma de saberlo en el cliente.
@@ -110,9 +113,16 @@ export function usePelear(slug: string) {
       if (!result.leveledUp)
         void queryClient.prefetchQuery(consultaRecomendadas(slug, result.won ? [] : [rival]));
       await Promise.all(
-        [['brute', slug], ['fights', slug], ['avisos'], ['me'], ['hoy'], ['rankings']].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
-        ),
+        [
+          ['brute', slug],
+          ['fights', slug],
+          ['brute', rival],
+          ['fights', rival],
+          ['avisos'],
+          ['me'],
+          ['hoy'],
+          ['rankings'],
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
     },
   });
