@@ -22,6 +22,7 @@ test('quien llega no tiene navegación: entra desde la barra y el resto está en
   const pie = page.getByRole('navigation', { name: 'Pie' });
   await expect(pie.getByRole('link')).toHaveText([
     'Mis peleones',
+    'Competencia',
     'Ranking',
     'Mis logros',
     'Opciones',
@@ -52,6 +53,7 @@ test('las condiciones y el contacto están al final de todas las páginas', asyn
   for (const ruta of [
     '/',
     '/ranking',
+    '/ranking/hoy',
     '/competencia',
     `/b/${slug}`,
     '/cuenta',

@@ -142,6 +142,7 @@ export function toProfile(
     rachas: DetalleRachas | null;
     cinta: Cinta | null;
     podios: Record<Cinta, number> | null;
+    vecesPrimero: number;
     pupils: number;
     master: { name: string; slug: string } | null;
   },
@@ -198,6 +199,7 @@ export function rowToProfile(
     rachas?: DetalleRachas;
     cinta?: Cinta | undefined;
     podios?: Record<Cinta, number>;
+    vecesPrimero?: number;
   } = {},
 ): BruteProfile {
   const pupils = row._count?.pupils ?? 0;
@@ -216,6 +218,7 @@ export function rowToProfile(
     rachas: opciones.rachas ?? null,
     cinta: opciones.cinta ?? null,
     podios: opciones.podios ?? null,
+    vecesPrimero: opciones.vecesPrimero ?? 0,
     pupils,
     master: row.master ?? null,
   });
@@ -234,6 +237,7 @@ export const snapshotToProfile = (brute: Brute): BruteProfile =>
     rachas: null,
     cinta: null,
     podios: null,
+    vecesPrimero: 0,
     pupils: 0,
     master: null,
   });

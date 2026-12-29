@@ -1,1 +1,1 @@
-- [Camorra: contexto y hallazgos](proyecto-camorra.md) — movil 360, tokens, Playwright, pantallas revisadas (ultima: armeria con casilla de llevar armas, 2026-12-21)
+- [Camorra: contexto y hallazgos](proyecto-camorra.md) — movil 360, tokens, Playwright, pantallas revisadas (ultima: puntos de la competencia, 2026-12-24)

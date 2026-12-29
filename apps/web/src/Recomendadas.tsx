@@ -9,7 +9,7 @@ import { Cara } from './Cara.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { ErrorDePelea } from './ErrorDePelea.js';
 import { consultaRecomendadas, useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
-import { textoMotivo } from './portada.js';
+import { textoMotivo, textoPrecioDe } from './portada.js';
 import { YA_VENCIDO_CORTO } from './rivalDetalle.js';
 import { Boton } from './ui.js';
 
@@ -74,6 +74,7 @@ export function Recomendadas({
       <ul aria-label={`Peleas recomendadas para ${brute.name}`}>
         {lista.map((r) => {
           const { motivo, rival } = r;
+          const precio = textoPrecioDe(r);
           const este = pelear.isPending && pelear.variables === rival.slug;
           const gratis = motivo === 'gratis';
           return (
@@ -90,6 +91,7 @@ export function Recomendadas({
                   {vencidos.includes(rival.slug) && (
                     <span className="ya-vencido">{YA_VENCIDO_CORTO}</span>
                   )}
+                  {precio !== null && <span className="reto-precio">{precio}</span>}
                 </span>
               </Link>
               <Boton

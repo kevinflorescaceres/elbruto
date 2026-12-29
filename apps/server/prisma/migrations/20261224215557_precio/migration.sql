@@ -1,0 +1,1 @@
+ALTER TABLE "Fight" ADD COLUMN "precio" TEXT;

@@ -3,6 +3,9 @@ import {
   ataquesQueQuedan,
   cintaDePuesto,
   faltanParaPodio,
+  precioDe,
+  preciosPara,
+  puntosDe,
   tablasDelDia,
   tramoDeNivel,
   vencidosDelDia,
@@ -23,6 +26,7 @@ function ataque(peleon: string, parcial: Partial<AtaqueDelDia> = {}): AtaqueDelD
     nivelActual: parcial.nivel ?? 5,
     gano: true,
     gratis: false,
+    precio: null,
     ...parcial,
   };
 }
@@ -95,23 +99,143 @@ describe('que cuenta', () => {
   });
 });
 
-describe('orden', () => {
-  it('manda ganar mas', () => {
-    expect(orden([ataque('a'), ...veces(2, 'b')])).toEqual(['b', 'a']);
+describe('puntos', () => {
+  const de = (parcial: Partial<AtaqueDelDia>) => puntosDe([], ataque('a', parcial));
+
+  it('los mismos que la experiencia', () => {
+    const contra = (gano: boolean) => [4, 5, 6, 7, 8].map((nivelRival) => de({ nivelRival, gano }));
+    expect(contra(true)).toEqual([2, 3, 4, 5, 5]);
+    expect(contra(false)).toEqual([1, 2, 2, 2, 2]);
+    expect(de({ gano: false, gratis: true })).toBe(3);
   });
 
-  it('a igualdad, quien vencio a rivales de mas nivel que el suyo', () => {
-    // Un nivel 8 que gana a un 7 no pasa a un nivel 5 que gana a un 6.
+  it('ganar a uno con precio da dos mas; perder, no', () => {
+    expect(de({ precio: 'podio' })).toBe(5);
+    expect(de({ precio: 'podio', gano: false })).toBe(2);
+  });
+
+  it('un rival ya vencido no da mas, se gane o se pierda, y gasta cupo', () => {
+    const vencido = [ataque('a', { rival: 'x' })];
+    for (const gano of [true, false]) {
+      const otra = ataque('a', { rival: 'x', gano, precio: 'primero' });
+      expect(puntosDe(vencido, otra)).toBe(0);
+      expect(fila([...vencido, otra], 'a')).toMatchObject({
+        puntos: 3,
+        wins: 1,
+        losses: 0,
+        quedan: 5,
+        bajoAlPrimero: false,
+      });
+    }
+  });
+
+  it('hasta vencerlo, cada derrota suma', () => {
     const ataques = [
-      ataque('grande', { nivel: 8, nivelRival: 7 }),
-      ataque('chico', { nivel: 5, nivelRival: 6 }),
+      ...veces(2, 'a', { rival: 'x', gano: false }),
+      ataque('a', { rival: 'x', gano: true }),
     ];
-    expect(orden(ataques)).toEqual(['chico', 'grande']);
+    expect(fila(ataques, 'a')).toMatchObject({ puntos: 7, wins: 1, losses: 2 });
   });
 
-  it('despues, menos derrotas; despues, quien llego antes', () => {
-    expect(orden([ataque('a', { gano: false }), ataque('a'), ataque('b')])).toEqual(['b', 'a']);
+  it('el septimo normal no suma; la gratis si, aunque sea la ultima', () => {
+    const seis = veces(6, 'a');
+    expect(puntosDe(seis, ataque('a'))).toBe(0);
+    expect(puntosDe([...seis, ataque('a')], ataque('a', { gratis: true }))).toBe(3);
+  });
+
+  it('seis derrotas suman, pero no dan puesto', () => {
+    expect(fila(veces(6, 'a', { gano: false }), 'a')).toMatchObject({ puntos: 12, rank: null });
+  });
+
+  it('bajo al primero: ganando, y en un ataque que cuenta', () => {
+    const bajo = (...ataques: AtaqueDelDia[]) => fila(ataques, 'a')?.bajoAlPrimero;
+    expect(bajo(ataque('a', { precio: 'primero' }))).toBe(true);
+    expect(bajo(ataque('a', { precio: 'primero', gano: false }))).toBe(false);
+    expect(bajo(ataque('a', { precio: 'podio' }))).toBe(false);
+    expect(bajo(...veces(6, 'a'), ataque('a', { precio: 'primero' }))).toBe(false);
+  });
+});
+
+describe('precioDe', () => {
+  // p1, p2 y p3 tienen puesto; p4 va detras.
+  const hoy = [...veces(4, 'p1'), ...veces(3, 'p2'), ...veces(2, 'p3'), ataque('p4')];
+  const ayer = new Set(['p1', 'viejo']);
+  const precio = (rival: string, ataques = hoy, gratis = false) =>
+    precioDe(ataques, ayer, { peleon: 'yo', rival, gratis });
+
+  it('primero, podio o ayer, y manda el de hoy', () => {
+    expect(['p1', 'p2', 'p3', 'p4', 'viejo', 'nadie'].map((r) => precio(r))).toEqual([
+      'primero',
+      'podio',
+      'podio',
+      null,
+      'ayer',
+      null,
+    ]);
+  });
+
+  it('con menos de tres con puesto, el podio de hoy aun no vale', () => {
+    const dos = [...veces(2, 'p2'), ataque('p3'), ataque('p4', { gano: false })];
+    expect(precio('p2', dos)).toBeNull();
+    expect(precio('viejo', dos)).toBe('ayer');
+  });
+
+  it('el del otro tramo tambien vale', () => {
+    const alto = hoy.map((a) => ({ ...a, nivel: 9, nivelRival: 9 }));
+    expect(precio('p1', [...alto, ataque('yo', { nivel: 8 })])).toBe('primero');
+  });
+
+  it('ya vencido hoy, nada; si le gano el, sigue valiendo', () => {
+    expect(precio('p1', [...hoy, ataque('yo', { rival: 'p1' })])).toBeNull();
+    expect(precio('p1', [...hoy, ataque('yo', { rival: 'p1', gano: false })])).toBe('primero');
+  });
+
+  it('con el cupo gastado, solo la gratis', () => {
+    const gastado = [...hoy, ...veces(6, 'yo', { gano: false })];
+    expect(precio('p1', gastado)).toBeNull();
+    expect(precio('p1', gastado, true)).toBe('primero');
+  });
+
+  it('todos los de un peleon, del mas al menos valioso', () => {
+    const suyos = preciosPara(hoy, ayer, { peleon: 'yo', gratis: null });
+    expect([...suyos]).toEqual([
+      ['p1', 'primero'],
+      ['p2', 'podio'],
+      ['p3', 'podio'],
+      ['viejo', 'ayer'],
+    ]);
+  });
+});
+
+describe('orden', () => {
+  const derrota = { gano: false };
+  const facil = { nivelRival: 4 };
+
+  it('manda sumar mas puntos, aunque se gane menos', () => {
+    expect(orden([...veces(2, 'a', facil), ataque('b', { nivelRival: 7 })])).toEqual(['b', 'a']);
+  });
+
+  it('a igualdad, mas victorias', () => {
+    // Los dos con 4.
+    const ataques = [ataque('b'), ataque('b', { ...facil, ...derrota }), ...veces(2, 'a', facil)];
+    expect(orden(ataques)).toEqual(['a', 'b']);
+  });
+
+  it('despues, menos derrotas', () => {
+    // Los dos con 5 y una victoria.
+    const ataques = [
+      ataque('a'),
+      ...veces(2, 'a', { ...facil, ...derrota }),
+      ataque('b'),
+      ataque('b', derrota),
+    ];
+    expect(orden(ataques)).toEqual(['b', 'a']);
+  });
+
+  it('despues, quien llego antes a sus puntos, tambien si llego perdiendo', () => {
     expect(orden([ataque('b'), ataque('a')])).toEqual(['b', 'a']);
+    const ataques = [ataque('a'), ataque('b'), ataque('b', derrota), ataque('a', derrota)];
+    expect(orden(ataques)).toEqual(['b', 'a']);
   });
 
   it('repetir victoria no retrasa cuando se llego', () => {
@@ -172,21 +296,39 @@ describe('ataquesQueQuedan', () => {
 describe('faltanParaPodio', () => {
   const podio = [...veces(5, 'a'), ...veces(4, 'b'), ...veces(3, 'c')];
 
-  it('0 dentro; una mas que el tercero fuera', () => {
+  it('0 dentro; un punto mas que el tercero fuera', () => {
     const tabla = bajo([...podio, ...veces(2, 'yo')]);
     expect(faltanParaPodio(tabla, 'c', 'd-c')).toBe(0);
-    expect(faltanParaPodio(tabla, 'yo', 'd-yo')).toBe(2);
+    expect(faltanParaPodio(tabla, 'yo', 'd-yo')).toBe(4);
   });
 
-  it('con hueco, basta una; y quien no ha atacado tiene todo por gastar', () => {
+  it('con hueco, basta uno; y quien no ha atacado tiene todo por gastar', () => {
     expect(faltanParaPodio([], 'yo', 'd-yo')).toBe(1);
-    expect(faltanParaPodio(bajo(podio), 'yo', 'd-yo')).toBe(4);
+    expect(faltanParaPodio(bajo(podio), 'yo', 'd-yo')).toBe(10);
   });
 
-  it('null si no le alcanzan los ataques que cuentan', () => {
-    // Le quedan dos normales y la gratis: 3. Necesita 4.
-    const tabla = bajo([...podio, ...veces(4, 'yo', { gano: false })]);
-    expect(faltanParaPodio(tabla, 'yo', 'd-yo')).toBeNull();
+  it('sin victorias le falta algo aunque sume mas que el tercero', () => {
+    const tabla = bajo([
+      ...veces(3, 'a'),
+      ...veces(2, 'b'),
+      ataque('c'),
+      ...veces(3, 'yo', { gano: false }),
+    ]);
+    expect(faltanParaPodio(tabla, 'yo', 'd-yo')).toBe(1);
+  });
+
+  it('null si no llega ni ganando a un gigante con precio en cada ataque', () => {
+    // Le queda la gratis, y lo mas que da un ataque son 7.
+    const mios = [ataque('yo'), ...veces(5, 'yo', { gano: false, nivelRival: 4 })];
+    const con = (tercero: AtaqueDelDia[]) =>
+      faltanParaPodio(
+        bajo([...veces(6, 'a'), ...veces(6, 'b'), ...tercero, ...mios]),
+        'yo',
+        'd-yo',
+      );
+    // 14 y 15 puntos, contra 8.
+    expect(con([...veces(4, 'c'), ataque('c', { nivelRival: 4 })])).toBe(7);
+    expect(con(veces(5, 'c'))).toBeNull();
   });
 
   it('null si ya van delante dos de su dueno', () => {
@@ -199,6 +341,17 @@ describe('faltanParaPodio', () => {
     ]);
     expect(faltanParaPodio(tabla, 'm3', 'yo')).toBeNull();
     expect(faltanParaPodio(tabla, 'm4', 'yo')).toBeNull();
+  });
+
+  it('sin victorias, los suyos con menos puntos no le tapan: ganando una los adelanta', () => {
+    const mio = { dueno: 'yo' };
+    const tabla = bajo([
+      ataque('m1', mio),
+      ataque('m2', mio),
+      ...veces(3, 'm3', { ...mio, gano: false }),
+    ]);
+    expect(tabla.find((f) => f.peleon === 'm3')).toMatchObject({ rank: null, puntos: 6 });
+    expect(faltanParaPodio(tabla, 'm3', 'yo')).toBe(1);
   });
 });
 

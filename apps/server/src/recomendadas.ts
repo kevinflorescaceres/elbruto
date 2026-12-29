@@ -15,8 +15,10 @@ import {
   encajaRivalDelDia,
   NIVELES_ABAJO,
   NIVELES_ARRIBA,
+  PODIO,
   puedeAtacar,
   RECOMENDADAS_PELEAS,
+  tablasDelDia,
   tramoDeNivel,
   vencidosDelDia,
 } from '@camorra/engine';
@@ -30,8 +32,8 @@ import {
   prisma,
   rowToProfile,
 } from './db.js';
-import { cintasDeAyer } from './podios.js';
-import { tablasDeHoy } from './tablas.js';
+import { cintasDe, podioDeAyer } from './podios.js';
+import { ataquesDeHoy, preciosDe } from './tablas.js';
 import { loadOwnBrute } from './routes.js';
 import { z } from 'zod';
 
@@ -118,7 +120,7 @@ export function registerRecomendadas(app: FastifyInstance): void {
     if (row.levelUpChoice !== null) return { recomendadas: [], vencidos: [] };
 
     const lado = { select: { slug: true, level: true, keeperId: true } };
-    const [gratis, peleas, tablas] = await Promise.all([
+    const [gratis, peleas, ataques, podio] = await Promise.all([
       gratisUsadaHoy(prisma, row.id).then((usada) => (usada ? null : rivalDeHoy(row))),
       prisma.fight.findMany({
         where: { OR: [{ bruteAId: row.id }, { bruteBId: row.id }] },
@@ -126,18 +128,28 @@ export function registerRecomendadas(app: FastifyInstance): void {
         orderBy: { createdAt: 'desc' },
         take: RECOMENDADAS_PELEAS,
       }),
-      tablasDeHoy(),
+      ataquesDeHoy(),
+      podioDeAyer(),
     ]);
+    const tablas = tablasDelDia(ataques);
     // Solo su tabla: pasar a uno de la otra no le acerca a ningun puesto.
     const conPuesto = tablas[tramoDeNivel(row.level)].filter((f) => f.rank !== null);
+    const puestos = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
+    // De la otra tabla solo hacen falta los del podio, por si tienen precio.
+    const delPodio = [...puestos].flatMap(([id, rank]) =>
+      rank !== null && rank <= PODIO ? [id] : [],
+    );
+    const ids = [...conPuesto.map((f) => f.peleon), ...delPodio, ...podio.map((p) => p.bruteId)];
     const datos = new Map(
       (
         await prisma.brute.findMany({
-          where: { id: { in: conPuesto.map((f) => f.peleon) } },
+          where: { id: { in: [...new Set(ids)] } },
           select: { id: true, slug: true, level: true, keeperId: true },
         })
       ).map((b) => [b.id, b]),
     );
+    const idGratis = [...datos.values()].find((b) => b.slug === gratis)?.id ?? null;
+    const precios = preciosDe(ataques, podio, { id: row.id, gratis: idGratis });
     const elegidas = elegirRecomendadas({
       slug: row.slug,
       nivel: row.level,
@@ -159,27 +171,34 @@ export function registerRecomendadas(app: FastifyInstance): void {
           ? []
           : [{ slug: b.slug, level: b.level, rank, wins, propio: b.keeperId === row.keeperId }];
       }),
+      conPrecio: [...precios.keys()].flatMap((id) => {
+        const b = datos.get(id);
+        if (b === undefined) return [];
+        const propio = b.keeperId === row.keeperId;
+        return [{ slug: b.slug, level: b.level, puesto: puestos.get(id) ?? null, propio }];
+      }),
       excluir,
     });
 
-    const [rivales, cintas, vencidos] = await Promise.all([
+    const [rivales, vencidos] = await Promise.all([
       prisma.brute.findMany({
         where: { slug: { in: elegidas.map((e) => e.slug) } },
         include: bruteInclude,
       }),
-      cintasDeAyer(),
       prisma.brute.findMany({
         where: { id: { in: [...vencidosDelDia(tablas, row.id)] } },
         select: { slug: true },
       }),
     ]);
+    const cintas = cintasDe(podio);
     return {
       vencidos: vencidos.map((v) => v.slug),
       recomendadas: elegidas.flatMap(({ slug: elegido, motivo, puesto }) => {
         const rival = rivales.find((r) => r.slug === elegido);
         if (rival === undefined) return [];
         const cinta = cintas.get(rival.id);
-        return [{ motivo, puesto, rival: rowToProfile(rival, { cinta }) }];
+        const precio = precios.get(rival.id) ?? null;
+        return [{ motivo, puesto, precio, rival: rowToProfile(rival, { cinta }) }];
       }),
     };
   });

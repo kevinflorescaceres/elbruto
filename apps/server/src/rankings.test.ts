@@ -1,10 +1,11 @@
 /** Las tablas del dia por tramo de nivel. Las reglas se prueban en el motor (tablas.test.ts). */
 import type { FastifyInstance } from 'fastify';
 import { ATAQUES_DE_TABLA } from '@camorra/engine';
-import { FIGHTS_PER_DAY, type Rankings } from '@camorra/shared';
+import { FIGHTS_PER_DAY, rankingHoySchema, type Rankings } from '@camorra/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { gameDay, prisma } from './db.js';
+import { RANKING_HOY_MAX } from './rankings.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
 let app: FastifyInstance;
@@ -166,7 +167,7 @@ describe('quien va por delante', () => {
     }[];
   }
 
-  it('se recomienda a uno de mi tabla, nunca al de la otra aunque pueda atacarle', async () => {
+  it('se recomienda a uno de mi tabla, al de la otra solo si tiene precio', async () => {
     const yo = await crear('ocho', { level: 8 });
     const vecino = await crear('vecino', { ...FUERTE, level: 9 });
     const saco = await crear('saco', { ...FLOJO, level: 9 });
@@ -215,5 +216,83 @@ describe('quien va por delante', () => {
       ]),
     );
     expect(puestos).toEqual({ [vecino.slug]: 1, [saco.slug]: null });
+  });
+});
+
+describe('GET /api/ranking/hoy', () => {
+  const hoy = async (browser = new Browser(app)) => {
+    const res = await browser.call('GET', '/api/ranking/hoy');
+    expect(res.status).toBe(200);
+    return rankingHoySchema.parse(res.body);
+  };
+
+  it('cuenta ataques, defensas y repetidas; sin bots ni quien no ha ganado', async () => {
+    const muro = await crear('muro', { ...FUERTE, level: 8 });
+    const flojo = await crear('flojo', { ...FLOJO, level: 8 });
+    const bot = await crear('bot', { ...FUERTE, level: 8, isBot: true, keeperId: null });
+    await pelear(flojo, muro.slug);
+    await pelear(flojo, muro.slug);
+    await pelear(flojo, bot.slug);
+    await pelear(muro, flojo.slug);
+    await pelear(muro, flojo.slug);
+
+    const r = await hoy(flojo.browser);
+    expect(r.brutes).toEqual([
+      expect.objectContaining({ rank: 1, slug: muro.slug, wins: 4, losses: 0 }),
+    ]);
+    expect(r).toMatchObject({ total: 1, mio: null });
+    expect((await hoy(muro.browser)).mio).toMatchObject({ slug: muro.slug, rank: 1 });
+  });
+
+  it('las de ayer no cuentan, y a igualdad de victorias va antes quien perdió menos', async () => {
+    const uno = await crear('uno', { ...FUERTE, level: 8 });
+    const dos = await crear('dos', { ...FUERTE, level: 8 });
+    const flojo = await crear('flojo', { ...FLOJO, level: 8 });
+    const vieja = await pelear(dos, flojo.slug);
+    await prisma.fight.update({
+      where: { id: vieja },
+      data: { createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+    });
+    await pelear(uno, flojo.slug);
+    await pelear(dos, flojo.slug);
+    const { id } = await prisma.brute.findUniqueOrThrow({ where: { slug: flojo.slug } });
+    const otra = await pelear(uno, flojo.slug);
+    await prisma.fight.update({ where: { id: otra }, data: { winnerId: id } });
+
+    expect((await hoy()).brutes.map((b) => [b.slug, b.wins, b.losses])).toEqual([
+      [dos.slug, 1, 0],
+      [uno.slug, 1, 1],
+      [flojo.slug, 1, 2],
+    ]);
+  });
+
+  it('el mío, con su puesto, aunque no quepa en la tabla', async () => {
+    const yo = await crear('yo', { ...FUERTE, level: 8 });
+    const flojo = await crear('flojo', { ...FLOJO, level: 8 });
+    const pelea = await pelear(yo, flojo.slug);
+    // Por delante, tantos como caben, con dos ganadas cada uno.
+    const ids = Array.from({ length: RANKING_HOY_MAX }, (_, i) => `delante-${i}`);
+    for (const id of ids)
+      await prisma.brute.create({
+        data: {
+          ...(await prisma.brute.findUniqueOrThrow({ where: { slug: flojo.slug } })),
+          id,
+          name: id,
+          slug: id,
+          keeperId: null,
+          claimTokenHash: null,
+        } as never,
+      });
+    const { id: _, ...fila } = await prisma.fight.findUniqueOrThrow({ where: { id: pelea } });
+    await prisma.fight.createMany({
+      data: ids.flatMap((id) =>
+        [1, 2].map(() => ({ ...fila, bruteAId: id, winnerId: id })),
+      ) as never,
+    });
+
+    const r = await hoy(yo.browser);
+    expect(r.brutes).toHaveLength(RANKING_HOY_MAX);
+    expect(r.total).toBe(RANKING_HOY_MAX + 1);
+    expect(r.mio).toMatchObject({ slug: yo.slug, rank: RANKING_HOY_MAX + 1 });
   });
 });

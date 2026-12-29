@@ -14,17 +14,9 @@ it('la tabla de experiencia', () => {
 
 it('el dia de ejemplo', () => {
   expect(EJEMPLO.map((p) => p.xp)).toEqual([3, 3, 3, 5, 2, 2, 1, 3]);
-  expect(EJEMPLO.map((p) => p.cuenta)).toEqual([
-    false,
-    true,
-    false,
-    true,
-    false,
-    true,
-    false,
-    false,
-  ]);
-  expect(TOTAL).toEqual({ xp: 22, victorias: 3 });
+  // El gigante va primero: 5 y 2 mas, que no son experiencia.
+  expect(EJEMPLO.map((p) => p.puntos)).toEqual([3, 3, 0, 7, 2, 2, 1, 0]);
+  expect(TOTAL).toEqual({ xp: 22, puntos: 18 });
   // La gratis, las que tiene cualquiera y una de recluta.
   expect(EJEMPLO).toHaveLength(ATAQUES_DE_TABLA + 2);
   // Con mas, subiria de nivel a mitad del ejemplo y las cuentas serian otras.
@@ -32,7 +24,7 @@ it('el dia de ejemplo', () => {
 });
 
 it('lo que se gana y no cuenta dice por que, y nada mas', () => {
-  for (const p of EJEMPLO) expect(p.porque !== undefined, p.rival).toBe(p.gano && !p.cuenta);
+  for (const p of EJEMPLO) expect(p.porque !== undefined, p.rival).toBe(p.gano && p.puntos === 0);
 });
 
 describe('al subir de nivel', () => {

@@ -1747,6 +1747,13 @@ time {
     white-space: nowrap;
   }
 
+  /* En dos lineas: en una pisa la figura y la echa sobre el equipo. */
+  .rival-grande-sellos > .rival-precio {
+    max-width: 6.5rem;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
   .rival-grande-sellos > .sello-racha {
     margin: 0;
   }
@@ -4691,6 +4698,18 @@ details.novedad-categoria[open] summary {
   margin-left: 0;
 }
 
+/* Hoy le gano al que iba primero: en oro, que es lo ganado. Baja de linea antes que cortarse. */
+.rk-bajo {
+  flex: none;
+  padding: 0 var(--e-1);
+  border-radius: var(--radio);
+  background: var(--madera);
+  color: var(--oro);
+  font-size: var(--t-meta);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .rk-marcador {
   display: flex;
   flex-direction: column;
@@ -7099,6 +7118,11 @@ dialog {
 
 .fin-linea:first-child {
   margin-top: 0;
+}
+
+.fin-linea.fin-precio {
+  color: var(--madera);
+  font-weight: 700;
 }
 
 .fin-agotado {
@@ -10037,7 +10061,7 @@ body:has(main.ancha) .pie-suelto {
   max-width: 172px;
 }
 
-/* Alto fijo, con sitio para un nombre de dos lineas: si creciera, el tercero alcanzaba al segundo. */
+/* Alto fijo, con sitio para un nombre de dos lineas y «Bajó al primero» en otras dos: si creciera, el tercero alcanzaba al segundo. */
 .escalon {
   position: relative;
   box-sizing: border-box;
@@ -10054,15 +10078,15 @@ body:has(main.ancha) .pie-suelto {
 }
 
 .cajon li:first-child .escalon {
-  height: 178px;
+  height: 208px;
 }
 
 .cajon li:nth-child(2) .escalon {
-  height: 160px;
+  height: 190px;
 }
 
 .cajon li:nth-child(3) .escalon {
-  height: 144px;
+  height: 174px;
 }
 
 .escalon-puesto {
@@ -10078,6 +10102,7 @@ body:has(main.ancha) .pie-suelto {
 }
 
 .escalon b {
+  flex: none;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -10089,6 +10114,11 @@ body:has(main.ancha) .pie-suelto {
 
 .escalon small {
   font-size: var(--t-meta);
+}
+
+.escalon .escalon-bajo {
+  color: var(--oro);
+  font-weight: 700;
 }
 
 /* Marca los mios donde no hay fondo de fila que lo diga. */
@@ -10528,6 +10558,47 @@ button.elegir-peleon-opcion[aria-current='true'] {
   color: var(--tiza-suave);
 }
 
+/* El cierre de la competencia: naranja la ultima hora; granate y latiendo los ultimos 10 minutos. */
+.cuenta-atras[data-prisa='hora'] :is(b, i) {
+  color: var(--pendiente);
+}
+
+.cuenta-atras[data-prisa='final'] {
+  --tiza-suave: var(--tiza);
+
+  background: var(--acento);
+}
+
+.cuenta-cierre[data-prisa] {
+  padding: 0 var(--e-2);
+  border-radius: var(--radio);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.cuenta-cierre[data-prisa='hora'] {
+  background: var(--pendiente);
+  color: var(--tinta);
+}
+
+.cuenta-cierre[data-prisa='final'] {
+  background: var(--acento);
+  color: var(--tiza);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cuenta-atras[data-prisa='final'],
+  .cuenta-cierre[data-prisa='final'] {
+    animation: cierre-late 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes cierre-late {
+  to {
+    background: color-mix(in srgb, var(--acento) 60%, var(--pendiente));
+  }
+}
+
 @media (min-width: 48rem) {
   .cabecera.con-extra:has(.cuenta-atras) .cabecera-dentro {
     align-items: center;
@@ -10854,6 +10925,13 @@ button.elegir-peleon-opcion[aria-current='true'] {
   font-size: var(--t-meta);
   font-weight: 700;
   line-height: calc(20 / 14);
+}
+
+.reto-precio,
+.rival-precio {
+  color: var(--madera);
+  font-size: var(--t-meta);
+  font-weight: 700;
 }
 
 .reto-nivel {

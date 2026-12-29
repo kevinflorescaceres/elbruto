@@ -6,6 +6,7 @@ import {
   NIVEL_ARMA_SORPRESA,
   NIVEL_DEL_RECLUTA,
   PELEONES_POR_PERSONA,
+  PUNTOS_PRECIO,
   TRAMOS,
   createBrute,
   puntosDeArma,
@@ -170,12 +171,15 @@ export function ComoSeJuegaPage() {
 
         <section id="competencia">
           <h2>La competencia del día</h2>
-          <p>Gana el que gane más peleas en el día. Los tres primeros se quedan con el podio.</p>
+          <p>
+            Gana el que junte más puntos en el día. Cada pelea te da los mismos puntos que
+            experiencia, también si pierdes. Los tres primeros se quedan con el podio.
+          </p>
           <ul>
             <li>
               Hay dos competencias, una para los niveles {bajo.desde} a {bajo.hasta} y otra del{' '}
-              {alto.desde} para arriba. Si subes de nivel y te toca la otra, pasas a esa con las
-              victorias que llevas.
+              {alto.desde} para arriba. Si subes de nivel y te toca la otra, pasas a esa con los
+              puntos que llevas.
             </li>
             <li>Solo cuentan las peleas donde atacas tú. Si te atacan, da lo mismo quién gane.</li>
             <li>
@@ -183,18 +187,27 @@ export function ComoSeJuegaPage() {
               experiencia, pero no sirven para la competencia.
             </li>
             <li>Ganarle a un bot cuenta igual que ganarle a otro jugador.</li>
-            <li>No sirve ganarle dos veces al mismo, cuenta una sola.</li>
+            <li>
+              Si le ganas a uno del podio de hoy o de ayer, son {PUNTOS_PRECIO} puntos más. Esos{' '}
+              {PUNTOS_PRECIO} no son experiencia.
+            </li>
+            <li>El podio de hoy vale desde que hay tres en la tabla.</li>
+            <li>Cuando ya le ganaste a uno, no te da más puntos ese día.</li>
+            <li>Tienes que ganar al menos una para salir en la tabla.</li>
             <li>Si tienes varios peleones, entran los {CUANTOS[PELEONES_POR_PERSONA]} mejores.</li>
           </ul>
           <h3>¿Y si hay empate?</h3>
           <p>
-            Va primero el que les ganó a rivales más fuertes para su nivel. Si siguen iguales, el
-            que perdió menos, y si no, el que llegó antes.
+            Va primero el que ganó más peleas. Si siguen iguales, el que perdió menos, y si no, el
+            que llegó antes.
           </p>
           <h3>¿Qué se gana?</h3>
           <p>
             Una cinta de oro, plata o bronce, que se ve todo el día siguiente. También queda en la
             ficha cuántos podios has hecho. No te hace más fuerte, es para lucirla.
+          </p>
+          <p>
+            Si llevas la cinta te van a atacar más, porque ganarte da {PUNTOS_PRECIO} puntos más.
           </p>
           <p>
             <Link to="/competencia">Ver la competencia de hoy</Link>
@@ -239,9 +252,14 @@ export function ComoSeJuegaPage() {
                   </th>
                   <td className="reglas-cifra">+{p.xp}</td>
                   <td>
-                    <span className={p.cuenta ? 'reglas-cifra' : 'reglas-cifra apagado'}>
-                      {p.cuenta ? '+1' : '0'}
+                    <span className={p.puntos > 0 ? 'reglas-cifra' : 'reglas-cifra apagado'}>
+                      {p.puntos > 0 ? `+${p.puntos}` : '0'}
                     </span>
+                    {p.precio !== undefined && (
+                      <span className="reglas-nota">
+                        {p.xp} y {PUNTOS_PRECIO} más, iba primero
+                      </span>
+                    )}
                     {p.porque !== undefined && <span className="reglas-nota">{p.porque}</span>}
                   </td>
                 </tr>
@@ -251,7 +269,7 @@ export function ComoSeJuegaPage() {
               <tr>
                 <th scope="row">En total</th>
                 <td className="reglas-cifra">+{TOTAL.xp}</td>
-                <td>{TOTAL.victorias} ganadas</td>
+                <td className="reglas-cifra">{TOTAL.puntos} puntos</td>
               </tr>
             </tfoot>
           </table>

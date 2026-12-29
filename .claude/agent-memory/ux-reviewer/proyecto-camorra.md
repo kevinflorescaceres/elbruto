@@ -106,3 +106,13 @@ se arreglaron despues en el mismo PR (#147), con e2e o capturas, sin tercera pas
 - Elegir otra arma o cerrar con un guardado en curso se come el aviso de fallo (`guardar.reset()` en Brute.tsx:331 y 541).
 - «Reintentar» desaparece mientras pide y el foco va a body.
 - Ojo al probar: `armaVisible` elige la de mas alcance; usar una distinta de la vara para que la prueba distinga.
+
+**Revision 2026-12-24 (worktree ../elbruto-puntos, rama feat/puntos-competencia, puntos en la competencia y +2 por ganarle al podio):** APROBADO con avisos.
+Metodo: servidor ya levantado + storageState; page.route sobre `**/api/**` con nombres de 20 W, cinta y marca en todas las filas. Con `isMobile`
+la ficha desbordada ensancha el lienzo a 390: medir la arena a 360 sin `isMobile`. Abiertos:
+
+- «+2 puntos» (arena, recomendadas, final) se lee como el total; de verdad son XP + 2, y no se dice.
+- «Bajó al primero» es ambiguo y el final dice «Le ganaste al primero».
+- Arena movil a 360: «+2 puntos, está en el podio» pisa 6 px la figura.
+- Competencia.tsx:46 sigue diciendo «Gana peleas atacando», sin puntos.
+- Escalon y fila leen la marca en orden distinto; XP/experiencia mezclados.

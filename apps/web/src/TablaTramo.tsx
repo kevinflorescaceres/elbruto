@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import type { Rankings } from '@camorra/shared';
 import { AyudaRanking } from './AyudaRanking.js';
 import { GanadorAnterior } from './Cinta.js';
-import { Cuenta } from './Cuenta.js';
+import { CuentaCierre } from './Cuenta.js';
 import { FilaRanking } from './FilaRanking.js';
 import { etiquetaPropia, textoTramo } from './portada.js';
 
@@ -49,7 +49,7 @@ export function TablaTramo({
         </div>
         <p className="tabla-tramo-lado">
           <span className="apagado">
-            Cierra en <Cuenta hasta={cierraA} />
+            Cierra en <CuentaCierre hasta={cierraA} />
           </span>
           {children}
         </p>

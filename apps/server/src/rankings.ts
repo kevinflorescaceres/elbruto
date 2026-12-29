@@ -12,14 +12,16 @@ import {
   type FilaTabla,
   type TramoId,
 } from '@camorra/engine';
-import { appearanceSchema, type FilaTramo, type Rankings } from '@camorra/shared';
-import { nextReset, prisma } from './db.js';
+import { appearanceSchema, type FilaTramo, type RankingHoy, type Rankings } from '@camorra/shared';
+import { gameDay, limitesDelDia, nextReset, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 import { cintasDe, podioDeAyer } from './podios.js';
 import { tablasDeHoy } from './tablas.js';
 
 /** Filas de cada tabla. */
 export const RANKINGS_MAX = 10;
+/** Filas del ranking de hoy, como el historico. */
+export const RANKING_HOY_MAX = 50;
 
 const DATOS_FILA = {
   id: true,
@@ -50,11 +52,65 @@ const aFila = (
   level: b.level,
   wins: f?.wins ?? 0,
   losses: f?.losses ?? 0,
+  puntos: f?.puntos ?? 0,
+  bajoAlPrimero: f?.bajoAlPrimero ?? false,
   appearance: appearanceSchema.parse(b.appearance),
   cinta: cintas.get(b.id) ?? null,
 });
 
+interface FilaHoy extends Peleon {
+  rank: number;
+  wins: number;
+  losses: number;
+  total: number;
+}
+
+/** Los primeros de hoy y todos los de `keeperId`, con su puesto entre todos. */
+function filasDeHoy(keeperId: string | null): Promise<FilaHoy[]> {
+  const { desde, hasta } = limitesDelDia(gameDay());
+  return prisma.$queryRaw<FilaHoy[]>`
+    WITH lados AS (
+      SELECT "bruteAId" AS id, "winnerId" = "bruteAId" AS gano FROM "Fight"
+      WHERE "createdAt" >= ${desde} AND "createdAt" < ${hasta}
+      UNION ALL
+      SELECT "bruteBId", "winnerId" = "bruteBId" FROM "Fight"
+      WHERE "createdAt" >= ${desde} AND "createdAt" < ${hasta}
+    ), cuentas AS (
+      SELECT id, (COUNT(*) FILTER (WHERE gano))::int AS wins,
+        (COUNT(*) FILTER (WHERE NOT gano))::int AS losses
+      FROM lados GROUP BY id
+    ), tabla AS (
+      SELECT b.id, b.name, b.slug, b.level, b."keeperId", b.appearance, c.wins, c.losses,
+        (ROW_NUMBER() OVER (ORDER BY c.wins DESC, c.losses, b."createdAt", b.id))::int AS rank,
+        (COUNT(*) OVER ())::int AS total
+      FROM cuentas c JOIN "Brute" b ON b.id = c.id
+      WHERE c.wins > 0 AND NOT b."isBot"
+    )
+    SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
+}
+
 export function registerRankings(app: FastifyInstance): void {
+  app.get('/api/ranking/hoy', async (request): Promise<RankingHoy> => {
+    const keeperId = await currentKeeperId(request);
+    const leidas = await filasDeHoy(keeperId);
+    const fila = ({ rank, name, slug, level, wins, losses, appearance }: FilaHoy) => ({
+      rank,
+      name,
+      slug,
+      level,
+      wins,
+      losses,
+      appearance: appearanceSchema.parse(appearance),
+    });
+    const mio = keeperId === null ? undefined : leidas.find((f) => f.keeperId === keeperId);
+    return {
+      brutes: leidas.filter((f) => f.rank <= RANKING_HOY_MAX).map(fila),
+      total: leidas[0]?.total ?? 0,
+      mio: mio === undefined ? null : fila(mio),
+      cierraA: nextReset().toISOString(),
+    };
+  });
+
   app.get('/api/rankings', async (request): Promise<Rankings> => {
     const keeperId = await currentKeeperId(request);
     const [tablas, podio] = await Promise.all([tablasDeHoy(), podioDeAyer()]);

@@ -6,7 +6,7 @@ import type { Prisma } from '@prisma/client';
 import { RACHA_VISIBLE, rachaCortada } from '@camorra/engine';
 import type { BruteProfile, FightList } from '@camorra/shared';
 import { bruteInclude, prisma, rowToProfile, SIN_REPETICION } from './db.js';
-import { cintasDeAyer, podiosDe } from './podios.js';
+import { cintasDeAyer, podiosDe, vecesPrimeroDe } from './podios.js';
 
 /** Las que trae cada tanda del historial si no se pide otra cosa. */
 export const PELEAS_POR_TANDA = 20;
@@ -68,13 +68,15 @@ type FilaFicha = Prisma.BruteGetPayload<{ include: typeof bruteInclude }>;
 export async function perfilDe(row: FilaFicha): Promise<BruteProfile> {
   // Los bots no compiten en el ranking ni llevan rachas: sin puesto ni detalle.
   if (row.isBot) return rowToProfile(row);
-  const [rank, rachas, cintas, podios] = await Promise.all([
+  const [rank, rachas, cintas, podios, vecesPrimero] = await Promise.all([
     puestoDe(row),
     detalleRachas(row),
     cintasDeAyer(),
     podiosDe(row.id),
+    vecesPrimeroDe(row.id),
   ]);
-  return rowToProfile(row, { rank, rachas, cinta: cintas.get(row.id), podios });
+  const cinta = cintas.get(row.id);
+  return rowToProfile(row, { rank, rachas, cinta, podios, vecesPrimero });
 }
 
 /** Una tanda de sus peleas, la mas nueva primero. `cursor`: la ultima ya vista, y suya. */

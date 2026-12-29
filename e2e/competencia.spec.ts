@@ -36,7 +36,7 @@ async function crear(context: BrowserContext, name = `Tabla ${aleatorio()}`): Pr
   return name;
 }
 
-/** Mi peleon va 7.º a 2 del podio, y delante, en los niveles 1-8, los nombres que se digan. */
+/** Mi peleon va 7.º a 2 puntos del podio, y delante, en los niveles 1-8, los nombres que se digan. */
 const conPodio =
   (...nombres: string[]) =>
   (r: Rankings): Rankings => ({
@@ -55,6 +55,8 @@ const conPodio =
                 rank: i + 1,
                 wins: 6 - i,
                 losses: 0,
+                puntos: 20 - i,
+                bajoAlPrimero: false,
               })),
             )
           : [],
@@ -77,18 +79,9 @@ test('del menu a la competencia, y cada tramo con su podio', async ({ page, cont
 
   await page.goto('/');
   const enlaces = page.getByRole('navigation', { name: 'Principal' }).getByRole('link');
-  await enlaces.getByText('Ranking', { exact: true }).click();
+  await enlaces.getByText('Competencia', { exact: true }).click();
   await expect(page).toHaveURL(/\/competencia$/);
-  await expect(page.getByRole('heading', { name: 'Ranking de hoy' })).toBeVisible();
-
-  // Lo de siempre, en la otra pestana, con el foco en ella; y vuelta.
-  const pestanas = page.getByRole('navigation', { name: 'Qué ranking ver' });
-  await pestanas.getByRole('link', { name: 'Histórico' }).click();
-  await expect(page).toHaveURL(/\/ranking$/);
-  await expect(page.getByRole('heading', { name: 'Ranking histórico' })).toBeVisible();
-  await expect(pestanas.getByRole('link', { name: 'Histórico' })).toBeFocused();
-  await pestanas.getByRole('link', { name: 'Hoy' }).click();
-  await expect(page).toHaveURL(/\/competencia$/);
+  await expect(page.getByRole('heading', { name: 'Competencia de hoy' })).toBeVisible();
 
   // Se abre en la de mi peleon, y dice cuanto le falta.
   await expect(boton(page, /^Niveles 1-8/)).toHaveAttribute('aria-pressed', 'true');
@@ -96,12 +89,12 @@ test('del menu a la competencia, y cada tramo con su podio', async ({ page, cont
   await expect(boton(page, /^Nivel 9 o más$/)).toBeVisible();
   await expect(puestos(page)).toHaveCount(3);
   await expect(page.getByRole('list', { name: 'Podio' })).toBeVisible();
-  await expect(puestos(page).nth(0)).toContainText(/1\s*Otro\s*6 ganadas/);
+  await expect(puestos(page).nth(0)).toContainText(/1\s*Otro\s*20 puntos\s*6 ganadas/);
   await expect(puestos(page).nth(0).getByRole('link')).toHaveAttribute('href', '/b/otro-1');
   await expect(puestos(page).nth(1)).toContainText('Puesto libre');
   await expect(puestos(page).nth(2)).toContainText('Puesto libre');
   await expect(mia(page)).toContainText(nombre);
-  await expect(mia(page)).toContainText('Va 7.º, a 2 victorias del podio. Le quedan 4 ataques.');
+  await expect(mia(page)).toContainText('Va 7.º, a 2 puntos del podio. Le quedan 4 ataques.');
 
   // Con el teclado: el filtro no se mueve ni pierde el foco al cambiar de vista.
   const sitio = async () => {
@@ -129,6 +122,7 @@ test('del cuarto en adelante, en lista', async ({ page, context }) => {
   await page.goto('/competencia');
   await expect(page.locator('.rk-fila')).toHaveCount(2);
   await expect(page.locator('.rk-fila').first()).toContainText(/4\s*Cuatro/);
+  await expect(page.locator('.rk-fila').first()).toContainText(/17 puntos\s*3 ganadas/);
   // La tabla sigue sin nada en medio, y lo mio va encima con su rotulo.
   await expect(mia(page)).toContainText('Tu peleón');
   const caja = async (sel: string) => (await page.locator(sel).boundingBox())!;
@@ -176,6 +170,83 @@ test('quien gano ayer se anuncia, y los del podio llevan su cinta', async ({ pag
   // En el otro tramo no hubo podio: ni anuncio ni hueco.
   await boton(page, /^Nivel 9 o más/).click();
   await expect(anuncio).toHaveCount(0);
+});
+
+test('se marca a quien bajo al primero, en el cajon y en la lista', async ({ page, context }) => {
+  await crear(context);
+  await conTablas(page, (r) => {
+    const con = conPodio('Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco')(r);
+    return {
+      ...con,
+      tramos: con.tramos.map((t) => ({
+        ...t,
+        filas: t.filas.map((f) => ({
+          ...f,
+          bajoAlPrimero: f.name === 'Dos' || f.name === 'Cinco',
+        })),
+      })),
+    };
+  });
+  await page.goto('/competencia?ver=bajo');
+  await expect(puestos(page).nth(1)).toContainText('Bajó al primero');
+  await expect(page.locator('.rk-fila').nth(1)).toContainText('Bajó al primero');
+  await expect(page.locator('.cajon, .rk-panel').getByText('Bajó al primero')).toHaveCount(2);
+});
+
+test('ganarle a uno con precio se ve al elegirlo y al acabar', async ({ page, context }) => {
+  await crear(context);
+  await page.route('**/api/brutes/*/opponents*', async (ruta) => {
+    const res = await ruta.fetch();
+    const { opponents } = (await res.json()) as { opponents: object[] };
+    const json = { opponents: opponents.map((o) => ({ ...o, precio: 'primero' })) };
+    await ruta.fulfill({ response: res, json });
+  });
+  await page.route('**/api/brutes/*/fights', async (ruta) => {
+    if (ruta.request().method() !== 'POST') return ruta.fallback();
+    const res = await ruta.fetch();
+    const json = { ...((await res.json()) as object), won: true, precio: 'primero', puntos: 5 };
+    await ruta.fulfill({ response: res, json });
+  });
+  await page.goto('/competencia?ver=bajo');
+  await mia(page).getByRole('link', { name: 'Buscar pelea' }).click();
+  const arena = page.getByRole('dialog');
+  await expect(arena.getByText('+2 puntos, va primero').first()).toBeVisible();
+  await arena
+    .getByRole('button', { name: /va primero/ })
+    .first()
+    .click();
+  await arena.getByRole('button', { name: /^Pelear/ }).click();
+  await page.getByRole('button', { name: 'Ir al final' }).click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'Le ganaste al primero: +2 puntos en la competencia',
+  );
+});
+
+test('el precio no pisa la figura del rival en el telefono', async ({ page, context, browser }) => {
+  await crear(context);
+  await crear(await browser.newContext());
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route('**/api/brutes/*/opponents*', async (ruta) => {
+    const res = await ruta.fetch();
+    const { opponents } = (await res.json()) as { opponents: object[] };
+    const json = { opponents: opponents.map((o) => ({ ...o, precio: 'podio' })) };
+    await ruta.fulfill({ response: res, json });
+  });
+  await page.goto('/competencia?ver=bajo');
+  await mia(page).getByRole('link', { name: 'Buscar pelea' }).click();
+  const tarjeta = page.locator('.rival-grande').first();
+  await expect(tarjeta.locator('.rival-precio')).toBeVisible();
+  // El dibujo y no la caja del svg, que lleva aire a los lados; y las letras, no su hueco.
+  const hueco = await tarjeta.evaluate((t) => {
+    const letras = document.createRange();
+    letras.selectNodeContents(t.querySelector('.rival-precio')!);
+    const trazos = [...t.querySelectorAll('.rival-figura svg :is(path, circle, ellipse, rect)')];
+    const izquierda = Math.min(
+      ...trazos.map((e) => e.getBoundingClientRect()).flatMap((r) => (r.width > 0 ? [r.left] : [])),
+    );
+    return izquierda - letras.getBoundingClientRect().right;
+  });
+  expect(hueco).toBeGreaterThanOrEqual(0);
 });
 
 test('buscar pelea abre la arena encima', async ({ page, context }) => {
@@ -234,7 +305,7 @@ test('con varios en el tramo, se cambia de peleon desde ahi', async ({ page, con
   await abrir.click();
   const hoja = page.getByRole('dialog', { name: '¿Con quién compites?' });
   await expect(hoja.getByRole('button', { name: antes })).toHaveAttribute('aria-current', 'true');
-  await expect(hoja.getByRole('button', { name: nuevo })).toContainText('Sin puesto · quedan 7');
+  await expect(hoja.getByRole('button', { name: nuevo })).toContainText('Le basta 1 ganada');
   await hoja.getByRole('button', { name: nuevo }).click();
   await expect(hoja).toHaveCount(0);
   await expect(abrir).toContainText(nuevo);
@@ -280,7 +351,15 @@ test('abierta al cerrar el dia, el podio se vacia solo', async ({ page, context 
 test('nombres de 20 letras no ensanchan el cajon a 360', async ({ page, context }) => {
   await crear(context);
   const largos = ['Wwwwwwwwwwwwwwwwwwww', 'Maximiliano del Sur.', 'Ñuñoíno de la Fuente'];
-  await conTablas(page, conPodio(...largos));
+  await conTablas(page, (r) => {
+    const con = conPodio(...largos)(r);
+    const conTodo = { cinta: 'plata' as const, bajoAlPrimero: true };
+    const tramos = con.tramos.map((t) => ({
+      ...t,
+      filas: t.filas.map((f) => ({ ...f, ...conTodo })),
+    }));
+    return { ...con, tramos };
+  });
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/competencia');
   await expect(puestos(page).nth(2)).toContainText('Ñuñoíno');
@@ -289,6 +368,18 @@ test('nombres de 20 letras no ensanchan el cajon a 360', async ({ page, context 
     .locator('.escalon')
     .evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
   expect(sobra).toEqual([0, 0, 0]);
+  // Ni a lo alto: el nombre se ve entero en sus dos lineas, con todo lo que puede llevar debajo.
+  const cortado = await page.locator('.escalon, .escalon b').evaluateAll((es) =>
+    es
+      .filter((e) => e.getBoundingClientRect().bottom > 0)
+      .map((e) => {
+        const lineas = e.matches('b') ? 2 * parseFloat(getComputedStyle(e).lineHeight) : 0;
+        return e.matches('b')
+          ? e.clientHeight >= Math.min(lineas, e.scrollHeight) - 1
+          : e.scrollHeight <= e.clientHeight;
+      }),
+  );
+  expect(cortado).toEqual([true, true, true, true, true, true]);
   // Cada escalon sigue mas alto que el siguiente.
   const altos = await page
     .locator('.escalon')

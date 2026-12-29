@@ -483,8 +483,8 @@ papel en la escena y lleva sombra de cartel.
   enlaces no salten al navegar. La marca en Alegreya 800 a 25 px (19 px en el móvil) con espaciado de 0,04em, y el sello «Beta» en oro.
   Los enlaces van en oro y en Alegreya 700; la página en la que estás va subrayada (2 px).
   Los textos son fijos, no dependen del jugador. Lo de jugar va suelto: «Mis peleones» (marcado también en
-  la ficha de uno tuyo) y «Ranking», con dos páginas en pestañas al pie del cartel: «Hoy» (la tabla de la
-  competencia del día) e «Histórico». Opciones es un modal con dirección propia, encima de lo que se esté viendo. Lo demás va en grupos que se despliegan en un cartel como
+  la ficha de uno tuyo), «Competencia» y «Ranking», con dos páginas en pestañas al pie del cartel: «Hoy» (todas las
+  peleas del día) e «Histórico». Opciones es un modal con dirección propia, encima de lo que se esté viendo. Lo demás va en grupos que se despliegan en un cartel como
   el del menú del móvil: «Mi cuenta» (Mis logros, Opciones y entrar, o la sesión y la contraseña; sale también sin
   cuenta), «Ayuda» (Cómo se juega, Glosario, Novedades; cerrado, lleva el punto de novedades) y, el último,
   «Modos en pruebas» (2 contra 2 y los modos que empiecen como experimento: plegados, sin protagonismo).

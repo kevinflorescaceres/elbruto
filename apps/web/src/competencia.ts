@@ -1,7 +1,7 @@
 /** Lo que decide que se ve en /competencia y /ranking, sin React. */
 import { PELEONES_POR_PERSONA, PODIO, type Cinta, type TramoId } from '@camorra/engine';
 import type { FilaTramo, Rankings } from '@camorra/shared';
-import { textoPodio } from './portada.js';
+import { bastaGanarUna, textoPodio } from './portada.js';
 
 type Mio = Rankings['mios'][number];
 
@@ -29,6 +29,12 @@ export function textoPodios(podios: Record<Cinta, number>): string | null {
   const ultima = partes.pop();
   if (ultima === undefined) return null;
   return partes.length === 0 ? ultima : `${partes.join(', ')} y ${ultima}`;
+}
+
+/** «Bajó al primero 3 veces», o nada si nunca. */
+export function textoVecesPrimero(veces: number): string | null {
+  if (veces === 0) return null;
+  return `Bajó al primero ${veces} ${veces === 1 ? 'vez' : 'veces'}`;
 }
 
 /** De quien se cuenta como va: el ultimo visto o, si no es de este tramo, el mejor de ahi. */
@@ -81,6 +87,12 @@ export function situacion(
           corto: `${va} · ${cuantos}`,
           puedeSubir: true,
         };
+  if (bastaGanarUna(mio))
+    return {
+      texto: `Le basta ganar una para entrar al podio. ${leQuedan(mio)}.`,
+      corto: 'Le basta 1 ganada',
+      puedeSubir: true,
+    };
   const lejos = textoPodio(faltan);
   if (lejos === null)
     return {
@@ -88,7 +100,11 @@ export function situacion(
       corto: va === null ? 'Hoy ya no llega' : `${va} · hoy no llega`,
       puedeSubir: false,
     };
-  const donde = va === null ? `A${lejos.slice(1)}` : `${va}, ${lejos}`;
+  // Los puntos se juntan tambien perdiendo; el puesto, no.
+  const donde =
+    va !== null
+      ? `${va}, ${lejos}`
+      : `A${lejos.slice(1)}${mio.wins === 0 ? ', y tiene que ganar al menos una' : ''}`;
   return {
     texto: `${donde}. ${leQuedan(mio)}.`,
     corto: `${va ?? 'Sin puesto'} · ${cuantos}`,

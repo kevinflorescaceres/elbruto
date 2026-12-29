@@ -13,10 +13,18 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
-import type { BruteProfile, FightReplay, LogroNuevo, Recomendada } from '@camorra/shared';
+import { PUNTOS_PRECIO } from '@camorra/engine';
+import {
+  precioSchema,
+  type BruteProfile,
+  type FightReplay,
+  type LogroNuevo,
+  type Precio,
+  type Recomendada,
+} from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
 import { Cara } from './Cara.js';
-import { peleonDeHoy, retosDelFinal, textoQuedan } from './portada.js';
+import { peleonDeHoy, retosDelFinal, textoPuntos, textoQuedan } from './portada.js';
 import { EsperaRecomendadas, Recomendadas, useRecomendadas } from './Recomendadas.js';
 import { Revancha, useCabeRevancha } from './Revancha.js';
 import { BuscarPelea } from './ui.js';
@@ -41,6 +49,8 @@ export interface ResultadoReciente {
   leveledUp: boolean;
   /** Los logros ganados con esta pelea. Falta en el historial de antes de existir. */
   logros?: LogroNuevo[];
+  /** El precio que tenia el rival. Falta en el historial de antes de existir. */
+  precio?: Precio | null;
 }
 
 export function resultadoDe(estado: unknown): ResultadoReciente | null {
@@ -53,7 +63,8 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
     typeof o.xpGained === 'number' &&
     (o.xpExtra === undefined || typeof o.xpExtra === 'number') &&
     typeof o.leveledUp === 'boolean' &&
-    (o.logros === undefined || Array.isArray(o.logros))
+    (o.logros === undefined || Array.isArray(o.logros)) &&
+    precioSchema.nullish().safeParse(o.precio).success
     ? (o as unknown as ResultadoReciente)
     : null;
 }
@@ -485,6 +496,9 @@ export function FinCombate({
     >
       {/* Lo ganado es lo que manda: la barra de experiencia y, si toca, el nivel nuevo. */}
       {progreso !== null && <MedidorFin progreso={progreso} extra={reciente?.xpExtra ?? 0} />}
+      {reciente?.won === true && reciente.precio != null && (
+        <p className="fin-linea fin-precio">{lineaPrecio(reciente.precio)}</p>
+      )}
       {logros !== null && (
         <p className="fin-linea">
           {logros}{' '}
@@ -591,6 +605,14 @@ const IrAMisPeleones = ({ principal }: { principal: boolean }) => (
     Ir a mis peleones
   </Link>
 );
+
+/** Aparte de la experiencia: estos puntos son solo de la competencia. */
+function lineaPrecio(precio: Precio): string {
+  const mas = `+${textoPuntos(PUNTOS_PRECIO)} en la competencia`;
+  return precio === 'primero'
+    ? `Le ganaste al primero: ${mas}`
+    : `${mas} por ganarle a uno del podio`;
+}
 
 export const veredictoDe = (gano: boolean) => (gano ? 'Ganaste' : 'Perdiste');
 

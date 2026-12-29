@@ -1,6 +1,6 @@
 /**
- * Lo de hoy: empieza de cero cada dia, cierra a medianoche y se gana. Lo que acumula, sin
- * reglas ni cierre, es el ranking (`Ranking.tsx`).
+ * Empieza de cero cada dia, cierra a medianoche y da premios, por puntos. Las tablas que solo
+ * cuentan peleas son los rankings (`RankingHoy.tsx` y `Ranking.tsx`).
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -12,13 +12,12 @@ import { AyudaRanking } from '../AyudaRanking.js';
 import { Cajon } from '../Cajon.js';
 import { GanadorAnterior } from '../Cinta.js';
 import { podioDe } from '../competencia.js';
-import { Cuenta } from '../Cuenta.js';
+import { CuentaCierre } from '../Cuenta.js';
 import { ListaVacia } from '../Esqueleto.js';
 import { FilaRanking } from '../FilaRanking.js';
 import { useRenovarAlCierre } from '../hooks.js';
 import { MiSituacion } from '../MiSituacion.js';
 import { textoMiTramo, textoTramo, tramoInicial } from '../portada.js';
-import { SeccionesRanking } from '../SeccionesRanking.js';
 import { Boton, Pagina } from '../ui.js';
 import { ultimoVisto } from '../ultimoVisto.js';
 import { INICIO } from '../inicio.js';
@@ -40,16 +39,15 @@ export function CompetenciaPage() {
     <Pagina
       volver={INICIO}
       cabecera={{
-        titulo: 'Ranking de hoy',
+        titulo: 'Competencia de hoy',
         junto: <AyudaRanking />,
-        secciones: <SeccionesRanking />,
         bajada: (
           <>
-            Es la competencia del día: gana peleas atacando y súbete al podio.
+            Junta puntos atacando y súbete al podio.
             {/* Con su sitio antes de saberlo: al llegar empujaba las solapas. */}
             {(data !== undefined || !isError) && (
               <span className="cierre">
-                Cierra en <b>{data === undefined ? '…' : <Cuenta hasta={data.cierraA} />}</b>
+                Cierra en <b>{data === undefined ? '…' : <CuentaCierre hasta={data.cierraA} />}</b>
               </span>
             )}
           </>

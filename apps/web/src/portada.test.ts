@@ -11,6 +11,9 @@ import {
   textoMiTramo,
   textoMotivo,
   textoPodio,
+  textoPrecio,
+  textoPrecioDe,
+  textoPuntos,
   textoQuedan,
   textoRacha,
   textoSelector,
@@ -123,6 +126,24 @@ describe('textos de «A pelear»', () => {
     expect(textoMotivo({ motivo: 'gratis', puesto: null })).toBe('Gratis hoy');
     expect(textoMotivo({ motivo: 'revancha', puesto: null })).toBe('Revancha');
     expect(textoMotivo({ motivo: 'puesto', puesto: 2 })).toBe('Va 2.º hoy');
+    // Del podio de ayer y sin puesto hoy.
+    expect(textoMotivo({ motivo: 'puesto', puesto: null })).toBe('Podio de ayer');
+  });
+
+  it('en la recomendada, la razon solo si el motivo no la dice ya', () => {
+    const de = (r: Parameters<typeof textoPrecioDe>[0]) => textoPrecioDe(r);
+    expect(de({ motivo: 'gratis', puesto: null, precio: 'primero' })).toBe('+2 puntos, va primero');
+    expect(de({ motivo: 'puesto', puesto: 1, precio: 'primero' })).toBe('+2 puntos');
+    expect(de({ motivo: 'puesto', puesto: null, precio: 'ayer' })).toBe('+2 puntos');
+    // «Va 7.º hoy» no explica los dos puntos.
+    expect(de({ motivo: 'puesto', puesto: 7, precio: 'ayer' })).toBe('+2 puntos, podio de ayer');
+    expect(de({ motivo: 'puesto', puesto: 7, precio: null })).toBeNull();
+  });
+
+  it('por que ganarle vale mas', () => {
+    expect(textoPrecio('primero')).toBe('+2 puntos, va primero');
+    expect(textoPrecio('podio')).toBe('+2 puntos, está en el podio');
+    expect(textoPrecio('ayer')).toBe('+2 puntos, podio de ayer');
   });
 });
 
@@ -135,6 +156,8 @@ const mio = (parcial: Partial<Mio> = {}): Mio => ({
   rank: null,
   wins: 0,
   losses: 0,
+  puntos: 0,
+  bajoAlPrimero: false,
   faltan: null,
   quedan: 7,
   gratis: true,
@@ -148,17 +171,21 @@ describe('las tablas por tramo', () => {
     expect(textoTramo({ desde: 1, hasta: 8 })).toBe('Niveles 1-8');
     expect(textoTramo({ desde: 9, hasta: null })).toBe('Nivel 9 o más');
     expect([0, 1, 5].map(textoGanadas)).toEqual(['0 ganadas', '1 ganada', '5 ganadas']);
+    expect([0, 1, 17].map(textoPuntos)).toEqual(['0 puntos', '1 punto', '17 puntos']);
   });
 
   it('mi fila bajo la tabla dice que falta, o por que no tengo puesto', () => {
-    expect(etiquetaPropia(mio({ faltan: 2 }))).toBe('a 2 victorias del podio');
+    expect(etiquetaPropia(mio({ faltan: 4 }))).toBe('a 4 puntos del podio');
+    expect(etiquetaPropia(mio({ faltan: 2 }))).toBe('le basta ganar una');
+    expect(etiquetaPropia(mio({ rank: 5, wins: 1, faltan: 2 }))).toBe('a 2 puntos del podio');
     expect(etiquetaPropia(mio({ faltan: null }))).toBe('tu peleona');
     expect(etiquetaPropia(mio({ wins: 2, faltan: null }))).toBe('ya entran dos tuyos');
   });
 
   it('como voy en cada tramo', () => {
     expect(textoMiTramo([mio({ tramo: 'alto' })], 'bajo')).toBeNull();
-    expect(textoMiTramo([mio({ faltan: 1 })], 'bajo')).toBe('a 1 del podio');
+    expect(textoMiTramo([mio({ faltan: 1 })], 'bajo')).toBe('basta 1 ganada');
+    expect(textoMiTramo([mio({ faltan: 4 })], 'bajo')).toBe('a 4 del podio');
     expect(textoMiTramo([mio()], 'bajo')).toBe('sin pelear');
     const segundo = mio({ rank: 2, wins: 3, faltan: 0 });
     expect(textoMiTramo([mio({ rank: 6, wins: 1, faltan: 2 }), segundo], 'bajo')).toBe('vas 2.º');
@@ -225,8 +252,8 @@ describe('textoRacha', () => {
 
 describe('textoPodio', () => {
   it('lo que falta, o nada si ya esta o no ha peleado', () => {
-    expect(textoPodio(3)).toBe('a 3 victorias del podio');
-    expect(textoPodio(1)).toBe('a una victoria del podio');
+    expect(textoPodio(4)).toBe('a 4 puntos del podio');
+    expect(textoPodio(1)).toBe('a 1 punto del podio');
     expect(textoPodio(0)).toBeNull();
     expect(textoPodio(null)).toBeNull();
   });
@@ -264,6 +291,7 @@ describe('los rivales al acabar un combate', () => {
     motivo,
     rival: p(slug),
     puesto: null,
+    precio: null,
   });
   const lista = [r('gratis', 'g'), r('revancha', 'x'), r('puesto', 'y')];
   const salen = (quedan: number, conRevancha?: string) =>
