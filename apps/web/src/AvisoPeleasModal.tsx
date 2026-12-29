@@ -5,7 +5,7 @@
  * (cerrado, sin peleas, apagado en /opciones o sin red) para no atascar la fila.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { AvisoPeleas } from '@camorra/shared';
 import { api } from './api.js';
 import { guardarOpciones, leerOpciones } from './opciones.js';
@@ -162,9 +162,12 @@ function Ir({
   children: ReactNode;
 }) {
   const cerrar = useCerrarModalYa();
+  const aqui = useLocation();
   return (
     <Link
       to={a}
+      // Las opciones se abren encima de esta pagina (main.tsx).
+      state={a === '/opciones' ? { fondo: aqui } : undefined}
       onClick={() => {
         navegando.current = true;
         cerrar();

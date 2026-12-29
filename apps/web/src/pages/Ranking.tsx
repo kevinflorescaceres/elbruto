@@ -7,19 +7,21 @@ import { Esqueleto } from '../Esqueleto.js';
 import { api } from '../api.js';
 import { porNivel } from '../competencia.js';
 import { useMe } from '../hooks.js';
+import { SeccionesRanking } from '../SeccionesRanking.js';
 import { SelloRacha } from '../SelloRacha.js';
 import { FilaRanking } from '../FilaRanking.js';
 import { segun } from '../genero.js';
-import { Boton, Pagina, useVolverAPortada } from '../ui.js';
+import { Boton, Pagina } from '../ui.js';
+import { INICIO } from '../inicio.js';
 
 export function RankingPage() {
-  const volver = useVolverAPortada();
   return (
     <Pagina
-      volver={volver}
+      volver={INICIO}
       cabecera={{
-        titulo: 'Los más temidos',
-        bajada: 'El ranking de siempre: primero el nivel, después las victorias.',
+        titulo: 'Ranking histórico',
+        bajada: 'Los más temidos de siempre: primero el nivel, después las victorias.',
+        secciones: <SeccionesRanking />,
       }}
     >
       <Tabla />

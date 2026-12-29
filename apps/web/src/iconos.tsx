@@ -97,6 +97,14 @@ export const IconoMenu = () => (
   </Icono>
 );
 
+/** Una equis de dos tablas: cerrar el menu de la barra. */
+export const IconoMenuAbierto = () => (
+  <Icono>
+    <rect x="1.5" y="7" width="13" height="2" rx="0.6" transform="rotate(45 8 8)" />
+    <rect x="1.5" y="7" width="13" height="2" rx="0.6" transform="rotate(-45 8 8)" />
+  </Icono>
+);
+
 /** Renglones de texto: el combate contado, para leerlo. */
 export const IconoTexto = () => (
   <Icono>

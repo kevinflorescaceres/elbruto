@@ -4,6 +4,7 @@
  * jugador desde /opciones. Cerrarlo de cualquier forma las da por vistas.
  */
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 import {
   ETIQUETA,
   formatearFecha,
@@ -85,6 +86,7 @@ export function CuerpoNovedad({
 }
 
 export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
+  const aqui = useLocation();
   // Se calcula una vez al montar: lo que habia sin ver al entrar.
   const [vista] = useState(leerVista);
   const [{ entradas, hayMas }] = useState(() => novedadesSinVer(vista));
@@ -120,7 +122,10 @@ export function NovedadesModal({ alCerrar }: { alCerrar: () => void }) {
       ))}
       <p className="novedades-modal-nota">
         Puedes dejar de verlas al entrar desde{' '}
-        <EnlaceCerrando to="/opciones">Opciones</EnlaceCerrando>.
+        <EnlaceCerrando to="/opciones" state={{ fondo: aqui }}>
+          Opciones
+        </EnlaceCerrando>
+        .
       </p>
     </Modal>
   );

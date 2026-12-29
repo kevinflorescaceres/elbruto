@@ -261,10 +261,18 @@ export function Modal({
 }
 
 /** Un enlace que cierra el modal antes de navegar: si no, el cierre se pierde al desmontar. */
-export function EnlaceCerrando({ to, children }: { to: string; children: ReactNode }) {
+export function EnlaceCerrando({
+  to,
+  state,
+  children,
+}: {
+  to: string;
+  state?: unknown;
+  children: ReactNode;
+}) {
   const cerrar = useCerrarModalYa();
   return (
-    <Link to={to} onClick={cerrar}>
+    <Link to={to} state={state} onClick={cerrar}>
       {children}
     </Link>
   );

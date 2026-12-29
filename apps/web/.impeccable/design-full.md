@@ -479,23 +479,35 @@ papel en la escena y lleva sombra de cartel.
 
 ### Navigation
 
-- **Barra superior:** madera con borde inferior de tinta, alineada por dentro con la columna de 52rem. La
-  marca en Alegreya 800 a 25 px (19 px en el móvil) con espaciado de 0,04em, y el sello «Beta» en oro.
-  Los enlaces van en oro y en Alegreya 700; la página en la que estás va subrayada (2 px). El primero es
-  lo tuyo: el nombre de tu peleón, «La calle» (la portada) si tienes varios o «Haz el tuyo» si no tienes;
-  después, «Mis peleones», Ranking y la cuenta. Si no cabe, se recorta el nombre del peleón.
-  «Más» cierra la lista y despliega lo de menos prioridad (2v2, Glosario, Novedades) en un cartel como el
-  del menú del móvil; cerrado, lleva él el punto de novedades.
-  Al final, «Opina» (bocadillo y contorno de oro, de `--pieza-chica` con zona de toque `--toque`).
-- **En el móvil** la barra es una fila: marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el
+- **Barra superior:** madera con borde inferior de tinta, al ancho de 72rem en todas las páginas, para que los
+  enlaces no salten al navegar. La marca en Alegreya 800 a 25 px (19 px en el móvil) con espaciado de 0,04em, y el sello «Beta» en oro.
+  Los enlaces van en oro y en Alegreya 700; la página en la que estás va subrayada (2 px).
+  Los textos son fijos, no dependen del jugador. Lo de jugar va suelto: «Mis peleones» (marcado también en
+  la ficha de uno tuyo) y «Ranking», con dos páginas en pestañas al pie del cartel: «Hoy» (la tabla de la
+  competencia del día) e «Histórico». Opciones es un modal con dirección propia, encima de lo que se esté viendo. Lo demás va en grupos que se despliegan en un cartel como
+  el del menú del móvil: «Mi cuenta» (Mis logros, Opciones y entrar, o la sesión y la contraseña; sale también sin
+  cuenta), «Ayuda» (Cómo se juega, Glosario, Novedades; cerrado, lleva el punto de novedades) y, el último,
+  «Modos en pruebas» (2 contra 2 y los modos que empiecen como experimento: plegados, sin protagonismo).
+- **Quien llega** (la portada sin peleones ni cuenta): la barra solo lleva la marca, «Entrar» y «Opina». Hay una
+  sola cosa que hacer, crear el peleón, y los enlaces están en el pie de madera.
+- **«Opina»** (bocadillo y contorno de oro) no va en la barra de escritorio: flota abajo a la derecha, en
+  madera y de `--toque`, dentro del margen de la página. Si el margen no da para la palabra, solo el
+  bocadillo. Por debajo de 60rem va en la barra, sin contorno (lo lleva el menú), de `--pieza-chica` con zona de toque `--toque`: abajo ya
+  están la acción de la ficha y tu puesto del ranking. En el combate no sale hasta que se cierra el final
+  (con su hueco guardado en la barra); si repites la pelea, se queda.
+- **Por debajo de 60rem** (móvil y tableta) la barra es una fila: marca, «Opina» y la hamburguesa (44 × 44, «Menú» para el
   lector). El menú cuelga de la barra como un cartel de madera con la sombra de colgado; se cierra con
   Esc, al tocar fuera y al cambiar de página. El punto de novedades se cuelga de la hamburguesa
-  mientras está cerrado. Lo de «Más» va al fondo, sin botón: tras una raya de
-  oro y en letra de cuerpo. Las secciones nuevas (Torneos, Ranked) entran en esa lista.
+  mientras está cerrado. Los grupos van a la vista, sin botón: tras una raya de oro, bajo su nombre y en
+  letra de cuerpo. Si no cabe en alto, se desplaza por dentro. Las secciones nuevas (Torneos, Ranked)
+  entran en «Jugar», el primero.
 - **Volver:** «← X» sube un nivel y es fijo, no depende de por dónde se llegó. Con dos niveles por encima
-  (la ficha de un peleón tuyo) va la ruta, sin flecha y de lo general a lo particular: «La calle › Mis
-  peleones». La ficha de un rival no cuelga de «Mis peleones»: solo «← La calle».
-- **Pie de cada página:** Glosario y Condiciones, en tinta suave sobre papel, tras una línea fina.
+  (la ficha de un peleón tuyo) va la ruta, sin flecha y de lo general a lo particular: «Inicio › Mis
+  peleones». La ficha de un rival no cuelga de «Mis peleones»: solo «← Inicio». La página
+  principal se llama siempre «Inicio», y a ella lleva también la marca.
+- **Pie de cada página:** «Condiciones y privacidad» y «Escríbenos», en tinta suave sobre papel, tras una línea
+  fina: lo que no está en la barra. El pie de madera con todos los enlaces es solo para quien llega.
+- **El foco al navegar:** pasa al contenido de la página nueva (`useRecibirFoco`), salvo que ella lo ponga en lo suyo.
 - **Saltar al contenido:** primer elemento de cada página, visible solo con el foco del teclado.
 
 ### El cartel

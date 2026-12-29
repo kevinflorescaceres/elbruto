@@ -235,7 +235,9 @@ test('un enlace del aviso no se come las novedades', async ({ browser }) => {
   await aviso(pagina).getByRole('link', { name: 'Opciones' }).click();
   await expect(pagina).toHaveURL(/\/opciones$/);
   await expect(aviso(pagina)).toHaveCount(0);
-  // Las novedades salen en la pagina a la que se llega, no a medio camino.
+  // Las novedades esperan a que se cierren las opciones, no salen a medio camino.
+  await expect(novedades(pagina)).toHaveCount(0);
+  await pagina.getByRole('button', { name: 'Listo' }).click();
   await expect(novedades(pagina)).toBeVisible();
 
   await mio.close();
@@ -257,7 +259,7 @@ test('«No volver a mostrar» lo apaga y Opciones lo reactiva', async ({ browser
 
   await atacar(suyo, el.slug, yo.slug);
   await pagina.reload();
-  await expect(pagina.getByRole('button', { name: /^Más/ })).toBeVisible();
+  await expect(pagina.getByRole('button', { name: /^Ayuda/ })).toBeVisible();
   await expect(aviso(pagina)).toHaveCount(0);
 
   await pagina.goto('/opciones');

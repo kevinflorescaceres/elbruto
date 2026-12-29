@@ -9,9 +9,9 @@ import { useLogros, useMe } from '../hooks.js';
 import { cifra, esDeUnaVez, GRUPOS, metaDe, TEXTO_LOGRO } from '../logros.js';
 import { formatearFecha } from '../fecha.js';
 import { Barra, Boton, Pagina, PuntoNovedad } from '../ui.js';
+import { INICIO } from '../inicio.js';
 
 const CABECERA = { titulo: 'Mis logros', bajada: 'Son tuyos, no de un peleón. Solo los ves tú.' };
-const VOLVER = { a: '/mis-peleones', texto: 'Mis peleones' };
 
 /** Los logros de quien juega: hasta donde ha llegado en cada uno y cuando gano cada nivel. */
 export function MisLogrosPage() {
@@ -31,13 +31,13 @@ export function MisLogrosPage() {
 
   if (logros.isPending)
     return (
-      <Pagina esperando volver={VOLVER} cabecera={CABECERA}>
+      <Pagina esperando volver={INICIO} cabecera={CABECERA}>
         <Esqueleto forma="lista" />
       </Pagina>
     );
   if (logros.data === undefined)
     return (
-      <Pagina volver={VOLVER} cabecera={CABECERA}>
+      <Pagina volver={INICIO} cabecera={CABECERA}>
         <p>No se han podido cargar tus logros.</p>
         <Boton tipo="principal" onClick={() => void logros.refetch()}>
           Reintentar
@@ -45,7 +45,7 @@ export function MisLogrosPage() {
       </Pagina>
     );
   return (
-    <Pagina volver={VOLVER} cabecera={CABECERA}>
+    <Pagina volver={INICIO} cabecera={CABECERA}>
       {me.data?.account === null && (
         <p>
           Sin cuenta, tus logros se quedan en este navegador.{' '}

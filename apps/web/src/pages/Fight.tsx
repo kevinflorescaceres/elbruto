@@ -4,7 +4,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import type { FightReplay } from '@camorra/shared';
 import { Esqueleto, Hueco } from '../Esqueleto.js';
 import { api, ApiError } from '../api.js';
-import { Boton, Pagina, useVolverAPortada } from '../ui.js';
+import { Boton, Pagina } from '../ui.js';
 import { FightLog } from '../FightLog.js';
 import { EscenaCombate } from '../EscenaCombate.js';
 import { adelantarReproductor, FightPlayer } from '../reproductor.js';
@@ -12,10 +12,10 @@ import { NadieAqui } from '../Escenario.js';
 import { useMe } from '../hooks.js';
 import { FinCombate, resultadoDe, type ResultadoReciente, useFinCombate } from '../FinCombate.js';
 import { peleonesDe } from '../combate.js';
+import { INICIO } from '../inicio.js';
 
 export function FightPage() {
   const { id = '' } = useParams();
-  const volver = useVolverAPortada();
   const fight = useQuery({
     queryKey: ['fight', id],
     queryFn: () => api.fight(id),
@@ -28,9 +28,10 @@ export function FightPage() {
     return (
       <Pagina
         sinAvisos
+        sinOpinar
         pegada
         esperando
-        volver={volver}
+        volver={INICIO}
         cabecera={{
           titulo: (
             <>
@@ -98,9 +99,8 @@ export function VistaCombate({
   const fin = useFinCombate();
   const { snapshotA, snapshotB } = replay;
   // La vuelta: a mi peleon si pelea aqui. Quien mira una pelea ajena no viene de ninguna de las dos fichas.
-  const portada = useVolverAPortada();
   const mio = [snapshotA, snapshotB].find((p) => me.data?.brutes.some((b) => b.slug === p.slug));
-  const volver = mio === undefined ? portada : { a: `/b/${mio.slug}`, texto: mio.name };
+  const volver = mio === undefined ? INICIO : { a: `/b/${mio.slug}`, texto: mio.name };
   const titulo = `${snapshotA.name} contra ${snapshotB.name}`;
   // Un lienzo no lo lee un lector de pantalla: el texto es el respaldo. Lo abre
   // la barra del reproductor.
@@ -110,6 +110,7 @@ export function VistaCombate({
   return (
     <Pagina
       sinAvisos
+      sinOpinar={!fin.yaSeCerro}
       volver={volver}
       cabecera={{
         titulo,

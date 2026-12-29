@@ -34,7 +34,6 @@ import {
   Pagina,
   record,
   useTapadaEntera,
-  useVolverAPortada,
 } from '../ui.js';
 import { cuando, RachaCortada, Resultado } from '../historial.js';
 import { RachasFicha } from '../RachasFicha.js';
@@ -58,6 +57,7 @@ import {
 import { RepartirPuntos } from '../RepartirPuntos.js';
 import { describePet, describeSkill, describeWeapon } from '../skillText.js';
 import { anclaGlosario, type DesdeFicha } from '../glosario.js';
+import { INICIO } from '../inicio.js';
 
 // El escenario lleva Pixi: se baja aparte, y hasta entonces se ve el retrato quieto.
 const EscenaFichaLienzo = lazy(() =>
@@ -348,7 +348,6 @@ export function BrutePage() {
       state: { ...(state as object | null), todasLasPeleas: abierta },
     });
   const [reclutando, setReclutando] = useState(false);
-  const volver = useVolverAPortada();
   const [armeria, setArmeria] = useState(false);
   // Se pide al abrir la armeria: en la ficha no se ve.
   const manejo = useManejo(slug, mine && armeria);
@@ -361,7 +360,7 @@ export function BrutePage() {
 
   if (brute.isPending)
     return (
-      <Pagina ancha esperando volver={volver}>
+      <Pagina ancha esperando volver={INICIO}>
         <Esqueleto forma="ficha" />
       </Pagina>
     );
@@ -777,9 +776,9 @@ export function BrutePage() {
     <Pagina
       ancha
       pie={denuncia}
-      volver={volver}
+      volver={INICIO}
       // Solo los tuyos cuelgan de «Mis peleones»: la de un rival vuelve a la portada.
-      ruta={mine ? [volver, { a: '/mis-peleones', texto: 'Mis peleones' }] : undefined}
+      ruta={mine ? [INICIO, { a: '/mis-peleones', texto: 'Mis peleones' }] : undefined}
       pestana={b.name}
     >
       <div className="ficha-a">

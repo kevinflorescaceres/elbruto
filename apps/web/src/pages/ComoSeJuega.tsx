@@ -14,7 +14,8 @@ import {
 import { FIGHTS_PER_DAY, MAX_PUPIL_BONUS } from '@camorra/shared';
 import { Cara } from '../Cara.js';
 import { CUPOS_DE_MANAS, EJEMPLO, EXPERIENCIA, NIVEL_EJEMPLO, TOTAL } from '../reglasDelDia.js';
-import { Pagina, useVolverAPortada } from '../ui.js';
+import { Pagina } from '../ui.js';
+import { INICIO } from '../inicio.js';
 
 /** Los de la tabla, del mas debil al mas fuerte. La cara crece con el nivel (styles.css). */
 const RIVALES = ['Eulalia', 'Ramona', 'Nicanor', 'Baltasar'].map((n, i) =>
@@ -28,7 +29,6 @@ const CUANTOS: Record<number, string> = { 2: 'dos', 3: 'tres' };
  * cambia una regla, el texto que la cuenta va en el mismo PR.
  */
 export function ComoSeJuegaPage() {
-  const volver = useVolverAPortada();
   const [bajo, alto] = TRAMOS;
   // El router no baja solo al ancla. Otra vez con las fuentes, que mueven lo de arriba.
   const { hash } = useLocation();
@@ -46,7 +46,7 @@ export function ComoSeJuegaPage() {
   }, [hash]);
   return (
     <Pagina
-      volver={volver}
+      volver={INICIO}
       cabecera={{
         titulo: 'Cómo se juega',
         bajada:
