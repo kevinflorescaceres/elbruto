@@ -430,7 +430,7 @@ export function Home() {
   // quien vuelve veria un instante la de bienvenida.
   if (me.isPending) {
     return (
-      <Pagina esperando portada sinAvisos>
+      <Pagina esperando sinEnlaces sinAvisos>
         <Esqueleto forma="lista" />
       </Pagina>
     );
@@ -455,8 +455,10 @@ export function Home() {
   // Quien llega: el hero con la pelea y el formulario, y debajo de que va esto.
   if (creado === null && !veterano) {
     const maestroValido = reclutamiento.tipo === 'valido' ? reclutamiento.maestro : undefined;
+    // Sin peleones ni cuenta no hay a donde ir aun: solo «Entrar», y los enlaces en el pie.
+    const nuevoAqui = me.data?.brutes.length === 0 && me.data.account === null;
     return (
-      <Pagina ancha llegada portada>
+      <Pagina ancha llegada bienvenida={nuevoAqui}>
         <HeroPortada
           // Si te recluta alguien, el cartel habla de el: es por quien has venido.
           titulo={
@@ -498,7 +500,7 @@ export function Home() {
     creado !== null
       ? undefined
       : {
-          titulo: 'Hoy en la calle',
+          titulo: 'Las peleas de hoy',
           // Sin la tabla no hay cierre que contar.
           ...(hoy.isError && hoy.data === undefined
             ? {}
@@ -506,7 +508,7 @@ export function Home() {
         };
 
   return (
-    <Pagina cabecera={cabecera} portada avisoDentro={creado === null}>
+    <Pagina cabecera={cabecera} avisoDentro={creado === null}>
       {/* Antes que la tarjeta del recien creado: al cerrarse devuelve el foco al boton
           que lo abrio, y despues la tarjeta se lo lleva a su titulo. */}
       {modalCrear}

@@ -9,7 +9,7 @@ test('mientras llega el ranking se ve su forma, con el titulo puesto', async ({ 
   });
   await page.goto('/ranking');
 
-  await expect(page.getByRole('heading', { name: 'Los más temidos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ranking histórico' })).toBeVisible();
   await expect(page.locator('.esqueleto .rk-fila').first()).toBeVisible();
 
   soltar();
@@ -25,7 +25,7 @@ test('la competencia tambien espera con su forma', async ({ page }) => {
   });
   await page.goto('/competencia');
 
-  await expect(page.getByRole('heading', { name: 'Competencia de hoy' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ranking de hoy' })).toBeVisible();
   await expect(page.locator('.esqueleto .rk-fila').first()).toBeVisible();
 
   soltar();

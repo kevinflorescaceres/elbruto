@@ -13,6 +13,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -21,7 +22,7 @@ import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
 import { Opinar } from './Opinar.js';
-import { IconoMenu } from './iconos.js';
+import { IconoMenu, IconoMenuAbierto } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedadesVista.js';
 import { NovedadesAlEntrar } from './NovedadesAlEntrar.js';
 import { hayLuces, marcarSaludo } from './navidad.js';
@@ -52,52 +53,40 @@ export function PuntoNovedad({ texto = 'sin leer' }: { texto?: string }) {
   );
 }
 
+/** «page» si el enlace es esta pagina; «true» si lleva a otra de su misma seccion. */
+const actual = (esta: boolean, seccion: boolean): 'page' | 'true' | undefined =>
+  esta ? 'page' : seccion ? 'true' : undefined;
+
 /**
- * El atajo a lo tuyo, primero de la navegacion: el bucle diario empieza en la
- * ficha, y antes solo se llegaba por la marca, que no lo decia. Al que no tiene
- * peleon le invita a hacerse uno; mientras /me carga no se pinta nada.
+ * Lo tuyo, primero de la navegacion y siempre igual: con el nombre del peleon, o segun
+ * cuantos hubiera, el enlace cambiaba de texto y de sitio. En la ficha de uno tuyo tambien
+ * sale marcado, que cuelga de aqui.
  */
-function EnlaceTuyo() {
+function EnlaceMisPeleones() {
   const me = useMe();
-  const brutes = me.data?.brutes;
-  if (brutes === undefined) return null;
-  const [unico] = brutes;
-  if (brutes.length === 1 && unico !== undefined)
-    return (
-      <NavLink to={`/b/${unico.slug}`}>
-        <span className="barra-nombre">{unico.name}</span>
-      </NavLink>
-    );
+  const { pathname } = useLocation();
+  const enUnoMio = me.data?.brutes.some((b) => pathname === `/b/${b.slug}`) ?? false;
   return (
-    <NavLink to="/" end>
-      {brutes.length === 0 ? 'Haz el tuyo' : 'La calle'}
-    </NavLink>
+    <Link to="/mis-peleones" aria-current={actual(pathname === '/mis-peleones', enUnoMio)}>
+      Mis peleones
+    </Link>
   );
 }
 
-/** La lista de los tuyos y tus reclutados. Sin peleones no hay nada que ver alli. */
-function EnlaceMisPeleones() {
-  const me = useMe();
-  if (me.data === undefined || me.data.brutes.length === 0) return null;
-  return <NavLink to="/mis-peleones">Mis peleones</NavLink>;
-}
-
-/** «Entrar» sin cuenta y «Cuenta» con ella. Nada mientras /me carga. */
-function EnlaceCuenta() {
-  const { cuenta, sabido } = useCuenta();
-  if (!sabido) return null;
-  return <NavLink to="/cuenta">{cuenta === null ? 'Entrar' : 'Cuenta'}</NavLink>;
-}
-
 /**
- * La vuelta a la portada, con un solo nombre: «La calle» si tienes peleones (la
- * portada abre con lo de hoy) y «Portada» si no. Antes el visitante leia «Mis peleones»
- * sin tener ninguno, y la misma vuelta se llamaba de tres formas.
+ * El de hoy y el historico son dos paginas con pestanas (`SeccionesRanking`): un solo enlace,
+ * que abre lo de hoy, y marcado en las dos.
  */
-export function useVolverAPortada(): { a: string; texto: string } {
-  const me = useMe();
-  const tiene = (me.data?.brutes.length ?? 0) > 0;
-  return { a: '/', texto: tiene ? 'La calle' : 'Portada' };
+function EnlaceRanking() {
+  const { pathname } = useLocation();
+  return (
+    <Link
+      to="/competencia"
+      aria-current={actual(pathname === '/competencia', pathname === '/ranking')}
+    >
+      Ranking
+    </Link>
+  );
 }
 
 /** Las opciones se abren encima de esta pagina, sin cambiarla (main.tsx). */
@@ -107,6 +96,17 @@ function EnlaceOpciones() {
     <Link to="/opciones" state={{ fondo: aqui } satisfies ConFondo}>
       Opciones
     </Link>
+  );
+}
+
+/** La misma pagina sirve para entrar y para la clave: el texto dice cual toca. Nada mientras /me carga. */
+function EnlaceCuenta() {
+  const { cuenta, sabido } = useCuenta();
+  if (!sabido) return null;
+  return (
+    <NavLink to="/cuenta">
+      {cuenta === null ? 'Entrar o crear cuenta' : 'Sesión y contraseña'}
+    </NavLink>
   );
 }
 
@@ -141,7 +141,7 @@ function useDesplegable<T extends HTMLElement>() {
 
   /**
    * Al elegir un enlace se cierra. El foco va al boton por si lo que se abre va encima
-   * (/opciones) y la pagina sigue.
+   * (/opciones) y la pagina sigue; si cambia, lo recoge la nueva (`useRecibirFoco`).
    */
   const alElegir = (e: MouseEvent): void => {
     if (!abierto || !(e.target instanceof Element) || e.target.closest('a') === null) return;
@@ -153,69 +153,143 @@ function useDesplegable<T extends HTMLElement>() {
 }
 
 /**
- * Lo de menos prioridad, al final. En escritorio cuelga de «Más»; en el movil el
- * boton no sale (lo decide el CSS) y los enlaces van al fondo del menu, a la vista.
+ * Un grupo de enlaces. En escritorio cuelga de su boton; en el movil el boton no sale
+ * (lo decide el CSS) y los enlaces van a la vista, bajo el nombre del grupo.
  */
-function Mas({ novedad }: { novedad: boolean }) {
+function Grupo({
+  titulo,
+  rutas,
+  novedad = false,
+  children,
+}: {
+  titulo: string;
+  /** Las paginas del grupo: estando en una, el boton sale subrayado. */
+  rutas: readonly string[];
+  novedad?: boolean;
+  children: ReactNode;
+}) {
   const { abierto, alternar, alElegir, boton, caja } = useDesplegable<HTMLLIElement>();
   const idLista = useId();
+  const idTitulo = useId();
   const { pathname } = useLocation();
-  const aqui = /^\/(2v2|como-se-juega|glosario|novedades)(\/|$)/.test(pathname);
+  const aqui = rutas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
   return (
-    <li ref={caja} className="barra-mas">
+    <li ref={caja} className="barra-grupo">
       <button
         ref={boton}
         type="button"
-        className={aqui ? 'boton-mas actual' : 'boton-mas'}
+        className="boton-grupo"
+        aria-current={actual(false, aqui)}
         aria-expanded={abierto}
         aria-controls={idLista}
         onClick={alternar}
       >
-        Más
-        <svg className="flecha-mas" viewBox="0 0 12 12" aria-hidden="true">
+        {/* El punto cuelga de la palabra, no de la flecha: ahi quedaba junto al grupo siguiente. */}
+        <span className="nombre-grupo">
+          {titulo}
+          {novedad && !abierto && <PuntoNovedad />}
+        </span>
+        <svg className="flecha-grupo" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M2.5 4.5 6 8l3.5-3.5" />
         </svg>
-        {novedad && !abierto && <PuntoNovedad />}
       </button>
+      <span id={idTitulo} className="grupo-titulo">
+        {titulo}
+      </span>
       <ul
         id={idLista}
-        className={abierto ? 'mas-enlaces abierto' : 'mas-enlaces'}
+        className={abierto ? 'grupo-enlaces abierto' : 'grupo-enlaces'}
+        aria-labelledby={idTitulo}
         onClick={alElegir}
       >
-        <li>
-          <NavLink to="/2v2">2v2</NavLink>
-        </li>
-        <li>
-          <NavLink to="/como-se-juega">Cómo se juega</NavLink>
-        </li>
-        <li>
-          <NavLink to="/glosario">Glosario</NavLink>
-        </li>
-        <li>
-          <NavLink to="/novedades">
-            Novedades
-            {novedad && <PuntoNovedad />}
-          </NavLink>
-        </li>
-        <li>
-          <EnlaceOpciones />
-        </li>
+        {children}
       </ul>
     </li>
   );
 }
 
+/*
+ * Lo que hay en cada grupo, una sola vez: la barra y el pie de quien llega ensenan lo mismo
+ * y no se pueden separar.
+ */
+const RUTAS_CUENTA = ['/mis-logros', '/cuenta', '/entrar'];
+const RUTAS_AYUDA = ['/como-se-juega', '/glosario', '/novedades'];
+const RUTAS_PRUEBAS = ['/2v2'];
+
+/** Torneos y Ranked, cuando existan, son mas pestanas del Ranking. */
+const ENLACES_JUGAR = (
+  <>
+    <li>
+      <EnlaceMisPeleones />
+    </li>
+    <li>
+      <EnlaceRanking />
+    </li>
+  </>
+);
+
+const ENLACES_CUENTA = (
+  <>
+    <li>
+      <NavLink to="/mis-logros">Mis logros</NavLink>
+    </li>
+    <li>
+      <EnlaceOpciones />
+    </li>
+    <li>
+      <EnlaceCuenta />
+    </li>
+  </>
+);
+
+function EnlacesAyuda({ novedad = false }: { novedad?: boolean }) {
+  return (
+    <>
+      <li>
+        <NavLink to="/como-se-juega">Cómo se juega</NavLink>
+      </li>
+      <li>
+        <NavLink to="/glosario">Glosario</NavLink>
+      </li>
+      <li>
+        <NavLink to="/novedades">
+          Novedades
+          {novedad && <PuntoNovedad />}
+        </NavLink>
+      </li>
+    </>
+  );
+}
+
+/** Los modos que aun son un experimento: plegados y los ultimos, sin protagonismo. */
+const ENLACES_PRUEBAS = (
+  <li>
+    <NavLink to="/2v2">2 contra 2</NavLink>
+  </li>
+);
+
+const ENLACES_CASA = (
+  <>
+    <li>
+      <NavLink to="/legal">Condiciones y privacidad</NavLink>
+    </li>
+    <li>
+      <a href="mailto:camorra@florescaceres.cl">Escríbenos</a>
+    </li>
+  </>
+);
+
 /**
  * La navegacion. En escritorio va en linea; en el movil se pliega tras «Menú»
- * en un cartel que cuelga de la barra, porque con Torneos y Ranked no cabe junto a
- * la marca.
+ * en un cartel que cuelga de la barra, porque no cabe junto a la marca.
  *
- * Torneos y Ranked entran aqui, junto a Competencia, cuando existan.
+ * Lo de jugar va suelto; lo demas, en grupos. Los textos no cambian con el jugador: nada se mueve.
  */
 function Navegacion({ novedad }: { novedad: boolean }) {
   const { abierto, alternar, alElegir, boton, caja } = useDesplegable<HTMLElement>();
   const idLista = useId();
+  const idJugar = useId();
 
   return (
     <nav ref={caja} className="barra-nav" aria-label="Principal">
@@ -227,7 +301,7 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         aria-controls={idLista}
         onClick={alternar}
       >
-        <IconoMenu />
+        {abierto ? <IconoMenuAbierto /> : <IconoMenu />}
         <span className="solo-lector">Menú</span>
         {novedad && !abierto && <PuntoNovedad />}
       </button>
@@ -236,25 +310,68 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         className={abierto ? 'barra-enlaces abierto' : 'barra-enlaces'}
         onClick={alElegir}
       >
-        <li>
-          <EnlaceTuyo />
+        <li className="barra-jugar">
+          <span id={idJugar} className="grupo-titulo">
+            Jugar
+          </span>
+          <ul aria-labelledby={idJugar}>{ENLACES_JUGAR}</ul>
         </li>
-        <li>
-          <EnlaceMisPeleones />
-        </li>
-        <li>
-          {/* NavLink marca la pagina actual con aria-current="page". */}
-          <NavLink to="/competencia">Competencia</NavLink>
-        </li>
-        <li>
-          <NavLink to="/ranking">Ranking</NavLink>
-        </li>
-        <li>
-          <EnlaceCuenta />
-        </li>
-        <Mas novedad={novedad} />
+        <Grupo titulo="Mi cuenta" rutas={RUTAS_CUENTA}>
+          {ENLACES_CUENTA}
+        </Grupo>
+        <Grupo titulo="Ayuda" rutas={RUTAS_AYUDA} novedad={novedad}>
+          <EnlacesAyuda novedad={novedad} />
+        </Grupo>
+        <Grupo titulo="Modos en pruebas" rutas={RUTAS_PRUEBAS}>
+          {ENLACES_PRUEBAS}
+        </Grupo>
       </ul>
     </nav>
+  );
+}
+
+/** Donde la barra va en linea y Opina flota (el mismo corte que styles.css). */
+const EN_LINEA = '(min-width: 60rem)';
+const seguirEnLinea = (alCambiar: () => void): (() => void) => {
+  const media = window.matchMedia(EN_LINEA);
+  media.addEventListener('change', alCambiar);
+  return () => media.removeEventListener('change', alCambiar);
+};
+const enLinea = (): boolean => window.matchMedia(EN_LINEA).matches;
+
+function BarraSuperior({
+  novedad,
+  enlaces,
+  sinOpinar,
+}: {
+  novedad: boolean;
+  /** `ninguno` mientras no se sabe quien es; `entrar` para quien llega, que tiene los demas en el pie. */
+  enlaces: 'todos' | 'entrar' | 'ninguno';
+  sinOpinar: boolean;
+}) {
+  const ancha = useSyncExternalStore(seguirEnLinea, enLinea);
+  const navegacion =
+    enlaces === 'todos' ? (
+      <Navegacion key="navegacion" novedad={novedad} />
+    ) : enlaces === 'entrar' ? (
+      <Link key="entrar" to="/cuenta" className="barra-entrar">
+        Entrar
+      </Link>
+    ) : null;
+  const opinar = <Opinar key="opinar" className="opinar-barra" escondido={sinOpinar} />;
+  return (
+    <header className="barra-superior">
+      <span className="marca-con-sello">
+        <NavLink to="/" end className="marca">
+          Camorra
+        </NavLink>
+        <span className="sello-beta">Beta</span>
+      </span>
+      {/* En el orden en que se ven, que es el del tabulador. Con `key`, girar la tableta no
+          borra lo que se estuviera escribiendo en Opina. */}
+      {ancha || enlaces === 'entrar' ? [navegacion, opinar] : [opinar, navegacion]}
+      {hayLuces() && <span className="luces" aria-hidden="true" />}
+    </header>
   );
 }
 
@@ -270,6 +387,8 @@ export interface Cabecera {
   junto?: ReactNode;
   /** Una frase debajo, en papel. */
   bajada?: ReactNode;
+  /** Las paginas hermanas, en pestanas al pie del cartel (`SeccionesRanking`). */
+  secciones?: ReactNode;
   /** Lo que va al lado o debajo del titulo: el escenario de la portada, cifras... */
   extra?: ReactNode;
   /** Cartel bajo y titulo menor: donde lo importante va debajo (el combate). */
@@ -289,13 +408,28 @@ function apuntarFoco(): void {
   focoTrasEspera = href === null ? '#contenido' : `a[href="${CSS.escape(href)}"]`;
 }
 
-function devolverFoco(): void {
-  const selector = focoTrasEspera;
-  focoTrasEspera = null;
-  if (selector === null || document.activeElement !== document.body) return;
+function devolverFoco(selector: string): void {
   const destino =
     document.querySelector<HTMLElement>(selector) ?? document.getElementById('contenido');
-  destino?.focus();
+  // Sin mover la pagina: del scroll se encarga la navegacion.
+  destino?.focus({ preventScroll: true });
+}
+
+/**
+ * Al montar una pagina, si el foco se perdio con la anterior: donde estaba durante la espera
+ * o, si se llego por un enlace, al contenido. Al entrar o recargar no se toca. Si la pagina
+ * ya puso el foco en lo suyo, manda ella.
+ */
+function useRecibirFoco(): void {
+  const { key, hash } = useLocation();
+  const navegando = useRef(key !== 'default' && hash === '');
+  useEffect(() => {
+    const selector = focoTrasEspera;
+    focoTrasEspera = null;
+    if (document.activeElement !== document.body) return;
+    if (selector !== null) devolverFoco(selector);
+    else if (navegando.current) devolverFoco('#contenido');
+  }, []);
 }
 
 /**
@@ -332,13 +466,16 @@ export function Pagina({
   esperando,
   pestana,
   pie,
-  portada,
+  bienvenida,
+  sinEnlaces,
 }: {
   children: ReactNode;
   /** Algo discreto de esta pagina que va al final, bajo una raya (denunciar). */
   pie?: ReactNode;
-  /** Solo la portada lleva el pie con los enlaces de consulta; el resto llega a ellos por «Más». */
-  portada?: boolean;
+  /** La portada de quien aun no tiene nada: la barra solo lleva «Entrar», y los enlaces, el pie. */
+  bienvenida?: boolean;
+  /** La portada mientras no se sabe cual toca: la barra, sin enlaces que luego se irian. */
+  sinEnlaces?: boolean;
   /** El titulo de la pestana cuando la pagina pinta su propio h1, sin cabecera. */
   pestana?: string;
   volver?: { a: string; texto: string };
@@ -364,7 +501,7 @@ export function Pagina({
   esperando?: boolean;
 }) {
   useLayoutEffect(() => (esperando === true ? apuntarFoco : undefined), [esperando]);
-  useEffect(devolverFoco, []);
+  useRecibirFoco();
   // La pestana dice donde estas: con todas en "Camorra", el historial no
   // distinguia un combate de otro.
   const tapada = useContext(Tapada);
@@ -417,17 +554,11 @@ export function Pagina({
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
-      <header className="barra-superior">
-        <span className="marca-con-sello">
-          <Link to="/" className="marca">
-            Camorra
-          </Link>
-          <span className="sello-beta">Beta</span>
-        </span>
-        <Navegacion novedad={novedad} />
-        <Opinar className="opinar-barra" escondido={sinOpinar === true} />
-        {hayLuces() && <span className="luces" aria-hidden="true" />}
-      </header>
+      <BarraSuperior
+        novedad={novedad}
+        enlaces={bienvenida === true ? 'entrar' : sinEnlaces === true ? 'ninguno' : 'todos'}
+        sinOpinar={sinOpinar === true}
+      />
       {/* El salto lleva al titulo: el cartel va fuera de <main> porque cruza la pagina. */}
       <div id="contenido" tabIndex={-1}>
         {cabecera !== undefined && (
@@ -435,6 +566,7 @@ export function Pagina({
             className={[
               'cabecera',
               cabecera.extra === undefined ? '' : 'con-extra',
+              cabecera.secciones === undefined ? '' : 'con-secciones',
               cabecera.compacta === true ? 'compacta' : '',
               ancha === true ? 'ancha' : '',
             ]
@@ -460,6 +592,7 @@ export function Pagina({
                 <div className="cabecera-extra">{cabecera.extra}</div>
               )}
             </div>
+            {cabecera.secciones}
           </section>
         )}
         <main
@@ -478,17 +611,25 @@ export function Pagina({
         </main>
       </div>
       {pie !== undefined && pie !== false && <div className="pie-suelto">{pie}</div>}
-      {portada === true && <PiePortada />}
+      {bienvenida === true ? <PieBienvenida /> : <PieCorto />}
     </>
   );
 }
 
+/** Al final de cada pagina, lo que no esta en la barra. */
+function PieCorto() {
+  return (
+    <footer className="pie-corto">
+      <ul>{ENLACES_CASA}</ul>
+    </footer>
+  );
+}
+
 /**
- * El pie de la portada: la madera de la barra de arriba cierra la pagina, con la marca,
- * lo que se consulta en columnas y la letra chica. En las demas paginas no sale: lo
- * mismo esta en la barra y en «Más».
+ * El pie de quien llega: la madera de la barra de arriba cierra la pagina, con la marca y
+ * los enlaces, que arriba no salen (`bienvenida`). En las demas paginas basta `PieCorto`.
  */
-function PiePortada() {
+function PieBienvenida() {
   return (
     <footer className="pie">
       <div className="pie-dentro">
@@ -502,45 +643,25 @@ function PiePortada() {
         <nav className="pie-columnas" aria-label="Pie">
           <div>
             <h2>Jugar</h2>
+            <ul>{ENLACES_JUGAR}</ul>
+          </div>
+          <div>
+            <h2>Mi cuenta</h2>
+            <ul>{ENLACES_CUENTA}</ul>
+          </div>
+          <div>
+            <h2>Ayuda</h2>
             <ul>
-              <li>
-                <NavLink to="/competencia">Competencia</NavLink>
-              </li>
-              <li>
-                <NavLink to="/ranking">Ranking</NavLink>
-              </li>
-              <li>
-                <NavLink to="/2v2">2v2</NavLink>
-              </li>
-              <li>
-                <NavLink to="/como-se-juega">Cómo se juega</NavLink>
-              </li>
-              <li>
-                <NavLink to="/glosario">Glosario</NavLink>
-              </li>
+              <EnlacesAyuda />
             </ul>
           </div>
           <div>
-            <h2>Al día</h2>
-            <ul>
-              <li>
-                <NavLink to="/novedades">Novedades</NavLink>
-              </li>
-              <li>
-                <EnlaceOpciones />
-              </li>
-            </ul>
+            <h2>Modos en pruebas</h2>
+            <ul>{ENLACES_PRUEBAS}</ul>
           </div>
           <div>
             <h2>La casa</h2>
-            <ul>
-              <li>
-                <NavLink to="/legal">Condiciones y privacidad</NavLink>
-              </li>
-              <li>
-                <a href="mailto:camorra@florescaceres.cl">Escríbenos</a>
-              </li>
-            </ul>
+            <ul>{ENLACES_CASA}</ul>
           </div>
         </nav>
       </div>

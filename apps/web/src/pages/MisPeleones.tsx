@@ -8,8 +8,9 @@ import { useLogros, useMe, usePendientes } from '../hooks.js';
 import { Modal } from '../Modal.js';
 import { Ayuda } from '../PistaToque.js';
 import { Reclutados } from '../Reclutas.js';
-import { Boton, Pagina, PuntoNovedad, useVolverAPortada } from '../ui.js';
+import { Boton, Pagina, PuntoNovedad } from '../ui.js';
 import { MisPeleones } from './Home.js';
+import { INICIO } from '../inicio.js';
 
 /** A los logros, con el punto si hay alguno por ver. Si no cargan, el enlace sigue. */
 function EnlaceLogros() {
@@ -27,7 +28,6 @@ function EnlaceLogros() {
 export function MisPeleonesPage() {
   const me = useMe();
   const pendientes = usePendientes();
-  const volver = useVolverAPortada();
   const [creando, setCreando] = useState(false);
   const cabecera = { titulo: 'Mis peleones' };
 
@@ -51,7 +51,7 @@ export function MisPeleonesPage() {
   const { brutes } = me.data;
   if (brutes.length === 0)
     return (
-      <Pagina volver={volver} cabecera={cabecera}>
+      <Pagina volver={INICIO} cabecera={cabecera}>
         <p>Todavía no tienes ninguno en este navegador.</p>
         <div className="fila">
           <Link to="/" className="boton principal">
@@ -63,7 +63,7 @@ export function MisPeleonesPage() {
     );
 
   return (
-    <Pagina volver={volver} cabecera={cabecera}>
+    <Pagina volver={INICIO} cabecera={cabecera}>
       <div className="titulo-con-accion">
         <div className="con-ayuda">
           <Boton onClick={() => setCreando(true)}>Crear otro</Boton>

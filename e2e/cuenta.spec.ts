@@ -101,7 +101,8 @@ test('una cuenta lleva el peleon a otro dispositivo', async ({ browser }) => {
   expect(
     await movil.evaluate(() => window.localStorage.getItem('camorra:enlaces-pendientes')),
   ).toBeNull();
-  await expect(movil.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  // Sin nada suyo, la barra es la de quien llega.
+  await expect(movil.getByRole('banner').getByRole('link', { name: 'Entrar' })).toBeVisible();
 
   // Con cuenta, cambiar la clave no compite con «Mis peleones» como accion principal.
   await ordenador.goto('/cuenta');

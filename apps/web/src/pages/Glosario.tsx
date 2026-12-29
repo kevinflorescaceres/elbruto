@@ -15,6 +15,7 @@ import {
   type Tabla,
 } from '../glosario.js';
 import { Pagina } from '../ui.js';
+import { INICIO } from '../inicio.js';
 
 /** El dibujo del bicho, a la misma escala que en las chapitas de la ficha. */
 const ESCALA_BICHO = 0.3;
@@ -103,7 +104,7 @@ export function GlosarioPage() {
     <Pagina
       volver={
         desde === null
-          ? { a: '/', texto: 'Volver' }
+          ? INICIO
           : { a: `/b/${desde.ficha}`, texto: `Volver a ${desde.nombre}` }
       }
       cabecera={{

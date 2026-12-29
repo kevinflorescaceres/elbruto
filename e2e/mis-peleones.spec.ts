@@ -23,7 +23,10 @@ test('mis peleones: se ve el unico que tienes y a quien ha reclutado', async ({ 
   const slug = (ficha ?? '').replace('/b/', '');
 
   // Desde el menu, que en el escritorio va en linea.
-  await mia.getByRole('navigation').getByRole('link', { name: 'Mis peleones' }).click();
+  await mia
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Mis peleones' })
+    .click();
   await expect(mia).toHaveURL(/\/mis-peleones$/);
   await expect(mia.getByRole('heading', { level: 1, name: 'Mis peleones' })).toBeVisible();
   await expect(mia.getByRole('main').getByText(maestro).first()).toBeVisible();
@@ -39,8 +42,8 @@ test('mis peleones: se ve el unico que tienes y a quien ha reclutado', async ({ 
   // Y en la ficha del maestro, con su nombre. De ella se sale a los tuyos o a la portada.
   await mia.goto(`/b/${slug}`);
   const salidas = mia.getByRole('navigation', { name: 'Ruta' });
-  await expect(salidas.getByRole('link')).toHaveText(['La calle', 'Mis peleones']);
-  await expect(salidas.getByRole('link', { name: 'La calle' })).toHaveAttribute('href', '/');
+  await expect(salidas.getByRole('link')).toHaveText(['Inicio', 'Mis peleones']);
+  await expect(salidas.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/');
   await salidas.getByRole('link', { name: 'Mis peleones' }).click();
   await expect(mia).toHaveURL(/\/mis-peleones$/);
   await mia.goBack();
@@ -52,7 +55,7 @@ test('mis peleones: se ve el unico que tienes y a quien ha reclutado', async ({ 
   await expect(mia).toHaveURL(/\/b\/recluta/);
   await expect(mia.getByRole('dialog')).toHaveCount(0);
   // El recluta no es mio: de su ficha solo se vuelve a la portada.
-  await expect(mia.getByRole('link', { name: '← La calle' })).toBeVisible();
+  await expect(mia.getByRole('link', { name: '← Inicio' })).toBeVisible();
   await expect(mia.getByRole('navigation', { name: 'Ruta' })).toHaveCount(0);
 
   for (const vigia of csp) expect(vigia).toEqual([]);
@@ -174,42 +177,116 @@ test('con muchos se ven por tandas, y todas las tarjetas miden lo mismo', async 
   }
 });
 
-test('con un nombre largo la barra sigue en una fila', async ({ page }) => {
+test('la barra cabe en una fila', async ({ page }) => {
   await crear(page, '/', `Maximiliano Wgrande${aleatorio()}`);
-  for (const width of [768, 1024, 1280]) {
+  for (const width of [768, 960, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const marca = await page.locator('.barra-superior .marca-con-sello').boundingBox();
     const opina = await page.locator('.opinar-barra').boundingBox();
     const centro = (c: typeof marca): number => (c === null ? NaN : c.y + c.height / 2);
-    expect(Math.abs(centro(marca) - centro(opina)), `a ${width} px`).toBeLessThan(4);
     expect((opina?.x ?? Infinity) + (opina?.width ?? 0)).toBeLessThanOrEqual(width);
+    if (width < 960) {
+      expect(Math.abs(centro(marca) - centro(opina)), `a ${width} px`).toBeLessThan(4);
+      continue;
+    }
+    // En escritorio Opina flota abajo, en el margen: no tapa la columna.
+    const finColumna = await page.locator('main').evaluate((m) => {
+      return m.getBoundingClientRect().right - parseFloat(getComputedStyle(m).paddingRight);
+    });
+    expect(opina?.y ?? 0, `a ${width} px`).toBeGreaterThan(700);
+    expect(opina?.x ?? 0, `a ${width} px`).toBeGreaterThanOrEqual(finColumna);
+    // En linea, la navegacion no pisa la marca ni se sale de la ventana.
+    const nav = await page.locator('.barra-enlaces').boundingBox();
+    expect(nav?.x ?? 0, `a ${width} px`).toBeGreaterThan((marca?.x ?? NaN) + (marca?.width ?? 0));
+    const ultimo = await page.getByRole('button', { name: 'Modos en pruebas' }).boundingBox();
+    expect((ultimo?.x ?? Infinity) + (ultimo?.width ?? 0)).toBeLessThanOrEqual(width - 16);
   }
 });
 
-test('lo de menos prioridad va en «Más», y al fondo del menu en el movil', async ({ page }) => {
+test('en la ficha, Opina no pisa lo que pasa por debajo', async ({ page, browser }) => {
+  await crear(page, '/', `Ancha ${aleatorio()}`);
+  const ficha = await page.getByRole('link', { name: 'Ver su ficha' }).getAttribute('href');
+  const visita = await (await browser.newContext()).newPage();
+  // La propia y la ajena, que acaba en «Denunciar».
+  for (const quien of [page, visita]) {
+    await quien.goto(ficha ?? '');
+    await expect(
+      quien.getByText('Recluta gente').or(quien.locator('.denunciar')).first(),
+    ).toBeVisible();
+    for (const width of [960, 1024, 1152, 1264, 1280, 1440]) {
+      await quien.setViewportSize({ width, height: 720 });
+      const sobra = await quien.evaluate(() => {
+        const opina = document.querySelector('.opinar-barra')?.getBoundingClientRect().left ?? NaN;
+        const piezas = [...document.querySelectorAll('main a, main button, .pie-suelto button')];
+        return opina - Math.max(...piezas.map((p) => p.getBoundingClientRect().right));
+      });
+      expect(sobra, `a ${width} px`).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+
+test('la barra agrupa la ayuda y la cuenta, y en el movil va todo a la vista', async ({ page }) => {
+  // Lo de jugar, igual para todos: tambien para quien aun no tiene peleon.
   await page.goto('/ranking');
   const nav = page.getByRole('navigation', { name: 'Principal' });
-  const mas = nav.getByRole('button', { name: /^Más/ });
+  const ayuda = nav.getByRole('button', { name: /^Ayuda/ });
+  const cuenta = nav.getByRole('button', { name: 'Mi cuenta' });
   const glosario = nav.getByRole('link', { name: 'Glosario' });
+  const opciones = nav.getByRole('link', { name: 'Opciones' });
 
   await expect(glosario).toBeHidden();
-  await mas.click();
+  await ayuda.click();
   await expect(glosario).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(glosario).toBeHidden();
-  await expect(mas).toBeFocused();
-  await mas.click();
-  await glosario.click();
-  await expect(page).toHaveURL(/\/glosario$/);
-  await expect(glosario).toBeHidden();
+  await expect(ayuda).toBeFocused();
 
-  await page.setViewportSize({ width: 320, height: 640 });
+  // Con el teclado, pasar al grupo siguiente cierra el anterior: no se tapan.
+  await page.keyboard.press('Enter');
+  await expect(glosario).toBeVisible();
+  await cuenta.focus();
+  await expect(glosario).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(opciones).toBeVisible();
+  const mios = nav.getByRole('link', { name: 'Mis peleones' });
+  await expect(mios).toBeVisible();
+  await opciones.click();
+  // Se abren encima, sin salir de donde estaba, y al cerrarlas el foco vuelve al menu.
+  await expect(page).toHaveURL(/\/opciones$/);
+  const modal = page.getByRole('dialog', { name: 'Opciones' });
+  await expect(modal).toBeVisible();
+  await expect(opciones).toBeHidden();
+  await expect(page.locator('h1')).toHaveText('Ranking histórico');
+  await modal.getByRole('button', { name: 'Listo' }).click();
+  await expect(page).toHaveURL(/\/ranking$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cuenta).toBeFocused();
+
+  // Con la direccion, encima de la portada; y «atras» las cierra.
+  await page.goto('/opciones');
+  await expect(modal).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/ranking');
+  await cuenta.click();
+  await opciones.click();
+  await expect(modal).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/ranking$/);
+
+  await page.setViewportSize({ width: 320, height: 480 });
   await nav.getByRole('button', { name: /^Menú/ }).click();
-  await expect(mas).toBeHidden();
-  const enlaces = await nav.getByRole('link').allInnerTexts();
-  expect(enlaces.slice(-3).map((t) => t.split('\n')[0]?.replace(/ \(.*/, '').trim())).toEqual([
-    'Glosario',
-    'Novedades',
+  await expect(ayuda).toBeHidden();
+  await expect(nav.getByRole('list', { name: 'Mi cuenta' }).getByRole('link')).toHaveText([
+    'Mis logros',
     'Opciones',
+    'Entrar o crear cuenta',
   ]);
+  // En un telefono bajo se llega al ultimo desplazando el menu, que la barra va pegada.
+  const ultimo = nav.getByRole('link', { name: '2 contra 2' });
+  await ultimo.scrollIntoViewIfNeeded();
+  await expect(ultimo).toBeInViewport({ ratio: 1 });
+  await ultimo.click();
+  await expect(page).toHaveURL(/\/2v2$/);
 });

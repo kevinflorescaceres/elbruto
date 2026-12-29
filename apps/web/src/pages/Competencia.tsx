@@ -18,13 +18,14 @@ import { FilaRanking } from '../FilaRanking.js';
 import { useRenovarAlCierre } from '../hooks.js';
 import { MiSituacion } from '../MiSituacion.js';
 import { textoMiTramo, textoTramo, tramoInicial } from '../portada.js';
-import { Boton, Pagina, useVolverAPortada } from '../ui.js';
+import { SeccionesRanking } from '../SeccionesRanking.js';
+import { Boton, Pagina } from '../ui.js';
 import { ultimoVisto } from '../ultimoVisto.js';
+import { INICIO } from '../inicio.js';
 
 /** `?ver=`: el tramo; sin el, o si no existe, el que toque. */
 export function CompetenciaPage() {
   const [params] = useSearchParams();
-  const volver = useVolverAPortada();
   const { data, isError, refetch } = useQuery({ queryKey: ['rankings'], queryFn: api.rankings });
   useRenovarAlCierre(data?.cierraA);
 
@@ -37,13 +38,14 @@ export function CompetenciaPage() {
 
   return (
     <Pagina
-      volver={volver}
+      volver={INICIO}
       cabecera={{
-        titulo: 'Competencia de hoy',
+        titulo: 'Ranking de hoy',
         junto: <AyudaRanking />,
+        secciones: <SeccionesRanking />,
         bajada: (
           <>
-            Gana peleas atacando y súbete al podio.
+            Es la competencia del día: gana peleas atacando y súbete al podio.
             {/* Con su sitio antes de saberlo: al llegar empujaba las solapas. */}
             {(data !== undefined || !isError) && (
               <span className="cierre">

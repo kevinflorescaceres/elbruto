@@ -285,7 +285,8 @@ function Fuera() {
         {modo === 'crear' && (
           <p className="apagado">
             Los peleones de este navegador pasan a tu cuenta. Tu correo solo se usa para mandarte
-            enlaces de acceso cuando los pidas.
+            enlaces de acceso cuando los pidas. Lo demás, en{' '}
+            <Link to="/legal">Condiciones y privacidad</Link>.
           </p>
         )}
         {modo === 'enlace' && (

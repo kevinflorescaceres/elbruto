@@ -77,12 +77,18 @@ test('del menu a la competencia, y cada tramo con su podio', async ({ page, cont
 
   await page.goto('/');
   const enlaces = page.getByRole('navigation', { name: 'Principal' }).getByRole('link');
-  await expect(enlaces.getByText('Competencia', { exact: true })).toBeVisible();
-  const textos = await enlaces.allTextContents();
-  expect(textos.indexOf('Ranking') - textos.indexOf('Competencia')).toBe(1);
-  await enlaces.getByText('Competencia', { exact: true }).click();
+  await enlaces.getByText('Ranking', { exact: true }).click();
   await expect(page).toHaveURL(/\/competencia$/);
-  await expect(page.getByRole('heading', { name: 'Competencia de hoy' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ranking de hoy' })).toBeVisible();
+
+  // Lo de siempre, en la otra pestana, con el foco en ella; y vuelta.
+  const pestanas = page.getByRole('navigation', { name: 'Qué ranking ver' });
+  await pestanas.getByRole('link', { name: 'Histórico' }).click();
+  await expect(page).toHaveURL(/\/ranking$/);
+  await expect(page.getByRole('heading', { name: 'Ranking histórico' })).toBeVisible();
+  await expect(pestanas.getByRole('link', { name: 'Histórico' })).toBeFocused();
+  await pestanas.getByRole('link', { name: 'Hoy' }).click();
+  await expect(page).toHaveURL(/\/competencia$/);
 
   // Se abre en la de mi peleon, y dice cuanto le falta.
   await expect(boton(page, /^Niveles 1-8/)).toHaveAttribute('aria-pressed', 'true');
@@ -235,7 +241,7 @@ test('con varios en el tramo, se cambia de peleon desde ahi', async ({ page, con
   await expect(abrir).toBeFocused();
 
   // La pelea es con el, y la portada tambien se abre con el.
-  await page.getByRole('link', { name: '← La calle' }).click();
+  await page.getByRole('link', { name: '← Inicio' }).click();
   await expect(page.getByRole('radio', { name: new RegExp(nuevo) })).toBeChecked();
 });
 

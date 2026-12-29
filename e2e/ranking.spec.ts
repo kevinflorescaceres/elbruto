@@ -36,7 +36,7 @@ test('el de siempre: el primero con su retrato y los demas por nivel', async ({ 
   // Con las direcciones de antes, lo mismo.
   for (const url of ['/ranking', '/ranking?ver=siempre', '/ranking?ver=bajo']) {
     await page.goto(url);
-    await expect(page.getByRole('heading', { name: 'Los más temidos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ranking histórico' })).toBeVisible();
     await expect(page.locator('.jefe')).toContainText('Peleon 1');
     await expect(page.locator('main h2')).toHaveText(['Peleon 1', 'Nivel 11', 'Nivel 9']);
   }

@@ -383,6 +383,53 @@ time {
   }
 }
 
+/* Las pestanas del Ranking: al pie del cartel, y la activa es ya el papel de la pagina. */
+.cabecera.con-secciones .cabecera-dentro {
+  padding-bottom: var(--e-5);
+}
+
+.cabecera-secciones {
+  display: flex;
+  gap: var(--e-1);
+  max-width: 52rem;
+  margin: 0 auto calc(var(--borde) * -1);
+  padding: 0 var(--e-4);
+}
+
+.cabecera-secciones a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0 var(--e-5);
+  border: var(--borde) solid transparent;
+  border-bottom: 0;
+  border-radius: var(--e-1) var(--e-1) 0 0;
+  color: var(--oro);
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cabecera-secciones a[aria-current='page'] {
+  border-color: var(--tinta);
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.cabecera-secciones a:focus-visible {
+  outline-offset: -5px;
+}
+
+.cabecera-secciones a[aria-current='page']:focus-visible {
+  outline-color: var(--acento);
+}
+
+@media (hover: hover) {
+  .cabecera-secciones a:hover:not([aria-current='page']) {
+    text-decoration: underline;
+  }
+}
+
 /* El combate: cartel bajo para que la arena entre en pantalla. */
 .cabecera.compacta .cabecera-dentro {
   padding-block: var(--e-4);
@@ -2467,8 +2514,8 @@ button.transcripcion-turno:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--e-4);
-  /* Por dentro, alineada con la columna de la pagina; la madera sigue a todo lo ancho. */
-  padding: 0 max(var(--e-4), calc((100% - 52rem) / 2));
+  /* Al ancho de las paginas anchas en todas: con el de cada una, los enlaces saltaban al navegar. */
+  padding: 0 max(var(--e-4), calc((100% - 72rem) / 2));
   background: var(--madera);
   border-bottom: var(--borde) solid var(--tinta);
 }
@@ -2487,15 +2534,17 @@ button.transcripcion-turno:focus-visible {
 }
 
 /* La pagina en la que estas, subrayada: sin esto el menu no decia nada. */
-.barra-superior a[aria-current='page'] {
+.barra-superior a[aria-current]:not(.marca) {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.25em;
 }
 
 /* Sobre la madera el foco va en oro: el acento no se distingue del fondo. */
+/* Por dentro: la barra mide casi lo que sus piezas, y arriba el anillo se cortaba. */
 .barra-superior :focus-visible {
   outline-color: var(--oro);
+  outline-offset: -2px;
 }
 
 /* El texto de la barra mide 26 px de alto: los minimos llevan la zona de toque a 44 x 44. */
@@ -2532,12 +2581,13 @@ button.transcripcion-turno:focus-visible {
   line-height: 1.3;
 }
 
-/* Lo de la derecha empuja desde la marca: navegacion y, al final, Opina. */
+/* La navegacion, a la derecha, empuja desde la marca. */
 .barra-nav {
   margin-left: auto;
 }
 
-.barra-enlaces {
+.barra-enlaces,
+.barra-jugar > ul {
   display: flex;
   align-items: center;
   gap: var(--e-4);
@@ -2547,26 +2597,14 @@ button.transcripcion-turno:focus-visible {
   white-space: nowrap;
 }
 
-/* En linea, si no cabe todo se recorta el nombre del peleon: Opina no baja a otra fila. */
-@media (min-width: 48rem) {
+/* Quien llega no tiene navegacion: solo la puerta para quien ya juega en otro sitio. */
+.barra-entrar {
+  margin-left: auto;
+}
+
+@media (min-width: 60rem) {
   .barra-superior {
     flex-wrap: nowrap;
-  }
-
-  .barra-nav,
-  .barra-enlaces li:has(.barra-nombre),
-  .barra-enlaces a:has(.barra-nombre) {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .barra-enlaces li:not(:has(.barra-nombre)) {
-    flex: none;
-  }
-
-  .barra-nombre {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 
@@ -2579,19 +2617,28 @@ button.transcripcion-turno:focus-visible {
   display: none;
 }
 
-.mas-enlaces {
+.grupo-enlaces {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* «Más», en escritorio: se lee como un enlace y abre un cartel como el del menu del movil. */
-@media (min-width: 48rem) {
-  .barra-mas {
+/* Un grupo, en escritorio: su boton se lee como un enlace y abre un cartel como el del menu del movil. */
+@media (min-width: 60rem) {
+  .grupo-titulo {
+    display: none;
+  }
+
+  .barra-grupo {
     position: relative;
   }
 
-  .boton-mas {
+  /* Mas aire entre lo de jugar y los grupos: son dos cosas. */
+  .barra-jugar + .barra-grupo {
+    margin-left: var(--e-4);
+  }
+
+  .boton-grupo {
     display: inline-flex;
     align-items: center;
     gap: var(--e-1);
@@ -2606,17 +2653,25 @@ button.transcripcion-turno:focus-visible {
     cursor: pointer;
   }
 
-  .boton-mas.actual {
+  .boton-grupo[aria-current] {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 0.25em;
   }
 
-  .boton-mas .punto-novedad {
-    margin-left: 0;
+  /* Fuera del flujo: al apagarse, o al abrir el grupo, la barra no se mueve. */
+  .nombre-grupo {
+    position: relative;
   }
 
-  .flecha-mas {
+  .boton-grupo .punto-novedad {
+    position: absolute;
+    top: calc(var(--e-1) * -1);
+    right: calc(var(--e-1) * -1.5);
+    margin: 0;
+  }
+
+  .flecha-grupo {
     width: 0.75em;
     height: 0.75em;
     fill: none;
@@ -2624,11 +2679,11 @@ button.transcripcion-turno:focus-visible {
     stroke-width: 2;
   }
 
-  .boton-mas[aria-expanded='true'] .flecha-mas {
+  .boton-grupo[aria-expanded='true'] .flecha-grupo {
     transform: rotate(180deg);
   }
 
-  .mas-enlaces {
+  .grupo-enlaces {
     display: none;
     position: absolute;
     top: 100%;
@@ -2643,20 +2698,21 @@ button.transcripcion-turno:focus-visible {
     box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
   }
 
-  .mas-enlaces.abierto {
+  .grupo-enlaces.abierto {
     display: block;
   }
 
-  .mas-enlaces a {
+  .grupo-enlaces a {
     display: flex;
+    justify-content: flex-start;
   }
 
-  .mas-enlaces li + li {
+  .grupo-enlaces li + li {
     border-top: 1px solid rgb(0 0 0 / 24%);
   }
 
   @media (hover: hover) {
-    .boton-mas:hover:not(:disabled) {
+    .boton-grupo:hover:not(:disabled) {
       background: none;
       color: var(--oro);
       text-decoration: underline;
@@ -2690,8 +2746,51 @@ button.transcripcion-turno:focus-visible {
   outline: none;
 }
 
+/* El pie de cada pagina: lo que no esta en la barra. A la izquierda, que a la derecha flota Opina. */
+.pie-corto {
+  max-width: 52rem;
+  margin: var(--e-8) auto 0;
+  padding: var(--e-2) var(--e-4) var(--e-4);
+  font-size: var(--t-apoyo);
+}
+
+.pie-corto ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-5);
+  margin: 0;
+  padding: var(--e-2) 0 0;
+  border-top: 1px solid var(--linea);
+  list-style: none;
+}
+
+.pie-corto a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  color: var(--apagado);
+}
+
+@media (hover: hover) {
+  .pie-corto a:hover {
+    color: var(--tinta);
+  }
+}
+
+/* Tras «Denunciar», que ya trae su raya y su aire. */
+.pie-suelto + .pie-corto {
+  margin-top: 0;
+}
+
+/* Tu puesto del ranking va fijo abajo en el movil: el ultimo enlace no queda debajo. */
+@media (max-width: 47.99rem) {
+  body:has(.rk-propia) .pie-corto {
+    padding-bottom: 5rem;
+  }
+}
+
 /*
- * El pie, solo en la portada: la madera de la barra de arriba cierra la pagina. La marca
+ * El pie de quien llega: la madera de la barra de arriba cierra la pagina. La marca
  * a la izquierda; lo que se consulta, en columnas con su rotulo en oro; la letra chica
  * debajo, tras una raya.
  */
@@ -2706,8 +2805,7 @@ button.transcripcion-turno:focus-visible {
 
 .pie-dentro {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
-  gap: var(--e-8);
+  gap: var(--e-6);
 }
 
 .pie-marca {
@@ -2724,12 +2822,12 @@ button.transcripcion-turno:focus-visible {
 
 .pie-marca p {
   margin: 0;
-  max-width: 24ch;
+  max-width: 65ch;
 }
 
 .pie-columnas {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
   gap: var(--e-6);
 }
 
@@ -2763,7 +2861,7 @@ button.transcripcion-turno:focus-visible {
   }
 }
 
-.pie a[aria-current='page'] {
+.pie a[aria-current] {
   text-decoration: underline;
 }
 
@@ -2788,17 +2886,25 @@ button.transcripcion-turno:focus-visible {
   .pie-columnas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .pie-columnas > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .pie a {
+    min-width: var(--toque);
+    min-height: var(--toque);
+  }
 }
 
 /* Con la barra de confirmar pegada abajo, el pie no queda debajo de ella. */
-main:has(.confirmar) ~ .pie,
-#contenido:has(.confirmar) ~ .pie {
+#contenido:has(.confirmar) ~ .pie-corto {
   padding-bottom: var(--e-16);
 }
 
 /* En escritorio la barra tambien se queda pegada arriba al bajar. Su alto lo descuentan
    lo pegado debajo (la columna del peleon, los saltos del glosario) y los saltos a anclas. */
-@media (min-width: 48rem) {
+@media (min-width: 60rem) {
   :root {
     --alto-barra: 2.875rem;
   }
@@ -2816,10 +2922,10 @@ main:has(.confirmar) ~ .pie,
   }
 }
 
-@media (max-width: 47.99rem) {
+@media (max-width: 59.99rem) {
   /*
-   * En el movil la barra es la marca, Opina y Menú: con Torneos y Ranked los
-   * enlaces no caben junto a la marca, y una segunda fila empujaba el combate.
+   * En el movil y la tableta la barra es la marca, Opina y Menú: los enlaces no
+   * caben junto a la marca, y una segunda fila empujaba el combate.
    * Se queda pegada arriba al bajar, en una sola fila (pegada, una segunda se
    * comeria la pantalla). Su alto lo descuentan lo pegado arriba y los saltos a anclas.
    */
@@ -2864,13 +2970,18 @@ main:has(.confirmar) ~ .pie,
 
   /* Opina va antes que Menú: el menu, en la esquina, donde se le busca. */
   .barra-nav {
-    order: 2;
     margin-left: 0;
   }
 
-  .opinar-barra {
-    order: 1;
+  .marca-con-sello + .opinar-barra {
     margin-left: auto;
+  }
+
+  /* Sin contorno, que en el movil lo lleva Menú: es lo primero que se busca. */
+  .barra-superior .boton.opinar-barra {
+    padding-inline: var(--e-2);
+    border-color: transparent;
+    box-shadow: none;
   }
 
   /*
@@ -2887,21 +2998,21 @@ main:has(.confirmar) ~ .pie,
     height: var(--toque);
     padding: 0;
     background: none;
-    border: var(--borde) solid transparent;
+    border: var(--borde) solid var(--oro);
     color: var(--oro);
     font-size: var(--t-h3);
   }
 
   .boton-menu .punto-novedad {
     position: absolute;
-    top: var(--e-2);
-    right: var(--e-1);
+    top: calc(var(--e-1) * -1);
+    right: calc(var(--e-1) * -1);
     margin: 0;
   }
 
-  /* Abierto, la pieza se marca: borde de oro, como el de Opina. */
+  /* Abierto, la pieza se llena un poco y las tablas se cruzan. */
   .boton-menu[aria-expanded='true'] {
-    border-color: var(--oro);
+    background: color-mix(in srgb, var(--oro) 16%, transparent);
   }
 
   @media (hover: hover) {
@@ -2919,16 +3030,29 @@ main:has(.confirmar) ~ .pie,
     right: var(--e-3);
     z-index: 20;
     min-width: 14rem;
+    /* La barra va pegada arriba: lo que no cabe se desplaza por dentro. */
+    max-height: calc(100dvh - var(--alto-barra) - var(--e-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
     margin-top: var(--borde);
     padding: var(--e-1) var(--e-4);
-    background: var(--madera);
+    /* Una sombra abajo mientras quede menu por ver: la primera capa, que se mueve con el
+       contenido, la tapa al llegar al final. */
+    background:
+      linear-gradient(transparent, var(--madera) 60%) bottom / 100% 3rem no-repeat local,
+      linear-gradient(transparent, rgb(0 0 0 / 50%)) bottom / 100% 1.5rem no-repeat scroll,
+      var(--madera);
     border: var(--borde) solid var(--tinta);
     border-top: 0;
     border-radius: 0 0 var(--radio) var(--radio);
     box-shadow: 0 6px 14px -6px rgb(36 31 28 / 45%);
+  }
+
+  .barra-jugar > ul {
+    display: block;
   }
 
   .barra-enlaces.abierto {
@@ -2945,17 +3069,27 @@ main:has(.confirmar) ~ .pie,
     font-size: var(--t-entrada);
   }
 
-  /* Lo de menos prioridad, al fondo: sin boton, tras una raya de oro y en letra menor. */
-  .boton-mas {
+  /* Cada grupo, a la vista: sin boton, tras una raya de oro y bajo su nombre. */
+  .boton-grupo {
     display: none;
   }
 
-  .barra-enlaces > .barra-mas {
+  .grupo-titulo {
+    display: block;
+    padding-top: var(--e-2);
+    color: var(--papel);
+    font-size: var(--t-meta);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .barra-enlaces > .barra-grupo {
     margin-top: var(--e-1);
     border-top: var(--borde) solid color-mix(in srgb, var(--oro) 45%, transparent);
   }
 
-  .barra-enlaces .mas-enlaces a {
+  .barra-enlaces .grupo-enlaces a {
     font-size: var(--t-cuerpo);
   }
 }
@@ -3094,7 +3228,55 @@ details.novedad-categoria[open] summary {
   transition:
     background-color 180ms ease-out,
     transform 180ms ease-out,
-    box-shadow 180ms ease-out;
+    box-shadow 180ms ease-out,
+    opacity 240ms ease-out;
+}
+
+/*
+ * En escritorio flota abajo a la derecha, en el margen, y la barra queda para navegar.
+ * En el movil no: ahi abajo van la accion de la ficha y tu puesto del ranking. Sobre el
+ * papel necesita su madera, y la zona de toque ya es la pieza.
+ */
+@media (min-width: 60rem) {
+  .boton.opinar-barra {
+    position: fixed;
+    right: var(--e-3);
+    bottom: var(--e-3);
+    min-width: var(--toque);
+    min-height: var(--toque);
+    justify-content: center;
+    background: var(--madera);
+  }
+}
+
+/* Donde el margen no da para la palabra, solo el bocadillo: las paginas anchas y las ventanas justas. */
+@media (min-width: 60rem) and (max-width: 65.99rem) {
+  .opinar-barra:not(:hover, :focus-visible) .opinar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 66rem) and (max-width: 85.99rem) {
+  body:has(main.ancha) .opinar-barra:not(:hover, :focus-visible) .opinar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* En el combate espera a que se cierre el final, con su hueco guardado; despues llega. */
+.boton.opinar-barra.escondido {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--e-2));
 }
 
 /* Tres latidos la primera vez que se ve, y quieto despues: no distrae del combate. */
@@ -3241,55 +3423,7 @@ details.novedad-categoria[open] summary {
     background-color 180ms ease-out,
     color 180ms ease-out,
     transform 180ms ease-out,
-    box-shadow 180ms ease-out,
-    opacity 240ms ease-out;
-}
-
-/*
- * En escritorio flota abajo a la derecha, en el margen, y la barra queda para navegar.
- * En el movil no: ahi abajo van la accion de la ficha y tu puesto del ranking. Sobre el
- * papel necesita su madera, y la zona de toque ya es la pieza.
- */
-@media (min-width: 60rem) {
-  .boton.opinar-barra {
-    position: fixed;
-    right: var(--e-3);
-    bottom: var(--e-3);
-    min-width: var(--toque);
-    min-height: var(--toque);
-    justify-content: center;
-    background: var(--madera);
-  }
-}
-
-/* Donde el margen no da para la palabra, solo el bocadillo: las paginas anchas y las ventanas justas. */
-@media (min-width: 60rem) and (max-width: 65.99rem) {
-  .opinar-barra:not(:hover, :focus-visible) .opinar-texto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (min-width: 66rem) and (max-width: 85.99rem) {
-  body:has(main.ancha) .opinar-barra:not(:hover, :focus-visible) .opinar-texto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* En el combate espera a que se cierre el final, con su hueco guardado; despues llega. */
-.boton.opinar-barra.escondido {
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(var(--e-2));
+    box-shadow 180ms ease-out;
 }
 
 @media (hover: hover) {
@@ -8715,16 +8849,30 @@ button.ficha-con strong {
   }
 }
 
-/* En las paginas anchas (la ficha) la barra de arriba y el pie van al ancho del
-   contenido, no al del texto. */
-body:has(main.ancha) .barra-superior {
-  padding-inline: max(var(--e-4), calc((100% - 72rem) / 2));
+/* En las paginas anchas (la ficha) el pie va al ancho del contenido, no al del texto. */
+body:has(main.ancha) .pie-corto {
+  max-width: 72rem;
 }
 
 body:has(main.ancha) .pie-suelto {
   width: calc(100% - 2 * var(--e-4));
   max-width: 72rem;
   padding-inline: 0;
+}
+
+/* Sin margen a la derecha, se le deja sitio a Opina, que flota ahi: no pisa ningun boton. */
+@media (min-width: 60rem) and (max-width: 79.99rem) {
+  .barra-superior,
+  body:has(main.ancha) .pie-suelto,
+  .cabecera.ancha .cabecera-dentro,
+  main.ancha {
+    padding-right: 4rem;
+  }
+
+  /* Lleva su ancho puesto: el hueco sale de dentro. */
+  body:has(main.ancha) .pie-suelto {
+    box-sizing: border-box;
+  }
 }
 
 /* En la armeria la cartela ya dice que hace cada pieza: la burbuja sobra, y se cortaba
@@ -8858,21 +9006,6 @@ body:has(main.ancha) .pie-suelto {
   background: var(--papel-hondo);
   box-shadow: none;
   color: var(--apagado);
-}
-
-/* Sin margen a la derecha, se le deja sitio a Opina, que flota ahi: no pisa ningun boton. */
-@media (min-width: 60rem) and (max-width: 79.99rem) {
-  .barra-superior,
-  body:has(main.ancha) .pie-suelto,
-  .cabecera.ancha .cabecera-dentro,
-  main.ancha {
-    padding-right: 4rem;
-  }
-
-  /* Lleva su ancho puesto: el hueco sale de dentro. */
-  body:has(main.ancha) .pie-suelto {
-    box-sizing: border-box;
-  }
 }
 
 .falta .pieza-dibujo svg {

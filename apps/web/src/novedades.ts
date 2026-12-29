@@ -57,6 +57,24 @@ export const NOVEDADES: readonly Novedad[] = [
     fecha: '2026-12-29',
     puntos: [
       {
+        tipo: 'cambio',
+        texto:
+          'El menú está más ordenado y ya no cambia según tus peleones. La competencia de hoy y la tabla de siempre están juntas, en «Ranking». Tus logros y las opciones están en «Mi cuenta». Las reglas y las novedades, en «Ayuda». La página principal ahora se llama «Inicio».',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'El 2 contra 2 ahora está en «Modos en pruebas», porque todavía puede cambiar.',
+      },
+      {
+        tipo: 'cambio',
+        texto:
+          'En el computador, el botón «Opina» ahora está abajo a la derecha. En las peleas sale cuando terminan.',
+      },
+      {
+        tipo: 'nuevo',
+        texto: 'Las condiciones y el correo para escribirnos están al final de todas las páginas.',
+      },
+      {
         tipo: 'nuevo',
         texto: 'Al buscar pelea puedes escribir el nombre de alguien y pelearle altiro.',
       },
