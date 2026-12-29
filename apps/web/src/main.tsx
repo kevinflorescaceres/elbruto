@@ -112,10 +112,11 @@ const DuoFightPage = paginaAparte(
   () => import('./pages/DuoFight.js'),
   (m) => m.DuoFightPage,
 );
-const OpcionesPage = paginaAparte(
-  () => import('./pages/Opciones.js'),
-  (m) => m.OpcionesPage,
-);
+// Las opciones, tambien encima de cualquier pagina.
+const bajarOpciones = () => import('./pages/Opciones.js');
+const OpcionesEncima = lazy(async () => ({
+  default: (await bajarPagina(bajarOpciones)).OpcionesEncima,
+}));
 
 /**
  * Un rato despues de cargar, con el navegador libre, baja lo que se suele abrir
@@ -199,7 +200,7 @@ const rutas = createRoutesFromElements(
     <Route path="/glosario" element={<GlosarioPage />} />
     <Route path="/como-se-juega" element={<ComoSeJuegaPage />} />
     <Route path="/legal" element={<LegalPage />} />
-    <Route path="/opciones" element={<OpcionesPage />} />
+    {/* `/opciones` tampoco: es un modal encima de otra pagina (Rutas). */}
     {DevCombatePage !== null && <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />}
     <Route path="*" element={<NotFound />} />
   </>,
@@ -209,7 +210,7 @@ const rutas = createRoutesFromElements(
  * `/b/:slug/arena` no cambia de pagina: debajo sigue la de antes (el
  * `fondo` que guarda `BuscarPelea`) y el modal se abre encima. Con el enlace directo o una
  * recarga sin fondo, debajo va la ficha. Asi «atras» lo cierra y la pagina no se monta
- * otra vez.
+ * otra vez. Lo mismo `/opciones`, que sin fondo va encima de la portada.
  */
 function Rutas() {
   const aqui = useLocation();
@@ -217,7 +218,10 @@ function Rutas() {
   const slug = matchPath('/b/:slug/arena', aqui.pathname)?.params.slug;
   const encima = slug !== undefined;
   const fondo = (aqui.state as Partial<ConFondo> | null)?.fondo;
-  const debajo = encima ? (fondo ?? { ...aqui, pathname: `/b/${slug}`, state: null }) : aqui;
+  const enOpciones = matchPath('/opciones', aqui.pathname) !== null;
+  const sinFondo = encima ? `/b/${slug}` : '/';
+  const debajo =
+    encima || enOpciones ? (fondo ?? { ...aqui, pathname: sinFondo, state: null }) : aqui;
   // Siempre con la direccion: sin ella `useRoutes` no envuelve las paginas en su propio
   // contexto, y al abrir el modal cambiaria el arbol y la pagina se montaria otra vez.
   const paginas = useRoutes(rutas, debajo);
@@ -234,15 +238,20 @@ function Rutas() {
     });
   const montada = arena.vez > 0 && (encima || debajo.pathname === arena.sobre);
 
+  // Cada apertura las lee otra vez: se cambian tambien desde los avisos.
+  const [opciones, setOpciones] = useState({ abiertas: false, vez: 0 });
+  if (enOpciones !== opciones.abiertas)
+    setOpciones({ abiertas: enOpciones, vez: enOpciones ? opciones.vez + 1 : opciones.vez });
+
   const cerrar = () => {
     // Con «atras» ya se ha salido de la arena, y el modal avisa igual al cerrarse.
-    if (!encima) return;
+    if (!encima && !enOpciones) return;
     // Con fondo se deshace el paso; sin el (enlace directo), se cambia por la ficha. Asi
     // el historial no guarda dos veces lo mismo.
-    void (fondo !== undefined ? navigate(-1) : navigate(`/b/${slug}`, { replace: true }));
+    void (fondo !== undefined ? navigate(-1) : navigate(sinFondo, { replace: true }));
   };
   return (
-    <Tapada.Provider value={encima ? 'Elige rival' : null}>
+    <Tapada.Provider value={encima ? 'Elige rival' : enOpciones ? 'Opciones' : null}>
       {paginas}
       {montada && (
         <Suspense fallback={null}>
@@ -253,6 +262,11 @@ function Rutas() {
             abierto={encima}
             alCerrar={cerrar}
           />
+        </Suspense>
+      )}
+      {opciones.vez > 0 && (
+        <Suspense fallback={null}>
+          <OpcionesEncima key={opciones.vez} abierto={enOpciones} alCerrar={cerrar} />
         </Suspense>
       )}
     </Tapada.Provider>

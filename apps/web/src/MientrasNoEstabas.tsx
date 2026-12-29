@@ -4,7 +4,7 @@
  * de hoy siguen ahi hasta pulsar «Ya lo vi».
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useContext } from 'react';
 import { Link } from 'react-router';
 import type { AvisoPeleas, BruteProfile } from '@camorra/shared';
 import { api, ApiError } from './api.js';
@@ -16,7 +16,7 @@ import { useMe, usePeleando, usePelear, usePendientes } from './hooks.js';
 import { PistaToque } from './PistaToque.js';
 import { ATAQUES_VISIBLES, conRevancha, recordarAtaques, type PeleaRecibida } from './recibidas.js';
 import { YA_VENCIDO_CORTO } from './rivalDetalle.js';
-import { Boton } from './ui.js';
+import { Boton, Tapada } from './ui.js';
 
 function Ataque({ pelea, revancha }: { pelea: PeleaRecibida; revancha: boolean }) {
   const { mio, rival, gane, rachaCortada } = pelea;
@@ -100,11 +100,13 @@ export function MientrasNoEstabas({
   useEffect(() => {
     if (todos) lista.current?.children[ATAQUES_VISIBLES]?.querySelector('a')?.focus();
   }, [todos]);
+  // Con algo encima (/opciones entrando directo) aun no se han visto.
+  const tapada = useContext(Tapada) !== null;
   useEffect(() => {
-    if (hasta === null) return;
+    if (hasta === null || tapada) return;
     darAvisoPorTerminado();
     api.marcarPeleasVistas(hasta).catch(() => {});
-  }, [hasta]);
+  }, [hasta, tapada]);
   useEffect(() => recordarAtaques(peleas), [peleas]);
   if (peleas.length === 0) return null;
 

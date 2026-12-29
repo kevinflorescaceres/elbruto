@@ -37,7 +37,8 @@ const RUTAS: [RegExp, string | null][] = [
   [/^\/novedades$/, 'Novedades'],
   [/^\/glosario$/, 'Glosario'],
   [/^\/como-se-juega$/, 'ComoSeJuega'],
-  [/^\/opciones$/, 'Opciones'],
+  // Un modal: entrando directo, debajo va la portada.
+  [/^\/opciones$/, null],
   [/^\/b\/[\w-]+$/, 'Brute'],
   // Un modal: entrando directo, debajo va la ficha.
   [/^\/b\/[\w-]+\/arena$/, 'Brute'],

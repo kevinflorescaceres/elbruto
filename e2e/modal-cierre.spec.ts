@@ -34,7 +34,7 @@ async function crear(page: Page): Promise<void> {
 }
 
 test('un modal se desvanece antes de cerrarse', async ({ page }) => {
-  await page.goto('/opciones');
+  await page.goto('/legal');
   const { aMedias, abierto } = await cerrarOpina(page);
   expect(aMedias).toBeGreaterThan(2);
   // Abierto hasta el final: cerrado, solo Chromium lo deja a la vista, y Firefox lo quita de golpe.
@@ -46,7 +46,7 @@ test('un modal se desvanece antes de cerrarse', async ({ page }) => {
 
 test('con menos movimiento se cierra en el acto', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/opciones');
+  await page.goto('/legal');
   expect((await cerrarOpina(page)).aMedias).toBe(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -78,7 +78,7 @@ test.describe('con novedades sin ver', () => {
   });
 
   test('recargar a medio cerrar no pierde el aviso', async ({ page }) => {
-    await page.goto('/opciones');
+    await page.goto('/legal');
     const modal = page.getByRole('dialog', { name: 'Novedades' });
     await expect(modal).toBeVisible();
     const recarga = page.waitForEvent('load');

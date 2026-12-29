@@ -30,12 +30,13 @@ test.describe('quien vuelve', () => {
   });
 
   test('desde Opciones se dejan de ver al entrar', async ({ page }) => {
-    await page.goto('/opciones');
-    // /opciones tambien es una pagina: el modal sale primero.
+    await page.goto('/legal');
+    // El enlace del propio modal las abre encima de la misma pagina.
     await page
       .getByRole('dialog', { name: 'Novedades' })
-      .getByRole('button', { name: 'Entendido' })
+      .getByRole('link', { name: 'Opciones' })
       .click();
+    await expect(page.getByRole('dialog', { name: 'Opciones' })).toBeVisible();
 
     const opcion = page.getByRole('checkbox', { name: /Mostrar las novedades al entrar/ });
     await expect(opcion).toBeChecked();

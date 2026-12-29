@@ -13,6 +13,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { Link, NavLink, useLocation, type Location } from 'react-router';
@@ -99,7 +100,17 @@ export function useVolverAPortada(): { a: string; texto: string } {
   return { a: '/', texto: tiene ? 'La calle' : 'Portada' };
 }
 
-/** Lo que se abre y se cierra en la barra: con Esc, al tocar fuera y al cambiar de pagina. */
+/** Las opciones se abren encima de esta pagina, sin cambiarla (main.tsx). */
+function EnlaceOpciones() {
+  const aqui = useLocation();
+  return (
+    <Link to="/opciones" state={{ fondo: aqui } satisfies ConFondo}>
+      Opciones
+    </Link>
+  );
+}
+
+/** Lo que se abre y se cierra en la barra: con Esc, al tocar o llevar el foco fuera y al cambiar de pagina. */
 function useDesplegable<T extends HTMLElement>() {
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
@@ -114,19 +125,31 @@ function useDesplegable<T extends HTMLElement>() {
       setAbierto(false);
       boton.current?.focus();
     };
-    const alTocar = (e: PointerEvent) => {
+    const alSalir = (e: Event) => {
       if (!(e.target instanceof Node) || caja.current?.contains(e.target) !== true)
         setAbierto(false);
     };
     document.addEventListener('keydown', alTeclado);
-    document.addEventListener('pointerdown', alTocar);
+    document.addEventListener('pointerdown', alSalir);
+    document.addEventListener('focusin', alSalir);
     return () => {
       document.removeEventListener('keydown', alTeclado);
-      document.removeEventListener('pointerdown', alTocar);
+      document.removeEventListener('pointerdown', alSalir);
+      document.removeEventListener('focusin', alSalir);
     };
   }, [abierto]);
 
-  return { abierto, alternar: () => setAbierto((a) => !a), boton, caja };
+  /**
+   * Al elegir un enlace se cierra. El foco va al boton por si lo que se abre va encima
+   * (/opciones) y la pagina sigue.
+   */
+  const alElegir = (e: MouseEvent): void => {
+    if (!abierto || !(e.target instanceof Element) || e.target.closest('a') === null) return;
+    setAbierto(false);
+    boton.current?.focus();
+  };
+
+  return { abierto, alternar: () => setAbierto((a) => !a), alElegir, boton, caja };
 }
 
 /**
@@ -134,10 +157,10 @@ function useDesplegable<T extends HTMLElement>() {
  * boton no sale (lo decide el CSS) y los enlaces van al fondo del menu, a la vista.
  */
 function Mas({ novedad }: { novedad: boolean }) {
-  const { abierto, alternar, boton, caja } = useDesplegable<HTMLLIElement>();
+  const { abierto, alternar, alElegir, boton, caja } = useDesplegable<HTMLLIElement>();
   const idLista = useId();
   const { pathname } = useLocation();
-  const aqui = /^\/(2v2|como-se-juega|glosario|novedades|opciones)(\/|$)/.test(pathname);
+  const aqui = /^\/(2v2|como-se-juega|glosario|novedades)(\/|$)/.test(pathname);
 
   return (
     <li ref={caja} className="barra-mas">
@@ -155,7 +178,11 @@ function Mas({ novedad }: { novedad: boolean }) {
         </svg>
         {novedad && !abierto && <PuntoNovedad />}
       </button>
-      <ul id={idLista} className={abierto ? 'mas-enlaces abierto' : 'mas-enlaces'}>
+      <ul
+        id={idLista}
+        className={abierto ? 'mas-enlaces abierto' : 'mas-enlaces'}
+        onClick={alElegir}
+      >
         <li>
           <NavLink to="/2v2">2v2</NavLink>
         </li>
@@ -172,7 +199,7 @@ function Mas({ novedad }: { novedad: boolean }) {
           </NavLink>
         </li>
         <li>
-          <NavLink to="/opciones">Opciones</NavLink>
+          <EnlaceOpciones />
         </li>
       </ul>
     </li>
@@ -187,7 +214,7 @@ function Mas({ novedad }: { novedad: boolean }) {
  * Torneos y Ranked entran aqui, junto a Competencia, cuando existan.
  */
 function Navegacion({ novedad }: { novedad: boolean }) {
-  const { abierto, alternar, boton, caja } = useDesplegable<HTMLElement>();
+  const { abierto, alternar, alElegir, boton, caja } = useDesplegable<HTMLElement>();
   const idLista = useId();
 
   return (
@@ -204,7 +231,11 @@ function Navegacion({ novedad }: { novedad: boolean }) {
         <span className="solo-lector">Menú</span>
         {novedad && !abierto && <PuntoNovedad />}
       </button>
-      <ul id={idLista} className={abierto ? 'barra-enlaces abierto' : 'barra-enlaces'}>
+      <ul
+        id={idLista}
+        className={abierto ? 'barra-enlaces abierto' : 'barra-enlaces'}
+        onClick={alElegir}
+      >
         <li>
           <EnlaceTuyo />
         </li>
@@ -371,6 +402,11 @@ export function Pagina({
   // En fila: primero las peleas recibidas y, cuando ese aviso termina, las novedades.
   const [avisoListo, setAvisoListo] = useState(avisoPeleasTerminado);
   const alTerminarAviso = useCallback(() => setAvisoListo(true), []);
+  // Un enlace del aviso que abre algo encima (/opciones) no cambia de pagina: al destaparse,
+  // la fila sigue.
+  useEffect(() => {
+    if (tapada === null && avisoPeleasTerminado()) setAvisoListo(true);
+  }, [tapada]);
   return (
     <>
       {/* Sigue montado al terminar, para que el modal se vaya animado; sin aviso no pinta nada. */}
@@ -491,7 +527,7 @@ function PiePortada() {
                 <NavLink to="/novedades">Novedades</NavLink>
               </li>
               <li>
-                <NavLink to="/opciones">Opciones</NavLink>
+                <EnlaceOpciones />
               </li>
             </ul>
           </div>
