@@ -293,7 +293,16 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await fallida;
   const mas = page.getByRole('button', { name: 'Mostrar más' });
   await expect(mas).toBeEnabled();
+  // Con el telefono frenado, el carrusel se da por quieto a medio camino: las flechas siguen
+  // desde la tarjeta enfocada, no desde la que el cree centrada.
+  const caja = page.locator('.rivales');
+  await caja.evaluate((c) => {
+    c.scrollTo = () => c.dispatchEvent(new Event('scroll'));
+  });
   await page.keyboard.press('ArrowRight');
+  await expect(tarjetas.nth(5)).toBeFocused();
+  await expect(tarjetas.nth(5)).toHaveAttribute('tabindex', '-1');
+  await caja.evaluate((c) => Reflect.deleteProperty(c, 'scrollTo'));
   await page.keyboard.press('ArrowRight');
   await expect(mas).toBeFocused();
   await expect(page.getByRole('button', { name: 'Elige rival' })).toBeDisabled();

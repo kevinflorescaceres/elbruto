@@ -398,7 +398,11 @@ function Rivales({ arena }: { arena: Arena }) {
           const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
           if (!carrusel.activo || paso === 0) return;
           e.preventDefault();
-          enfocar(carrusel.indice + paso);
+          // Desde la enfocada: `indice` va por detras mientras el carrusel aun se mueve.
+          const desde = [...e.currentTarget.children].findIndex((h) =>
+            h.contains(e.target as Node),
+          );
+          enfocar(desde + paso);
         }}
         // Con el teclado, la tarjeta enfocada pasa al centro y queda elegida.
         onFocus={(e) => {
