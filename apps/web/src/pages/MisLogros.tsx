@@ -20,14 +20,16 @@ export function MisLogrosPage() {
   const queryClient = useQueryClient();
   const hayNuevos = logros.data?.logros.some((l) => l.ganados.some((g) => g.nuevo)) ?? false;
   // Los puntos siguen mientras no se salga: lo visto se pide otra vez al volver a entrar.
+  // Y se espera a tenerlos: apuntados antes, la respuesta que venia los traia ya sin su punto.
+  const { isFetching } = logros;
   useEffect(() => {
-    if (!hayNuevos) return;
+    if (!hayNuevos || isFetching) return;
     // Si falla, siguen saliendo como nuevos la proxima vez.
     api.logrosVistos().then(
       () => queryClient.invalidateQueries({ queryKey: ['logros'], refetchType: 'none' }),
       () => undefined,
     );
-  }, [hayNuevos, queryClient]);
+  }, [hayNuevos, isFetching, queryClient]);
 
   if (logros.isPending)
     return (
