@@ -66,7 +66,7 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
     (o.xpExtra === undefined || typeof o.xpExtra === 'number') &&
     typeof o.leveledUp === 'boolean' &&
     (o.logros === undefined || Array.isArray(o.logros)) &&
-    precioSchema.nullish().safeParse(o.precio).success &&
+    (o.precio == null || precioSchema.safeParse(o.precio).success) &&
     (o.puntos === undefined || typeof o.puntos === 'number')
     ? (o as unknown as ResultadoReciente)
     : null;

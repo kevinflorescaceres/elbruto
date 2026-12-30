@@ -26,6 +26,16 @@ export default tseslint.config(
     files: ['scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  {
+    // Lo que baja el jugador: el paquete entero pesa 15 KB mas en cada pagina.
+    files: ['apps/web/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'zod', message: "Aqui, 'zod/mini' (en el servidor vale el entero)." }] },
+      ],
+    },
+  },
   // El motor debe ser determinista y sin dependencias (PLAN.md §2 y §12).
   {
     // Los tests navegan respuestas JSON sueltas; tiparlas no aporta nada.

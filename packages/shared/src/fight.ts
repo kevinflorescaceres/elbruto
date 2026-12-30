@@ -6,7 +6,8 @@
  * esquema encima y `assertSameShape` hace fallar `pnpm typecheck` si los dos
  * se desincronizan.
  */
-import { z } from 'zod';
+import { z } from 'zod/mini';
+import { entero, noNegativo, positivo } from './enteros.js';
 import {
   RANGOS_APARIENCIA,
   type AparienciaElegida,
@@ -17,19 +18,19 @@ import {
   type Side,
 } from '@camorra/engine';
 
-const id = z.string().min(1);
+const id = z.string().check(z.minLength(1));
 const sideSchema = z.enum(['A', 'B']);
 
 export const fightEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('start'), seed: z.number().int() }),
+  z.object({ type: z.literal('start'), seed: entero }),
   z.object({
     type: z.literal('spawn'),
     id,
     name: z.string(),
     side: sideSchema,
     isPet: z.boolean(),
-    hp: z.number().int().nonnegative(),
-    maxHp: z.number().int().positive(),
+    hp: noNegativo,
+    maxHp: positivo,
     weapon: z.string(),
   }),
   z.object({ type: z.literal('turn'), id }),
@@ -42,14 +43,14 @@ export const fightEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('damage'),
     id,
-    amount: z.number().int().positive(),
-    hp: z.number().int().nonnegative(),
+    amount: positivo,
+    hp: noNegativo,
   }),
   z.object({
     type: z.literal('heal'),
     id,
-    amount: z.number().int().positive(),
-    hp: z.number().int().nonnegative(),
+    amount: positivo,
+    hp: noNegativo,
   }),
   z.object({ type: z.literal('drawWeapon'), id, weapon: z.string() }),
   z.object({ type: z.literal('throwWeapon'), id, target: id, weapon: z.string() }),
@@ -62,29 +63,29 @@ export const fightEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('skill'), id, skill: z.string() }),
   z.object({ type: z.literal('death'), id }),
-  z.object({ type: z.literal('end'), winner: sideSchema, turns: z.number().int().positive() }),
+  z.object({ type: z.literal('end'), winner: sideSchema, turns: positivo }),
 ]);
 
 export const appearanceSchema = z.object({
-  body: z.number().int().nonnegative(),
-  head: z.number().int().nonnegative(),
-  hair: z.number().int().nonnegative(),
-  skinColor: z.number().int().nonnegative(),
-  hairColor: z.number().int().nonnegative(),
-  clothColor: z.number().int().nonnegative(),
+  body: noNegativo,
+  head: noNegativo,
+  hair: noNegativo,
+  skinColor: noNegativo,
+  hairColor: noNegativo,
+  clothColor: noNegativo,
   // Opcionales: los peleones creados antes no los tienen guardados y el arte
   // los deriva del slug (ARTE-Y-TOKENS.md §1.3).
-  clothColor2: z.number().int().nonnegative().optional(),
-  brow: z.number().int().nonnegative().optional(),
-  mouth: z.number().int().nonnegative().optional(),
-  beard: z.number().int().nonnegative().optional(),
-  mark: z.number().int().nonnegative().optional(),
-  outfit: z.number().int().nonnegative().optional(),
-  gender: z.enum(['male', 'female']).optional(),
+  clothColor2: z.optional(noNegativo),
+  brow: z.optional(noNegativo),
+  mouth: z.optional(noNegativo),
+  beard: z.optional(noNegativo),
+  mark: z.optional(noNegativo),
+  outfit: z.optional(noNegativo),
+  gender: z.optional(z.enum(['male', 'female'])),
 });
 
 const hasta = (campo: keyof AparienciaElegida) =>
-  z.number().int().min(0).max(RANGOS_APARIENCIA[campo]);
+  z.int().check(z.gte(0), z.lte(RANGOS_APARIENCIA[campo]));
 
 /** La que elige el jugador: entera y solo con lo que el arte sabe dibujar. El sexo va aparte. */
 export const aparienciaElegidaSchema = z.object({
@@ -100,41 +101,41 @@ export const aparienciaElegidaSchema = z.object({
   beard: hasta('beard'),
   mark: hasta('mark'),
   outfit: hasta('outfit'),
-}) satisfies z.ZodType<AparienciaElegida>;
+}) satisfies z.ZodMiniType<AparienciaElegida>;
 
 /** Lo que el dueno decide sobre sus armas. Con valores por defecto: lo guardado sigue valiendo si crece. */
 export const manejoSchema = z.object({
-  enCasa: z.array(z.string().max(40)).max(100).default([]),
+  enCasa: z._default(z.array(z.string().check(z.maxLength(40))).check(z.maxLength(100)), []),
   // Sin elegir, el motor pone los suyos (`MANEJO_INICIAL`): al azar, a veces y sin punos.
   /** 'mejor', 'azar', 'punos' o el id de un arma. */
-  partida: z.string().max(40).optional(),
-  rotacion: z.enum(['nunca', 'aveces', 'mucho']).optional(),
-  punos: z.boolean().optional(),
+  partida: z.optional(z.string().check(z.maxLength(40))),
+  rotacion: z.optional(z.enum(['nunca', 'aveces', 'mucho'])),
+  punos: z.optional(z.boolean()),
   /** Las mañas apagadas. Sin el campo, van prendidas las primeras que caben. */
-  apagadas: z.array(z.string().max(40)).max(100).optional(),
+  apagadas: z.optional(z.array(z.string().check(z.maxLength(40))).check(z.maxLength(100))),
 });
 
 export const bruteSchema = z.object({
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
-  xp: z.number().int().nonnegative(),
-  endurance: z.number().int(),
-  strength: z.number().int(),
-  agility: z.number().int(),
-  speed: z.number().int(),
+  level: positivo,
+  xp: noNegativo,
+  endurance: entero,
+  strength: entero,
+  agility: entero,
+  speed: entero,
   weapons: z.array(z.string()),
   skills: z.array(z.string()),
   pets: z.array(z.string()),
   appearance: appearanceSchema,
-  manejo: manejoSchema.optional(),
+  manejo: z.optional(manejoSchema),
 });
 
 export const fightResultSchema = z.object({
-  engineVersion: z.number().int().positive(),
-  seed: z.number().int(),
+  engineVersion: positivo,
+  seed: entero,
   winner: sideSchema,
-  turns: z.number().int().positive(),
+  turns: positivo,
   log: z.array(fightEventSchema),
 });
 

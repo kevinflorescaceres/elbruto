@@ -40,11 +40,11 @@ const kb = (fichero) => {
 };
 
 const ENTRADA = 'index.html';
-/** Tope en KB: lo que pesaba el 2026-12-26 y un 5 % de aire. */
+/** Tope en KB: lo que pesaba el 2026-12-30 y un 5 % de aire. */
 const PAGINAS = [
-  ['Portada', [ENTRADA], 185],
-  ['Ficha', [ENTRADA, 'src/pages/Brute.tsx'], 199],
-  ['Pelea', [ENTRADA, 'src/pages/Fight.tsx', 'src/FightPlayer.tsx'], 371],
+  ['Portada', [ENTRADA], 179],
+  ['Ficha', [ENTRADA, 'src/pages/Brute.tsx'], 193],
+  ['Pelea', [ENTRADA, 'src/pages/Fight.tsx', 'src/FightPlayer.tsx'], 367],
 ];
 
 let pasados = 0;

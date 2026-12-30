@@ -1,5 +1,6 @@
 /** DTOs de la API (PLAN.md §8). Se validan en los dos lados de la red. */
-import { z } from 'zod';
+import { z } from 'zod/mini';
+import { entero, noNegativo, positivo } from './enteros.js';
 import type { LevelUpOption } from '@camorra/engine';
 import { aparienciaElegidaSchema, appearanceSchema, fightEventSchema } from './fight.js';
 
@@ -15,16 +16,16 @@ export const NAME_PATTERN = new RegExp(`^[\\p{L}\\p{N} _-]{${NAME_MIN},${NAME_MA
 
 export const NAME_HINT = `El nombre debe tener de ${NAME_MIN} a ${NAME_MAX} letras, números, guiones o espacios`;
 
-export const nameSchema = z
-  .string()
-  .trim()
-  .refine((v) => NAME_PATTERN.test(v), NAME_HINT);
+export const nameSchema = z.string().check(
+  z.trim(),
+  z.refine((v) => NAME_PATTERN.test(v), NAME_HINT),
+);
 
 export const statsSchema = z.object({
-  endurance: z.number().int(),
-  strength: z.number().int(),
-  agility: z.number().int(),
-  speed: z.number().int(),
+  endurance: entero,
+  strength: entero,
+  agility: entero,
+  speed: entero,
 });
 
 /** Una estadistica: a cual van los puntos de un arma. */
@@ -33,13 +34,13 @@ export const statSchema = z.enum(['endurance', 'strength', 'agility', 'speed']);
 export const rachaContraSchema = z.object({
   name: z.string(),
   slug: z.string(),
-  racha: z.number().int(),
+  racha: entero,
 });
 /** Rachas con detalle: solo en la ficha de un peleon que no es bot. */
 export const detalleRachasSchema = z.object({
-  mejorRacha: z.number().int().nonnegative(),
-  matagigantes: z.number().int().nonnegative(),
-  mejorMatagigantes: z.number().int().nonnegative(),
+  mejorRacha: noNegativo,
+  matagigantes: noNegativo,
+  mejorMatagigantes: noNegativo,
   /** A quienes les gana seguido, de mayor a menor racha. */
   domina: z.array(rachaContraSchema),
   /** Quienes le ganan seguido, de la peor racha a la menos mala. */
@@ -53,58 +54,60 @@ export const cintaSchema = z.enum(['oro', 'plata', 'bronce']);
 export const precioSchema = z.enum(['primero', 'podio', 'ayer']);
 
 /** Ficha publica de un luchador. */
-export const bruteProfileSchema = statsSchema.extend({
+export const bruteProfileSchema = z.extend(statsSchema, {
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
-  xp: z.number().int().nonnegative(),
-  xpToNextLevel: z.number().int().positive(),
-  maxHp: z.number().int().positive(),
+  level: positivo,
+  xp: noNegativo,
+  xpToNextLevel: positivo,
+  maxHp: positivo,
   weapons: z.array(z.string()),
   skills: z.array(z.string()),
   pets: z.array(z.string()),
   appearance: appearanceSchema,
-  wins: z.number().int().nonnegative(),
-  losses: z.number().int().nonnegative(),
+  wins: noNegativo,
+  losses: noNegativo,
   isBot: z.boolean(),
-  fightsLeftToday: z.number().int().nonnegative(),
+  fightsLeftToday: noNegativo,
   pendingLevelUp: z.boolean(),
   /** Lo que le espera es elegir que manas se quedan (las tenia de antes del motor 9). */
-  pendingManas: z.boolean().default(false),
+  pendingManas: z._default(z.boolean(), false),
   /** Puntos de las armas que tenia de antes del motor 9, sin repartir. No le impiden pelear. */
-  puntosPorRepartir: z.number().int().nonnegative().default(0),
+  puntosPorRepartir: z._default(noNegativo, 0),
   /** Le queda su unico cambio de aspecto. Lo gasta tambien quien elige el aspecto al crear. */
-  cambioAspecto: z.boolean().default(false),
+  cambioAspecto: z._default(z.boolean(), false),
   /**
    * Retirado: siempre false. Se manda porque las pestañas abiertas con la version anterior lo
    * exigen; quitarlo un despliegue despues del 2026-12.
    */
-  pendingOutfit: z.boolean().default(false),
+  pendingOutfit: z._default(z.boolean(), false),
   /** Cuando vuelven las peleas. ISO, para que el cliente cuente hacia atras. */
   nextResetAt: z.string(),
   /** Puesto en el ranking. Nulo si no se ha calculado para esta respuesta. */
-  rank: z.number().int().positive().nullable(),
+  rank: z.nullable(positivo),
   /** Victorias (+) o derrotas (-) seguidas. Nulo en los bots. */
-  racha: z.number().int().nullable(),
+  racha: z.nullable(entero),
   /** Detalle de rachas; solo lo llena GET /api/brutes/:slug, y no para bots. */
-  rachas: detalleRachasSchema.nullable(),
+  rachas: z.nullable(detalleRachasSchema),
   /** Nula si no lleva, o si no se ha calculado para esta respuesta. */
-  cinta: cintaSchema.nullable().default(null),
+  cinta: z._default(z.nullable(cintaSchema), null),
   /** Cuantas veces le gano al que iba primero; solo en GET /api/brutes/:slug. */
-  vecesPrimero: z.number().int().nonnegative().default(0),
+  vecesPrimero: z._default(noNegativo, 0),
   /** Cuantas veces ha quedado en cada puesto; solo en GET /api/brutes/:slug, y no para bots. */
-  podios: z
-    .object({
-      oro: z.number().int().nonnegative(),
-      plata: z.number().int().nonnegative(),
-      bronce: z.number().int().nonnegative(),
-    })
-    .nullable()
-    .default(null),
+  podios: z._default(
+    z.nullable(
+      z.object({
+        oro: noNegativo,
+        plata: noNegativo,
+        bronce: noNegativo,
+      }),
+    ),
+    null,
+  ),
   /** Cuantos ha reclutado. Cada uno le da una pelea diaria mas. */
-  pupils: z.number().int().nonnegative(),
+  pupils: noNegativo,
   /** Quien lo recluto a el, si alguien lo hizo. */
-  master: z.object({ name: z.string(), slug: z.string() }).nullable(),
+  master: z.nullable(z.object({ name: z.string(), slug: z.string() })),
 });
 
 export const levelUpOptionSchema = z.discriminatedUnion('type', [
@@ -113,7 +116,7 @@ export const levelUpOptionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pet'), id: z.string() }),
   z.object({
     type: z.literal('stat'),
-    gains: z.partialRecord(z.enum(['endurance', 'strength', 'agility', 'speed']), z.number().int()),
+    gains: z.partialRecord(z.enum(['endurance', 'strength', 'agility', 'speed']), entero),
   }),
 ]);
 
@@ -126,30 +129,37 @@ export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
 /** Normalizado: sin espacios y en minusculas, para que el mismo correo sea la misma cuenta. */
-export const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .pipe(z.email('Ese correo no es válido').max(254, 'Ese correo es demasiado largo'));
+export const emailSchema = z.pipe(
+  z.string().check(z.trim(), z.toLowerCase()),
+  z.email('Ese correo no es válido').check(z.maxLength(254, 'Ese correo es demasiado largo')),
+);
 
 export const passwordSchema = z
   .string()
-  .min(PASSWORD_MIN, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`)
-  .max(PASSWORD_MAX, `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`);
+  .check(
+    z.minLength(
+      PASSWORD_MIN,
+      `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`,
+    ),
+    z.maxLength(
+      PASSWORD_MAX,
+      `La contraseña debe tener de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres`,
+    ),
+  );
 
 export const registerBody = z.object({ email: emailSchema, password: passwordSchema });
 /**
  * Los peleones sin cuenta de este navegador se van con la cuenta solo si se pide:
  * quien entra con el enlace o la clave de otro no debe regalarle los suyos.
  */
-const adoptar = z.boolean().optional();
+const adoptar = z.optional(z.boolean());
 export const loginBody = z.object({
   email: emailSchema,
-  password: z.string().min(1).max(PASSWORD_MAX),
+  password: z.string().check(z.minLength(1), z.maxLength(PASSWORD_MAX)),
   adoptar,
 });
 export const loginLinkBody = z.object({ email: emailSchema });
-export const useLoginLinkBody = z.object({ token: z.string().min(1), adoptar });
+export const useLoginLinkBody = z.object({ token: z.string().check(z.minLength(1)), adoptar });
 /** GET /api/account/link/:token: a que cuenta lleva el enlace, antes de gastarlo. */
 export const loginLinkPreview = z.object({
   email: z.string(),
@@ -161,7 +171,7 @@ export const loginLinkPreview = z.object({
 export const passwordBody = z.object({
   password: passwordSchema,
   /** La actual. Sobra solo recien entrado con un enlace del correo. */
-  actual: z.string().max(PASSWORD_MAX).optional(),
+  actual: z.optional(z.string().check(z.maxLength(PASSWORD_MAX))),
 });
 export const accountSchema = z.object({
   email: z.string(),
@@ -173,11 +183,11 @@ export const accountSchema = z.object({
 export const meSchema = z.object({
   brutes: z.array(bruteProfileSchema),
   /** Nulo si este navegador no ha entrado con una cuenta. */
-  account: accountSchema.nullable(),
+  account: z.nullable(accountSchema),
   /** Dias seguidos peleando: la racha viva, la mejor y si hoy ya cuenta. */
   dias: z.object({
-    seguidos: z.number().int().nonnegative(),
-    mejor: z.number().int().nonnegative(),
+    seguidos: noNegativo,
+    mejor: noNegativo,
     jugoHoy: z.boolean(),
   }),
 });
@@ -191,9 +201,9 @@ export const createBruteBody = z.object({
   name: nameSchema,
   gender: z.enum(['male', 'female'], { error: 'Elige si es hombre o mujer.' }),
   /** Sin ella, la cara sale del nombre y le queda el cambio de aspecto. */
-  appearance: aparienciaElegidaSchema.optional(),
+  appearance: z.optional(aparienciaElegidaSchema),
   /** Quien lo recluta, si viene de un enlace de invitacion. */
-  masterSlug: z.string().min(1).optional(),
+  masterSlug: z.optional(z.string().check(z.minLength(1))),
 });
 export const createBruteResponse = z.object({
   brute: bruteProfileSchema,
@@ -212,14 +222,14 @@ export const claimPreviewResponse = z.object({
 });
 
 // --- POST /api/claim ---
-export const claimBody = z.object({ token: z.string().min(1) });
+export const claimBody = z.object({ token: z.string().check(z.minLength(1)) });
 export const claimResponse = z.object({
   brute: bruteProfileSchema,
   /**
    * El enlace cambia al reclamar (el viejo deja de valer) y este es el nuevo, que
    * se ensena una sola vez. Nulo si el peleon ya era de este navegador.
    */
-  claimUrl: z.string().nullable(),
+  claimUrl: z.nullable(z.string()),
 });
 
 // --- GET /api/logros, POST /api/logros/vistos ---
@@ -239,17 +249,17 @@ export const logroIdSchema = z.enum([
 ]);
 export const logroNuevoSchema = z.object({
   logro: logroIdSchema,
-  nivel: z.number().int().positive(),
+  nivel: positivo,
 });
 /** Los de este guardian, siempre todos. Privados: no se sirven de nadie mas. */
 export const logrosSchema = z.object({
   logros: z.array(
     z.object({
       id: logroIdSchema,
-      progreso: z.number().int().nonnegative(),
+      progreso: noNegativo,
       ganados: z.array(
         z.object({
-          nivel: z.number().int().positive(),
+          nivel: positivo,
           dia: z.iso.date(),
           /** Lo gano antes de `dia`, sin saber cuando. */
           antesDe: z.boolean(),
@@ -265,8 +275,8 @@ export type Logros = z.infer<typeof logrosSchema>;
 
 // --- GET /api/reclutas ---
 /** Uno que entro con el enlace de un peleon tuyo. */
-export const reclutaSchema = bruteProfileSchema
-  .pick({
+export const reclutaSchema = z.extend(
+  z.pick(bruteProfileSchema, {
     name: true,
     slug: true,
     level: true,
@@ -274,8 +284,9 @@ export const reclutaSchema = bruteProfileSchema
     losses: true,
     weapons: true,
     appearance: true,
-  })
-  .extend({ master: z.object({ name: z.string(), slug: z.string() }) });
+  }),
+  { master: z.object({ name: z.string(), slug: z.string() }) },
+);
 /** Los reclutas de todos los peleones de este guardian; el ultimo en llegar, primero. */
 export const reclutasSchema = z.object({ reclutas: z.array(reclutaSchema) });
 export type Recluta = z.infer<typeof reclutaSchema>;
@@ -285,17 +296,17 @@ export type Reclutas = z.infer<typeof reclutasSchema>;
 export const fightSummarySchema = z.object({
   id: z.string(),
   createdAt: z.string(),
-  opponent: z.object({ name: z.string(), slug: z.string(), level: z.number().int() }),
+  opponent: z.object({ name: z.string(), slug: z.string(), level: entero }),
   won: z.boolean(),
   /** Si este peleon fue el que ataco (lado A) o el que defendio. */
   atacaste: z.boolean(),
   /** La racha de victorias que este peleon traia y esta derrota le cortó. */
-  rachaCortada: z.number().int().positive().nullable(),
+  rachaCortada: z.nullable(positivo),
 });
 export type FightSummary = z.infer<typeof fightSummarySchema>;
 export const fightListSchema = z.object({
   fights: z.array(fightSummarySchema),
-  nextCursor: z.string().nullable(),
+  nextCursor: z.nullable(z.string()),
 });
 
 // --- GET /api/avisos/peleas ---
@@ -305,8 +316,8 @@ export const fightListSchema = z.object({
  * descartadas con «Ya lo vi» no salen nunca.
  */
 export const avisoPeleasQuery = z.object({
-  hoy: z.literal('1').optional(),
-  desde: z.iso.datetime().optional(),
+  hoy: z.optional(z.literal('1')),
+  desde: z.optional(z.iso.datetime()),
 });
 /** Una pelea 1v1 que otro jugador empezo contra uno de mis peleones. */
 export const peleaRecibidaSchema = z.object({
@@ -316,7 +327,7 @@ export const peleaRecibidaSchema = z.object({
   rival: z.object({
     name: z.string(),
     slug: z.string(),
-    level: z.number().int(),
+    level: entero,
     appearance: appearanceSchema,
   }),
   gane: z.boolean(),
@@ -327,21 +338,21 @@ export const peleaRecibidaSchema = z.object({
   /** El mio ya le gano hoy atacandole: otra victoria no le suma en la competencia. */
   vencidoHoy: z.boolean(),
   /** La racha de victorias que el defensor traia y esta derrota le cortó. */
-  rachaCortada: z.number().int().positive().nullable(),
+  rachaCortada: z.nullable(positivo),
 });
 export const avisoPeleasSchema = z.object({
   /** Las mas recientes primero, como mucho AVISO_MAX. */
   peleas: z.array(peleaRecibidaSchema),
   /** Todas las que hay sin ver. */
-  total: z.number().int().nonnegative(),
+  total: noNegativo,
   /** createdAt de la mas reciente: se devuelve tal cual al marcarlas vistas. */
-  hasta: z.string().nullable(),
+  hasta: z.nullable(z.string()),
 });
 
 // --- GET /api/aviso ---
 /** Lo que se dice a todos ahora mismo; nulo si no hay nada que decir. */
 export const avisoGeneralSchema = z.object({
-  aviso: z.object({ id: z.string(), texto: z.string() }).nullable(),
+  aviso: z.nullable(z.object({ id: z.string(), texto: z.string() })),
 });
 
 // --- POST /api/avisos/peleas/vistas y /descartadas ---
@@ -361,11 +372,11 @@ export const avisoCompetenciaSchema = z.object({
       slug: z.string(),
       appearance: appearanceSchema,
       tramo: z.enum(['bajo', 'alto']),
-      puesto: z.number().int().positive().nullable(),
-      ganadas: z.number().int().nonnegative(),
-      perdidas: z.number().int().nonnegative(),
+      puesto: z.nullable(positivo),
+      ganadas: noNegativo,
+      perdidas: noNegativo,
       /** Nulo en los dias de antes de los puntos. */
-      puntos: z.number().int().nonnegative().nullable().default(null),
+      puntos: z._default(z.nullable(noNegativo), null),
     }),
   ),
   /** Podios sin descartar que no salen arriba, del mas reciente al mas antiguo. */
@@ -374,7 +385,7 @@ export const avisoCompetenciaSchema = z.object({
       dia: z.iso.date(),
       name: z.string(),
       slug: z.string(),
-      puesto: z.number().int().positive(),
+      puesto: positivo,
     }),
   ),
 });
@@ -384,15 +395,15 @@ export const competenciaVistaBody = z.object({ dia: z.iso.date() });
 
 // --- GET /api/brutes/:slug/opponents ---
 /** Un rival de la arena: su ficha y lo que hace falta para decidir si conviene. */
-export const rivalArenaSchema = bruteProfileSchema.extend({
+export const rivalArenaSchema = z.extend(bruteProfileSchema, {
   /** Puesto en la tabla del dia. Nulo si es bot o no ha peleado hoy. */
-  puestoHoy: z.number().int().positive().nullable(),
+  puestoHoy: z.nullable(positivo),
   /** Tu racha contra el: positiva si le vienes ganando, negativa si te gana. Nula sin historial. */
-  rachaContigo: z.number().int().nullable(),
+  rachaContigo: z.nullable(entero),
   /** Ya le ganaste hoy: ganarle otra vez no suma en la competencia. */
   vencidoHoy: z.boolean(),
   /** Nulo tambien si a ti ya no te suma: le ganaste hoy o no te quedan ataques que cuenten. */
-  precio: precioSchema.nullable().default(null),
+  precio: z._default(z.nullable(precioSchema), null),
 });
 export const opponentsSchema = z.object({ opponents: z.array(rivalArenaSchema) });
 /** Rivales por tanda en la arena, contando el hueco del gigante. */
@@ -408,64 +419,68 @@ export const EXCLUIR_MAX = 120;
 export const BUSCAR_MAX = 40;
 const soloSchema = z.enum(['bots', 'gigantes']);
 export type SoloRivales = z.infer<typeof soloSchema>;
-const excluirSchema = z
-  .string()
-  .optional()
-  .transform((s) => (s === undefined ? [] : s.split(',').filter((x) => x !== '')))
-  .pipe(z.array(z.string()).max(EXCLUIR_MAX));
+const excluirSchema = z.pipe(
+  z.pipe(
+    z.optional(z.string()),
+    z.transform((s) => (s === undefined ? [] : s.split(',').filter((x) => x !== ''))),
+  ),
+  z.array(z.string()).check(z.maxLength(EXCLUIR_MAX)),
+);
 export const opponentsQuery = z.object({
-  solo: soloSchema.optional(),
+  solo: z.optional(soloSchema),
   excluir: excluirSchema,
-  buscar: z.string().trim().min(1).max(BUSCAR_MAX).optional(),
+  buscar: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(BUSCAR_MAX))),
 });
 
 // --- POST /api/brutes/:slug/fights ---
-export const startFightBody = z.object({ opponentSlug: z.string().min(1) });
+export const startFightBody = z.object({ opponentSlug: z.string().check(z.minLength(1)) });
 export const startFightResponse = z.object({
   fightId: z.string(),
   won: z.boolean(),
-  xpGained: z.number().int().nonnegative(),
+  xpGained: noNegativo,
   /** Lo que, dentro de `xpGained`, se debe a que era la gratis contra el rival del dia. */
-  xpExtra: z.number().int().nonnegative().default(0),
+  xpExtra: z._default(noNegativo, 0),
   /** Lo que suma en la competencia de hoy: 0 si ya no le cuenta. */
-  puntos: z.number().int().nonnegative().default(0),
+  puntos: z._default(noNegativo, 0),
   /** El del rival al empezar, se gane o se pierda. */
-  precio: precioSchema.nullable().default(null),
+  precio: z._default(z.nullable(precioSchema), null),
   leveledUp: z.boolean(),
   /** Los niveles de logros que quien ataca acaba de ganar con esta pelea. */
-  logros: z.array(logroNuevoSchema).default([]),
+  logros: z._default(z.array(logroNuevoSchema), []),
 });
 
 // --- GET|POST /api/brutes/:slug/level-up ---
 export const levelUpSchema = z.object({
-  level: z.number().int().positive(),
+  level: positivo,
   options: z.tuple([levelUpOptionSchema, levelUpOptionSchema]),
   /** A nivel 5, las dos armas entre las que elige ademas de la mejora; si no, vacio. */
-  armas: z.array(z.string()).max(2),
+  armas: z.array(z.string()).check(z.maxLength(2)),
   /** El arma que recibio por sorpresa al llegar a este nivel. Ya la lleva, sin sus puntos. */
-  recibida: z.string().nullable(),
+  recibida: z.nullable(z.string()),
 });
 /** En vez de la mejora: antes tiene que elegir que manas se quedan. */
 export const pendienteSchema = z.union([z.object({ dejarManas: z.literal(true) }), levelUpSchema]);
 const indice = z.union([z.literal(0), z.literal(1)]);
 export const levelUpBody = z.object({
   choiceIndex: indice,
-  armaIndex: indice.optional(),
+  armaIndex: z.optional(indice),
   /** Lo que sube el arma recibida o elegida aparte de la mejora (niveles 3 y 5). */
-  puntoArma: statSchema.optional(),
+  puntoArma: z.optional(statSchema),
   /** Lo que sube la mejora, si es un arma. */
-  puntoMejora: statSchema.optional(),
+  puntoMejora: z.optional(statSchema),
 });
 export type LevelUpBody = z.infer<typeof levelUpBody>;
 export const levelUpResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/manas ---
 /** Las manas que se quedan. Las demas se cambian por puntos. */
-export const manasBody = z.object({ quedan: z.array(z.string().max(40)).max(10) });
+export const manasBody = z.object({
+  quedan: z.array(z.string().check(z.maxLength(40))).check(z.maxLength(10)),
+});
 export const manasResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/puntos ---
-const cuantos = z.number().int().min(0).max(100);
+const cuantos = z.int().check(z.gte(0), z.lte(100));
 /** Cuantos de sus `puntosPorRepartir` van a cada una. Van todos de una vez. */
 export const puntosBody = z.object({
   endurance: cuantos,
@@ -478,7 +493,9 @@ export const puntosResponse = z.object({ brute: bruteProfileSchema });
 
 // --- POST /api/brutes/:slug/appearance ---
 /** El cambio de aspecto, que es uno solo: va entero, con el sexo. */
-export const aspectoBody = aparienciaElegidaSchema.extend({ gender: z.enum(['male', 'female']) });
+export const aspectoBody = z.extend(aparienciaElegidaSchema, {
+  gender: z.enum(['male', 'female']),
+});
 export type AspectoBody = z.infer<typeof aspectoBody>;
 export const aspectoResponse = z.object({ brute: bruteProfileSchema });
 
@@ -486,18 +503,18 @@ export const aspectoResponse = z.object({ brute: bruteProfileSchema });
 export const fightReplaySchema = z.object({
   id: z.string(),
   createdAt: z.string(),
-  seed: z.number().int(),
-  engineVersion: z.number().int(),
+  seed: entero,
+  engineVersion: entero,
   winner: z.enum(['A', 'B']),
   snapshotA: bruteProfileSchema,
   snapshotB: bruteProfileSchema,
   /** Lo que valian las rachas justo antes de esta pelea. */
   rachas: z.object({
-    antesA: z.number().int(),
-    antesB: z.number().int(),
-    matagigantesAntesA: z.number().int(),
-    matagigantesAntesB: z.number().int(),
-    rivalAntesAB: z.number().int(),
+    antesA: entero,
+    antesB: entero,
+    matagigantesAntesA: entero,
+    matagigantesAntesB: entero,
+    rivalAntesAB: entero,
   }),
   botA: z.boolean(),
   botB: z.boolean(),
@@ -508,75 +525,75 @@ export const fightReplaySchema = z.object({
 export const rankingSchema = z.object({
   brutes: z.array(
     z.object({
-      rank: z.number().int().positive(),
+      rank: positivo,
       name: z.string(),
       slug: z.string(),
-      level: z.number().int().positive(),
-      wins: z.number().int().nonnegative(),
-      losses: z.number().int().nonnegative(),
+      level: positivo,
+      wins: noNegativo,
+      losses: noNegativo,
       /** Solo desde RACHA_VISIBLE victorias seguidas. */
-      racha: z.number().int().positive().nullable(),
+      racha: z.nullable(positivo),
       appearance: appearanceSchema,
     }),
   ),
-  total: z.number().int().nonnegative(),
+  total: noNegativo,
 });
 
 // --- GET /api/ranking/hoy ---
 /** Todas las peleas de hoy, atacando y defendiendo. No da premios: eso es la competencia. */
 const filaRankingHoySchema = z.object({
-  rank: z.number().int().positive(),
+  rank: positivo,
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
-  wins: z.number().int().positive(),
-  losses: z.number().int().nonnegative(),
+  level: positivo,
+  wins: positivo,
+  losses: noNegativo,
   appearance: appearanceSchema,
 });
 export const rankingHoySchema = z.object({
   brutes: z.array(filaRankingHoySchema),
   /** Los que han ganado alguna hoy. */
-  total: z.number().int().nonnegative(),
+  total: noNegativo,
   /** El mejor de quien pregunta, este o no entre los de arriba. */
-  mio: filaRankingHoySchema.nullable(),
+  mio: z.nullable(filaRankingHoySchema),
   cierraA: z.iso.datetime(),
 });
 
 // --- GET /api/ranking/buscados ---
 /** A quien atacan mas hoy: manda cuantos rivales distintos, no cuantas veces. */
 const filaBuscadoSchema = z.object({
-  rank: z.number().int().positive(),
+  rank: positivo,
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
+  level: positivo,
   /** Rivales distintos que lo han atacado hoy. */
-  rivales: z.number().int().positive(),
+  rivales: positivo,
   /** Como le fue defendiendose. */
-  wins: z.number().int().nonnegative(),
-  losses: z.number().int().nonnegative(),
+  wins: noNegativo,
+  losses: noNegativo,
   appearance: appearanceSchema,
 });
 export const buscadosSchema = z.object({
   brutes: z.array(filaBuscadoSchema),
-  total: z.number().int().nonnegative(),
-  mio: filaBuscadoSchema.nullable(),
+  total: noNegativo,
+  mio: z.nullable(filaBuscadoSchema),
   cierraA: z.iso.datetime(),
 });
 
 // --- GET /api/ranking/defensas ---
 /** Quien lleva mas defensas ganadas seguidas, desde RACHA_VISIBLE. No cierra. */
 const filaDefensasSchema = z.object({
-  rank: z.number().int().positive(),
+  rank: positivo,
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
-  defensas: z.number().int().positive(),
+  level: positivo,
+  defensas: positivo,
   appearance: appearanceSchema,
 });
 export const defensasSchema = z.object({
   brutes: z.array(filaDefensasSchema),
-  total: z.number().int().nonnegative(),
-  mio: filaDefensasSchema.nullable(),
+  total: noNegativo,
+  mio: z.nullable(filaDefensasSchema),
 });
 
 // --- GET /api/brutes/:slug/recomendadas ---
@@ -587,12 +604,12 @@ const recomendadaSchema = z.object({
   motivo: z.enum(['gratis', 'revancha', 'puesto']),
   rival: bruteProfileSchema,
   /** Su puesto en la tabla del dia, solo con el motivo `puesto`. Nulo si su precio es de ayer. */
-  puesto: z.number().int().positive().nullable(),
+  puesto: z.nullable(positivo),
   /** Como en la arena; lo puede llevar con cualquier motivo. */
-  precio: precioSchema.nullable().default(null),
+  precio: z._default(z.nullable(precioSchema), null),
 });
 export const recomendadasSchema = z.object({
-  recomendadas: z.array(recomendadaSchema).max(3),
+  recomendadas: z.array(recomendadaSchema).check(z.maxLength(3)),
   /** Los slugs de todos a los que ya vencio hoy: repetir no suma en la competencia. */
   vencidos: z.array(z.string()),
 });
@@ -600,19 +617,19 @@ export const recomendadasSchema = z.object({
 // --- GET /api/hoy ---
 /** Un peleon en la tabla del dia: victorias y derrotas solo de hoy. */
 const filaHoySchema = z.object({
-  rank: z.number().int().positive(),
+  rank: positivo,
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
-  wins: z.number().int().nonnegative(),
-  losses: z.number().int().nonnegative(),
+  level: positivo,
+  wins: noNegativo,
+  losses: noNegativo,
   appearance: appearanceSchema,
 });
 
 const ladoDestacadaSchema = z.object({
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
+  level: positivo,
 });
 
 export const destacadaSchema = z.object({
@@ -622,22 +639,22 @@ export const destacadaSchema = z.object({
   ganador: ladoDestacadaSchema,
   perdedor: ladoDestacadaSchema,
   /** La racha que se corto, solo en las de tipo racha. */
-  racha: z.number().int().positive().nullable(),
+  racha: z.nullable(positivo),
 });
 
 export const hoySchema = z.object({
   /** Los que mas han ganado hoy, solo con alguna victoria. */
   ranking: z.array(filaHoySchema),
   /** Peleones de jugadores (no bots) que han peleado hoy. */
-  participantes: z.number().int().nonnegative(),
+  participantes: noNegativo,
   /** Los peleones de quien pregunta que han peleado hoy, con su puesto. */
   mios: z.array(filaHoySchema),
   destacadas: z.array(destacadaSchema),
   /** El dia entero en numeros; los peleones van en `participantes`. */
   cifras: z.object({
-    peleas: z.number().int().nonnegative(),
-    batacazos: z.number().int().nonnegative(),
-    rachasCortadas: z.number().int().nonnegative(),
+    peleas: noNegativo,
+    batacazos: noNegativo,
+    rachasCortadas: noNegativo,
   }),
   /** Cuando se cierra el dia (y vuelven las peleas). */
   cierraA: z.iso.datetime(),
@@ -646,18 +663,18 @@ export const hoySchema = z.object({
 // --- GET /api/rankings: las tablas del dia, una por tramo de nivel ---
 export const filaTramoSchema = z.object({
   /** Nulo: sin victorias hoy, o ya salen por delante los que caben de su dueno. */
-  rank: z.number().int().positive().nullable(),
+  rank: z.nullable(positivo),
   name: z.string(),
   slug: z.string(),
-  level: z.number().int().positive(),
+  level: positivo,
   /** Solo atacando, y lo que cuenta para la tabla. */
-  wins: z.number().int().nonnegative(),
-  losses: z.number().int().nonnegative(),
-  puntos: z.number().int().nonnegative().default(0),
+  wins: noNegativo,
+  losses: noNegativo,
+  puntos: z._default(noNegativo, 0),
   /** Le gano hoy al que iba primero. */
-  bajoAlPrimero: z.boolean().default(false),
+  bajoAlPrimero: z._default(z.boolean(), false),
   appearance: appearanceSchema,
-  cinta: cintaSchema.nullable().default(null),
+  cinta: z._default(z.nullable(cintaSchema), null),
 });
 
 const tramoIdSchema = z.enum(['bajo', 'alto']);
@@ -666,26 +683,26 @@ export const rankingsSchema = z.object({
   tramos: z.array(
     z.object({
       id: tramoIdSchema,
-      desde: z.number().int().positive(),
-      hasta: z.number().int().positive().nullable(),
+      desde: positivo,
+      hasta: z.nullable(positivo),
       /** Los que han atacado hoy, tengan puesto o no. */
-      participantes: z.number().int().nonnegative(),
+      participantes: noNegativo,
       filas: z.array(filaTramoSchema),
       /** El primero de ayer. Nulo si no hubo, o si ya no existe. */
-      ganoAyer: z
-        .object({ name: z.string(), slug: z.string(), appearance: appearanceSchema })
-        .nullable()
-        .default(null),
+      ganoAyer: z._default(
+        z.nullable(z.object({ name: z.string(), slug: z.string(), appearance: appearanceSchema })),
+        null,
+      ),
     }),
   ),
   /** Todos los peleones de quien pregunta, tambien los que no han peleado. */
   mios: z.array(
-    filaTramoSchema.extend({
+    z.extend(filaTramoSchema, {
       tramo: tramoIdSchema,
       /** Puntos que faltan para el podio; 0 dentro, nulo si hoy ya no llega. */
-      faltan: z.number().int().nonnegative().nullable(),
+      faltan: z.nullable(noNegativo),
       /** Ataques que aun le cuentan para la tabla. */
-      quedan: z.number().int().nonnegative(),
+      quedan: noNegativo,
       /** Uno de ellos es la gratis, contra su rival del dia. */
       gratis: z.boolean(),
     }),
@@ -696,17 +713,19 @@ export const rankingsSchema = z.object({
 
 // --- POST /api/reports (PLAN.md §11) ---
 export const reportBody = z.object({
-  slug: z.string().min(1),
-  reason: z.string().trim().min(3).max(500),
+  slug: z.string().check(z.minLength(1)),
+  reason: z.string().check(z.trim(), z.minLength(3), z.maxLength(500)),
 });
 
 // --- POST /api/feedback: reportes de la beta ---
 export const feedbackBody = z.object({
   message: z
     .string()
-    .trim()
-    .min(5, 'Cuéntanos un poco más qué ha pasado')
-    .max(2000, 'El texto es demasiado largo: máximo 2000 caracteres'),
+    .check(
+      z.trim(),
+      z.minLength(5, 'Cuéntanos un poco más qué ha pasado'),
+      z.maxLength(2000, 'El texto es demasiado largo: máximo 2000 caracteres'),
+    ),
   /** La ruta donde estaba el jugador al reportar, para reproducirlo. */
   /**
    * Ruta de la web donde se pulso, nunca una URL entera: el aviso de ntfy la
@@ -714,12 +733,13 @@ export const feedbackBody = z.object({
    */
   page: z
     .string()
-    .max(300)
-    .regex(/^\/(?![/\\])/, 'La página debe ser una ruta de la web'),
+    .check(z.maxLength(300), z.regex(/^\/(?![/\\])/, 'La página debe ser una ruta de la web')),
   /** "390x844": la mitad de los fallos de maqueta son de un ancho concreto. */
-  viewport: z.string().max(20).optional(),
+  viewport: z.optional(z.string().check(z.maxLength(20))),
   /** Opcional: un correo o usuario para responderle. */
-  contact: z.string().trim().max(200, 'El contacto es demasiado largo').optional(),
+  contact: z.optional(
+    z.string().check(z.trim(), z.maxLength(200, 'El contacto es demasiado largo')),
+  ),
 });
 
 export const okResponse = z.object({ ok: z.literal(true) });
@@ -732,16 +752,16 @@ export const medidaPeleaBody = z.strictObject({
   entrada: z.enum(['enlace', 'dentro']),
   modo: z.enum(['1v1', '2v2']),
   /** Hasta que se pudo ver. */
-  listaMs: z.number().int().min(0).max(300_000),
-  fps: z.number().int().min(0).max(500),
+  listaMs: z.int().check(z.gte(0), z.lte(300_000)),
+  fps: z.int().check(z.gte(0), z.lte(500)),
   /** Fotogramas de mas de 50 ms. */
-  tirones: z.number().int().min(0).max(100_000),
+  tirones: z.int().check(z.gte(0), z.lte(100_000)),
   /** Lo que estuvo andando. */
-  segundos: z.number().int().min(0).max(3600),
+  segundos: z.int().check(z.gte(0), z.lte(3600)),
   /** Lo que bajo la resolucion el vigia de ritmo; 1, nada. */
-  rebaja: z.number().min(0).max(1),
-  densidad: z.number().min(0.1).max(10),
-  ancho: z.number().int().min(0).max(20_000),
+  rebaja: z.number().check(z.gte(0), z.lte(1)),
+  densidad: z.number().check(z.gte(0.1), z.lte(10)),
+  ancho: z.int().check(z.gte(0), z.lte(20_000)),
 });
 export type MedidaPelea = z.infer<typeof medidaPeleaBody>;
 
