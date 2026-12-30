@@ -4877,15 +4877,10 @@ details.novedad-categoria[open] summary {
   margin-inline: calc(var(--e-4) * -1);
   /* Con una tabla corta, sitio para ver la larga mientras entra. */
   min-height: 60dvh;
-  overflow: auto hidden;
+  overflow: hidden;
   overflow-anchor: none;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.deslizable::-webkit-scrollbar {
-  display: none;
+  /* De lado lo lleva Deslizable.tsx; hacia abajo y con dos dedos, el navegador. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .deslizable > section {
@@ -4893,8 +4888,6 @@ details.novedad-categoria[open] summary {
   box-sizing: border-box;
   min-width: 0;
   padding-inline: var(--e-4);
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 
 /* Se ve, pero no da alto: una lista de cincuenta dejaba la corta con un vacio debajo. */

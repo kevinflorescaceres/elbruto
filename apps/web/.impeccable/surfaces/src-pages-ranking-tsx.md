@@ -18,3 +18,4 @@ related_targets: []
 - **Cuántos hay:** al pie.
 - **Las otras tablas:** «Los más temidos» (`?ver=temidos`), por porcentaje de victorias, y «Nadie los baja» (`?ver=invictos`), por defensas ganadas seguidas, desde tres; atacar no la toca. En las dos hay que seguir activo. Se pasa de una a otra con el dedo o por las solapas (`Deslizable.tsx`).
 - **Estados:** vacío («Todavía no hay nadie. Sé el primero.»), error al cargar, nombres largos (hasta 20 caracteres) con puntos suspensivos.
+- **El gesto entre tablas** (2026-12-30) lo lleva `Deslizable.tsx` y no el `scroll-snap`: basta un empujón corto, la solapa cambia al soltar y se puede encadenar uno tras otro.

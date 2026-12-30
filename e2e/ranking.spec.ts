@@ -288,14 +288,14 @@ test.describe('en el móvil', () => {
     );
     // Los toques uno a uno: `synthesizeScrollGesture` no mueve nada en Chromium sin ventana.
     const cdp = await page.context().newCDPSession(page);
-    const deslizar = async (xDistance: number) => {
+    const deslizar = async (xDistance: number, pasos = 14) => {
       const punto = (x: number) => [{ x, y: 420 }];
       const desde = xDistance < 0 ? 330 : 60;
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punto(desde) });
-      for (let i = 1; i <= 14; i++) {
+      for (let i = 1; i <= pasos; i++) {
         await cdp.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
-          touchPoints: punto(desde + (xDistance * i) / 14),
+          touchPoints: punto(desde + (xDistance * i) / pasos),
         });
         await page.waitForTimeout(16);
       }
@@ -328,5 +328,11 @@ test.describe('en el móvil', () => {
     await page.getByRole('button', { name: 'Los más buscados' }).click();
     await expect(page.getByText('Busca 3', { exact: true })).toBeInViewport();
     await expect(page).toHaveURL(/\?ver=buscados$/);
+
+    // Un empujon corto basta, y el siguiente vale aunque la tabla aun este llegando.
+    await page.goto('/ranking');
+    await expect(page.locator('.jefe, .fila').first()).toBeVisible();
+    for (let n = 0; n < 3; n++) await deslizar(-75, 3);
+    await expect(page).toHaveURL(/\?ver=altos$/);
   });
 });
