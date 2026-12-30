@@ -9,9 +9,14 @@
  *   pnpm admin recalcular-rachas
  *   pnpm admin tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N]   (solo lee)
  *   pnpm admin medidas [AAAA-MM-DD]   (solo lee LOG_MEDIDAS)
+ *   pnpm admin avisar "<texto>" [--desde "AAAA-MM-DD HH:MM"] [--hasta "AAAA-MM-DD HH:MM"]
+ *   pnpm admin avisos
+ *   pnpm admin quitar-aviso <id>
  */
 import { readFile } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
 import { ENGINE_VERSION } from '@camorra/engine';
+import { enHoraDelJuego, instanteDe, publicarAviso, quitarAviso } from './avisoGeneral.js';
 import { botificar } from './botificar.js';
 import { prisma } from './db.js';
 import { resumirMedidas } from './medidas.js';
@@ -132,9 +137,52 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'avisar': {
+      // Estricto: una opcion mal escrita o un texto sin comillas no se publican a medias.
+      const { values, positionals } = parseArgs({
+        args,
+        allowPositionals: true,
+        options: { desde: { type: 'string' }, hasta: { type: 'string' } },
+      });
+      const [texto] = positionals;
+      if (texto === undefined || positionals.length !== 1)
+        throw new Error('uso: avisar "<texto>" [--desde "AAAA-MM-DD HH:MM"] [--hasta "..."]');
+      const aviso = await publicarAviso(texto, {
+        ...(values.desde !== undefined && { desde: instanteDe(values.desde) }),
+        ...(values.hasta !== undefined && { hasta: instanteDe(values.hasta) }),
+      });
+      console.log(
+        `aviso ${aviso.id}: de ${enHoraDelJuego(aviso.desde)} a ${enHoraDelJuego(aviso.hasta)}\n  ${aviso.texto}`,
+      );
+      break;
+    }
+
+    case 'avisos': {
+      const avisos = await prisma.aviso.findMany({ orderBy: { desde: 'desc' }, take: 20 });
+      const ahora = new Date();
+      tabla(
+        avisos.map((a) => ({
+          id: a.id,
+          estado: a.hasta <= ahora ? 'pasado' : a.desde > ahora ? 'programado' : 'puesto',
+          desde: enHoraDelJuego(a.desde),
+          hasta: enHoraDelJuego(a.hasta),
+          texto: t(a.texto),
+        })),
+      );
+      break;
+    }
+
+    case 'quitar-aviso': {
+      const [id] = args;
+      if (id === undefined) throw new Error('uso: quitar-aviso <id>');
+      await quitarAviso(id);
+      console.log(`quitado: ${id}`);
+      break;
+    }
+
     default:
       console.log(
-        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N] | medidas [AAAA-MM-DD]',
+        'comandos: list-reports | list-feedback | rename <slug> <nombre> | delete <slug> | botificar <slug>... | list [bots|jugadores] | recalcular-rachas | tasas-victoria [--motor N] [--desde AAAA-MM-DD] [--min N] | medidas [AAAA-MM-DD] | avisar "<texto>" [--desde "AAAA-MM-DD HH:MM"] [--hasta "..."] | avisos | quitar-aviso <id>',
       );
       process.exitCode = 1;
   }

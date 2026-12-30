@@ -8,6 +8,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { registerAccountRoutes } from './account.js';
+import { registerAvisoGeneral } from './avisoGeneral.js';
 import { registerAvisos } from './avisos.js';
 import { registerPush } from './push.js';
 import { registerDuos } from './duos.js';
@@ -223,6 +224,7 @@ export async function buildApp({
   registerRoutes(app, { createLimit });
   registerDuos(app, { duoLimit });
   registerOg(app, { ogLimit });
+  registerAvisoGeneral(app);
   registerAvisos(app);
   registerHoy(app);
   registerLogros(app);

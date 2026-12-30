@@ -338,6 +338,12 @@ export const avisoPeleasSchema = z.object({
   hasta: z.string().nullable(),
 });
 
+// --- GET /api/aviso ---
+/** Lo que se dice a todos ahora mismo; nulo si no hay nada que decir. */
+export const avisoGeneralSchema = z.object({
+  aviso: z.object({ id: z.string(), texto: z.string() }).nullable(),
+});
+
 // --- POST /api/avisos/peleas/vistas y /descartadas ---
 export const peleasVistasBody = z.object({ hasta: z.iso.datetime() });
 
@@ -747,6 +753,7 @@ export type FightList = z.infer<typeof fightListSchema>;
 export type RivalArena = z.infer<typeof rivalArenaSchema>;
 export type FightReplay = z.infer<typeof fightReplaySchema>;
 export type Me = z.infer<typeof meSchema>;
+export type AvisoGeneral = z.infer<typeof avisoGeneralSchema>;
 export type AvisoPeleas = z.infer<typeof avisoPeleasSchema>;
 export type AvisoCompetencia = z.infer<typeof avisoCompetenciaSchema>;
 export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;

@@ -7,6 +7,7 @@ import type { AparienciaElegida, Gender, ManejoArmas } from '@camorra/engine';
 import {
   type FeedbackBody,
   avisoCompetenciaSchema,
+  avisoGeneralSchema,
   avisoPeleasSchema,
   pushClaveResponse,
   pushSubscriptionBody,
@@ -49,6 +50,7 @@ import {
   startFightResponse,
   type SoloRivales,
 } from '@camorra/shared';
+import { apuntarRespuesta } from './mantenimiento.js';
 
 /** Lo que trae el HTML, ya validado: cada parte con su clave en la cache de React Query. */
 type Inicial = readonly [clave: readonly string[], datos: unknown];
@@ -66,6 +68,7 @@ export function datosDelHtml(): Inicial[] {
   bloque.remove();
   let datos: {
     me?: unknown;
+    aviso?: unknown;
     pelea?: { tipo?: unknown; id?: unknown; datos?: unknown };
     ficha?: { slug?: unknown; brute?: unknown; fights?: unknown };
   } | null;
@@ -77,6 +80,8 @@ export function datosDelHtml(): Inicial[] {
   const salen: Inicial[] = [];
   const me = meSchema.safeParse(datos?.me);
   if (me.success) salen.push([['me'], me.data]);
+  const aviso = avisoGeneralSchema.safeParse(datos?.aviso);
+  if (aviso.success) salen.push([['aviso'], aviso.data]);
 
   const { slug, brute, fights } = datos?.ficha ?? {};
   if (typeof slug === 'string') {
@@ -127,11 +132,14 @@ async function call<T extends z.ZodType>(
   } finally {
     if (reloj !== null) clearTimeout(reloj);
   }
+  apuntarRespuesta(response.status, body);
   if (!response.ok) {
     const message =
       typeof body === 'object' && body !== null && 'error' in body
         ? String(body.error)
-        : 'No se ha podido contactar con el servidor';
+        : response.status === 503
+          ? 'Estamos de mantenimiento. El juego vuelve en un rato.'
+          : 'No se ha podido contactar con el servidor';
     throw new ApiError(response.status, message);
   }
   return schema.parse(body);
@@ -149,6 +157,7 @@ export const AVISO_TIMEOUT_MS = 5000;
 
 export const api = {
   me: () => call(meSchema, '/me'),
+  aviso: () => call(avisoGeneralSchema, '/aviso'),
   ranking: () => call(rankingSchema, '/ranking'),
   rankingHoy: () => call(rankingHoySchema, '/ranking/hoy'),
   buscados: () => call(buscadosSchema, '/ranking/buscados'),

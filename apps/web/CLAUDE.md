@@ -17,6 +17,8 @@
 - **Explicar algo en una frase:** `PistaToque` (un sello, una cifra) o `Ayuda` (un «?»), de `PistaToque.tsx`: se abren al
   tocar, sin JS propio. Nunca dentro de un enlace, un `<label>` u otro botón. Varias reglas, en un modal; lo que frena o
   compromete al jugador, siempre a la vista.
+- **Mantenimiento:** un 503 sin JSON es la página de kamal-proxy, y `api.ts` lo apunta (`mantenimiento.ts`); los 503 de la
+  app llevan `error`. Una llamada que no pase por `call` no lo nota.
 - Estilos: un `styles.css` y ya. Sin framework de CSS.
 - **Diseño con `/impeccable`.** Su proyecto es `apps/web`: desde la raíz, pásale `--target` con un archivo de
   ahí (`impeccable context --target apps/web/src/pages/Fight.tsx`), o preguntará qué app usar. Lee el

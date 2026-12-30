@@ -15,7 +15,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   BrowserRouter,
   createRoutesFromElements,
-  Link,
   matchPath,
   matchRoutes,
   Route,
@@ -26,7 +25,6 @@ import {
 } from 'react-router';
 import { Pagina, Tapada, type ConFondo } from './ui.js';
 import { bajarPagina } from './trozos.js';
-import { NadieAqui } from './Escenario.js';
 import { Home } from './pages/Home.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 // Las letras se sirven desde aqui, sin pedirlas a Google: solo los cinco pesos que se
@@ -126,6 +124,10 @@ const DuoFightPage = paginaAparte(
   () => import('./pages/DuoFight.js'),
   (m) => m.DuoFightPage,
 );
+const NoEncontradaPage = paginaAparte(
+  () => import('./pages/NoEncontrada.js'),
+  (m) => m.NoEncontradaPage,
+);
 // Las opciones, tambien encima de cualquier pagina.
 const bajarOpciones = () => import('./pages/Opciones.js');
 const OpcionesEncima = lazy(async () => ({
@@ -178,19 +180,6 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
-function NotFound() {
-  return (
-    <Pagina>
-      <NadieAqui titulo="Por aquí no hay nada">
-        <p className="apagado">Esa dirección no lleva a ningún sitio.</p>
-        <Link to="/" className="boton">
-          Volver al principio
-        </Link>
-      </NadieAqui>
-    </Pagina>
-  );
-}
-
 const rutas = createRoutesFromElements(
   <>
     <Route path="/" element={<Home />} />
@@ -217,7 +206,7 @@ const rutas = createRoutesFromElements(
     <Route path="/legal" element={<LegalPage />} />
     {/* `/opciones` tampoco: es un modal encima de otra pagina (Rutas). */}
     {DevCombatePage !== null && <Route path="/dev/combate/:semilla" element={<DevCombatePage />} />}
-    <Route path="*" element={<NotFound />} />
+    <Route path="*" element={<NoEncontradaPage />} />
   </>,
 );
 

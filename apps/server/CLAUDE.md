@@ -15,6 +15,10 @@ variable no avisa, pero el reporte queda guardado. Leerlos: `pnpm admin list-fee
 los jugadores según el nivel del rival (de los snapshots de cada pelea), por grupos y por atacante. Solo lee
 (transacción READ ONLY). En producción: `kamal app exec --reuse "pnpm admin tasas-victoria --desde ..."`.
 
+**Aviso para todos:** `pnpm admin avisar "<texto>" [--desde "AAAA-MM-DD HH:MM"] [--hasta "..."]`, `avisos` y
+`quitar-aviso <id>` ponen y quitan la franja bajo la barra sin desplegar (`avisoGeneral.ts`; `avisos.ts` es otra cosa: las
+peleas recibidas). Sale uno a la vez, el que empezó más tarde.
+
 **Mejoras elegidas:** cada elección deja una línea JSON en `LOG_MEJORAS`, con su `tipo` (`mejora` al subir de nivel,
 `manas` que se quedan, `puntos` de armas repartidos o `aspecto` elegido, al crear o después) y cómo estaba el peleón. En producción: `kamal app exec --reuse "cat /logs/mejoras.jsonl"`. Está en un
 volumen que sobrevive a los despliegues, pero no entra en el backup.

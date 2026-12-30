@@ -72,6 +72,31 @@ kamal app version                    # lo que hay ahora: anotarlo para un rollba
 - Las migraciones corren solas al arrancar el contenedor (`prisma migrate deploy`): no hay paso aparte,
   pero una migración destructiva merece avisar.
 
+## Mantenimiento
+
+Un despliegue normal no corta el juego: esto es solo para cuando hay que pararlo (una migración que no
+convive con la versión anterior, tocar Postgres). Sale de la máquina: solo si Kevin lo pide.
+
+```bash
+kamal app maintenance --message "Volvemos a las 00:30."   # todo responde 503 con config/paginas-error/503.html
+kamal app live                                            # se reabre
+```
+
+- **Un `kamal deploy` en mantenimiento no reabre el juego**: sigue cerrado hasta `kamal app live` (comprobado con
+  kamal-proxy v0.10.5).
+- **`/api/health` contesta 200, vacío, aunque esté cerrado**: lo hace kamal-proxy. Para saber si está abierto, mira que
+  traiga `engineVersion`, o pide `/`.
+- La página viaja con cada despliegue: la que se ve es la de la versión que está puesta.
+- Quien ya tenía el juego abierto ve una franja, que se va sola al volver (`FranjaAviso.tsx`).
+
+Para avisar antes, sin desplegar (hora de Chile; sin `--hasta`, se va al acabar el día):
+
+```bash
+kamal app exec --reuse "pnpm admin avisar 'A medianoche paramos unos minutos.' --hasta '2026-12-31 00:30'"
+kamal app exec --reuse "pnpm admin avisos"
+kamal app exec --reuse "pnpm admin quitar-aviso <id>"
+```
+
 ## Durante
 
 `kamal deploy` en segundo plano (tarda ~5 min). Si falla con "permission denied" en

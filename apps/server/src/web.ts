@@ -9,7 +9,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
+import type { AvisoGeneral } from '@camorra/shared';
 import { meDeLaPeticion } from './account.js';
+import { avisoVigente } from './avisoGeneral.js';
 import { prisma } from './db.js';
 import { repeticionDuo } from './duos.js';
 import { fichaDe } from './ficha.js';
@@ -69,6 +71,8 @@ type FichaInicial = NonNullable<Awaited<ReturnType<typeof fichaDe>>>;
 interface DatosDePagina {
   pelea?: PeleaInicial | null;
   ficha?: FichaInicial | null;
+  /** Lo mismo que contesta `/api/aviso`; sin el, la web lo pide. */
+  aviso?: AvisoGeneral | null;
 }
 
 type Manifiesto = Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
@@ -276,11 +280,12 @@ async function metaFor(pathname: string): Promise<Meta> {
  * Va en un bloque JSON, que no se ejecuta (la CSP no deja scripts en linea), con `<`
  * escapado para que un nombre con `</script>` no lo cierre.
  */
-export function datosIniciales(me: unknown, { pelea, ficha }: DatosDePagina = {}): string {
+export function datosIniciales(me: unknown, { pelea, ficha, aviso }: DatosDePagina = {}): string {
   const json = JSON.stringify({
     me,
     ...(pelea == null ? {} : { pelea }),
     ...(ficha == null ? {} : { ficha }),
+    ...(aviso == null ? {} : { aviso }),
   }).replace(/</g, '\\u003c');
   return `<script type="application/json" id="datos-iniciales">${json}</script>`;
 }
@@ -373,8 +378,13 @@ export async function registerWeb(
           meDeLaPeticion(request),
           meta.found ? peleaDe(pathname) : null,
           meta.found ? fichaDeLaRuta(pathname) : null,
+          // Aparte: que falle el aviso no puede dejar la pagina sin lo suyo.
+          avisoVigente().catch((error: unknown) => {
+            request.log.warn({ err: error }, 'sin aviso en el HTML');
+            return null;
+          }),
         ]).then(
-          ([me, pelea, ficha]) => datosIniciales(me, { pelea, ficha }),
+          ([me, pelea, ficha, aviso]) => datosIniciales(me, { pelea, ficha, aviso }),
           (error: unknown) => {
             request.log.warn({ err: error }, 'sin datos iniciales en el HTML');
             return null;

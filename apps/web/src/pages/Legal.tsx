@@ -20,9 +20,9 @@ export function LegalPage() {
       </p>
       <p>
         Además, tu navegador guarda algunas cosas en su propio almacenamiento, sin enviárnoslas: tus
-        opciones, la última novedad que viste, si ya viste el aviso de «Opina» y los enlaces de
-        recuperación que todavía no has confirmado haber guardado. Se borran al borrar los datos de
-        este sitio en tu navegador.
+        opciones, la última novedad que viste, si ya viste el aviso de «Opina», el último aviso que
+        cerraste y los enlaces de recuperación que todavía no has confirmado haber guardado. Se
+        borran al borrar los datos de este sitio en tu navegador.
       </p>
       <p>
         La cuenta es opcional y sirve para jugar con tus peleones en otros dispositivos. Si la
