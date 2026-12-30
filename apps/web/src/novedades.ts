@@ -70,7 +70,7 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'nuevo',
             sujeto: 'Ganarle al podio',
             texto:
-              'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da.',
+              'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da, y al terminar, cuánto sumaste.',
           },
           {
             tipo: 'nuevo',

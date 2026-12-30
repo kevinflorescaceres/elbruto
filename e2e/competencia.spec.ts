@@ -217,9 +217,9 @@ test('ganarle a uno con precio se ve al elegirlo y al acabar', async ({ page, co
     .click();
   await arena.getByRole('button', { name: /^Pelear/ }).click();
   await page.getByRole('button', { name: 'Ir al final' }).click();
-  await expect(page.getByRole('dialog')).toContainText(
-    'Le ganaste al primero: +2 puntos en la competencia',
-  );
+  const final = page.getByRole('dialog');
+  await expect(final).toContainText('+5 en la competencia');
+  await expect(final).toContainText('+2 por el primero');
 });
 
 test('el precio no pisa la figura del rival en el telefono', async ({ page, context, browser }) => {

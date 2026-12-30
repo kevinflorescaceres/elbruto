@@ -24,7 +24,7 @@ import {
 } from '@camorra/shared';
 import { useBrute, useMe } from './hooks.js';
 import { Cara } from './Cara.js';
-import { peleonDeHoy, retosDelFinal, textoPuntos, textoQuedan } from './portada.js';
+import { peleonDeHoy, retosDelFinal, textoQuedan } from './portada.js';
 import { EsperaRecomendadas, Recomendadas, useRecomendadas } from './Recomendadas.js';
 import { Revancha, useCabeRevancha } from './Revancha.js';
 import { BuscarPelea } from './ui.js';
@@ -499,8 +499,11 @@ export function FinCombate({
     >
       {/* Lo ganado es lo que manda: la barra de experiencia y, si toca, el nivel nuevo. */}
       {progreso !== null && <MedidorFin progreso={progreso} extra={reciente?.xpExtra ?? 0} />}
-      {reciente?.won === true && reciente.precio != null && (
-        <p className="fin-linea fin-precio">{lineaPrecio(reciente.precio)}</p>
+      {reciente?.puntos !== undefined && reciente.puntos > 0 && (
+        <PuntosFin
+          puntos={reciente.puntos}
+          precio={reciente.won ? (reciente.precio ?? null) : null}
+        />
       )}
       {reciente?.puntos === 0 && nota === null && (
         <p className="fin-linea">Esta pelea no sumó puntos en la competencia</p>
@@ -612,12 +615,33 @@ const IrAMisPeleones = ({ principal }: { principal: boolean }) => (
   </Link>
 );
 
-/** Aparte de la experiencia: estos puntos son solo de la competencia. */
-function lineaPrecio(precio: Precio): string {
-  const mas = `+${textoPuntos(PUNTOS_PRECIO)} en la competencia`;
-  return precio === 'primero'
-    ? `Le ganaste al primero: ${mas}`
-    : `${mas} por ganarle a uno del podio`;
+/** Lo que sumo la pelea en la competencia, aparte de la experiencia. */
+function PuntosFin({ puntos, precio }: { puntos: number; precio: Precio | null }) {
+  return (
+    <p className="fin-puntos">
+      <strong>+{puntos} en la competencia</strong>{' '}
+      {precio !== null && (
+        <span className="fin-puntos-extra">
+          <PodioFin soloPrimero={precio === 'primero'} />+{PUNTOS_PRECIO} por el{' '}
+          {precio === 'primero' ? 'primero' : 'podio'}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** El cajon de la competencia en chico: en oro, el escalon de quien perdio. */
+function PodioFin({ soloPrimero }: { soloPrimero: boolean }) {
+  const lado = soloPrimero ? 'var(--papel-hondo)' : 'var(--oro)';
+  return (
+    <svg className="fin-podio" viewBox="0 0 48 36" aria-hidden="true" focusable="false">
+      <g stroke="var(--tinta)" strokeWidth="2.5" strokeLinejoin="round">
+        <path d="M2 17H17V34H2Z" fill={lado} />
+        <path d="M31 22H46V34H31Z" fill={lado} />
+        <path d="M17 6H31V34H17Z" fill="var(--oro)" />
+      </g>
+    </svg>
+  );
 }
 
 export const veredictoDe = (gano: boolean) => (gano ? 'Ganaste' : 'Perdiste');

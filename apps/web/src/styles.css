@@ -7289,9 +7289,40 @@ dialog {
   margin-top: 0;
 }
 
-.fin-linea.fin-precio {
+/* Lo de la competencia: una fila, con lo ganado y lo de mas donde la experiencia. Manda ella. */
+.fin-puntos {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--e-3) 0 0;
+  font-size: var(--t-apoyo);
+}
+
+.fin-puntos strong {
   color: var(--madera);
-  font-weight: 700;
+}
+
+.fin-puntos-extra {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--apagado);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+
+.fin-podio {
+  flex: none;
+  width: 24px;
+  height: 18px;
+}
+
+/* En 320 px, sin el dibujo cabe en una linea. */
+@media (max-width: 22.49rem) {
+  .fin-podio {
+    display: none;
+  }
 }
 
 .fin-agotado {
@@ -7836,6 +7867,7 @@ dialog {
 
   /* Y las lineas que quedarian cortadas por la mitad. */
   .fin-modal:not([data-justo]):has(.fin-cuenta [aria-expanded='true']) .fin-linea,
+  .fin-modal:not([data-justo]):has(.fin-cuenta [aria-expanded='true']) .fin-puntos,
   .fin-modal:not([data-justo]):has(.fin-otros .error-pelea) .medidor-fin-falta {
     display: none;
   }
