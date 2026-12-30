@@ -366,7 +366,8 @@ export function BrutePage() {
         <Esqueleto forma="ficha" />
       </Pagina>
     );
-  if (brute.error)
+  // Solo un 404 dice que no existe: con un corte, decirlo haria creer que se perdio.
+  if (brute.error instanceof ApiError && brute.error.status === 404)
     return (
       <Pagina>
         <NadieAqui titulo="No hay nadie con ese nombre">
@@ -375,6 +376,19 @@ export function BrutePage() {
             Volver al principio
           </Link>
         </NadieAqui>
+      </Pagina>
+    );
+  // Si ya se habia cargado y falla al ponerse al dia, se queda la que hay.
+  if (brute.data === undefined)
+    return (
+      <Pagina>
+        <h1>No se ha podido cargar el peleón</h1>
+        <div className="fila">
+          <Boton tipo="principal" onClick={() => void brute.refetch()}>
+            Reintentar
+          </Boton>
+          <Link to="/">Volver al principio</Link>
+        </div>
       </Pagina>
     );
 

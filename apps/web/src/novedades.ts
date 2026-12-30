@@ -151,6 +151,10 @@ export const NOVEDADES: readonly Novedad[] = [
             texto:
               'La página de «no existe» y la de mantenimiento tienen su propio dibujo, y se mueve.',
           },
+          {
+            tipo: 'arreglo',
+            texto: 'Si una ficha no carga, ya no dice que el peleón no existe: te deja reintentar.',
+          },
         ],
       },
     ],
