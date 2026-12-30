@@ -70,7 +70,8 @@ cargan solas con Read/Edit, no con la shell).
 - `packages/engine`: cero dependencias, sin `Math.random`, sin `Date`, sin imports no
   relativos. **ESLint lo bloquea** (regla en `eslint.config.js`), no es solo una convención.
   Los tests del motor sí pueden importar `vitest`.
-- Todo lo que cruza la red se valida con esquemas Zod de `packages/shared`, en los dos lados.
+- Todo lo que cruza la red se valida con esquemas Zod de `packages/shared`, en los dos lados. Van con `zod/mini`
+  (`z.optional(x)`, `.check(...)`), que ahorra 15 KB en cada página; el `zod` entero, solo en el servidor (ESLint lo mira).
 - **El servidor no contiene reglas de juego.** Todo lo que decide algo (`simulate`,
   `addXp`, `rollLevelUpOptions`, `applyLevelUpOption`, `createBrute`, `slugify`) vive
   en el motor. Si te ves escribiendo una fórmula en `apps/server`, está en el sitio malo.

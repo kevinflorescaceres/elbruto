@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 /**
  * Servicios push de los navegadores: Chrome/Android/Opera (FCM), Firefox, Safari y Edge.
@@ -23,15 +23,17 @@ const esServicioPush = (endpoint: string): boolean => {
 
 /** Alta de un navegador en los avisos push: la forma de `PushSubscription.toJSON()`. */
 export const pushSubscriptionBody = z.object({
-  endpoint: z.url().max(1000).refine(esServicioPush, 'No es un servicio push conocido'),
+  endpoint: z
+    .url()
+    .check(z.maxLength(1000), z.refine(esServicioPush, 'No es un servicio push conocido')),
   keys: z.object({
-    p256dh: z.string().min(1).max(200),
-    auth: z.string().min(1).max(100),
+    p256dh: z.string().check(z.minLength(1), z.maxLength(200)),
+    auth: z.string().check(z.minLength(1), z.maxLength(100)),
   }),
 });
 export type PushSubscriptionBody = z.infer<typeof pushSubscriptionBody>;
 
-export const pushBajaBody = z.object({ endpoint: z.string().max(1000) });
+export const pushBajaBody = z.object({ endpoint: z.string().check(z.maxLength(1000)) });
 
 /** Clave publica VAPID. Nula: el servidor no tiene avisos push. */
-export const pushClaveResponse = z.object({ clave: z.string().nullable() });
+export const pushClaveResponse = z.object({ clave: z.nullable(z.string()) });

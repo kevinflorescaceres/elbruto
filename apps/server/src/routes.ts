@@ -147,7 +147,7 @@ export function registerRoutes(
 ): void {
   app.setErrorHandler((error: FastifyError, _request, reply) => {
     if (error instanceof HttpError) return reply.code(error.status).send({ error: error.message });
-    if (error instanceof z.ZodError) {
+    if (error instanceof z.core.$ZodError) {
       // El mensaje del primer fallo, no el volcado de Zod: esto se ensena al jugador.
       return reply.code(400).send({ error: error.issues[0]?.message ?? 'Datos no válidos' });
     }

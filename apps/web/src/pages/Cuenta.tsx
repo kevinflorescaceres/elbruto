@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PASSWORD_MAX, PASSWORD_MIN, type meSchema } from '@camorra/shared';
-import type { z } from 'zod';
+import type { z } from 'zod/mini';
 import { api } from '../api.js';
 import { mensajeDeError, modoDesdeUrl, textosAdopcion, type Modo } from '../cuenta.js';
 import { borrarPendientes } from '../enlacesPendientes.js';

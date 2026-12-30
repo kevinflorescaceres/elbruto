@@ -2,7 +2,7 @@
  * Cliente de la API. Cada respuesta se valida con los esquemas de
  * `@camorra/shared`: es el otro extremo del contrato que ya cumple el servidor.
  */
-import type { z } from 'zod';
+import type { z } from 'zod/mini';
 import type { AparienciaElegida, Gender, ManejoArmas } from '@camorra/engine';
 import {
   type FeedbackBody,
@@ -109,7 +109,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T extends z.ZodType>(
+async function call<T extends z.ZodMiniType>(
   schema: T,
   path: string,
   init?: { method: 'POST'; body: unknown },
