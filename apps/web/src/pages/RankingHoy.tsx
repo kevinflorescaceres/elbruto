@@ -1,85 +1,65 @@
 /**
- * El ranking de hoy: quien ha ganado mas, contando todas sus peleas del dia. No da premios ni
- * tiene reglas: eso es la competencia (`Competencia.tsx`).
+ * Los rankings de hoy: quien ha ganado mas, contando todas sus peleas del dia, y a quien atacan
+ * mas. No dan premios ni tienen reglas: eso es la competencia (`Competencia.tsx`).
  */
 import { useQuery } from '@tanstack/react-query';
-import type { RankingHoy } from '@camorra/shared';
 import { api } from '../api.js';
-import { Esqueleto } from '../Esqueleto.js';
-import { FilaRanking } from '../FilaRanking.js';
-import { segun } from '../genero.js';
-import { useMe, useRenovarAlCierre } from '../hooks.js';
+import { Deslizable } from '../Deslizable.js';
+import { useRenovarAlCierre } from '../hooks.js';
 import { INICIO } from '../inicio.js';
 import { SeccionesRanking } from '../SeccionesRanking.js';
-import { Boton, Pagina } from '../ui.js';
+import { TablaRanking } from '../TablaRanking.js';
+import { Pagina } from '../ui.js';
 
 export function RankingHoyPage() {
-  const { data, isError, refetch } = useQuery({
-    queryKey: ['ranking-hoy'],
-    queryFn: api.rankingHoy,
-  });
-  useRenovarAlCierre(data?.cierraA);
   return (
     <Pagina
       volver={INICIO}
       cabecera={{
         titulo: 'Ranking de hoy',
-        bajada: 'Los que más han ganado hoy, atacando o defendiéndose.',
+        bajada: 'Empieza de cero cada medianoche.',
         secciones: <SeccionesRanking />,
       }}
     >
-      {data !== undefined ? (
-        <Tabla {...data} />
-      ) : isError ? (
-        <div className="fila">
-          <p>No se ha podido cargar el ranking de hoy.</p>
-          <Boton onClick={() => void refetch()}>Reintentar</Boton>
-        </div>
-      ) : (
-        <Esqueleto forma="lista" />
-      )}
+      <Deslizable
+        etiqueta="Qué ranking de hoy ver"
+        vistas={[
+          { id: 'ganadas', nombre: 'Más ganadas', panel: (a) => <Ganadas activa={a} /> },
+          { id: 'buscados', nombre: 'Los más buscados', panel: (a) => <Buscados activa={a} /> },
+        ]}
+      />
     </Pagina>
   );
 }
 
-function Tabla({ brutes, total, mio }: RankingHoy) {
-  const me = useMe();
-  const mios = new Set(me.data?.brutes.map((b) => b.slug));
-  if (brutes.length === 0)
-    return (
-      <div className="fila">
-        <p>Hoy todavía no gana nadie. La tabla empieza de cero cada medianoche.</p>
-      </div>
-    );
+function Ganadas({ activa }: { activa: boolean }) {
+  const consulta = useQuery({ queryKey: ['ranking-hoy'], queryFn: api.rankingHoy });
+  useRenovarAlCierre(consulta.data?.cierraA);
   return (
-    <>
-      <div className="rk-panel">
-        {brutes.map((b) => (
-          <FilaRanking
-            key={b.slug}
-            fila={b}
-            mia={mios.has(b.slug)}
-            cara={b.appearance}
-            dato="hoy"
-          />
-        ))}
-      </div>
-      {mio !== null && mio.rank > brutes.length && (
-        <div className="rk-propia">
-          <FilaRanking
-            fila={mio}
-            mia
-            cara={mio.appearance}
-            etiqueta={segun(mio.appearance.gender, 'Tu peleón', 'Tu peleona')}
-            dato="hoy"
-          />
-        </div>
-      )}
-      {total > brutes.length && (
-        <p className="apagado">
-          Hoy han ganado {total} peleones; aquí, los {brutes.length} primeros.
-        </p>
-      )}
-    </>
+    <TablaRanking
+      consulta={consulta}
+      activa={activa}
+      explica="Los que más han ganado hoy, atacando o defendiéndose."
+      dato="hoy"
+      vacio="Hoy todavía no gana nadie."
+      cuantos={(total, vistos) => `Hoy han ganado ${total} peleones; aquí, los ${vistos} primeros.`}
+    />
+  );
+}
+
+function Buscados({ activa }: { activa: boolean }) {
+  const consulta = useQuery({ queryKey: ['ranking-hoy', 'buscados'], queryFn: api.buscados });
+  useRenovarAlCierre(consulta.data?.cierraA);
+  return (
+    <TablaRanking
+      consulta={consulta}
+      activa={activa}
+      explica="A los que más rivales distintos han atacado hoy."
+      dato="buscado"
+      vacio="Hoy todavía no atacan a nadie."
+      cuantos={(total, vistos) =>
+        `Hoy han atacado a ${total} peleones; aquí, los ${vistos} primeros.`
+      }
+    />
   );
 }

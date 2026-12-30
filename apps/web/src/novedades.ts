@@ -54,6 +54,28 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2027-01-01',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'Los más buscados',
+        texto: 'en el ranking de hoy, a quiénes ataca más gente distinta.',
+        enlace: { a: '/ranking/hoy?ver=buscados', texto: 'Ver los más buscados' },
+      },
+      {
+        tipo: 'nuevo',
+        sujeto: 'Nadie los baja',
+        texto:
+          'en el ranking histórico, quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero.',
+        enlace: { a: '/ranking?ver=invictos', texto: 'Ver quiénes son' },
+      },
+      {
+        tipo: 'nuevo',
+        texto: 'En el celular pasas de un ranking a otro deslizando con el dedo.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-31',
     puntos: [
       {

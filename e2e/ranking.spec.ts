@@ -43,7 +43,6 @@ test('el de siempre: el primero con su retrato y los demas por nivel', async ({ 
   const jefe = page.locator('.jefe');
   await expect(jefe).toHaveAttribute('href', '/b/peleon-1');
   await expect(jefe.locator('dl')).toHaveText(/nivel\s*12\s*ganadas\s*90\s*perdidas\s*1/);
-  await expect(page.locator('main').getByRole('group')).toHaveCount(0);
 
   const filas = page.locator('.rk-panel .rk-fila');
   await expect(filas).toHaveCount(3);
@@ -114,4 +113,107 @@ test('el de hoy cuenta las defensas, y se pasa de uno a otro por las pestañas',
   await expect(pestanas.locator('[aria-current="page"]')).toHaveText(['Histórico']);
   await pestanas.getByRole('link', { name: 'Hoy' }).click();
   await expect(page).toHaveURL(/\/ranking\/hoy$/);
+});
+
+test('«Los más buscados» y «Nadie los baja», cada uno en su pestaña y con su dirección', async ({
+  page,
+  browser,
+}) => {
+  const crear = async (contexto: typeof page.request, name: string) => {
+    const res = await contexto.post('/api/brutes', { data: { name, gender: 'male' } });
+    return ((await res.json()) as { brute: { slug: string } }).brute.slug;
+  };
+  const otro = await browser.newContext();
+  const mio = await crear(page.request, `Mio ${aleatorio()}`);
+  const suyo = await crear(otro.request, `Suyo ${aleatorio()}`);
+  const pelea = await otro.request.post(`/api/brutes/${suyo}/fights`, {
+    data: { opponentSlug: mio },
+  });
+  expect(pelea.ok(), await pelea.text()).toBe(true);
+  await otro.close();
+
+  await page.goto('/ranking/hoy');
+  // Me han atacado: sale el aviso.
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  const solapas = page.getByRole('group', { name: 'Qué ranking de hoy ver' });
+  await solapas.getByRole('button', { name: 'Los más buscados' }).click();
+  await expect(page).toHaveURL(/\/ranking\/hoy\?ver=buscados$/);
+  await expect(page.locator(`main a[href="/b/${mio}"]`).first()).toContainText('1 rival');
+  await expect(page.locator(`main a[href="/b/${suyo}"]`)).toHaveCount(0);
+  await page.reload();
+  await expect(solapas.getByRole('button', { name: 'Los más buscados' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.goto('/ranking?ver=invictos');
+  await expect(page.getByText('Los que llevan más defensas ganadas seguidas.')).toBeVisible();
+  await expect(page.locator('.jefe')).toHaveCount(0);
+});
+
+test.describe('en el móvil', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('se pasa de una tabla a otra con el dedo, también a mitad de la lista', async ({ page }) => {
+    const filas = (n: number, prefijo: string, brute: object) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...brute,
+        rank: i + 1,
+        name: `${prefijo} ${i + 1}`,
+        slug: `${prefijo.toLowerCase()}-${i + 1}`,
+        level: 5,
+        wins: 3,
+        losses: 1,
+        rivales: 4,
+      }));
+    const { brutes } = (await (await page.request.get('/api/ranking')).json()) as Ranking;
+    const { appearance } = brutes[0]!;
+    const cierraA = new Date(Date.now() + 3_600_000).toISOString();
+    await page.route('**/api/ranking/hoy', (ruta) =>
+      ruta.fulfill({
+        json: { brutes: filas(50, 'Gana', { appearance }), total: 50, mio: null, cierraA },
+      }),
+    );
+    await page.route('**/api/ranking/buscados', (ruta) =>
+      ruta.fulfill({
+        json: { brutes: filas(3, 'Busca', { appearance }), total: 3, mio: null, cierraA },
+      }),
+    );
+    // Los toques uno a uno: `synthesizeScrollGesture` no mueve nada en Chromium sin ventana.
+    const cdp = await page.context().newCDPSession(page);
+    const deslizar = async (xDistance: number) => {
+      const punto = (x: number) => [{ x, y: 420 }];
+      const desde = xDistance < 0 ? 330 : 60;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punto(desde) });
+      for (let i = 1; i <= 14; i++) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: punto(desde + (xDistance * i) / 14),
+        });
+        await page.waitForTimeout(16);
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+
+    await page.goto('/ranking/hoy');
+    await expect(page.getByText('Gana 1', { exact: true })).toBeVisible();
+    await page.getByText('Gana 30', { exact: true }).scrollIntoViewIfNeeded();
+    await deslizar(-280);
+    await expect(page).toHaveURL(/\?ver=buscados$/);
+    // La corta empieza a la vista, con sus solapas encima, y la larga ya no se puede enfocar.
+    await expect(page.getByText('Busca 1', { exact: true })).toBeInViewport();
+    const barra = (await page.locator('.barra-superior').boundingBox())!;
+    const solapa = (await page.getByRole('button', { name: 'Los más buscados' }).boundingBox())!;
+    expect(solapa.y).toBeGreaterThanOrEqual(barra.y + barra.height);
+    await expect(page.locator('.deslizable > section').first()).toHaveAttribute('inert', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await deslizar(280);
+    await expect(page).toHaveURL(/\/ranking\/hoy$/);
+    await expect(page.getByText('Gana 1', { exact: true })).toBeInViewport();
+
+    // Tocar la solapa hace lo mismo.
+    await page.getByRole('button', { name: 'Los más buscados' }).click();
+    await expect(page.getByText('Busca 3', { exact: true })).toBeInViewport();
+  });
 });

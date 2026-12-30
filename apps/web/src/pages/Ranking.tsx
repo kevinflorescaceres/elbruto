@@ -1,12 +1,15 @@
 /** El ranking de siempre: acumula y no cierra. Lo de hoy va en `RankingHoy.tsx`. */
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { RACHA_VISIBLE } from '@camorra/engine';
 import type { Ranking } from '@camorra/shared';
 import { Cara } from '../Cara.js';
 import { Esqueleto } from '../Esqueleto.js';
 import { api } from '../api.js';
 import { porNivel } from '../competencia.js';
+import { Deslizable } from '../Deslizable.js';
 import { useMe } from '../hooks.js';
+import { TablaRanking } from '../TablaRanking.js';
 import { SeccionesRanking } from '../SeccionesRanking.js';
 import { SelloRacha } from '../SelloRacha.js';
 import { FilaRanking } from '../FilaRanking.js';
@@ -20,16 +23,39 @@ export function RankingPage() {
       volver={INICIO}
       cabecera={{
         titulo: 'Ranking histórico',
-        bajada: 'Los más temidos de siempre: primero el nivel, después las victorias.',
+        bajada: 'No empieza de cero cada día.',
         secciones: <SeccionesRanking />,
       }}
     >
-      <Tabla />
+      <Deslizable
+        etiqueta="Qué ranking histórico ver"
+        vistas={[
+          { id: 'temidos', nombre: 'Los más temidos', panel: (a) => <Tabla activa={a} /> },
+          { id: 'invictos', nombre: 'Nadie los baja', panel: (a) => <Invictos activa={a} /> },
+        ]}
+      />
     </Pagina>
   );
 }
 
-function Tabla() {
+/** Mientras lo atacan y gana, sube; al perder una defensa vuelve a cero. */
+function Invictos({ activa }: { activa: boolean }) {
+  const consulta = useQuery({ queryKey: ['ranking', 'defensas'], queryFn: api.defensas });
+  return (
+    <TablaRanking
+      consulta={consulta}
+      activa={activa}
+      explica="Los que llevan más defensas ganadas seguidas."
+      dato="defensa"
+      vacio={`Nadie lleva ${RACHA_VISIBLE} defensas ganadas seguidas.`}
+      cuantos={(total, vistos) =>
+        `${total} peleones llevan ${RACHA_VISIBLE} o más; aquí, los ${vistos} primeros.`
+      }
+    />
+  );
+}
+
+function Tabla({ activa }: { activa: boolean }) {
   const ranking = useQuery({ queryKey: ['ranking'], queryFn: api.ranking });
   const me = useMe();
 
@@ -58,6 +84,7 @@ function Tabla() {
 
   return (
     <>
+      <p className="rk-explica">Primero el nivel, después las victorias.</p>
       {jefe === undefined ? (
         <div className="fila">
           <p>Todavía no hay nadie. Sé el primero.</p>
@@ -85,7 +112,7 @@ function Tabla() {
         </section>
       ))}
 
-      {yo !== undefined && yo.rank !== null && (
+      {activa && yo !== undefined && yo.rank !== null && (
         <div className="rk-propia">
           <FilaRanking
             fila={yo}

@@ -131,6 +131,7 @@ export function usePelear(slug: string) {
           ['hoy'],
           ['rankings'],
           ['ranking-hoy'],
+          ['ranking'],
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
     },

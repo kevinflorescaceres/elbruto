@@ -4752,6 +4752,50 @@ details.novedad-categoria[open] summary {
   font-weight: 700;
 }
 
+/* Dos tablas de la misma pagina: solapas a partes iguales, y en el movil se desliza (Deslizable.tsx). */
+.solapas.de-vistas button {
+  flex: 1 1 0;
+  padding-inline: var(--e-1);
+}
+
+.rk-explica {
+  margin: 0 0 var(--e-3);
+  color: var(--tinta-suave);
+}
+
+.deslizable {
+  display: flex;
+  align-items: flex-start;
+  /* De borde a borde: al deslizar, las tablas entran desde el canto de la pantalla. */
+  margin-inline: calc(var(--e-4) * -1);
+  /* Con una tabla corta, sitio para ver la larga mientras entra. */
+  min-height: 60dvh;
+  overflow: auto hidden;
+  overflow-anchor: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.deslizable::-webkit-scrollbar {
+  display: none;
+}
+
+.deslizable > section {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: var(--e-4);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Se ve, pero no da alto: una lista de cincuenta dejaba la corta con un vacio debajo. */
+.deslizable > section:not(.activa) {
+  height: 0;
+  margin-top: var(--bajo, 0);
+}
+
 /* Barra fija con el puesto propio, fuera del area que hace scroll. */
 .rk-propia {
   position: fixed;

@@ -36,6 +36,7 @@ async function estado() {
       mejorRacha: true,
       matagigantes: true,
       mejorMatagigantes: true,
+      defensas: true,
     },
   });
   const rivales = await prisma.rachaRival.findMany({

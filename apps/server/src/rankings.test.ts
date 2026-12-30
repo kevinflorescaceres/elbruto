@@ -1,7 +1,13 @@
 /** Las tablas del dia por tramo de nivel. Las reglas se prueban en el motor (tablas.test.ts). */
 import type { FastifyInstance } from 'fastify';
 import { ATAQUES_DE_TABLA } from '@camorra/engine';
-import { FIGHTS_PER_DAY, rankingHoySchema, type Rankings } from '@camorra/shared';
+import {
+  buscadosSchema,
+  defensasSchema,
+  FIGHTS_PER_DAY,
+  rankingHoySchema,
+  type Rankings,
+} from '@camorra/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { gameDay, prisma } from './db.js';
@@ -294,5 +300,71 @@ describe('GET /api/ranking/hoy', () => {
     expect(r.brutes).toHaveLength(RANKING_HOY_MAX);
     expect(r.total).toBe(RANKING_HOY_MAX + 1);
     expect(r.mio).toMatchObject({ slug: yo.slug, rank: RANKING_HOY_MAX + 1 });
+  });
+});
+
+describe('GET /api/ranking/buscados', () => {
+  const buscados = async (browser = new Browser(app)) => {
+    const res = await browser.call('GET', '/api/ranking/buscados');
+    expect(res.status).toBe(200);
+    return buscadosSchema.parse(res.body);
+  };
+
+  it('mandan los rivales distintos, no las veces; sin bots ni lo de ayer', async () => {
+    const [ana, beto] = [
+      await crear('ana', { ...FUERTE, level: 8 }),
+      await crear('beto', { ...FLOJO, level: 8 }),
+    ];
+    const [uno, dos] = [
+      await crear('uno', { ...FLOJO, level: 8 }),
+      await crear('dos', { ...FLOJO, level: 8 }),
+    ];
+    const bot = await crear('bot', { ...FLOJO, level: 8, isBot: true, keeperId: null });
+    // A Ana, dos personas; a Beto, tres veces la misma.
+    await pelear(uno, ana.slug);
+    await pelear(dos, ana.slug);
+    for (let i = 0; i < 3; i++) await pelear(ana, beto.slug);
+    await pelear(ana, bot.slug);
+    const vieja = await pelear(dos, uno.slug);
+    await prisma.fight.update({
+      where: { id: vieja },
+      data: { createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+    });
+
+    const r = await buscados(beto.browser);
+    expect(r.brutes.map((b) => [b.slug, b.rivales, b.wins, b.losses])).toEqual([
+      [ana.slug, 2, 2, 0],
+      [beto.slug, 1, 0, 3],
+    ]);
+    expect(r).toMatchObject({ total: 2, mio: { slug: beto.slug, rank: 2 } });
+    expect((await buscados(uno.browser)).mio).toBeNull();
+  });
+});
+
+describe('GET /api/ranking/defensas', () => {
+  const defensas = async (browser = new Browser(app)) => {
+    const res = await browser.call('GET', '/api/ranking/defensas');
+    expect(res.status).toBe(200);
+    return defensasSchema.parse(res.body);
+  };
+
+  it('sale desde tres seguidas; perder atacando no la corta y perder defendiendo sí', async () => {
+    const muro = await crear('muro', { ...FUERTE, level: 8 });
+    const flojo = await crear('flojo', { ...FLOJO, level: 8 });
+    await pelear(flojo, muro.slug);
+    await pelear(flojo, muro.slug);
+    expect(await defensas(muro.browser)).toEqual({ brutes: [], total: 0, mio: null });
+    await pelear(flojo, muro.slug);
+
+    // Ataca y pierde: sigue en tres.
+    await prisma.brute.update({ where: { slug: muro.slug }, data: FLOJO });
+    await prisma.brute.update({ where: { slug: flojo.slug }, data: FUERTE });
+    await pelear(muro, flojo.slug);
+    const r = await defensas(muro.browser);
+    expect(r.brutes).toEqual([expect.objectContaining({ rank: 1, slug: muro.slug, defensas: 3 })]);
+    expect(r.mio).toMatchObject({ slug: muro.slug });
+
+    await pelear(flojo, muro.slug);
+    expect((await defensas()).total).toBe(0);
   });
 });
