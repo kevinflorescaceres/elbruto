@@ -26,6 +26,10 @@ export const ATAQUES_DE_TABLA = 6;
 /** Los peleones de una misma persona que pueden tener puesto en una tabla. */
 export const PELEONES_POR_PERSONA = 2;
 export const PODIO = 3;
+/** Con menos peleas, un porcentaje de victorias no dice nada: con dos ganadas ya es del 100 %. */
+export const PELEAS_PARA_TEMIDO = 50;
+/** Sin pelear en estos dias se sale de las tablas donde quedarse quieto conserva el puesto. */
+export const DIAS_SIN_PELEAR = 7;
 
 /** Por que vale mas ganarle a alguien: va primero hoy, va en el podio o quedo en el de ayer. */
 export type Precio = 'primero' | 'podio' | 'ayer';

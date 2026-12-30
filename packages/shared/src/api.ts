@@ -581,7 +581,10 @@ export const buscadosSchema = z.object({
 });
 
 // --- GET /api/ranking/defensas ---
-/** Quien lleva mas defensas ganadas seguidas, desde RACHA_VISIBLE. No cierra. */
+/**
+ * Quien lleva mas defensas ganadas seguidas, desde RACHA_VISIBLE y si lo atacaron en los ultimos
+ * DIAS_SIN_PELEAR. No cierra.
+ */
 const filaDefensasSchema = z.object({
   rank: positivo,
   name: z.string(),
@@ -594,6 +597,23 @@ export const defensasSchema = z.object({
   brutes: z.array(filaDefensasSchema),
   total: noNegativo,
   mio: z.nullable(filaDefensasSchema),
+});
+
+// --- GET /api/ranking/temidos ---
+/** Quien gana mayor parte de sus peleas, desde PELEAS_PARA_TEMIDO. No cierra. */
+const filaTemidoSchema = z.object({
+  rank: positivo,
+  name: z.string(),
+  slug: z.string(),
+  level: positivo,
+  wins: noNegativo,
+  losses: noNegativo,
+  appearance: appearanceSchema,
+});
+export const temidosSchema = z.object({
+  brutes: z.array(filaTemidoSchema),
+  total: noNegativo,
+  mio: z.nullable(filaTemidoSchema),
 });
 
 // --- GET /api/brutes/:slug/recomendadas ---
@@ -782,6 +802,7 @@ export type Ranking = z.infer<typeof rankingSchema>;
 export type RankingHoy = z.infer<typeof rankingHoySchema>;
 export type Buscados = z.infer<typeof buscadosSchema>;
 export type Defensas = z.infer<typeof defensasSchema>;
+export type Temidos = z.infer<typeof temidosSchema>;
 export type Rankings = z.infer<typeof rankingsSchema>;
 export type Precio = z.infer<typeof precioSchema>;
 export type FilaTramo = z.infer<typeof filaTramoSchema>;

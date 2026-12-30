@@ -111,16 +111,3 @@ export function situacion(
     puedeSubir: true,
   };
 }
-
-/** Las filas seguidas del mismo nivel, juntas. El ranking ya viene ordenado por nivel. */
-export function porNivel<T extends { level: number }>(
-  filas: readonly T[],
-): { nivel: number; filas: T[] }[] {
-  const grupos: { nivel: number; filas: T[] }[] = [];
-  for (const fila of filas) {
-    const ultimo = grupos.at(-1);
-    if (ultimo?.nivel === fila.level) ultimo.filas.push(fila);
-    else grupos.push({ nivel: fila.level, filas: [fila] });
-  }
-  return grupos;
-}

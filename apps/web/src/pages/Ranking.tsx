@@ -1,19 +1,17 @@
 /** El ranking de siempre: acumula y no cierra. Lo de hoy va en `RankingHoy.tsx`. */
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { RACHA_VISIBLE } from '@camorra/engine';
-import type { Ranking } from '@camorra/shared';
-import { Cara } from '../Cara.js';
+import { DIAS_SIN_PELEAR, PELEAS_PARA_TEMIDO, RACHA_VISIBLE } from '@camorra/engine';
 import { Esqueleto } from '../Esqueleto.js';
 import { api } from '../api.js';
-import { porNivel } from '../competencia.js';
 import { Deslizable } from '../Deslizable.js';
+import { Jefe } from '../Jefe.js';
 import { useMe } from '../hooks.js';
 import { TablaRanking } from '../TablaRanking.js';
 import { SeccionesRanking } from '../SeccionesRanking.js';
-import { SelloRacha } from '../SelloRacha.js';
 import { FilaRanking } from '../FilaRanking.js';
 import { segun } from '../genero.js';
+import { textoPorcentaje } from '../portada.js';
 import { Boton, Pagina } from '../ui.js';
 import { INICIO } from '../inicio.js';
 
@@ -30,11 +28,37 @@ export function RankingPage() {
       <Deslizable
         etiqueta="Qué ranking histórico ver"
         vistas={[
-          { id: 'temidos', nombre: 'Los más temidos', panel: (a) => <Tabla activa={a} /> },
+          { id: 'ganadas', nombre: 'Más ganadas', panel: (a) => <Ganadas activa={a} /> },
+          { id: 'temidos', nombre: 'Los más temidos', panel: (a) => <Temidos activa={a} /> },
           { id: 'invictos', nombre: 'Nadie los baja', panel: (a) => <Invictos activa={a} /> },
         ]}
       />
     </Pagina>
+  );
+}
+
+/** Por porcentaje: sin el minimo mandaria quien gano sus dos primeras. */
+function Temidos({ activa }: { activa: boolean }) {
+  const consulta = useQuery({ queryKey: ['ranking', 'temidos'], queryFn: api.temidos });
+  return (
+    <TablaRanking
+      consulta={consulta}
+      activa={activa}
+      explica={`Los de mejor porcentaje de victorias. Entran con ${PELEAS_PARA_TEMIDO} peleas y si atacaron en los últimos ${DIAS_SIN_PELEAR} días.`}
+      dato="temido"
+      jefe={(b) => ({
+        marco: 'filos',
+        cartel: segun(b.appearance.gender, 'El más temido', 'La más temida'),
+        cifras: [
+          ['de victorias', textoPorcentaje(b.wins, b.losses)],
+          ['nivel', b.level],
+        ],
+      })}
+      vacio={`Nadie de los que siguen peleando llega a ${PELEAS_PARA_TEMIDO} peleas.`}
+      cuantos={(total, vistos) =>
+        `${total} peleones llegan a ${PELEAS_PARA_TEMIDO} peleas; aquí, los ${vistos} primeros.`
+      }
+    />
   );
 }
 
@@ -45,8 +69,16 @@ function Invictos({ activa }: { activa: boolean }) {
     <TablaRanking
       consulta={consulta}
       activa={activa}
-      explica="Los que llevan más defensas ganadas seguidas."
+      explica={`Los que llevan más defensas ganadas seguidas. Si pasan ${DIAS_SIN_PELEAR} días sin que los ataquen, salen.`}
       dato="defensa"
+      jefe={(b) => ({
+        marco: 'escudo',
+        cartel: '1.º en defensa',
+        cifras: [
+          ['defensas seguidas', b.defensas],
+          ['nivel', b.level],
+        ],
+      })}
       vacio={`Nadie lleva ${RACHA_VISIBLE} defensas ganadas seguidas.`}
       cuantos={(total, vistos) =>
         `${total} peleones llevan ${RACHA_VISIBLE} o más; aquí, los ${vistos} primeros.`
@@ -55,12 +87,14 @@ function Invictos({ activa }: { activa: boolean }) {
   );
 }
 
-function Tabla({ activa }: { activa: boolean }) {
+function Ganadas({ activa }: { activa: boolean }) {
   const ranking = useQuery({ queryKey: ['ranking'], queryFn: api.ranking });
   const me = useMe();
 
   // El puesto propio no viene en la tabla: se pide la ficha del mejor peleon.
-  const mejorPropio = [...(me.data?.brutes ?? [])].sort((a, b) => b.level - a.level)[0];
+  const mejorPropio = [...(me.data?.brutes ?? [])].sort(
+    (a, b) => b.wins - a.wins || b.level - a.level,
+  )[0];
   const propio = useQuery({
     queryKey: ['brute', mejorPropio?.slug],
     queryFn: () => api.brute(mejorPropio?.slug ?? ''),
@@ -84,7 +118,7 @@ function Tabla({ activa }: { activa: boolean }) {
 
   return (
     <>
-      <p className="rk-explica">Primero el nivel, después las victorias.</p>
+      <p className="rk-explica">Los que más han ganado, atacando o defendiéndose.</p>
       {jefe === undefined ? (
         <div className="fila">
           <p>Todavía no hay nadie. Sé el primero.</p>
@@ -93,24 +127,31 @@ function Tabla({ activa }: { activa: boolean }) {
           </Link>
         </div>
       ) : (
-        <Jefe fila={jefe} mio={mios.has(jefe.slug)} />
+        <Jefe
+          fila={jefe}
+          mio={mios.has(jefe.slug)}
+          marco="laurel"
+          cartel="1.º de la calle"
+          cifras={[
+            ['ganadas', jefe.wins],
+            ['perdidas', jefe.losses],
+            ['nivel', jefe.level],
+          ]}
+        />
       )}
-      {porNivel(resto).map(({ nivel, filas }) => (
-        <section key={nivel} className="rk-grupo" aria-labelledby={`nivel-${nivel}`}>
-          <h2 id={`nivel-${nivel}`}>Nivel {nivel}</h2>
-          <div className="rk-panel">
-            {filas.map((b) => (
-              <FilaRanking
-                key={b.slug}
-                fila={b}
-                mia={mios.has(b.slug)}
-                cara={b.appearance}
-                dato="historico"
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      {resto.length > 0 && (
+        <div className="rk-panel">
+          {resto.map((b) => (
+            <FilaRanking
+              key={b.slug}
+              fila={b}
+              mia={mios.has(b.slug)}
+              cara={b.appearance}
+              dato="hoy"
+            />
+          ))}
+        </div>
+      )}
 
       {activa && yo !== undefined && yo.rank !== null && (
         <div className="rk-propia">
@@ -119,6 +160,7 @@ function Tabla({ activa }: { activa: boolean }) {
             mia
             cara={yo.appearance}
             etiqueta={segun(yo.appearance.gender, 'Tu peleón', 'Tu peleona')}
+            dato="hoy"
           />
         </div>
       )}
@@ -127,40 +169,6 @@ function Tabla({ activa }: { activa: boolean }) {
         <p className="apagado">{cuantosHay(ranking.data.total, ranking.data.brutes.length)}</p>
       )}
     </>
-  );
-}
-
-/** El primero, con su retrato en marco. */
-function Jefe({ fila, mio }: { fila: Ranking['brutes'][number]; mio: boolean }) {
-  const cifras = [
-    ['nivel', fila.level],
-    ['ganadas', fila.wins],
-    ['perdidas', fila.losses],
-  ] as const;
-  return (
-    <Link to={`/b/${fila.slug}`} className="jefe">
-      <Cara appearance={fila.appearance} slug={fila.slug} />
-      <div>
-        <span className="jefe-puesto">
-          <span className="cartel">1.º de la calle</span>
-          <SelloRacha racha={fila.racha} />
-          {mio && (
-            <span className="sello-mio">
-              {segun(fila.appearance.gender, 'Tu peleón', 'Tu peleona')}
-            </span>
-          )}
-        </span>
-        <h2>{fila.name}</h2>
-        <dl>
-          {cifras.map(([texto, valor]) => (
-            <div key={texto}>
-              <dt>{texto}</dt>
-              <dd>{valor}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </Link>
   );
 }
 

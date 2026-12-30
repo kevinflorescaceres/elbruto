@@ -5,7 +5,7 @@ import { Cara } from './Cara.js';
 import { Cinta } from './Cinta.js';
 import { SelloRacha } from './SelloRacha.js';
 import { segun } from './genero.js';
-import { textoGanadas, textoPuntos } from './portada.js';
+import { textoGanadas, textoPorcentaje, textoPuntos } from './portada.js';
 
 export interface Fila {
   /** Nulo solo en mi fila aparte: hoy no tiene puesto. */
@@ -30,27 +30,27 @@ export interface Fila {
 /**
  * Los dos renglones de la derecha. `dia`: mandan los puntos; las perdidas despistarian.
  * `hoy`: todas las peleas del dia. `buscado`: las ganadas y perdidas son solo defendiendose.
- * `historico`: sin el nivel, que ya lo dice el titulo de su grupo.
+ * `temido`: que parte gana. `hoy` sirve tambien para el historico.
  */
-export type Dato = 'record' | 'dia' | 'hoy' | 'historico' | 'buscado' | 'defensa';
+export type Dato = 'dia' | 'hoy' | 'temido' | 'buscado' | 'defensa';
 
 function Marcador({
   fila: { level, wins = 0, losses = 0, puntos = 0, rivales = 0, defensas = 0 },
-  dato = 'record',
+  dato,
 }: {
   fila: Fila;
-  dato?: Dato;
+  dato: Dato;
 }) {
   const nivel = `Nivel ${level}`;
   const ganadas = textoGanadas(wins);
   const perdidas = losses === 1 ? '1 perdida' : `${losses} perdidas`;
   const [arriba, abajo] = {
-    record: [nivel, `${ganadas} · ${perdidas}`],
     dia: [textoPuntos(puntos), `${ganadas} · ${nivel}`],
     hoy: [ganadas, `${perdidas} · ${nivel}`],
-    historico: [ganadas, perdidas],
+    temido: [textoPorcentaje(wins, losses), `Ganó ${wins} de ${wins + losses}`],
     buscado: [rivales === 1 ? '1 rival' : `${rivales} rivales`, `Ganó ${wins} de ${wins + losses}`],
-    defensa: [`${defensas} seguidas`, nivel],
+    // Sin «seguidas», que a secas es el sello de la racha de victorias.
+    defensa: [`${defensas} defensas`, nivel],
   }[dato];
   return (
     <span className="rk-marcador">
@@ -65,7 +65,7 @@ export function FilaRanking({
   mia,
   etiqueta,
   cara,
-  dato = 'record',
+  dato,
 }: {
   fila: Fila;
   mia: boolean;
@@ -73,7 +73,7 @@ export function FilaRanking({
   etiqueta?: string;
   /** Delante del nombre. */
   cara?: Appearance | undefined;
-  dato?: Dato;
+  dato: Dato;
 }) {
   // La fila entera es el enlace: a 390 px el objetivo tactil es la fila.
   return (
@@ -88,9 +88,7 @@ export function FilaRanking({
           (fila.rank ?? '–')
         )}
       </span>
-      {cara !== undefined && (
-        <Cara appearance={cara} slug={fila.slug} alVerse={dato !== 'record' && dato !== 'dia'} />
-      )}
+      {cara !== undefined && <Cara appearance={cara} slug={fila.slug} alVerse={dato !== 'dia'} />}
       <span className="rk-nombre rk-con-sello">
         <span className="rk-nombre-texto">
           {fila.name} <Cinta cinta={fila.cinta ?? null} compacta />

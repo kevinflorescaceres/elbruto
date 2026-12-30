@@ -967,10 +967,13 @@ describe('historial de peleas', () => {
 });
 
 describe('razones para volver', () => {
-  it('el ranking ordena por nivel y deja fuera a los bots', async () => {
+  it('el ranking ordena por victorias, el nivel desempata, y deja fuera a los bots', async () => {
     const fuerte = await newFighter('mandamas');
     const flojo = await newFighter('novato');
-    await prisma.brute.update({ where: { slug: fuerte.slug }, data: { level: 9, wins: 4 } });
+    const medio = await newFighter('medio');
+    await prisma.brute.update({ where: { slug: fuerte.slug }, data: { level: 3, wins: 40 } });
+    await prisma.brute.update({ where: { slug: medio.slug }, data: { level: 5, wins: 4 } });
+    await prisma.brute.update({ where: { slug: flojo.slug }, data: { level: 4, wins: 4 } });
     // Un bot de nivel muy alto no debe colarse en la tabla.
     await prisma.brute.create({
       data: {
@@ -991,11 +994,13 @@ describe('razones para volver', () => {
 
     const slugs = res.body.brutes.map((b: any) => b.slug);
     expect(slugs).not.toContain('bot-altisimo');
-    expect(slugs.indexOf(fuerte.slug)).toBeLessThan(slugs.indexOf(flojo.slug));
+    expect(slugs).toEqual([fuerte.slug, medio.slug, flojo.slug]);
+    for (const [i, slug] of slugs.entries())
+      expect((await new Browser(app).call('GET', `/api/brutes/${slug}`)).body.rank).toBe(i + 1);
     expect(res.body.brutes[0].rank).toBe(1);
     const row = await prisma.brute.findUniqueOrThrow({ where: { slug: fuerte.slug } });
     expect(res.body.brutes[0].appearance).toEqual(row.appearance);
-    expect(res.body.total).toBe(2);
+    expect(res.body.total).toBe(3);
   });
 
   it('la ficha trae el puesto y cuando vuelven las peleas', async () => {

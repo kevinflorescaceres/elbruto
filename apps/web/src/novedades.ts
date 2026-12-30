@@ -119,11 +119,30 @@ export const NOVEDADES: readonly Novedad[] = [
             enlace: { a: '/ranking/hoy?ver=buscados', texto: 'Ver los más buscados' },
           },
           {
+            tipo: 'cambio',
+            sujeto: 'El histórico',
+            texto: 'ahora manda quién ha ganado más peleas. El nivel solo desempata.',
+            enlace: { a: '/ranking', texto: 'Ver el histórico' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Los más temidos',
+            texto:
+              'quiénes tienen mejor porcentaje de victorias. Entras con 50 peleas y si atacaste en los últimos 7 días. Está en el histórico.',
+            enlace: { a: '/ranking?ver=temidos', texto: 'Ver a los más temidos' },
+          },
+          {
             tipo: 'nuevo',
             sujeto: 'Nadie los baja',
             texto:
-              'quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero. Está en el histórico.',
+              'quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero, y si nadie te ataca en 7 días, sales. Está en el histórico.',
             enlace: { a: '/ranking?ver=invictos', texto: 'Ver quiénes son' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'El primero de cada histórico',
+            texto:
+              'sale en su propio marco: laureles al que más gana, facones al más temido y un escudo al que nadie baja.',
           },
           {
             tipo: 'nuevo',

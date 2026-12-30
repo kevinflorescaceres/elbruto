@@ -245,7 +245,7 @@ Los tipos los define **`packages/engine`** (TypeScript plano), que es quien los 
 | GET    | `/brutes/:slug/level-up`  | dueño   | Opciones pendientes                                                  |
 | POST   | `/brutes/:slug/level-up`  | dueño   | `{ choiceIndex }` aplica la mejora                                   |
 | GET    | `/fights/:id`             | público | Snapshots + log para la repetición                                   |
-| GET    | `/ranking`                | público | **Ranking global** (paginado, sin bots, orden: nivel, victorias, antigüedad) |
+| GET    | `/ranking`                | público | **Ranking global** (paginado, sin bots, orden: victorias, nivel, antigüedad) |
 | GET    | `/rankings`               | público | **Tablas de hoy** por tramo de nivel (solo ataques; reglas en `packages/engine/src/tablas.ts`) y cómo van los propios |
 | POST   | `/feedback`               | público | **Reportar un peleón** (nombre, slug, motivo, opcional email)        |
 | POST   | `/reclutar`               | dueño   | Genera/obtiene el enlace de reclutamiento del peleón                 |

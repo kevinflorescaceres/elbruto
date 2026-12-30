@@ -403,8 +403,8 @@ solo están `(hover: hover)`, para que el hover no se quede pegado en táctil, y
 - Por encima de 48rem, la tabla de cuatro columnas de siempre, con la fila propia destacada al
   pie en un panel `--papel-hondo`.
 - El puesto de la barra propia sale de la ficha (`GET /api/brutes/:slug`) y tiene que
-  desempatar igual que la lista: nivel, victorias y, a igualdad, el más veterano
-  (`puestoDe` en `apps/server/src/routes.ts`). Si no, la barra y la fila dicen puestos
+  desempatar igual que la lista: victorias, nivel y, a igualdad, el más veterano
+  (`puestoDe` en `apps/server/src/ficha.ts`). Si no, la barra y la fila dicen puestos
   distintos.
 - Los tres primeros llevan el puesto en `.cartel`.
 - **Sin retratos en el ranking por ahora.** Requiere añadir `appearance` a la respuesta y son 50

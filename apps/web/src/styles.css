@@ -4828,6 +4828,11 @@ details.novedad-categoria[open] summary {
 }
 
 /* Dos tablas de la misma pagina: solapas a partes iguales, y en el movil se desliza (Deslizable.tsx). */
+.solapas.de-vistas {
+  /* Con tres, alguna parte en dos lineas: todas del mismo alto. */
+  align-items: stretch;
+}
+
 .solapas.de-vistas button {
   flex: 1 1 0;
   padding-inline: var(--e-1);
@@ -10486,7 +10491,7 @@ button.elegir-peleon-opcion[aria-current='true'] {
 
 .jefe {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: 132px minmax(0, 1fr);
   align-items: center;
   gap: var(--e-4);
   padding-bottom: var(--e-4);
@@ -10495,13 +10500,90 @@ button.elegir-peleon-opcion[aria-current='true'] {
   text-decoration: none;
 }
 
-.jefe .cara {
-  box-sizing: border-box;
-  width: 100%;
-  height: auto;
+/* El marco de cada logro (MarcoJefe.tsx): el retrato entre dos capas de dibujo. */
+.marco-jefe {
+  position: relative;
+  display: block;
   aspect-ratio: 1;
-  border: 6px solid var(--madera);
-  outline: var(--borde) solid var(--tinta);
+}
+
+.marco-jefe > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.marco-jefe .cara {
+  position: absolute;
+  inset: 18%;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+
+.marco-jefe[data-forma='laurel'] .cara {
+  inset: 16%;
+  border-radius: 50%;
+}
+
+/* Los recortes caen por debajo del canto del marco: no hace falta que lo calquen. */
+.marco-jefe[data-forma='filos'] .cara {
+  clip-path: polygon(22% 0, 78% 0, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0 78%, 0 22%);
+}
+
+.marco-jefe[data-forma='escudo'] .cara {
+  inset: 13%;
+  clip-path: polygon(50% 0, 100% 9%, 100% 52%, 88% 74%, 50% 98%, 12% 74%, 0 52%, 0 9%);
+}
+
+.marco-jefe :is(.mj-oro, .mj-metal, .mj-madera) {
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.mj-oro {
+  fill: var(--oro);
+}
+
+.mj-metal {
+  fill: var(--plata);
+}
+
+.mj-madera {
+  fill: var(--madera);
+}
+
+.mj-filete,
+.mj-filo-oro,
+.mj-aro-tinta,
+.mj-aro-madera {
+  fill: none;
+}
+
+.mj-filete {
+  stroke: var(--tinta);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mj-filo-oro {
+  stroke: var(--oro);
+  stroke-width: 1.5;
+}
+
+.mj-aro-tinta {
+  stroke: var(--tinta);
+}
+
+.mj-aro-madera {
+  stroke: var(--madera);
+}
+
+.mj-uno {
+  fill: var(--tinta);
 }
 
 .jefe h2 {
@@ -10548,26 +10630,13 @@ button.elegir-peleon-opcion[aria-current='true'] {
   }
 }
 
-.rk-grupo {
+.jefe + .rk-panel {
   margin-top: var(--e-5);
-}
-
-.rk-grupo h2 {
-  margin: 0 0 var(--e-2);
-  font-size: var(--t-h3);
-}
-
-.rk-grupo .rk-panel {
-  margin-bottom: 0;
-}
-
-.rk-grupo:last-of-type {
-  margin-bottom: var(--e-8);
 }
 
 @media (min-width: 48rem) {
   .jefe {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 232px minmax(0, 1fr);
     gap: var(--e-8);
   }
 

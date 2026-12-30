@@ -6,6 +6,7 @@ import {
   defensasSchema,
   FIGHTS_PER_DAY,
   rankingHoySchema,
+  temidosSchema,
   type Rankings,
 } from '@camorra/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -45,6 +46,8 @@ async function rankings(browser = new Browser(app)): Promise<Rankings> {
   expect(res.status).toBe(200);
   return res.body as Rankings;
 }
+
+const haceDias = (dias: number): Date => new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
 
 const tramo = (r: Rankings, id: 'bajo' | 'alto') => r.tramos.find((t) => t.id === id)!;
 
@@ -366,5 +369,49 @@ describe('GET /api/ranking/defensas', () => {
 
     await pelear(flojo, muro.slug);
     expect((await defensas()).total).toBe(0);
+  });
+
+  it('si nadie lo ataca en una semana, sale', async () => {
+    const muro = await crear('muro', { ...FUERTE, level: 8 });
+    const flojo = await crear('flojo', { ...FLOJO, level: 8 });
+    const id = await pelear(flojo, muro.slug);
+    await prisma.brute.update({ where: { slug: muro.slug }, data: { defensas: 5 } });
+    await prisma.fight.update({ where: { id }, data: { createdAt: haceDias(6.9) } });
+    expect((await defensas()).total).toBe(1);
+    await prisma.fight.update({ where: { id }, data: { createdAt: haceDias(7.1) } });
+    // Que ataque el no cuenta: lo que se mide es defenderse.
+    await pelear(muro, flojo.slug);
+    expect((await defensas()).total).toBe(0);
+  });
+});
+
+describe('GET /api/ranking/temidos', () => {
+  const temidos = async (browser = new Browser(app)) => {
+    const res = await browser.call('GET', '/api/ranking/temidos');
+    expect(res.status).toBe(200);
+    return temidosSchema.parse(res.body);
+  };
+
+  it('por porcentaje, desde 50 peleas, y solo quien sigue atacando', async () => {
+    const saco = await crear('saco', { ...FLOJO, level: 8, wins: 0, losses: 200 });
+    // Lo que tendran tras ganar la pelea de abajo.
+    const con = async (nombre: string, wins: number, losses: number, datos: object = {}) => {
+      const j = await crear(nombre, { ...FUERTE, level: 8 });
+      const id = await pelear(j, saco.slug);
+      await prisma.brute.update({ where: { slug: j.slug }, data: { wins, losses, ...datos } });
+      return { ...j, id };
+    };
+    const muchas = await con('muchas', 120, 80);
+    const mejor = await con('mejor', 35, 15);
+    await con('pocas', 49, 0);
+    await con('bot', 60, 0, { isBot: true });
+    const quieto = await con('quieto', 90, 10);
+    await prisma.fight.update({ where: { id: quieto.id }, data: { createdAt: haceDias(7.1) } });
+
+    const r = await temidos(muchas.browser);
+    expect(r.brutes.map((b) => b.slug)).toEqual([mejor.slug, muchas.slug]);
+    expect(r.total).toBe(2);
+    expect(r.mio).toMatchObject({ slug: muchas.slug, rank: 2, wins: 120, losses: 80 });
+    expect((await temidos(quieto.browser)).mio).toBeNull();
   });
 });
