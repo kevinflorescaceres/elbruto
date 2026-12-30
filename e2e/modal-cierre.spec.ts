@@ -36,7 +36,8 @@ async function crear(page: Page): Promise<void> {
 test('un modal se desvanece antes de cerrarse', async ({ page }) => {
   await page.goto('/legal');
   const { aMedias, abierto } = await cerrarOpina(page);
-  expect(aMedias).toBeGreaterThan(2);
+  // Basta un cuadro a medias: cuantos salen depende de lo rapida que sea la maquina (en CI, 2).
+  expect(aMedias).toBeGreaterThan(0);
   // Abierto hasta el final: cerrado, solo Chromium lo deja a la vista, y Firefox lo quita de golpe.
   expect(abierto).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(0);
