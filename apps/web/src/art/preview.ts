@@ -9,7 +9,7 @@ import { ARMA_CAMPEON, createBrute, getWeapon, WEAPONS, type Appearance } from '
 import { ESCENARIOS } from './escenarios.js';
 import { plazaSvg, rutas } from './plaza.js';
 import { ICONOS, iconoSvg } from './iconos.js';
-import { mantenimientoHtml, perdidoSvg } from './paginasDeError.js';
+import { mantenimientoHtml, perdidoQuietoSvg, perdidoSvg } from './paginasDeError.js';
 import {
   COLORES_MASCOTA,
   formasMascota,
@@ -656,12 +656,13 @@ const og = (): string => {
 writeFileSync(`${salida}/og.svg`, og());
 // 7b. El fondo de la portada: se copia a mano a `src/art/plaza.svg` (plaza.test.ts avisa si difiere).
 writeFileSync(`${salida}/plaza.svg`, plazaSvg());
-// 7c. El 404 y el mantenimiento: se copian a `src/art/perdido.svg` y `config/paginas-error/503.html`
+// 7c. El 404 y el mantenimiento: se copian a `src/art/perdido*.svg` y `config/paginas-error/503.html`
 // (paginasDeError.test.ts avisa si difieren).
 const letra = createRequire(import.meta.url).resolve(
   '@fontsource/alegreya/files/alegreya-latin-800-normal.woff2',
 );
 writeFileSync(`${salida}/perdido.svg`, perdidoSvg());
+writeFileSync(`${salida}/perdido-quieto.svg`, perdidoQuietoSvg());
 writeFileSync(`${salida}/503.html`, mantenimientoHtml(readFileSync(letra).toString('base64')));
 
 // 8. Iconos de app, desde el favicon: un SVG por PNG de `public/`, con el mismo nombre.

@@ -64,6 +64,23 @@ test('una direccion inventada da un 404 con su pagina', async ({ page }) => {
   expect(respuesta?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Por aquí no hay nadie');
   await expect(page).toHaveTitle('Página no encontrada · Camorra');
+  // El dibujo se mueve, salvo con menos movimiento.
+  const dibujo = page.locator('.perdido img');
+  const cuadro = async () => (await dibujo.screenshot()).toString('base64');
+  const cargado = () =>
+    expect.poll(() => dibujo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(600);
+  await cargado();
+  const primero = await cuadro();
+  await expect.poll(cuadro).not.toBe(primero);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await cargado();
+  const quieto = await cuadro();
+  // Rascarse empieza nada mas cargar: en un segundo ya se habria movido.
+  await page.waitForTimeout(1000);
+  expect(await cuadro()).toBe(quieto);
+
   await page.getByRole('link', { name: 'Volver al principio' }).click();
   await expect(page).toHaveURL('/');
 });
