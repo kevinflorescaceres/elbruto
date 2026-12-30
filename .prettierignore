@@ -1,6 +1,8 @@
 pnpm-lock.yaml
 dist
 dist-og
+# Generado (apps/web/src/art/paginasDeError.ts).
+config/paginas-error/
 plan.md
 combate.md
 ARTE-Y-TOKENS.md

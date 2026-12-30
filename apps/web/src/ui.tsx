@@ -21,6 +21,7 @@ import { Link, NavLink, useLocation, type Location } from 'react-router';
 import { aguanteEnCombate } from '@camorra/engine';
 import { useCuenta, useMe, usePendientes } from './hooks.js';
 import { candadoActivo } from './enlacesPendientes.js';
+import { FranjaAviso } from './FranjaAviso.js';
 import { Opinar } from './Opinar.js';
 import { IconoMenu, IconoMenuAbierto } from './iconos.js';
 import { estrenarVista, hayNovedad, leerVista } from './novedadesVista.js';
@@ -561,6 +562,8 @@ export function Pagina({
         enlaces={bienvenida === true ? 'entrar' : sinEnlaces === true ? 'ninguno' : 'todos'}
         sinOpinar={sinOpinar === true}
       />
+      {/* En la pelea no (`pegada`): quita sitio al combate, y no se interrumpe lo que se mira. */}
+      {pegada !== true && <FranjaAviso />}
       {/* El salto lleva al titulo: el cartel va fuera de <main> porque cruza la pagina. */}
       <div id="contenido" tabIndex={-1}>
         {cabecera !== undefined && (

@@ -39,6 +39,10 @@ proxy:
   # anadir la suya a la cadena que trae Cloudflare.
   forward_headers: true
 
+# La pagina de mantenimiento (503.html), que sirve kamal-proxy con la app parada. Sube con cada
+# despliegue. Se genera: apps/web/src/art/paginasDeError.ts. Como se usa: skill `desplegar`.
+error_pages_path: config/paginas-error
+
 # Los registros propios (LOG_MEJORAS, LOG_MEDIDAS). Volumen con nombre: sobrevive a los
 # despliegues y nace con el dueño que /logs tiene en la imagen (node). No entra en `backup`.
 volumes:
