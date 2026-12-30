@@ -49,7 +49,8 @@ import type {
 // punto de aguante: peleas mas largas. La patada de la Zancadilla pega el doble.
 // Las manas tienen cupo: 3, 4 desde el nivel 25 y 5 desde el 50.
 // 10: en su primer turno nadie cambia ni lanza el arma de mano con la que empieza.
-export const ENGINE_VERSION = 10;
+// 11: la Defensora, el arma del campeon. `simulate` no cambia: quien la lleva va en su copia.
+export const ENGINE_VERSION = 11;
 
 const MAX_TURNS = 500;
 

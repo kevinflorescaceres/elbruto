@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import {
+  ARMA_CAMPEON,
   ATAQUES_DE_TABLA,
   NIVEL_ARMA_A_ELEGIR,
   NIVEL_ARMA_SORPRESA,
@@ -85,6 +86,10 @@ export function ComoSeJuegaPage() {
             <li>
               Tienes {FIGHTS_PER_DAY} peleas al día con cada peleón, y una más por cada recluta,
               hasta {MAX_PUPIL_BONUS}.
+            </li>
+            <li>
+              Si ayer quedaste en el podio de la{' '}
+              <Link to={{ hash: 'competencia' }}>competencia</Link>, hoy tienes otra más.
             </li>
             <li>Aparte hay una gratis, la primera contra tu rival del día.</li>
             <li>
@@ -204,7 +209,12 @@ export function ComoSeJuegaPage() {
           <h3>¿Qué se gana?</h3>
           <p>
             Una cinta de oro, plata o bronce, que se ve todo el día siguiente. También queda en la
-            ficha cuántos podios has hecho. No te hace más fuerte, es para lucirla.
+            ficha cuántos podios has hecho. Ese día tienes además una pelea más, que da experiencia
+            pero no sirve para la competencia.
+          </p>
+          <p>
+            El primero lleva todo el día la {ARMA_CAMPEON.name}, un arma que no se consigue de otra
+            forma. Solo la usa cuando lo atacan. Si ataca él, pelea con lo suyo.
           </p>
           <p>
             Si llevas la cinta te van a atacar más, porque ganarte da {PUNTOS_PRECIO} puntos más.

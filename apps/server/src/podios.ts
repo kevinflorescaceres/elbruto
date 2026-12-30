@@ -3,7 +3,15 @@
  * El dia se cierra en la primera visita tras la medianoche, sin tarea programada.
  */
 import { cintaDePuesto, PODIO, TRAMOS, type Cinta, type TramoId } from '@camorra/engine';
-import { ayerDeJuego, diaSiguiente, limitesDelDia, prisma } from './db.js';
+import type { BruteProfile } from '@camorra/shared';
+import {
+  ayerDeJuego,
+  diaSiguiente,
+  limitesDelDia,
+  prisma,
+  rowToProfile,
+  type BruteRowConExtras,
+} from './db.js';
 import { apuntarLogros, registrarLogros, type Avance } from './logros.js';
 import { tablasEntre } from './tablas.js';
 
@@ -32,13 +40,14 @@ async function cerrarDia(dia: string): Promise<void> {
     await tx.podio.createMany({ data: podios });
     await tx.resultado.createMany({
       data: TRAMOS.flatMap(({ id: tramo }) =>
-        tablas[tramo].map(({ peleon, rank, wins, losses }) => ({
+        tablas[tramo].map(({ peleon, rank, wins, losses, puntos }) => ({
           dia,
           tramo,
           bruteId: peleon,
           puesto: rank,
           ganadas: wins,
           perdidas: losses,
+          puntos,
         })),
       ),
     });
@@ -121,6 +130,11 @@ async function leerPodio(now: Date): Promise<PuestoDeAyer[]> {
 /** Quien lleva cinta hoy, por id: los del podio de ayer. */
 export async function cintasDeAyer(now: Date = new Date()): Promise<Map<string, Cinta>> {
   return cintasDe(await podioDeAyer(now));
+}
+
+/** La ficha de uno propio: con su cinta, que da una pelea mas ese dia. */
+export async function perfilMio(row: BruteRowConExtras): Promise<BruteProfile> {
+  return rowToProfile(row, { cinta: (await cintasDeAyer()).get(row.id) });
 }
 
 export function cintasDe(podio: readonly PuestoDeAyer[]): Map<string, Cinta> {

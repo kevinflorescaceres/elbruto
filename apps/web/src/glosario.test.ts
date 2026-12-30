@@ -27,7 +27,7 @@ describe('tablaArmas', () => {
 
   it('trae todo el catalogo, con los punos primero', () => {
     expect(filas[0]?.id).toBe(FISTS.id);
-    expect(filas).toHaveLength(WEAPONS.length + 1);
+    expect(filas).toHaveLength(WEAPONS.length + 2);
     expect(new Set(filas.map((f) => f.id)).size).toBe(filas.length);
   });
 
@@ -38,6 +38,7 @@ describe('tablaArmas', () => {
       'Largas',
       'Pesadas',
       'Arrojadizas',
+      'Del campeón, solo cuando lo atacan',
     ]);
     for (const grupo of tabla.grupos) {
       const categorias = new Set(grupo.filas.map((f) => getWeapon(f.id).category));

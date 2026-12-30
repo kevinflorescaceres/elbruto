@@ -249,10 +249,11 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   }
   await expect(page.getByRole('dialog', { name: 'Elige rival' })).toBeVisible();
 
-  // El equipo, en popovers: armas dibujadas, mañas en oro, y se cierra con Escape.
-  await primera.getByRole('button', { name: '5 armas', exact: true }).click();
+  // El equipo, en popovers: armas dibujadas (con la Defensora, por la cinta de oro), mañas en
+  // oro, y se cierra con Escape.
+  await primera.getByRole('button', { name: '6 armas', exact: true }).click();
   const armas = page.getByRole('dialog', { name: 'Armas de Tanda1 1 Matasiete Bravo' });
-  await expect(armas.locator('li svg')).toHaveCount(5);
+  await expect(armas.locator('li svg')).toHaveCount(6);
   await page.screenshot({ path: 'test-results/arena-pop-armas.png' });
   await page.keyboard.press('Escape');
   await expect(armas).toBeHidden();

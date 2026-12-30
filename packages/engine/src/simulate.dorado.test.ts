@@ -7,7 +7,8 @@ import type { Brute } from './types.js';
 /**
  * Huella del 1v1. El motor de equipos comparte el nucleo con `simulate`, y el 1v1
  * debe seguir dando logs identicos: si cambia, cambian las reglas y sube ENGINE_VERSION.
- * El valor se saca del motor 10 (en el primer turno no se cambia ni se lanza el arma).
+ * El valor se saca del motor 10 (en el primer turno no se cambia ni se lanza el arma). La
+ * version no entra en la huella: el 11 trae la Defensora sin tocar las reglas.
  *
  * Los peleones salen de `growTo`, asi que tambien cambia si cambian las opciones
  * de subir de nivel, sin que cambie el combate (paso con el motor 7 al dejar de
@@ -40,7 +41,7 @@ describe('simulate 1v1', () => {
       const nivel = (seed % 30) + 1;
       const a = peleon(`dorado-${seed}-a`, nivel, seed * 2, seed % 3 === 0);
       const b = peleon(`dorado-${seed}-b`, nivel, seed * 2 + 1, seed % 4 === 0);
-      hash = fnv1a(JSON.stringify(simulate(a, b, seed * 97 + 13)), hash);
+      hash = fnv1a(JSON.stringify({ ...simulate(a, b, seed * 97 + 13), engineVersion: 10 }), hash);
     }
     expect(hash.toString(16)).toBe(HUELLA_MOTOR_10);
   });

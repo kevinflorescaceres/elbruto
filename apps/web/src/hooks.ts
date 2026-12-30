@@ -109,6 +109,7 @@ export function usePelear(slug: string) {
             leveledUp: result.leveledUp,
             logros: result.logros,
             precio: result.precio,
+            puntos: result.puntos,
           },
         },
       });

@@ -139,3 +139,14 @@ quien cogía siempre armas ganaba el 39% a nivel 10 y el 30% a nivel 30; quien c
 - **El primer turno es para el arma con la que empieza:** en él no se rota ni se lanza un arma de mano. Lo pidió Kevin:
   el dueño elige con qué empieza y a veces el peleón la cambiaba o la tiraba sin haberla usado. Las arrojadizas sí se
   lanzan, porque no tienen otra forma de atacar, y quien perdió la suya antes de ese turno puede sacar otra.
+
+## Motor 11
+
+- **La Defensora**, el arma del primero de la competencia de ayer, solo cuando lo atacan. `simulate` no cambia y la huella
+  del 1v1 tampoco: el arma va en la copia de quien defiende (`conArmaDeCampeon`), y la versión sube para saber desde qué
+  peleas existe. Atacando ayudaría a volver a ganar la competencia, y por eso no la usa.
+- **Daño 8 y fuerza 150:** poca base y mucho de la fuerza, para que ayude parecido en todos los niveles. Quien defiende
+  gana, entre iguales, el 56 % a nivel 3, el 54 % a 5 y a 8, el 56 % a 12 y el 59 % a 20 (8000 peleas por nivel; sin ella,
+  el 49-50 %). Con daño 9 eran entre 1 y 3 puntos más y Kevin pidió bajarlo un poco; con 7, a nivel 5 ya no valía nada (50 %).
+  Con daño 11 y fuerza 80, como una larga normal, desde el 8 tampoco valía nada. A nivel 1 y 2 da el 68 y el 65 %: una primera
+  arma vale mucho contra quien va a puños.

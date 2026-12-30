@@ -27,6 +27,8 @@ export interface NivelGanado {
   dia: string;
 }
 
+const QUE_SUMAN = LOGROS.filter((l) => l.suma).map((l) => l.id);
+
 /** Apunta los avances y devuelve los niveles que se ganan con ellos, sin los que ya tenia. */
 export async function apuntarLogros(
   tx: Prisma.TransactionClient,
@@ -44,37 +46,53 @@ export async function apuntarLogros(
   const mejor = (a: Avance): number =>
     filas.find((f) => f.keeperId === a.keeperId && f.logro === a.logro)?.progreso ?? 0;
 
-  const nuevos: NivelGanado[] = [];
-  // Siempre en el mismo orden: dos transacciones a la vez no se esperan en cruz.
-  const clave = (a: Avance): string => `${a.keeperId}|${a.logro}`;
-  const enOrden = [...avances].sort((a, b) => (clave(a) < clave(b) ? -1 : 1));
-  for (const avance of enOrden) {
-    const { keeperId, logro, valor, dia } = avance;
-    const { suma } = getLogro(logro);
-    const llevaba = suma ? 0 : mejor(avance);
-    if (valor <= llevaba) continue;
-    const [fila] = await tx.$queryRaw<{ progreso: number }[]>`
-      INSERT INTO "ProgresoLogro" AS p ("keeperId", "logro", "progreso")
-      VALUES (${keeperId}, ${logro}, ${valor})
-      ON CONFLICT ("keeperId", "logro") DO UPDATE SET "progreso" = ${
-        suma
-          ? Prisma.sql`p."progreso" + EXCLUDED."progreso"`
-          : Prisma.sql`GREATEST(p."progreso", EXCLUDED."progreso")`
-      }
-      RETURNING "progreso"`;
-    const progreso = fila?.progreso ?? 0;
-    const niveles = nivelesAlcanzados(logro, progreso);
-    // Lo normal es seguir en el mismo nivel: no hay nada que escribir.
-    const antes = nivelesAlcanzados(logro, suma ? progreso - valor : llevaba);
-    if (niveles.length === antes.length) continue;
-    const ganados = await tx.logroGanado.createManyAndReturn({
-      data: niveles.map((nivel) => ({ keeperId, logro, nivel, dia })),
-      skipDuplicates: true,
-      select: { nivel: true },
-    });
-    nuevos.push(...ganados.map(({ nivel }) => ({ keeperId, logro, nivel, dia })));
+  // Una fila por guardian y logro: dos podios suyos el mismo dia son un avance de dos.
+  const clave = (a: { keeperId: string; logro: string }): string => `${a.keeperId}|${a.logro}`;
+  const juntos = new Map<string, Avance>();
+  for (const a of avances) {
+    const otro = juntos.get(clave(a));
+    const valor =
+      otro === undefined
+        ? a.valor
+        : getLogro(a.logro).suma
+          ? otro.valor + a.valor
+          : Math.max(otro.valor, a.valor);
+    juntos.set(clave(a), { ...a, valor });
   }
-  return nuevos;
+  // Siempre en el mismo orden: dos transacciones a la vez no se esperan en cruz.
+  const pendientes = [...juntos.values()]
+    .filter((a) => a.valor > (getLogro(a.logro).suma ? 0 : mejor(a)))
+    .sort((a, b) => (clave(a) < clave(b) ? -1 : 1));
+  if (pendientes.length === 0) return [];
+  // Todos de una vez: uno a uno eran cuatro viajes por pelea con las filas bloqueadas.
+  const guardados = await tx.$queryRaw<{ keeperId: string; logro: string; progreso: number }[]>`
+    INSERT INTO "ProgresoLogro" AS p ("keeperId", "logro", "progreso")
+    VALUES ${Prisma.join(
+      pendientes.map((a) => Prisma.sql`(${a.keeperId}, ${a.logro}, ${a.valor}::int)`),
+    )}
+    ON CONFLICT ("keeperId", "logro") DO UPDATE SET "progreso" =
+      CASE WHEN p."logro" = ANY(${QUE_SUMAN}) THEN p."progreso" + EXCLUDED."progreso"
+        ELSE GREATEST(p."progreso", EXCLUDED."progreso") END
+    RETURNING "keeperId", "logro", "progreso"`;
+  const progresos = new Map(guardados.map((f) => [clave(f), f.progreso]));
+
+  const niveles = pendientes.flatMap((a): NivelGanado[] => {
+    const { keeperId, logro, valor, dia } = a;
+    const progreso = progresos.get(clave(a)) ?? 0;
+    const alcanzados = nivelesAlcanzados(logro, progreso);
+    // Lo normal es seguir en el mismo nivel: no hay nada que escribir.
+    const antes = nivelesAlcanzados(logro, getLogro(logro).suma ? progreso - valor : mejor(a));
+    if (alcanzados.length === antes.length) return [];
+    return alcanzados.map((nivel) => ({ keeperId, logro, nivel, dia }));
+  });
+  if (niveles.length === 0) return [];
+  const ganados = await tx.logroGanado.createManyAndReturn({
+    data: niveles,
+    skipDuplicates: true,
+    select: { keeperId: true, logro: true, nivel: true },
+  });
+  const nuevos = new Set(ganados.map((g) => `${clave(g)}|${g.nivel}`));
+  return niveles.filter((n) => nuevos.has(`${clave(n)}|${n.nivel}`));
 }
 
 /**

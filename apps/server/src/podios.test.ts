@@ -115,8 +115,8 @@ describe('el cierre del dia', () => {
     // Dos cierres a la vez no lo duplican.
     await Promise.all([cerrarDias(AHORA), cerrarDias(AHORA)]);
     expect(await prisma.resultado.findMany({ orderBy: { ganadas: 'desc' } })).toEqual([
-      { dia: AYER, bruteId: a.id, tramo: 'bajo', puesto: 1, ganadas: 4, perdidas: 0 },
-      { dia: AYER, bruteId: b.id, tramo: 'bajo', puesto: null, ganadas: 0, perdidas: 1 },
+      { dia: AYER, bruteId: a.id, tramo: 'bajo', puesto: 1, ganadas: 4, perdidas: 0, puntos: 12 },
+      { dia: AYER, bruteId: b.id, tramo: 'bajo', puesto: null, ganadas: 0, perdidas: 1, puntos: 2 },
     ]);
   });
 

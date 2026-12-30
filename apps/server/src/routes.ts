@@ -20,7 +20,9 @@ import {
   NIVELES_ABAJO,
   NIVELES_ARRIBA,
   normalizarManejo,
+  conArmaDeCampeon,
   precioDe,
+  llevaArmaDeCampeon,
   puedeAtacar,
   puntosDe,
   puntuarArma,
@@ -67,7 +69,7 @@ import {
 } from './db.js';
 import { historialDe, PELEAS_POR_TANDA, perfilDe } from './ficha.js';
 import { currentKeeperId, hashToken, newToken, requireKeeperId } from './keeper.js';
-import { cintasDe, podioDeAyer } from './podios.js';
+import { cintasDe, perfilMio, podioDeAyer } from './podios.js';
 import { ataquesDeHoy, preciosDe } from './tablas.js';
 import { anotarMejora } from './logMejoras.js';
 import { apuntarLogros, registrarLogros, type Avance } from './logros.js';
@@ -265,7 +267,7 @@ export function registerRoutes(
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
     const keeperId = await currentKeeperId(request);
     const tuyo = keeperId !== null && row.keeperId === keeperId;
-    return { brute: rowToProfile(row), tuyo, enCuenta: !tuyo && (await enCuenta(row.keeperId)) };
+    return { brute: await perfilMio(row), tuyo, enCuenta: !tuyo && (await enCuenta(row.keeperId)) };
   });
 
   const enCuenta = async (keeperId: string | null): Promise<boolean> =>
@@ -281,7 +283,7 @@ export function registerRoutes(
     if (row === null) throw new HttpError(404, 'Ese enlace no vale');
 
     const keeperId = await requireKeeperId(request, reply);
-    if (row.keeperId === keeperId) return { brute: rowToProfile(row), claimUrl: null };
+    if (row.keeperId === keeperId) return { brute: await perfilMio(row), claimUrl: null };
     // Con cuenta, el peleon se juega entrando en ella: un enlace viejo, guardado o
     // filtrado, no lo saca de alli.
     if (await enCuenta(row.keeperId)) {
@@ -306,7 +308,7 @@ export function registerRoutes(
       where: { id: row.id },
       include: bruteInclude,
     });
-    return { brute: rowToProfile(updated), claimUrl: `/claim/${nuevo}` };
+    return { brute: await perfilMio(updated), claimUrl: `/claim/${nuevo}` };
   });
 
   /** Quienes entraron con el enlace de alguno de los peleones de este guardian. */
@@ -487,6 +489,7 @@ export function registerRoutes(
     // cierra con el nivel que tenian ayer, que es el que dice en que tabla van.
     const dia = gameDay();
     const [podioAyer, leidos] = await Promise.all([podioDeAyer(), ataquesDeHoy()]);
+    const cintas = cintasDe(podioAyer);
 
     // Todo dentro de la transaccion: los limites se comprueban sobre lo que se escribe.
     const { nuevos, ...resultado } = await prisma.$transaction(async (tx) => {
@@ -514,7 +517,7 @@ export function registerRoutes(
       // La primera pelea del dia contra su rival del dia es gratis: no gasta pelea del dia.
       const gratis =
         me.rivalDia === today && me.rivalDiaId === rivalId && !(await gratisUsadaHoy(tx, me.id));
-      if (!gratis && fightsLeftToday(me, me._count.pupils) <= 0) {
+      if (!gratis && fightsLeftToday(me, me._count.pupils, cintas.get(me.id)) <= 0) {
         throw new HttpError(429, 'No te quedan peleas hoy');
       }
 
@@ -542,7 +545,12 @@ export function registerRoutes(
       });
 
       const snapshotA = toEngineBrute(me);
-      const snapshotB = toEngineBrute(rival);
+      // El primero de ayer se defiende con la Defensora. Va en la copia: verla despues no
+      // depende de quien sea campeon entonces.
+      const defensor = toEngineBrute(rival);
+      const snapshotB = llevaArmaDeCampeon(cintas.get(rival.id))
+        ? conArmaDeCampeon(defensor)
+        : defensor;
       const seed = randomInt(0, 2 ** 31 - 1);
       const result = simulate(snapshotA, snapshotB, seed);
       const won = result.winner === 'A';
@@ -721,7 +729,7 @@ export function registerRoutes(
     const { choiceIndex, armaIndex, puntoArma, puntoMejora } = levelUpBody.parse(request.body);
     await loadOwnBrute(request, slug);
 
-    const { brute, anotar } = await prisma.$transaction(async (tx) => {
+    const { saved, anotar } = await prisma.$transaction(async (tx) => {
       const row = await tx.brute.findUnique({ where: { slug }, include: bruteInclude });
       if (row?.levelUpChoice == null)
         throw new HttpError(404, 'No tienes ninguna mejora pendiente');
@@ -760,7 +768,7 @@ export function registerRoutes(
         include: bruteInclude,
       });
       return {
-        brute: rowToProfile(saved),
+        saved,
         anotar: {
           tipo: 'mejora',
           slug,
@@ -779,7 +787,7 @@ export function registerRoutes(
     });
     // Fuera de la transaccion: solo se anota lo que ha quedado guardado.
     await anotarMejora(request.log, anotar);
-    return { brute };
+    return { brute: await perfilMio(saved) };
   });
 
   // --- Mañas: la eleccion unica de quien tenia mas de las que caben ---
@@ -789,7 +797,7 @@ export function registerRoutes(
     const { quedan } = manasBody.parse(request.body);
     const { id } = await loadOwnBrute(request, slug);
 
-    const { brute, anotar } = await prisma.$transaction(async (tx) => {
+    const { saved, anotar } = await prisma.$transaction(async (tx) => {
       // Quita la marca lo primero: dos pestanas a la vez no cobran los puntos dos veces.
       const { count } = await tx.levelUpChoice.updateMany({
         where: { bruteId: id, dejarManas: true },
@@ -813,7 +821,7 @@ export function registerRoutes(
         include: bruteInclude,
       });
       return {
-        brute: rowToProfile(saved),
+        saved,
         anotar: {
           tipo: 'manas',
           slug,
@@ -826,7 +834,7 @@ export function registerRoutes(
       };
     });
     await anotarMejora(request.log, anotar);
-    return { brute };
+    return { brute: await perfilMio(saved) };
   });
 
   // --- Puntos: los de las armas que ya tenia al salir el motor 9 ---
@@ -861,7 +869,7 @@ export function registerRoutes(
       antes: fuerzaYEquipo(toEngineBrute(row)),
     });
     return {
-      brute: rowToProfile(
+      brute: await perfilMio(
         await prisma.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude }),
       ),
     };
@@ -888,7 +896,7 @@ export function registerRoutes(
       despues: aspecto,
     });
     return {
-      brute: rowToProfile(
+      brute: await perfilMio(
         await prisma.brute.findUniqueOrThrow({ where: { id }, include: bruteInclude }),
       ),
     };

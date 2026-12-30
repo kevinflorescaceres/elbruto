@@ -358,6 +358,8 @@ export const avisoCompetenciaSchema = z.object({
       puesto: z.number().int().positive().nullable(),
       ganadas: z.number().int().nonnegative(),
       perdidas: z.number().int().nonnegative(),
+      /** Nulo en los dias de antes de los puntos. */
+      puntos: z.number().int().nonnegative().nullable().default(null),
     }),
   ),
   /** Podios sin descartar que no salen arriba, del mas reciente al mas antiguo. */

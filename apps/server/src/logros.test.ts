@@ -74,6 +74,28 @@ describe('apuntar', () => {
     expect(ganados.map((g) => g.dia)).toEqual(['2026-01-01', '2026-01-01', '2026-03-01']);
   });
 
+  it('varios avances de una vez: cada uno a su logro, y los repetidos se juntan', async () => {
+    const { keeperId, browser } = await crear();
+    const [otro, dia] = [await crear(), '2026-01-01'];
+    const nuevos = await prisma.$transaction((tx) =>
+      apuntarLogros(tx, [
+        { keeperId, logro: 'victorias', valor: 6, dia },
+        { keeperId, logro: 'racha', valor: 5, dia },
+        { keeperId, logro: 'racha', valor: 2, dia },
+        { keeperId: otro.keeperId, logro: 'victorias', valor: 1, dia },
+        { keeperId, logro: 'victorias', valor: 5, dia },
+      ]),
+    );
+    expect(nuevos.map((n) => [n.keeperId, n.logro, n.nivel])).toEqual([
+      [keeperId, 'racha', 1],
+      [keeperId, 'racha', 2],
+      [keeperId, 'victorias', 1],
+    ]);
+    expect((await de(browser, 'victorias')).progreso).toBe(11);
+    expect((await de(browser, 'racha')).progreso).toBe(5);
+    expect((await de(otro.browser, 'victorias')).progreso).toBe(1);
+  });
+
   it('con varias a la vez no se pierde ninguna suma ni se gana dos veces', async () => {
     const todas = await Promise.all(Array.from({ length: 6 }, () => apuntar('k', 'podios', 1)));
     expect(await prisma.progresoLogro.findMany()).toMatchObject([{ progreso: 6 }]);

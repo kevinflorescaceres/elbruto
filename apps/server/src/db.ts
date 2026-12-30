@@ -1,7 +1,14 @@
 /** Cliente Prisma y traduccion entre fila de BD y tipos del motor. */
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, type Brute as BruteRow } from '@prisma/client';
-import { combatStats, maxHpFor, xpForLevel, type Brute, type Cinta } from '@camorra/engine';
+import {
+  combatStats,
+  maxHpFor,
+  PELEAS_DEL_PODIO,
+  xpForLevel,
+  type Brute,
+  type Cinta,
+} from '@camorra/engine';
 import {
   appearanceSchema,
   FIGHTS_PER_DAY,
@@ -41,10 +48,11 @@ export function gameDay(now: Date = new Date()): string {
 
 /**
  * Cada pupilo reclutado da al maestro una pelea diaria mas, hasta este tope
- * (PLAN.md, fases futuras). Es la recompensa por traer gente.
+ * (PLAN.md, fases futuras). Es la recompensa por traer gente. Y una mas para quien lleva
+ * cinta, la del podio de ayer.
  */
-export const fightsPerDay = (pupils: number): number =>
-  FIGHTS_PER_DAY + Math.min(pupils, MAX_PUPIL_BONUS);
+export const fightsPerDay = (pupils: number, cinta?: Cinta): number =>
+  FIGHTS_PER_DAY + Math.min(pupils, MAX_PUPIL_BONUS) + (cinta === undefined ? 0 : PELEAS_DEL_PODIO);
 
 /**
  * Cuando vuelven las peleas: la medianoche siguiente en GAME_TIMEZONE.
@@ -100,8 +108,9 @@ export function diaSiguiente(dia: string): string {
 export const fightsLeftToday = (
   row: Pick<BruteRow, 'fightsToday' | 'lastFightDay'>,
   pupils = 0,
+  cinta?: Cinta,
 ): number => {
-  const tope = fightsPerDay(pupils);
+  const tope = fightsPerDay(pupils, cinta);
   return row.lastFightDay === gameDay() ? Math.max(0, tope - row.fightsToday) : tope;
 };
 
@@ -197,6 +206,7 @@ export function rowToProfile(
   opciones: {
     rank?: number;
     rachas?: DetalleRachas;
+    /** Tambien da una pelea mas: en los propios hay que pasarla (`perfilMio`). */
     cinta?: Cinta | undefined;
     podios?: Record<Cinta, number>;
     vecesPrimero?: number;
@@ -207,7 +217,7 @@ export function rowToProfile(
     wins: row.wins,
     losses: row.losses,
     isBot: row.isBot,
-    fightsLeftToday: fightsLeftToday(row, pupils),
+    fightsLeftToday: fightsLeftToday(row, pupils, opciones.cinta),
     pendingLevelUp: row.levelUpChoice != null,
     pendingManas: row.levelUpChoice?.dejarManas === true,
     puntosPorRepartir: row.puntosPorRepartir,
