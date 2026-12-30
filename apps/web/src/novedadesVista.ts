@@ -7,7 +7,7 @@
 import { almacenPorDefecto, type Almacen } from './almacen.js';
 
 /** La fecha de la primera entrada de `NOVEDADES`. novedades.test.ts falla si no coincide. */
-export const ULTIMA_NOVEDAD = '2027-01-01';
+export const ULTIMA_NOVEDAD = '2026-12-31';
 
 const CLAVE = 'camorra:novedades-vista';
 

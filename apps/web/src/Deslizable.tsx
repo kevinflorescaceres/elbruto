@@ -40,6 +40,8 @@ export function Deslizable({
     vistas.findIndex((v) => v.id === params.get('ver')),
   );
 
+  /** Donde tiene que acabar cuando se mueve sola (una solapa tocada). Nulo: la lleva el dedo. */
+  const destino = useRef<number | null>(null);
   const elegir = useRef((_: number): void => undefined);
   useEffect(() => {
     elegir.current = (i) => {
@@ -59,6 +61,7 @@ export function Deslizable({
     if (!movil || el === null) return;
     let reloj: number | undefined;
     const alTocar = (): void => {
+      destino.current = null;
       if (solapas.current === null) return;
       const vista = alturaALaVista(solapas.current, el);
       const bajo = Math.max(0, vista - el.getBoundingClientRect().top);
@@ -67,7 +70,11 @@ export function Deslizable({
     const alDeslizar = (): void => {
       window.clearTimeout(reloj);
       reloj = window.setTimeout(() => {
-        elegir.current(Math.round(el.scrollLeft / el.clientWidth));
+        const va = destino.current;
+        destino.current = null;
+        // Cortada a mitad de camino, parecia que el dedo la habia devuelto a la de antes.
+        if (va !== null) el.scrollTo({ left: va * el.clientWidth, behavior: 'instant' });
+        else elegir.current(Math.round(el.scrollLeft / el.clientWidth));
       }, QUIETO_MS);
     };
     el.addEventListener('pointerdown', alTocar, { passive: true });
@@ -97,6 +104,7 @@ export function Deslizable({
     // Si llego deslizando ya esta en su sitio, y no se mueve.
     const izquierda = actual * el.clientWidth;
     if (Math.abs(el.scrollLeft - izquierda) < 2) return;
+    destino.current = actual;
     const quieto = alEntrar || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo({ left: izquierda, behavior: quieto ? 'instant' : 'smooth' });
   }, [actual, movil]);

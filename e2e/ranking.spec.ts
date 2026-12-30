@@ -212,8 +212,14 @@ test.describe('en el móvil', () => {
     await expect(page).toHaveURL(/\/ranking\/hoy$/);
     await expect(page.getByText('Gana 1', { exact: true })).toBeInViewport();
 
-    // Tocar la solapa hace lo mismo.
+    // Tocar la solapa hace lo mismo, tambien si algo corta el camino: antes volvia a la de antes.
+    await page.locator('.deslizable').evaluate((caja) => {
+      caja.addEventListener('scroll', () => caja.scrollTo({ left: 0, behavior: 'instant' }), {
+        once: true,
+      });
+    });
     await page.getByRole('button', { name: 'Los más buscados' }).click();
     await expect(page.getByText('Busca 3', { exact: true })).toBeInViewport();
+    await expect(page).toHaveURL(/\?ver=buscados$/);
   });
 });
