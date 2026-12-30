@@ -536,6 +536,43 @@ export const rankingHoySchema = z.object({
   cierraA: z.iso.datetime(),
 });
 
+// --- GET /api/ranking/buscados ---
+/** A quien atacan mas hoy: manda cuantos rivales distintos, no cuantas veces. */
+const filaBuscadoSchema = z.object({
+  rank: z.number().int().positive(),
+  name: z.string(),
+  slug: z.string(),
+  level: z.number().int().positive(),
+  /** Rivales distintos que lo han atacado hoy. */
+  rivales: z.number().int().positive(),
+  /** Como le fue defendiendose. */
+  wins: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+  appearance: appearanceSchema,
+});
+export const buscadosSchema = z.object({
+  brutes: z.array(filaBuscadoSchema),
+  total: z.number().int().nonnegative(),
+  mio: filaBuscadoSchema.nullable(),
+  cierraA: z.iso.datetime(),
+});
+
+// --- GET /api/ranking/defensas ---
+/** Quien lleva mas defensas ganadas seguidas, desde RACHA_VISIBLE. No cierra. */
+const filaDefensasSchema = z.object({
+  rank: z.number().int().positive(),
+  name: z.string(),
+  slug: z.string(),
+  level: z.number().int().positive(),
+  defensas: z.number().int().positive(),
+  appearance: appearanceSchema,
+});
+export const defensasSchema = z.object({
+  brutes: z.array(filaDefensasSchema),
+  total: z.number().int().nonnegative(),
+  mio: filaDefensasSchema.nullable(),
+});
+
 // --- GET /api/brutes/:slug/recomendadas ---
 /** `?excluir=a,b`: los que ya tienen su «Revancha» en la portada. La gratis sale igual. */
 export const recomendadasQuery = z.object({ excluir: excluirSchema });
@@ -716,6 +753,8 @@ export type PeleaRecibida = z.infer<typeof peleaRecibidaSchema>;
 export type Hoy = z.infer<typeof hoySchema>;
 export type Ranking = z.infer<typeof rankingSchema>;
 export type RankingHoy = z.infer<typeof rankingHoySchema>;
+export type Buscados = z.infer<typeof buscadosSchema>;
+export type Defensas = z.infer<typeof defensasSchema>;
 export type Rankings = z.infer<typeof rankingsSchema>;
 export type Precio = z.infer<typeof precioSchema>;
 export type FilaTramo = z.infer<typeof filaTramoSchema>;

@@ -6,13 +6,21 @@ import type { FastifyInstance } from 'fastify';
 import {
   ataquesQueQuedan,
   faltanParaPodio,
+  RACHA_VISIBLE,
   TRAMOS,
   tramoDeNivel,
   type Cinta,
   type FilaTabla,
   type TramoId,
 } from '@camorra/engine';
-import { appearanceSchema, type FilaTramo, type RankingHoy, type Rankings } from '@camorra/shared';
+import {
+  appearanceSchema,
+  type Buscados,
+  type Defensas,
+  type FilaTramo,
+  type RankingHoy,
+  type Rankings,
+} from '@camorra/shared';
 import { gameDay, limitesDelDia, nextReset, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
 import { cintasDe, podioDeAyer } from './podios.js';
@@ -58,11 +66,22 @@ const aFila = (
   cinta: cintas.get(b.id) ?? null,
 });
 
-interface FilaHoy extends Peleon {
+interface Puesto extends Peleon {
   rank: number;
+  total: number;
+}
+
+interface FilaHoy extends Puesto {
   wins: number;
   losses: number;
-  total: number;
+}
+
+interface FilaBuscado extends FilaHoy {
+  rivales: number;
+}
+
+interface FilaDefensas extends Puesto {
+  defensas: number;
 }
 
 /** Los primeros de hoy y todos los de `keeperId`, con su puesto entre todos. */
@@ -89,26 +108,86 @@ function filasDeHoy(keeperId: string | null): Promise<FilaHoy[]> {
     SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
 }
 
+/** A quienes han atacado hoy. Repetir contra el mismo no lo hace mas buscado. */
+function filasBuscados(keeperId: string | null): Promise<FilaBuscado[]> {
+  const { desde, hasta } = limitesDelDia(gameDay());
+  return prisma.$queryRaw<FilaBuscado[]>`
+    WITH cuentas AS (
+      SELECT "bruteBId" AS id, COUNT(DISTINCT "bruteAId")::int AS rivales,
+        (COUNT(*) FILTER (WHERE "winnerId" = "bruteBId"))::int AS wins,
+        (COUNT(*) FILTER (WHERE "winnerId" <> "bruteBId"))::int AS losses
+      FROM "Fight" WHERE "createdAt" >= ${desde} AND "createdAt" < ${hasta}
+      GROUP BY "bruteBId"
+    ), tabla AS (
+      SELECT b.id, b.name, b.slug, b.level, b."keeperId", b.appearance, c.rivales, c.wins, c.losses,
+        (ROW_NUMBER() OVER (
+          ORDER BY c.rivales DESC, c.wins + c.losses DESC, b."createdAt", b.id
+        ))::int AS rank,
+        (COUNT(*) OVER ())::int AS total
+      FROM cuentas c JOIN "Brute" b ON b.id = c.id
+      WHERE NOT b."isBot"
+    )
+    SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
+}
+
+/** Quienes llevan una racha de defensas que ya se nota. */
+function filasDefensas(keeperId: string | null): Promise<FilaDefensas[]> {
+  return prisma.$queryRaw<FilaDefensas[]>`
+    WITH tabla AS (
+      SELECT id, name, slug, level, "keeperId", appearance, defensas,
+        (ROW_NUMBER() OVER (ORDER BY defensas DESC, level DESC, "createdAt", id))::int AS rank,
+        (COUNT(*) OVER ())::int AS total
+      FROM "Brute" WHERE defensas >= ${RACHA_VISIBLE} AND NOT "isBot"
+    )
+    SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
+}
+
+/** Los que caben, cuantos hay y el mejor de quien pregunta, este o no entre ellos. */
+function enTabla<F extends Puesto, S>(filas: F[], keeperId: string | null, fila: (f: F) => S) {
+  const mio = keeperId === null ? undefined : filas.find((f) => f.keeperId === keeperId);
+  return {
+    brutes: filas.filter((f) => f.rank <= RANKING_HOY_MAX).map(fila),
+    total: filas[0]?.total ?? 0,
+    mio: mio === undefined ? null : fila(mio),
+  };
+}
+
+const quien = ({ rank, name, slug, level, appearance }: Puesto) => ({
+  rank,
+  name,
+  slug,
+  level,
+  appearance: appearanceSchema.parse(appearance),
+});
+
 export function registerRankings(app: FastifyInstance): void {
   app.get('/api/ranking/hoy', async (request): Promise<RankingHoy> => {
     const keeperId = await currentKeeperId(request);
-    const leidas = await filasDeHoy(keeperId);
-    const fila = ({ rank, name, slug, level, wins, losses, appearance }: FilaHoy) => ({
-      rank,
-      name,
-      slug,
-      level,
-      wins,
-      losses,
-      appearance: appearanceSchema.parse(appearance),
-    });
-    const mio = keeperId === null ? undefined : leidas.find((f) => f.keeperId === keeperId);
+    const filas = await filasDeHoy(keeperId);
     return {
-      brutes: leidas.filter((f) => f.rank <= RANKING_HOY_MAX).map(fila),
-      total: leidas[0]?.total ?? 0,
-      mio: mio === undefined ? null : fila(mio),
+      ...enTabla(filas, keeperId, (f) => ({ ...quien(f), wins: f.wins, losses: f.losses })),
       cierraA: nextReset().toISOString(),
     };
+  });
+
+  app.get('/api/ranking/buscados', async (request): Promise<Buscados> => {
+    const keeperId = await currentKeeperId(request);
+    const filas = await filasBuscados(keeperId);
+    return {
+      ...enTabla(filas, keeperId, (f) => ({
+        ...quien(f),
+        rivales: f.rivales,
+        wins: f.wins,
+        losses: f.losses,
+      })),
+      cierraA: nextReset().toISOString(),
+    };
+  });
+
+  app.get('/api/ranking/defensas', async (request): Promise<Defensas> => {
+    const keeperId = await currentKeeperId(request);
+    const filas = await filasDefensas(keeperId);
+    return enTabla(filas, keeperId, (f) => ({ ...quien(f), defensas: f.defensas }));
   });
 
   app.get('/api/rankings', async (request): Promise<Rankings> => {

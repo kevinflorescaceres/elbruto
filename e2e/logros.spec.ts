@@ -56,10 +56,18 @@ test('ganar un logro se dice al final, deja un punto y queda con su fecha', asyn
   await expect(enlace).toBeVisible();
   await page.screenshot({ path: 'test-results/logros-enlace-360.png' });
   const vistos = page.waitForResponse('**/api/logros/vistos');
+  // Lenta: si se apuntaban como vistos antes de que llegara, salian sin su «nuevo».
+  await page.route('**/api/logros', async (ruta) => {
+    await page.waitForTimeout(400);
+    await ruta.continue();
+  });
   await enlace.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mis logros' })).toBeVisible();
   const racha = page.locator('.logro', { hasText: 'Mejor racha' });
   await expect(racha.getByText('5 de 10')).toBeVisible();
+  await vistos;
+  await page.waitForTimeout(600);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
   await expect(racha.getByText('(nuevo)')).toBeAttached();
   const podios = page.locator('.logro', { hasText: 'Quedar entre los tres' });
   // De entrada, una linea por logro: los pasos estan plegados.
@@ -73,7 +81,6 @@ test('ganar un logro se dice al final, deja un punto y queda con su fecha', asyn
   await expect(podios.locator('.pasado')).toHaveText('1 podio5 de diciembre de 2026');
   await expect(podios.getByRole('img', { name: 'Progreso: 4 de 5' })).toBeVisible();
   await expect(page.getByText('tus logros se quedan en este navegador')).toBeVisible();
-  await vistos;
   await page.screenshot({ path: 'test-results/logros-abierto-360.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 

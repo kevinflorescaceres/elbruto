@@ -13,23 +13,29 @@ export interface Fila {
   name: string;
   slug: string;
   level: number;
-  wins: number;
-  losses: number;
+  /** Faltan solo en «Nadie los baja», que no las pinta. */
+  wins?: number;
+  losses?: number;
   /** Los dos, solo en las de la competencia. */
   puntos?: number;
   bajoAlPrimero?: boolean;
+  /** Solo en «Los más buscados»: cuantos rivales distintos lo atacaron hoy. */
+  rivales?: number;
+  /** Solo en «Nadie los baja»: las defensas ganadas seguidas. */
+  defensas?: number;
   racha?: number | null;
   cinta?: Metal | null;
 }
 
 /**
  * Los dos renglones de la derecha. `dia`: mandan los puntos; las perdidas despistarian.
- * `hoy`: todas las peleas del dia. `historico`: sin el nivel, que ya lo dice el titulo de su grupo.
+ * `hoy`: todas las peleas del dia. `buscado`: las ganadas y perdidas son solo defendiendose.
+ * `historico`: sin el nivel, que ya lo dice el titulo de su grupo.
  */
-export type Dato = 'record' | 'dia' | 'hoy' | 'historico';
+export type Dato = 'record' | 'dia' | 'hoy' | 'historico' | 'buscado' | 'defensa';
 
 function Marcador({
-  fila: { level, wins, losses, puntos = 0 },
+  fila: { level, wins = 0, losses = 0, puntos = 0, rivales = 0, defensas = 0 },
   dato = 'record',
 }: {
   fila: Fila;
@@ -43,6 +49,8 @@ function Marcador({
     dia: [textoPuntos(puntos), `${ganadas} · ${nivel}`],
     hoy: [ganadas, `${perdidas} · ${nivel}`],
     historico: [ganadas, perdidas],
+    buscado: [rivales === 1 ? '1 rival' : `${rivales} rivales`, `Ganó ${wins} de ${wins + losses}`],
+    defensa: [`${defensas} seguidas`, nivel],
   }[dato];
   return (
     <span className="rk-marcador">
@@ -81,7 +89,7 @@ export function FilaRanking({
         )}
       </span>
       {cara !== undefined && (
-        <Cara appearance={cara} slug={fila.slug} alVerse={dato === 'historico' || dato === 'hoy'} />
+        <Cara appearance={cara} slug={fila.slug} alVerse={dato !== 'record' && dato !== 'dia'} />
       )}
       <span className="rk-nombre rk-con-sello">
         <span className="rk-nombre-texto">

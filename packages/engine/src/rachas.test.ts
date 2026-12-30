@@ -206,3 +206,24 @@ describe('dias seguidos', () => {
     expect(diasSeguidosVivos(0, null, hoy, ayer)).toBe(0);
   });
 });
+
+describe('defensas seguidas', () => {
+  const base = { ...RACHAS_INICIALES };
+  const tras = (a: number, b: number, ganoA: boolean) => {
+    const r = actualizarRachas({
+      a: { ...base, defensas: a },
+      b: { ...base, defensas: b },
+      nivelA: 5,
+      nivelB: 5,
+      rivalAB: 0,
+      rivalBA: 0,
+      ganoA,
+    });
+    return [r.a.defensas, r.b.defensas];
+  };
+
+  it('suma quien aguanta y vuelve a cero quien cae; a quien ataca no le cambia', () => {
+    expect(tras(4, 2, false)).toEqual([4, 3]);
+    expect(tras(4, 2, true)).toEqual([4, 0]);
+  });
+});

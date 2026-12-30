@@ -13,4 +13,5 @@ related_targets: []
 - **Caras:** cada una se dibuja al acercarse a la pantalla (`Cara alVerse`). Las 50 de golpe sumaban un segundo con la CPU a un cuarto (2026-12-23).
 - **Tu puesto:** una barra fija al pie en el móvil con «Tu peleón»; sale de la ficha y desempata igual que la lista. Sin peleón, la barra no se pinta.
 - **Cuántos hay:** al pie.
+- **La otra tabla, «Nadie los baja»** (`?ver=invictos`): defensas ganadas seguidas, desde tres. Atacar no la toca. En el móvil se pasa de una a otra con el dedo; en escritorio, por las solapas (`Deslizable.tsx`).
 - **Estados:** vacío («Todavía no hay nadie. Sé el primero.»), error al cargar, nombres largos (hasta 20 caracteres) con puntos suspensivos.

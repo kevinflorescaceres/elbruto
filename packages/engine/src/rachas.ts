@@ -10,6 +10,8 @@ export interface RachasPeleon {
   mejorRacha: number;
   matagigantes: number;
   mejorMatagigantes: number;
+  /** Defensas ganadas seguidas: atacar no la toca. */
+  defensas: number;
 }
 
 export const RACHAS_INICIALES: RachasPeleon = {
@@ -17,6 +19,7 @@ export const RACHAS_INICIALES: RachasPeleon = {
   mejorRacha: 0,
   matagigantes: 0,
   mejorMatagigantes: 0,
+  defensas: 0,
 };
 
 /** Positiva = victorias seguidas, negativa = derrotas seguidas. */
@@ -68,6 +71,7 @@ function avanzar(
   miNivel: number,
   nivelRival: number,
   gano: boolean,
+  defiende: boolean,
 ): RachasPeleon {
   const racha = siguienteRacha(r.racha, gano);
   const matagigantes = siguienteMatagigantes(r.matagigantes, miNivel, nivelRival, gano);
@@ -76,6 +80,7 @@ function avanzar(
     mejorRacha: Math.max(r.mejorRacha, racha),
     matagigantes,
     mejorMatagigantes: Math.max(r.mejorMatagigantes, matagigantes),
+    defensas: !defiende ? r.defensas : gano ? r.defensas + 1 : 0,
   };
 }
 
@@ -86,8 +91,8 @@ export function actualizarRachas(p: PeleaRachas): {
   rivalBA: number;
 } {
   return {
-    a: avanzar(p.a, p.nivelA, p.nivelB, p.ganoA),
-    b: avanzar(p.b, p.nivelB, p.nivelA, !p.ganoA),
+    a: avanzar(p.a, p.nivelA, p.nivelB, p.ganoA, false),
+    b: avanzar(p.b, p.nivelB, p.nivelA, !p.ganoA, true),
     rivalAB: siguienteRacha(p.rivalAB, p.ganoA),
     rivalBA: siguienteRacha(p.rivalBA, !p.ganoA),
   };

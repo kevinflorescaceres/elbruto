@@ -48,20 +48,20 @@ export async function recalcularRachas(): Promise<{ peleas: number; peleones: nu
       const { peleones, rivales, antes } = reproducirRachas(historial);
 
       await tx.brute.updateMany({
-        data: { racha: 0, mejorRacha: 0, matagigantes: 0, mejorMatagigantes: 0 },
+        data: { racha: 0, mejorRacha: 0, matagigantes: 0, mejorMatagigantes: 0, defensas: 0 },
       });
       await tx.rachaRival.deleteMany();
 
       for (const lote of lotes([...peleones])) {
         const valores = lote.map(
           ([id, r]) =>
-            Prisma.sql`(${id}::text, ${r.racha}::int, ${r.mejorRacha}::int, ${r.matagigantes}::int, ${r.mejorMatagigantes}::int)`,
+            Prisma.sql`(${id}::text, ${r.racha}::int, ${r.mejorRacha}::int, ${r.matagigantes}::int, ${r.mejorMatagigantes}::int, ${r.defensas}::int)`,
         );
         await tx.$executeRaw`
           UPDATE "Brute" AS b
           SET "racha" = v.racha, "mejorRacha" = v.mejor, "matagigantes" = v.mata,
-              "mejorMatagigantes" = v.mejor_mata
-          FROM (VALUES ${Prisma.join(valores)}) AS v(id, racha, mejor, mata, mejor_mata)
+              "mejorMatagigantes" = v.mejor_mata, "defensas" = v.defensas
+          FROM (VALUES ${Prisma.join(valores)}) AS v(id, racha, mejor, mata, mejor_mata, defensas)
           WHERE b."id" = v.id`;
       }
 

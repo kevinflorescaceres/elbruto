@@ -126,6 +126,8 @@ model Brute {
   /// Gigantes derrotados seguidos.
   matagigantes      Int @default(0)
   mejorMatagigantes Int @default(0)
+  /// Defensas ganadas seguidas: atacar no la toca.
+  defensas          Int @default(0)
 
   /// Rival del dia (id de otro Brute, sin relacion: si desaparece, se elige otro) y el dia "YYYY-MM-DD" en que se eligio.
   rivalDiaId String?
