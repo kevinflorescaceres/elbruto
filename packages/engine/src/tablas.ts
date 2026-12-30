@@ -30,6 +30,8 @@ export const PODIO = 3;
 export const PELEAS_PARA_TEMIDO = 50;
 /** Sin pelear en estos dias se sale de las tablas donde quedarse quieto conserva el puesto. */
 export const DIAS_SIN_PELEAR = 7;
+/** Los niveles con gente que salen en la escalera de los mas altos. */
+export const PELDANOS = 5;
 
 /** Por que vale mas ganarle a alguien: va primero hoy, va en el podio o quedo en el de ayer. */
 export type Precio = 'primero' | 'podio' | 'ayer';

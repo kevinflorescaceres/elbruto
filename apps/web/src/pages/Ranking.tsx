@@ -5,6 +5,7 @@ import { DIAS_SIN_PELEAR, PELEAS_PARA_TEMIDO, RACHA_VISIBLE } from '@camorra/eng
 import { Esqueleto } from '../Esqueleto.js';
 import { api } from '../api.js';
 import { Deslizable } from '../Deslizable.js';
+import { Escalera } from '../Escalera.js';
 import { Jefe } from '../Jefe.js';
 import { useMe } from '../hooks.js';
 import { TablaRanking } from '../TablaRanking.js';
@@ -13,6 +14,7 @@ import { FilaRanking } from '../FilaRanking.js';
 import { segun } from '../genero.js';
 import { textoPorcentaje } from '../portada.js';
 import { Boton, Pagina } from '../ui.js';
+import { EmblemaEscalera, EmblemaEscudo, EmblemaFacones, EmblemaLaurel } from '../iconosRanking.js';
 import { INICIO } from '../inicio.js';
 
 export function RankingPage() {
@@ -28,9 +30,34 @@ export function RankingPage() {
       <Deslizable
         etiqueta="Qué ranking histórico ver"
         vistas={[
-          { id: 'ganadas', nombre: 'Más ganadas', panel: (a) => <Ganadas activa={a} /> },
-          { id: 'temidos', nombre: 'Los más temidos', panel: (a) => <Temidos activa={a} /> },
-          { id: 'invictos', nombre: 'Nadie los baja', panel: (a) => <Invictos activa={a} /> },
+          {
+            id: 'ganadas',
+            nombre: 'Más ganadas',
+            corto: 'Ganadas',
+            emblema: <EmblemaLaurel />,
+            panel: (a) => <Ganadas activa={a} />,
+          },
+          {
+            id: 'temidos',
+            nombre: 'Los más temidos',
+            corto: 'Temidos',
+            emblema: <EmblemaFacones />,
+            panel: (a) => <Temidos activa={a} />,
+          },
+          {
+            id: 'invictos',
+            nombre: 'Nadie los baja',
+            corto: 'Defensas',
+            emblema: <EmblemaEscudo />,
+            panel: (a) => <Invictos activa={a} />,
+          },
+          {
+            id: 'altos',
+            nombre: 'Los más altos',
+            corto: 'Altos',
+            emblema: <EmblemaEscalera />,
+            panel: (a) => <Escalera activa={a} />,
+          },
         ]}
       />
     </Pagina>

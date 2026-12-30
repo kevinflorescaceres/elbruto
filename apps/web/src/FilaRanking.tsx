@@ -46,7 +46,8 @@ function Marcador({
   const perdidas = losses === 1 ? '1 perdida' : `${losses} perdidas`;
   const [arriba, abajo] = {
     dia: [textoPuntos(puntos), `${ganadas} · ${nivel}`],
-    hoy: [ganadas, `${perdidas} · ${nivel}`],
+    // Si parte en dos, el punto se queda arriba.
+    hoy: [ganadas, `${perdidas}\u00a0· ${nivel}`],
     temido: [textoPorcentaje(wins, losses), `Ganó ${wins} de ${wins + losses}`],
     buscado: [rivales === 1 ? '1 rival' : `${rivales} rivales`, `Ganó ${wins} de ${wins + losses}`],
     // Sin «seguidas», que a secas es el sello de la racha de victorias.

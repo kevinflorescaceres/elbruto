@@ -140,6 +140,13 @@ export const NOVEDADES: readonly Novedad[] = [
           },
           {
             tipo: 'nuevo',
+            sujeto: 'Los más altos',
+            texto:
+              'una escalera con los cinco niveles más altos y quiénes están en cada uno. Primero salen los más nuevos. Está en el histórico.',
+            enlace: { a: '/ranking?ver=altos', texto: 'Ver la escalera' },
+          },
+          {
+            tipo: 'nuevo',
             sujeto: 'El primero de cada histórico',
             texto:
               'sale en su propio marco: laureles al que más gana, facones al más temido y un escudo al que nadie baja.',

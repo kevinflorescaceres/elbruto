@@ -206,8 +206,60 @@ test('«Los más temidos» va por porcentaje', async ({ page }) => {
   await expect(page.locator('.rk-panel .rk-fila')).toContainText('Ganó 250 de 393');
 });
 
+test('«Los más altos» va por peldaños, y dice cuánto le falta al mío', async ({ page }) => {
+  const { brutes } = (await (await page.request.get('/api/ranking')).json()) as Ranking;
+  const { appearance } = brutes[0]!;
+  const alto = (n: number, creado: string) => ({
+    name: `Alto ${n}`,
+    slug: `alto-${n}`,
+    appearance,
+    creado,
+  });
+  await page.route('**/api/ranking/altos', (ruta) =>
+    ruta.fulfill({
+      json: {
+        peldanos: [
+          { level: 15, total: 2, brutes: [alto(1, '2026-12-12'), alto(2, '2026-11-28')] },
+          { level: 13, total: 30, brutes: [alto(3, '2026-12-01')] },
+        ],
+        mio: { name: 'El Mío', slug: 'el-mio', appearance, level: 11, faltan: 2 },
+      },
+    }),
+  );
+  await page.goto('/ranking?ver=altos');
+  await expect(page.locator('main h2')).toHaveText(['Nivel 15', 'Nivel 13']);
+  const arriba = page.getByRole('region', { name: 'Nivel 15' });
+  await expect(arriba).toContainText('2 peleones');
+  await expect(arriba.getByRole('link')).toHaveText([/Alto 1.*12 dic/, /Alto 2.*28 nov/]);
+  await expect(arriba.getByRole('link').first()).toHaveAttribute('href', '/b/alto-1');
+  await expect(page.getByRole('region', { name: 'Nivel 13' })).toContainText('Y 29 más.');
+  await expect(page.locator('.rk-propia')).toContainText('Le faltan 2 niveles');
+});
+
 test.describe('en el móvil', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('las cuatro del histórico, en una fila y con el nombre entero arriba', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/ranking');
+    const solapas = page.getByRole('group', { name: 'Qué ranking histórico ver' });
+    await expect(solapas.getByRole('button')).toHaveText([
+      'Ganadas',
+      'Temidos',
+      'Defensas',
+      'Altos',
+    ]);
+    const cajas = await solapas
+      .getByRole('button')
+      .evaluateAll((b) =>
+        b.map((x) => [x.getBoundingClientRect().top, x.scrollWidth - x.clientWidth]),
+      );
+    expect(new Set(cajas.map(([arriba]) => arriba)).size).toBe(1);
+    expect(cajas.every(([, sobra]) => sobra === 0)).toBe(true);
+    await solapas.getByRole('button', { name: 'Defensas' }).click();
+    await expect(page.getByRole('heading', { name: 'Nadie los baja' })).toBeInViewport();
+    await expect(page).toHaveURL(/ver=invictos$/);
+  });
 
   test('se pasa de una tabla a otra con el dedo, también a mitad de la lista', async ({ page }) => {
     const filas = (n: number, prefijo: string, brute: object) =>

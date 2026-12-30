@@ -1,6 +1,8 @@
 /** El primero de un ranking historico, con su retrato en marco. */
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import type { Appearance } from '@camorra/engine';
+import { anchoNombre } from './anchoNombre.js';
 import { Cara } from './Cara.js';
 import { MarcoJefe, type FormaMarco } from './MarcoJefe.js';
 import { segun } from './genero.js';
@@ -24,6 +26,8 @@ export function Jefe({
   fila: { name: string; slug: string; appearance: Appearance; racha?: number | null };
   mio: boolean;
 }) {
+  // La mas larga manda: la letra se achica para no partirla (`anchoNombre.ts`).
+  const palabra = Math.max(1, ...fila.name.split(' ').map(anchoNombre));
   return (
     <Link to={`/b/${fila.slug}`} className="jefe">
       <MarcoJefe forma={marco}>
@@ -39,7 +43,7 @@ export function Jefe({
             </span>
           )}
         </span>
-        <h2>{fila.name}</h2>
+        <h2 style={{ '--palabra': palabra } as CSSProperties}>{fila.name}</h2>
         <dl>
           {cifras.map(([texto, valor]) => (
             <div key={texto}>

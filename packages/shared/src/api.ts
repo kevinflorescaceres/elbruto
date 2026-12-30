@@ -616,6 +616,27 @@ export const temidosSchema = z.object({
   mio: z.nullable(filaTemidoSchema),
 });
 
+// --- GET /api/ranking/altos ---
+/** Los niveles mas altos con gente, de arriba abajo. Dentro de cada uno, primero el mas nuevo. */
+const quienAltoSchema = z.object({
+  name: z.string(),
+  slug: z.string(),
+  appearance: appearanceSchema,
+});
+export const altosSchema = z.object({
+  peldanos: z.array(
+    z.object({
+      level: positivo,
+      /** Cuantos hay en ese nivel, salgan o no en `brutes`. */
+      total: positivo,
+      /** `creado`: el dia en que se creo, AAAA-MM-DD. */
+      brutes: z.array(z.extend(quienAltoSchema, { creado: z.iso.date() })),
+    }),
+  ),
+  /** El mas alto de quien pregunta. `faltan`: niveles hasta el ultimo peldano; 0, ya esta. */
+  mio: z.nullable(z.extend(quienAltoSchema, { level: positivo, faltan: noNegativo })),
+});
+
 // --- GET /api/brutes/:slug/recomendadas ---
 /** `?excluir=a,b`: los que ya tienen su «Revancha» en la portada. La gratis sale igual. */
 export const recomendadasQuery = z.object({ excluir: excluirSchema });
@@ -803,6 +824,7 @@ export type RankingHoy = z.infer<typeof rankingHoySchema>;
 export type Buscados = z.infer<typeof buscadosSchema>;
 export type Defensas = z.infer<typeof defensasSchema>;
 export type Temidos = z.infer<typeof temidosSchema>;
+export type Altos = z.infer<typeof altosSchema>;
 export type Rankings = z.infer<typeof rankingsSchema>;
 export type Precio = z.infer<typeof precioSchema>;
 export type FilaTramo = z.infer<typeof filaTramoSchema>;

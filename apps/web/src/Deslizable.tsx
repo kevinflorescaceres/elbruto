@@ -10,6 +10,9 @@ export interface Vista {
   /** Lo que va en `?ver=`. La primera no lo lleva. */
   id: string;
   nombre: string;
+  /** Con muchas, en el movil la solapa lleva esto y el nombre entero encabeza la tabla. */
+  corto?: string;
+  emblema?: ReactNode;
   /** `activa`: es la que se ve. La otra esta al lado, para cuando se deslice. */
   panel: (activa: boolean) => ReactNode;
 }
@@ -111,7 +114,12 @@ export function Deslizable({
 
   return (
     <>
-      <div ref={solapas} className="solapas de-vistas" role="group" aria-label={etiqueta}>
+      <div
+        ref={solapas}
+        className={`solapas de-vistas${vistas.some((v) => v.emblema) ? ' con-emblema' : ''}`}
+        role="group"
+        aria-label={etiqueta}
+      >
         {vistas.map((v, i) => (
           <button
             key={v.id}
@@ -119,7 +127,8 @@ export function Deslizable({
             aria-pressed={i === actual}
             onClick={() => elegir.current(i)}
           >
-            {v.nombre}
+            {v.emblema}
+            {v.corto !== undefined && movil ? v.corto : v.nombre}
           </button>
         ))}
       </div>
@@ -133,6 +142,7 @@ export function Deslizable({
               className={i === actual ? 'activa' : undefined}
               inert={i !== actual}
             >
+              {v.corto !== undefined && <h2 className="deslizable-nombre">{v.nombre}</h2>}
               {v.panel(i === actual)}
             </section>
           ))}

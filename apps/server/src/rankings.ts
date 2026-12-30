@@ -7,6 +7,7 @@ import {
   ataquesQueQuedan,
   DIAS_SIN_PELEAR,
   faltanParaPodio,
+  PELDANOS,
   PELEAS_PARA_TEMIDO,
   RACHA_VISIBLE,
   TRAMOS,
@@ -17,6 +18,7 @@ import {
 } from '@camorra/engine';
 import {
   appearanceSchema,
+  type Altos,
   type Buscados,
   type Defensas,
   type FilaTramo,
@@ -33,6 +35,8 @@ import { tablasDeHoy } from './tablas.js';
 export const RANKINGS_MAX = 10;
 /** Filas del ranking de hoy, como el historico. */
 export const RANKING_HOY_MAX = 50;
+/** Caras de cada peldano de los mas altos. */
+export const PELDANO_MAX = 24;
 
 const DATOS_FILA = {
   id: true,
@@ -169,6 +173,31 @@ function filasDefensas(keeperId: string | null): Promise<FilaDefensas[]> {
     SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
 }
 
+interface FilaAlto extends Peleon {
+  createdAt: Date;
+  /** 1, el nivel mas alto con gente. */
+  escalon: number;
+  puesto: number;
+  total: number;
+}
+
+/** Los niveles mas altos con gente y todos los de `keeperId`. El mas nuevo subio en menos tiempo. */
+function filasAltos(keeperId: string | null): Promise<FilaAlto[]> {
+  return prisma.$queryRaw<FilaAlto[]>`
+    WITH tabla AS (
+      SELECT b.id, b.name, b.slug, b.level, b."keeperId", b.appearance, b."createdAt",
+        (DENSE_RANK() OVER (ORDER BY b.level DESC))::int AS escalon,
+        (ROW_NUMBER() OVER (
+          PARTITION BY b.level ORDER BY b."createdAt" DESC, b.id
+        ))::int AS puesto,
+        (COUNT(*) OVER (PARTITION BY b.level))::int AS total
+      FROM "Brute" b WHERE NOT b."isBot"
+    )
+    SELECT * FROM tabla
+    WHERE (escalon <= ${PELDANOS} AND puesto <= ${PELDANO_MAX}) OR "keeperId" = ${keeperId}
+    ORDER BY escalon, puesto`;
+}
+
 /** Los que caben, cuantos hay y el mejor de quien pregunta, este o no entre ellos. */
 function enTabla<F extends Puesto, S>(filas: F[], keeperId: string | null, fila: (f: F) => S) {
   const mio = keeperId === null ? undefined : filas.find((f) => f.keeperId === keeperId);
@@ -184,6 +213,12 @@ const quien = ({ rank, name, slug, level, appearance }: Puesto) => ({
   name,
   slug,
   level,
+  appearance: appearanceSchema.parse(appearance),
+});
+
+const cara = ({ name, slug, appearance }: Peleon) => ({
+  name,
+  slug,
   appearance: appearanceSchema.parse(appearance),
 });
 
@@ -221,6 +256,27 @@ export function registerRankings(app: FastifyInstance): void {
     const keeperId = await currentKeeperId(request);
     const filas = await filasDefensas(keeperId);
     return enTabla(filas, keeperId, (f) => ({ ...quien(f), defensas: f.defensas }));
+  });
+
+  app.get('/api/ranking/altos', async (request): Promise<Altos> => {
+    const keeperId = await currentKeeperId(request);
+    const filas = await filasAltos(keeperId);
+    const peldanos = new Map<number, Altos['peldanos'][number]>();
+    for (const f of filas) {
+      if (f.escalon > PELDANOS || f.puesto > PELDANO_MAX) continue;
+      const peldano = peldanos.get(f.level) ?? { level: f.level, total: f.total, brutes: [] };
+      peldanos.set(f.level, peldano);
+      peldano.brutes.push({ ...cara(f), creado: gameDay(f.createdAt) });
+    }
+    const ultimo = Math.min(...peldanos.keys());
+    const mio = keeperId === null ? undefined : filas.find((f) => f.keeperId === keeperId);
+    return {
+      peldanos: [...peldanos.values()],
+      mio:
+        mio === undefined
+          ? null
+          : { ...cara(mio), level: mio.level, faltan: Math.max(0, ultimo - mio.level) },
+    };
   });
 
   app.get('/api/rankings', async (request): Promise<Rankings> => {

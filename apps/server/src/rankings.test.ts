@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { ATAQUES_DE_TABLA } from '@camorra/engine';
 import {
   buscadosSchema,
+  altosSchema,
   defensasSchema,
   FIGHTS_PER_DAY,
   rankingHoySchema,
@@ -12,7 +13,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { gameDay, prisma } from './db.js';
-import { RANKING_HOY_MAX } from './rankings.js';
+import { PELDANO_MAX, RANKING_HOY_MAX } from './rankings.js';
 import { Browser, TRUNCATE_ALL, unique } from './testing.js';
 
 let app: FastifyInstance;
@@ -413,5 +414,52 @@ describe('GET /api/ranking/temidos', () => {
     expect(r.total).toBe(2);
     expect(r.mio).toMatchObject({ slug: muchas.slug, rank: 2, wins: 120, losses: 80 });
     expect((await temidos(quieto.browser)).mio).toBeNull();
+  });
+});
+
+describe('GET /api/ranking/altos', () => {
+  const altos = async (browser = new Browser(app)) => {
+    const res = await browser.call('GET', '/api/ranking/altos');
+    expect(res.status).toBe(200);
+    return altosSchema.parse(res.body);
+  };
+
+  it('sin nadie, sin peldanos', async () => {
+    expect(await altos()).toEqual({ peldanos: [], mio: null });
+  });
+
+  it('los cinco niveles mas altos con gente y, en cada uno, primero el mas nuevo', async () => {
+    const viejo = await crear('viejo', { level: 15, createdAt: new Date('2026-12-01T15:00:00Z') });
+    // Aun es dia 9 en Chile.
+    const nuevo = await crear('nuevo', { level: 15, createdAt: new Date('2026-12-10T01:00:00Z') });
+    for (const level of [13, 12, 10, 9]) await crear(`n${level}`, { level });
+    const fuera = await crear('fuera', { level: 7 });
+    await crear('bot', { level: 20, isBot: true });
+
+    const r = await altos(fuera.browser);
+    expect(r.peldanos.map((p) => p.level)).toEqual([15, 13, 12, 10, 9]);
+    expect(r.peldanos[0]).toMatchObject({
+      total: 2,
+      brutes: [{ slug: nuevo.slug, creado: '2026-12-09' }, { slug: viejo.slug }],
+    });
+    expect(r.mio).toMatchObject({ slug: fuera.slug, level: 7, faltan: 2 });
+    expect((await altos(viejo.browser)).mio).toMatchObject({ slug: viejo.slug, faltan: 0 });
+  });
+
+  it('un peldano lleno dice cuantos son', async () => {
+    const { slug } = await crear('uno', { level: 4 });
+    const { appearance } = await prisma.brute.findUniqueOrThrow({ where: { slug } });
+    await prisma.brute.createMany({
+      data: Array.from({ length: PELDANO_MAX }, (_, i) => ({
+        ...FLOJO,
+        name: `Copia ${i}`,
+        slug: `copia-${i}`,
+        level: 4,
+        appearance: appearance as object,
+      })),
+    });
+    const [peldano] = (await altos()).peldanos;
+    expect(peldano?.total).toBe(PELDANO_MAX + 1);
+    expect(peldano?.brutes).toHaveLength(PELDANO_MAX);
   });
 });
