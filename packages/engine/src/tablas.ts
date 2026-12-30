@@ -40,6 +40,12 @@ export function cintaDePuesto(puesto: number): Cinta | null {
   return CINTAS[puesto - 1] ?? null;
 }
 
+/** Las peleas de mas que da la cinta ese dia. Pasan de `ATAQUES_DE_TABLA`: no suman puntos. */
+export const PELEAS_DEL_PODIO = 1;
+
+/** El primero lleva la Defensora mientras lleva la cinta de oro, y solo cuando lo atacan. */
+export const llevaArmaDeCampeon = (cinta: Cinta | null | undefined): boolean => cinta === 'oro';
+
 export function tramoDeNivel(nivel: number): TramoId {
   return nivel < TRAMOS[1].desde ? 'bajo' : 'alto';
 }

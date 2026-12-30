@@ -251,6 +251,27 @@ export const WEAPONS: readonly Weapon[] = [
   },
 ];
 
+/**
+ * El arma del primero de ayer en la competencia, y solo cuando lo atacan (`conArmaDeCampeon`).
+ * Va aparte de `WEAPONS`: no se ofrece al subir, no da puntos y no cuenta en «N de 14».
+ */
+export const ARMA_CAMPEON: Weapon = {
+  id: 'defensora',
+  name: 'Defensora',
+  // Larga: contesta mas que ninguna, que es lo que hace quien defiende.
+  category: 'larga',
+  // Poco dano fijo y mucho de la fuerza: asi ayuda parecido al nivel 3 y al 20 (se midio).
+  damage: 8,
+  accuracyBonus: 4,
+  interval: 88,
+  comboRate: 7,
+  strengthScale: 150,
+  reach: 3,
+  throwWeight: 0,
+  stock: null,
+  breakChance: 6,
+};
+
 export const SKILLS: readonly Skill[] = [
   // Pasivas.
   {
@@ -360,7 +381,7 @@ export const PETS: readonly Pet[] = [
 const byId = <T extends { id: string }>(items: readonly T[]): ReadonlyMap<string, T> =>
   new Map(items.map((item) => [item.id, item]));
 
-const WEAPONS_BY_ID = byId([FISTS, ...WEAPONS]);
+const WEAPONS_BY_ID = byId([FISTS, ...WEAPONS, ARMA_CAMPEON]);
 const SKILLS_BY_ID = byId(SKILLS);
 const PETS_BY_ID = byId(PETS);
 

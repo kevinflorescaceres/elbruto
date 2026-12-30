@@ -1,4 +1,12 @@
-import { FISTS, PETS, SKILLS, WEAPONS, type Weapon, type WeaponCategory } from '@camorra/engine';
+import {
+  ARMA_CAMPEON,
+  FISTS,
+  PETS,
+  SKILLS,
+  WEAPONS,
+  type Weapon,
+  type WeaponCategory,
+} from '@camorra/engine';
 import { CATEGORIA, cadencia, describeSkill } from './skillText.js';
 import { ESTADISTICAS } from './ui.js';
 
@@ -128,10 +136,13 @@ export function tablaArmas(): Tabla {
   }
   return {
     columnas: COLUMNAS_ARMAS,
-    grupos: [...grupos].map(([categoria, filas]) => ({
-      titulo: `${mayuscula(CATEGORIA[categoria])}s`,
-      filas,
-    })),
+    grupos: [
+      ...[...grupos].map(([categoria, filas]) => ({
+        titulo: `${mayuscula(CATEGORIA[categoria])}s`,
+        filas,
+      })),
+      { titulo: 'Del campeón, solo cuando lo atacan', filas: [filaArma(ARMA_CAMPEON)] },
+    ],
   };
 }
 

@@ -43,7 +43,7 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
   await prisma.diaCerrado.createMany({ data: [{ dia }], skipDuplicates: true });
   await prisma.resultado.createMany({
     data: [
-      { dia, bruteId: primero.id, tramo: 'bajo', puesto: 1, ganadas: 5, perdidas: 1 },
+      { dia, bruteId: primero.id, tramo: 'bajo', puesto: 1, ganadas: 5, perdidas: 1, puntos: 17 },
       { dia, bruteId: sexto.id, tramo: 'alto', puesto: 6, ganadas: 3, perdidas: 2 },
       { dia, bruteId: septimo.id, tramo: 'alto', puesto: 7, ganadas: 1, perdidas: 4 },
       { dia, bruteId: nadie.id, tramo: 'bajo', puesto: null, ganadas: 0, perdidas: 4 },
@@ -63,7 +63,9 @@ test('dice cómo quedó cada uno y «Ya lo vi» lo quita', async ({ page, contex
   await expect(filas).toHaveCount(3);
   await expect(filas.nth(0)).toContainText(primero.name);
   await expect(filas.nth(0)).toContainText('Quedó 1.º');
-  await expect(filas.nth(0)).toContainText('5 ganadas, 1 perdida');
+  await expect(filas.nth(0)).toContainText('17 puntos · 5 ganadas, 1 perdida');
+  await expect(filas.nth(0)).toContainText('se defiende con la Defensora');
+  await expect(filas.nth(1)).not.toContainText('Hoy tiene');
   await expect(filas.nth(1)).toContainText('Quedó 6.º');
   await expect(filas.nth(2)).toContainText('Quedó 7.º');
   await expect(seccion).toContainText(`${sexto.name} quedó 2.º el `);

@@ -51,6 +51,8 @@ export interface ResultadoReciente {
   logros?: LogroNuevo[];
   /** El precio que tenia el rival. Falta en el historial de antes de existir. */
   precio?: Precio | null;
+  /** Lo que sumo en la competencia. Falta en el historial de antes de existir. */
+  puntos?: number;
 }
 
 export function resultadoDe(estado: unknown): ResultadoReciente | null {
@@ -64,7 +66,8 @@ export function resultadoDe(estado: unknown): ResultadoReciente | null {
     (o.xpExtra === undefined || typeof o.xpExtra === 'number') &&
     typeof o.leveledUp === 'boolean' &&
     (o.logros === undefined || Array.isArray(o.logros)) &&
-    precioSchema.nullish().safeParse(o.precio).success
+    precioSchema.nullish().safeParse(o.precio).success &&
+    (o.puntos === undefined || typeof o.puntos === 'number')
     ? (o as unknown as ResultadoReciente)
     : null;
 }
@@ -498,6 +501,9 @@ export function FinCombate({
       {progreso !== null && <MedidorFin progreso={progreso} extra={reciente?.xpExtra ?? 0} />}
       {reciente?.won === true && reciente.precio != null && (
         <p className="fin-linea fin-precio">{lineaPrecio(reciente.precio)}</p>
+      )}
+      {reciente?.puntos === 0 && nota === null && (
+        <p className="fin-linea">Esta pelea no sumó puntos en la competencia</p>
       )}
       {logros !== null && (
         <p className="fin-linea">

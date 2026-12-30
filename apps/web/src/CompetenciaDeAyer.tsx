@@ -11,6 +11,7 @@ import {
   RESULTADOS_VISIBLES,
   textoBalance,
   textoPodioPasado,
+  textoPremio,
   textoPuesto,
 } from './competenciaAyer.js';
 import { textoTramo } from './portada.js';
@@ -19,6 +20,7 @@ function Resultado({ resultado }: { resultado: AvisoCompetencia['resultados'][nu
   const { name, slug, appearance, puesto } = resultado;
   const cinta = puesto === null ? null : cintaDePuesto(puesto);
   const tramo = TRAMOS.find((t) => t.id === resultado.tramo);
+  const premio = textoPremio(resultado);
   return (
     <li className="ataque">
       <Cara appearance={appearance} slug={slug} />
@@ -38,6 +40,7 @@ function Resultado({ resultado }: { resultado: AvisoCompetencia['resultados'][nu
           {tramo !== undefined && <span>{textoTramo(tramo)}</span>}
           <span>{textoBalance(resultado)}</span>
         </p>
+        {premio !== null && <p className="ayer-premio">{premio}</p>}
       </div>
     </li>
   );

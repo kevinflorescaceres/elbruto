@@ -324,6 +324,6 @@ group('eleccion de arma', () => {
   });
 });
 
-it('ENGINE_VERSION es 10', () => {
-  expect(ENGINE_VERSION).toBe(10);
+it('ENGINE_VERSION es 11', () => {
+  expect(ENGINE_VERSION).toBe(11);
 });

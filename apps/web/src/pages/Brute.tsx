@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
+  ARMA_CAMPEON,
   aguanteEnCombate,
   armasQueLleva,
   cupoDeManas,
@@ -10,6 +11,7 @@ import {
   getPet,
   getSkill,
   getWeapon,
+  llevaArmaDeCampeon,
   PETS,
   puedeAtacar,
   SKILLS,
@@ -515,6 +517,27 @@ export function BrutePage() {
           </button>
           <Pista id="pista-arma-punos" texto={describeWeapon(getWeapon('punos'))} />
         </li>
+        {/* No es suya: ni se deja en casa ni cuenta entre las que tiene. */}
+        {llevaArmaDeCampeon(b.cinta) && (
+          <li>
+            <button
+              type="button"
+              className="pieza-armero tiene"
+              aria-pressed={elegido('arma', ARMA_CAMPEON.id)}
+              aria-describedby="pista-arma-campeon"
+              onClick={() => tocar({ tipo: 'arma', id: ARMA_CAMPEON.id, tiene: true })}
+            >
+              <span className="pieza-dibujo">
+                <Arma id={ARMA_CAMPEON.id} escala={ESCALA_ARMERO} />
+              </span>
+              <span className="pieza-nombre">
+                {ARMA_CAMPEON.name}
+                <span className="pieza-en-casa">Solo si lo atacan</span>
+              </span>
+            </button>
+            <Pista id="pista-arma-campeon" texto={describeWeapon(ARMA_CAMPEON)} />
+          </li>
+        )}
         {primeroLoSuyo(WEAPONS, b.weapons).map((w) => {
           const tiene = b.weapons.includes(w.id);
           const enCasa = mine && tiene && (manejo.manejo?.enCasa.includes(w.id) ?? false);
@@ -840,6 +863,9 @@ export function BrutePage() {
               {(b.cinta !== null || podios !== null || vecesPrimero !== null) && (
                 <p className="ficha-premios">
                   <Cinta cinta={b.cinta} />
+                  {llevaArmaDeCampeon(b.cinta) && (
+                    <span>Hoy, si lo atacan, se defiende con la {ARMA_CAMPEON.name}</span>
+                  )}
                   {podios !== null && <span>Podios: {podios}</span>}
                   {vecesPrimero !== null && <span>{vecesPrimero}</span>}
                 </p>

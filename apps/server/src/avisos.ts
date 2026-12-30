@@ -137,7 +137,11 @@ export function registerAvisos(app: FastifyInstance): void {
           NOT: { puesto: null, ganadas: { gt: 0 } },
         },
         include: { brute },
-        orderBy: [{ puesto: { sort: 'asc', nulls: 'last' } }, { ganadas: 'desc' }],
+        orderBy: [
+          { puesto: { sort: 'asc', nulls: 'last' } },
+          { puntos: { sort: 'desc', nulls: 'last' } },
+          { ganadas: 'desc' },
+        ],
       }),
       prisma.podio.findMany({
         where: {
@@ -159,6 +163,7 @@ export function registerAvisos(app: FastifyInstance): void {
         puesto: r.puesto,
         ganadas: r.ganadas,
         perdidas: r.perdidas,
+        puntos: r.puntos,
       })),
       // Los dias cerrados antes de que se guardaran los resultados solo tienen el podio.
       podios: podios

@@ -249,10 +249,11 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   }
   await expect(page.getByRole('dialog', { name: 'Elige rival' })).toBeVisible();
 
-  // El equipo, en popovers: armas dibujadas, mañas en oro, y se cierra con Escape.
-  await primera.getByRole('button', { name: '5 armas', exact: true }).click();
+  // El equipo, en popovers: armas dibujadas (con la Defensora, por la cinta de oro), mañas en
+  // oro, y se cierra con Escape.
+  await primera.getByRole('button', { name: '6 armas', exact: true }).click();
   const armas = page.getByRole('dialog', { name: 'Armas de Tanda1 1 Matasiete Bravo' });
-  await expect(armas.locator('li svg')).toHaveCount(5);
+  await expect(armas.locator('li svg')).toHaveCount(6);
   await page.screenshot({ path: 'test-results/arena-pop-armas.png' });
   await page.keyboard.press('Escape');
   await expect(armas).toBeHidden();
@@ -292,7 +293,16 @@ test('en el móvil el rival cabe entero, y «Mostrar más» sigue por el primero
   await fallida;
   const mas = page.getByRole('button', { name: 'Mostrar más' });
   await expect(mas).toBeEnabled();
+  // Con el telefono frenado, el carrusel se da por quieto a medio camino: las flechas siguen
+  // desde la tarjeta enfocada, no desde la que el cree centrada.
+  const caja = page.locator('.rivales');
+  await caja.evaluate((c) => {
+    c.scrollTo = () => c.dispatchEvent(new Event('scroll'));
+  });
   await page.keyboard.press('ArrowRight');
+  await expect(tarjetas.nth(5)).toBeFocused();
+  await expect(tarjetas.nth(5)).toHaveAttribute('tabindex', '-1');
+  await caja.evaluate((c) => Reflect.deleteProperty(c, 'scrollTo'));
   await page.keyboard.press('ArrowRight');
   await expect(mas).toBeFocused();
   await expect(page.getByRole('button', { name: 'Elige rival' })).toBeDisabled();

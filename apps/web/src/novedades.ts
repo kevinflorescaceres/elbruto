@@ -54,6 +54,31 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
+    fecha: '2026-12-31',
+    puntos: [
+      {
+        tipo: 'nuevo',
+        sujeto: 'La Defensora',
+        texto:
+          'el primero de la competencia la lleva todo el día siguiente. Es un arma que no se consigue de otra forma, y solo la usa cuando lo atacan.',
+        enlace: { a: '/competencia', texto: 'Ver la competencia' },
+      },
+      {
+        tipo: 'nuevo',
+        texto:
+          'Los tres del podio tienen una pelea más al día siguiente. Da experiencia, pero no suma en la competencia.',
+      },
+      {
+        tipo: 'cambio',
+        texto: '«La competencia de ayer» dice con cuántos puntos quedó cada uno.',
+      },
+      {
+        tipo: 'cambio',
+        texto: 'Al terminar una pelea, te avisa si no sumó puntos en la competencia.',
+      },
+    ],
+  },
+  {
     fecha: '2026-12-30',
     puntos: [
       {

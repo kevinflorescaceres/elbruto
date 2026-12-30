@@ -1,5 +1,5 @@
 /** Creacion de luchadores y progresion. Todo puro y derivado del nombre (PLAN.md §6). */
-import { FISTS, getWeapon, PETS, SKILLS, WEAPONS } from './catalog.js';
+import { ARMA_CAMPEON, FISTS, getWeapon, PETS, SKILLS, WEAPONS } from './catalog.js';
 import { hashString, mulberry32, pick, randInt, weightedPick, type Rng } from './prng.js';
 import type {
   AparienciaElegida,
@@ -464,6 +464,16 @@ export function armasQueLleva({ weapons, manejo }: Pick<Brute, 'weapons' | 'mane
 
 /** Lo que hace quien no ha tocado nada (motor 9). */
 export const MANEJO_INICIAL = { partida: 'azar', rotacion: 'aveces', punos: false } as const;
+
+/**
+ * El primero de ayer cuando lo atacan: su copia con la Defensora encima y en la mano desde el
+ * principio. Lo demas (cuanto rota, lo que deja en casa) sigue como lo tenga su dueno.
+ */
+export const conArmaDeCampeon = (brute: Brute): Brute => ({
+  ...brute,
+  weapons: [...brute.weapons, ARMA_CAMPEON.id],
+  manejo: { enCasa: [], ...brute.manejo, partida: ARMA_CAMPEON.id },
+});
 
 /** Entre que puede elegir en el combate: las que lleva y, si los activo, los punos. */
 export function piezasDelCombate(brute: Pick<Brute, 'weapons' | 'manejo'>): string[] {

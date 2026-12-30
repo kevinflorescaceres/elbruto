@@ -1,4 +1,12 @@
-import { esGigante, getPet, getSkill, getWeapon, xpPorPelea } from '@camorra/engine';
+import {
+  ARMA_CAMPEON,
+  esGigante,
+  getPet,
+  getSkill,
+  getWeapon,
+  llevaArmaDeCampeon,
+  xpPorPelea,
+} from '@camorra/engine';
 import type { BruteProfile, RivalArena } from '@camorra/shared';
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { Arma } from './art/Arma.js';
@@ -200,14 +208,18 @@ function EquipoRival({ rival, enTab }: { rival: RivalArena; enTab: number | unde
       ))}
     </ul>
   );
+  // Aqui se le ataca: si fue primero ayer, sale con la Defensora.
+  const armas = llevaArmaDeCampeon(rival.cinta)
+    ? [ARMA_CAMPEON.id, ...rival.weapons]
+    : rival.weapons;
   const grupos = [
     {
       clave: 'armas',
       titulo: 'Armas',
-      cuantas: rival.weapons.length,
-      texto: cuenta(rival.weapons.length, 'arma', 'armas'),
+      cuantas: armas.length,
+      texto: cuenta(armas.length, 'arma', 'armas'),
       lista: piezas(
-        rival.weapons.map((id) => ({
+        armas.map((id) => ({
           clave: id,
           dibujo: <Arma id={id} escala={ESCALA_ARMA} />,
           nombre: getWeapon(id).name,

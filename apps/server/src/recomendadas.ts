@@ -132,6 +132,7 @@ export function registerRecomendadas(app: FastifyInstance): void {
       podioDeAyer(),
     ]);
     const tablas = tablasDelDia(ataques);
+    const cintas = cintasDe(podio);
     // Solo su tabla: pasar a uno de la otra no le acerca a ningun puesto.
     const conPuesto = tablas[tramoDeNivel(row.level)].filter((f) => f.rank !== null);
     const puestos = new Map([...tablas.bajo, ...tablas.alto].map((f) => [f.peleon, f.rank]));
@@ -153,7 +154,7 @@ export function registerRecomendadas(app: FastifyInstance): void {
     const elegidas = elegirRecomendadas({
       slug: row.slug,
       nivel: row.level,
-      quedanPeleas: fightsLeftToday(row, row._count.pupils) > 0,
+      quedanPeleas: fightsLeftToday(row, row._count.pupils, cintas.get(row.id)) > 0,
       mejoraPendiente: false,
       gratis,
       peleas: peleas.map((p) => {
@@ -190,7 +191,6 @@ export function registerRecomendadas(app: FastifyInstance): void {
         select: { slug: true },
       }),
     ]);
-    const cintas = cintasDe(podio);
     return {
       vencidos: vencidos.map((v) => v.slug),
       recomendadas: elegidas.flatMap(({ slug: elegido, motivo, puesto }) => {

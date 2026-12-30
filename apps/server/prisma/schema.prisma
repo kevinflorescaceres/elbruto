@@ -331,6 +331,8 @@ model Resultado {
   puesto   Int?
   ganadas  Int
   perdidas Int
+  /// Nulo en los dias de antes de los puntos.
+  puntos   Int?
   brute    Brute  @relation(fields: [bruteId], references: [id], onDelete: Cascade)
 
   @@id([bruteId, dia])

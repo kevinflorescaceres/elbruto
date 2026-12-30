@@ -84,7 +84,7 @@ vida entre el daño medio de un impacto; los impactos totales son el doble (`dur
 
 ---
 
-## 4. Implementación actual en el motor (ENGINE_VERSION 10)
+## 4. Implementación actual en el motor (ENGINE_VERSION 11)
 
 > **Nota:** aquí solo van las reglas vigentes. Qué cambió en cada motor, por qué y con qué medidas está en `docs/historia-motores.md`; cómo se mide el balance, en `.claude/rules/combate.md`.
 
@@ -203,6 +203,7 @@ Resolver en este orden y registrar el evento correspondiente:
 Verificar que estén los cuatro casos y que cada uno emita su evento:
 
 - **Arma de partida** (`manejo.partida`): una al azar (por defecto), la mejor contra ese rival o una concreta; si ya no se lleva, la mejor. Los puños solo cuentan como arma si su dueño los activa (`manejo.punos`).
+- **La Defensora** (`ARMA_CAMPEON`): la lleva el primero de la competencia de ayer, solo cuando lo atacan en 1v1. Va aparte de `WEAPONS` (ni se ofrece ni da puntos) y la pone `conArmaDeCampeon` en su copia, como arma de partida; lo demás sigue como lo tenga su dueño.
 - **Rotar** con un arma en la mano (`manejo.rotacion`): peso 0 («No la suelta»), 14 («A veces», por defecto) o 30 («Cambia mucho») frente a 60 de atacar. Se sortea entre las otras según `weaponScore`. Las **largas y pesadas caen al suelo** siempre y se pierden (`weaponLost` con `reason: 'soltada'`); las demás se guardan con los tiros que les queden.
 - **El primer turno es para el arma con la que empieza:** en él no se rota ni se lanza un arma de mano. Una arrojadiza sí se lanza (es su forma de atacar), y quien ya perdió la suya antes de ese turno puede sacar otra.
 - **Sacar un arma no gasta el turno**: se saca (`drawWeapon`) y se ataca con ella, y ese ataque pega ×1,3 por sorpresa (`SORPRESA`).

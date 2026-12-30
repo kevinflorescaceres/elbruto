@@ -14,7 +14,8 @@ import {
   registerBody,
   useLoginLinkBody,
 } from '@camorra/shared';
-import { bruteInclude, gameDay, prisma, rowToProfile } from './db.js';
+import { bruteInclude, gameDay, prisma } from './db.js';
+import { perfilMio } from './podios.js';
 import {
   currentKeeperId,
   sessionOf,
@@ -90,7 +91,7 @@ async function meDe(
   });
   if (keeper === null) return { brutes: [], account: null, dias: SIN_DIAS };
   return {
-    brutes: keeper.brutes.map((row) => rowToProfile(row)),
+    brutes: await Promise.all(keeper.brutes.map(perfilMio)),
     account:
       keeper.email === null
         ? null

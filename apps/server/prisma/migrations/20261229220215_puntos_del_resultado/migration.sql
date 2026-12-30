@@ -1,0 +1,1 @@
+ALTER TABLE "Resultado" ADD COLUMN "puntos" INTEGER;

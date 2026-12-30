@@ -41,6 +41,7 @@ export type Tinte =
   | 'ropa'
   | 'ropa2'
   | 'metal'
+  | 'dorado'
   | 'madera'
   | 'oscuro'
   | 'pantalon'
@@ -124,6 +125,8 @@ export const PALETA = {
   pelo: ['#2b2118', '#5b3a22', '#9c6b35', '#c9a227', '#8a8a8a', '#b04a2a'],
   ropa: ['#8a5a3c', '#41627f', '#5f7245', '#8a4a5a', '#554a7a', '#7a6a3a', '#35696a', '#7a3a3a'],
   metal: '#8c8c94',
+  // Solo la guarda de la Defensora, el arma del campeon.
+  dorado: '#d3a63a',
   madera: '#8a6a44',
   oscuro: '#241f1c',
   pantalon: '#3f3833',
@@ -2512,6 +2515,15 @@ const ARMAS_PROPIAS: Partial<Record<string, Shape[]>> = {
     { d: 'M 7 -4.6 Q 10.5 -4.6 10.5 0 Q 10.5 4.6 7 4.6 Z', fill: 'metal' },
     { d: 'M 10.5 -1.2 L 44 -0.6 L 49 0 L 44 0.6 L 10.5 1.2 Z', fill: 'metal' },
     { d: 'M 40 -2.6 L 41.6 -2.6 L 41.6 2.6 L 40 2.6 Z', fill: 'metal' },
+  ],
+  // Defensora, el arma del campeon: espada ancha con la guarda y el pomo dorados.
+  // Provisional: la definitiva la dibuja Kevin (docs/arte/plantilla-defensora.svg).
+  defensora: [
+    { d: 'M 0 -2 L 9 -2 L 9 2 L 0 2 Z', fill: 'cuero' },
+    { d: 'M -12 0 Q -12 -4 -8 -4 L -4 -3 L -4 3 L -8 4 Q -12 4 -12 0 Z', fill: 'dorado' },
+    { d: 'M 13 -4.6 L 42 -3.8 L 52 0 L 42 3.8 L 13 4.6 Z', fill: 'metal' },
+    { d: 'M 16 0 L 37 0', fill: 'oscuro', trazo: 1.1 },
+    { d: 'M 8 -10 L 14.5 -11 L 14.5 11 L 8 10 Z', fill: 'dorado' },
   ],
   // Chuzo de sereno: asta larga con moharra de hoja y un gancho a un lado.
   chuzo: [

@@ -5,9 +5,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { PODIO, TRAMOS, type TramoId } from '@camorra/engine';
+import { ARMA_CAMPEON, PODIO, TRAMOS, type TramoId } from '@camorra/engine';
 import type { Rankings } from '@camorra/shared';
 import { api } from '../api.js';
+import { Arma } from '../art/Arma.js';
 import { AyudaRanking } from '../AyudaRanking.js';
 import { Cajon } from '../Cajon.js';
 import { GanadorAnterior } from '../Cinta.js';
@@ -100,6 +101,19 @@ function Niveles({ activo, mios }: { activo: TramoId | null; mios: Rankings['mio
   );
 }
 
+/** Lo que se gana, a la vista: es la razon para pelear por el podio. */
+function Premio() {
+  return (
+    <div className="premio">
+      <Arma id={ARMA_CAMPEON.id} escala={1.6} />
+      <p>
+        <b>El primero se lleva la {ARMA_CAMPEON.name}.</b> Mañana, todo el día, la usa contra quien
+        lo ataque. Los tres del podio tienen una pelea más.
+      </p>
+    </div>
+  );
+}
+
 function Tabla({ tramo, mios }: { tramo: Rankings['tramos'][number]; mios: Rankings['mios'] }) {
   const suyos = new Set(mios.map((m) => m.slug));
   const resto = tramo.filas.slice(PODIO);
@@ -123,6 +137,7 @@ function Tabla({ tramo, mios }: { tramo: Rankings['tramos'][number]; mios: Ranki
           </div>
         )}
       </div>
+      <Premio />
       <GanadorAnterior quien={tramo.ganoAyer} />
     </section>
   );

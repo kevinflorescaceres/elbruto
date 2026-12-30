@@ -1,5 +1,7 @@
 /** Los textos de «La competencia de ayer», sin React. */
+import { ARMA_CAMPEON, cintaDePuesto, llevaArmaDeCampeon, PODIO } from '@camorra/engine';
 import type { AvisoCompetencia } from '@camorra/shared';
+import { textoPuntos } from './portada.js';
 
 type Resultado = AvisoCompetencia['resultados'][number];
 type PodioPasado = AvisoCompetencia['podios'][number];
@@ -10,12 +12,22 @@ export const RESULTADOS_VISIBLES = 3;
 export function textoBalance({
   ganadas,
   perdidas,
-}: Pick<Resultado, 'ganadas' | 'perdidas'>): string {
-  return `${ganadas} ${ganadas === 1 ? 'ganada' : 'ganadas'}, ${perdidas} ${perdidas === 1 ? 'perdida' : 'perdidas'}`;
+  puntos,
+}: Pick<Resultado, 'ganadas' | 'perdidas' | 'puntos'>): string {
+  const suma = puntos === null ? '' : `${textoPuntos(puntos)} · `;
+  return `${suma}${ganadas} ${ganadas === 1 ? 'ganada' : 'ganadas'}, ${perdidas} ${perdidas === 1 ? 'perdida' : 'perdidas'}`;
 }
 
 export const textoPuesto = ({ puesto }: Pick<Resultado, 'puesto'>): string =>
   puesto === null ? 'Sin puesto' : `Quedó ${puesto}.º`;
+
+/** Lo que da el podio de ayer durante hoy; nada fuera de el. */
+export function textoPremio({ puesto }: Pick<Resultado, 'puesto'>): string | null {
+  if (puesto === null || puesto > PODIO) return null;
+  return llevaArmaDeCampeon(cintaDePuesto(puesto))
+    ? `Hoy tiene una pelea más, y si lo atacan se defiende con la ${ARMA_CAMPEON.name}`
+    : 'Hoy tiene una pelea más';
+}
 
 const DIA = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
 

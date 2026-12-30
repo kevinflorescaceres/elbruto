@@ -6,7 +6,7 @@ paths:
 
 ## El combate
 
-Las reglas vigentes (motor 10). `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto, y su §4 trae
+Las reglas vigentes (motor 11). `combate.md` manda sobre la sección 6 de `plan.md` donde haya conflicto, y su §4 trae
 las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se probó antes: `docs/historia-motores.md`,
 **solo si vas a cambiar o deshacer una regla**. Al subir de motor, la historia va ahí, no aquí.
 
@@ -49,6 +49,8 @@ las tablas por arma, maña y bicho. Por qué cada número es el que es y qué se
   caen (`soltada`) y las demás se guardan. Se saca y se ataca en el mismo turno, ×1,3. En su primer turno
   (`estrenado`, motor 10) no se rota ni se lanza un arma de mano; una arrojadiza sí, y sin arma se puede sacar otra. `aPunos` separa ir a puños
   por elección de haberse quedado sin arma.
+- **La Defensora** (motor 11, `ARMA_CAMPEON`) va aparte de `WEAPONS`: la pone el servidor con `conArmaDeCampeon` en la copia del
+  primero de ayer cuando lo atacan en 1v1. `pnpm balance` no la mide; sí `campeon.test.ts`.
 - **Cada arma da puntos** a la estadística que elija su dueño (`puntosDeArma`; `applyLevelUpOption` falla sin ella; quien
   crece sin jugador la sortea, `aplicarAlAzar`, y `growBot` prueba las cuatro): 1 las dos primeras, 2 desde la tercera, que
   además se ofrece la mitad (peso 17). De las mañas

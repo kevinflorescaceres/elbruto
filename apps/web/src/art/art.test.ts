@@ -1,5 +1,13 @@
 import { describe as group, expect, it } from 'vitest';
-import { campoDeApariencia, createBrute, FISTS, getWeapon, PETS, WEAPONS } from '@camorra/engine';
+import {
+  ARMA_CAMPEON,
+  campoDeApariencia,
+  createBrute,
+  FISTS,
+  getWeapon,
+  PETS,
+  WEAPONS as OFRECIDAS,
+} from '@camorra/engine';
 import { ESCENARIOS, escenarioDe } from './escenarios.js';
 import {
   ATUENDOS,
@@ -50,6 +58,7 @@ import {
   type Pose,
 } from './poses.js';
 
+const WEAPONS = [...OFRECIDAS, ARMA_CAMPEON];
 const PARTES = new Set<PartName>(RIG.map((p) => p.name));
 
 // --- Para mirar el dibujo por lo que se ve, no por como esta escrito ---

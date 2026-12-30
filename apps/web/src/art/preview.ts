@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engine';
+import { ARMA_CAMPEON, createBrute, getWeapon, WEAPONS, type Appearance } from '@camorra/engine';
 import { ESCENARIOS } from './escenarios.js';
 import { plazaSvg, rutas } from './plaza.js';
 import { ICONOS, iconoSvg } from './iconos.js';
@@ -275,7 +275,7 @@ sheet(`${salida}/poses.svg`, [
 // 3. Todas las armas del catalogo en la mano.
 sheet(
   `${salida}/armas.svg`,
-  WEAPONS.map((w) => ({
+  [...WEAPONS, ARMA_CAMPEON].map((w) => ({
     label: w.id,
     body: figure('Zurdo de la Sierpe', REST, { id: w.id, category: w.category, reach: w.reach }),
   })),

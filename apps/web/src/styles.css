@@ -4181,6 +4181,31 @@ details.novedad-categoria[open] summary {
   margin-top: var(--e-3);
 }
 
+/* Bajo la tabla de la competencia: lo que se lleva el primero. */
+.premio {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  margin-top: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel-claro);
+}
+
+.premio svg {
+  flex: none;
+}
+
+.premio p {
+  margin: 0;
+}
+
+.ayer-premio {
+  margin: 0;
+  font-size: var(--t-apoyo);
+}
+
 /* Quien gano ayer: una nota bajo la tabla de hoy, sin caja para no leerse como un puesto. */
 .ganador-anterior {
   display: flex;
