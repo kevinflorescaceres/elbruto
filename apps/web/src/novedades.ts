@@ -54,85 +54,82 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
-    fecha: '2027-01-01',
-    puntos: [
-      {
-        tipo: 'nuevo',
-        sujeto: 'Los más buscados',
-        texto: 'en el ranking de hoy, a quiénes ataca más gente distinta.',
-        enlace: { a: '/ranking/hoy?ver=buscados', texto: 'Ver los más buscados' },
-      },
-      {
-        tipo: 'nuevo',
-        sujeto: 'Nadie los baja',
-        texto:
-          'en el ranking histórico, quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero.',
-        enlace: { a: '/ranking?ver=invictos', texto: 'Ver quiénes son' },
-      },
-      {
-        tipo: 'nuevo',
-        texto: 'En el celular pasas de un ranking a otro deslizando con el dedo.',
-      },
-    ],
-  },
-  {
     fecha: '2026-12-31',
-    puntos: [
+    categorias: [
       {
-        tipo: 'nuevo',
-        sujeto: 'La Defensora',
-        texto:
-          'el primero de la competencia la lleva todo el día siguiente. Es un arma que no se consigue de otra forma, y solo la usa cuando lo atacan.',
-        enlace: { a: '/competencia', texto: 'Ver la competencia' },
+        titulo: 'Competencia',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'Ahora es por puntos',
+            texto:
+              'gana el que junte más en el día. Cada pelea donde atacas te da los mismos puntos que experiencia, también si pierdes.',
+            enlace: { a: '/como-se-juega#competencia', texto: 'Ver cómo funciona' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Ganarle al podio',
+            texto:
+              'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da.',
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Bajó al primero',
+            texto:
+              'si le ganas al que va primero, se ve en la tabla todo el día, y en tu ficha queda cuántas veces lo hiciste.',
+          },
+          {
+            tipo: 'cambio',
+            texto:
+              'Tiene su propio lugar en el menú. El reloj cambia de color en la última hora, y en los últimos 10 minutos late.',
+          },
+        ],
       },
       {
-        tipo: 'nuevo',
-        texto:
-          'Los tres del podio tienen una pelea más al día siguiente. Da experiencia, pero no suma en la competencia.',
+        titulo: 'Premios',
+        puntos: [
+          {
+            tipo: 'nuevo',
+            sujeto: 'La Defensora',
+            texto:
+              'el primero de la competencia la lleva todo el día siguiente. Es un arma que no se consigue de otra forma, y solo la usa cuando lo atacan.',
+            enlace: { a: '/competencia', texto: 'Ver la competencia' },
+          },
+          {
+            tipo: 'nuevo',
+            texto:
+              'Los tres del podio tienen una pelea más al día siguiente. Da experiencia, pero no suma en la competencia.',
+          },
+        ],
       },
       {
-        tipo: 'cambio',
-        texto: '«La competencia de ayer» dice con cuántos puntos quedó cada uno.',
-      },
-      {
-        tipo: 'cambio',
-        texto: 'Al terminar una pelea, te avisa si no sumó puntos en la competencia.',
-      },
-    ],
-  },
-  {
-    fecha: '2026-12-30',
-    puntos: [
-      {
-        tipo: 'cambio',
-        sujeto: 'Competencia por puntos',
-        texto:
-          'tiene su propio lugar en el menú, y ahora gana el que junte más puntos en el día. Cada pelea donde atacas te da los mismos puntos que experiencia, también si pierdes.',
-        enlace: { a: '/como-se-juega#competencia', texto: 'Ver cómo funciona' },
-      },
-      {
-        tipo: 'nuevo',
-        sujeto: 'Ganarle al podio',
-        texto:
-          'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da.',
-      },
-      {
-        tipo: 'nuevo',
-        sujeto: 'Bajó al primero',
-        texto:
-          'si le ganas al que va primero, se ve en la tabla todo el día, y en tu ficha queda cuántas veces lo hiciste.',
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Ranking de hoy',
-        texto:
-          'está aparte de la competencia y cuenta todas tus peleas del día, también cuando te atacan. No da premios.',
-        enlace: { a: '/ranking/hoy', texto: 'Ver el ranking de hoy' },
-      },
-      {
-        tipo: 'cambio',
-        sujeto: 'Reloj de la competencia',
-        texto: 'cambia de color en la última hora, y en los últimos 10 minutos late.',
+        titulo: 'Ranking',
+        puntos: [
+          {
+            tipo: 'cambio',
+            sujeto: 'El de hoy',
+            texto:
+              'está aparte de la competencia y cuenta todas tus peleas del día, también cuando te atacan. No da premios.',
+            enlace: { a: '/ranking/hoy', texto: 'Ver el ranking de hoy' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Los más buscados',
+            texto: 'a quiénes ataca hoy más gente distinta.',
+            enlace: { a: '/ranking/hoy?ver=buscados', texto: 'Ver los más buscados' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Nadie los baja',
+            texto:
+              'quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero. Está en el histórico.',
+            enlace: { a: '/ranking?ver=invictos', texto: 'Ver quiénes son' },
+          },
+          {
+            tipo: 'nuevo',
+            texto: 'En el celular pasas de un ranking a otro deslizando con el dedo.',
+          },
+        ],
       },
     ],
   },
