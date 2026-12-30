@@ -54,27 +54,6 @@ export const ETIQUETA: Record<TipoNovedad, string> = {
 
 export const NOVEDADES: readonly Novedad[] = [
   {
-    fecha: '2027-01-01',
-    puntos: [
-      {
-        tipo: 'nuevo',
-        sujeto: 'Avisos',
-        texto:
-          'si va a pasar algo que tengas que saber, sale en una franja arriba. La cierras y no vuelve.',
-      },
-      {
-        tipo: 'nuevo',
-        sujeto: 'Mantenimiento',
-        texto:
-          'si paramos el juego un rato, ahora te lo decimos. Cuando vuelve, la página sigue sola.',
-      },
-      {
-        tipo: 'cambio',
-        texto: 'La página de «no existe» tiene su propio dibujo.',
-      },
-    ],
-  },
-  {
     fecha: '2026-12-31',
     categorias: [
       {
@@ -149,6 +128,28 @@ export const NOVEDADES: readonly Novedad[] = [
           {
             tipo: 'nuevo',
             texto: 'En el celular pasas de un ranking a otro deslizando con el dedo.',
+          },
+        ],
+      },
+      {
+        titulo: 'Avisos y mantenimiento',
+        puntos: [
+          {
+            tipo: 'nuevo',
+            sujeto: 'Avisos',
+            texto:
+              'si va a pasar algo que tengas que saber, sale en una franja arriba. La cierras y no vuelve.',
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Mantenimiento',
+            texto:
+              'si paramos el juego un rato, ahora te lo decimos. Cuando vuelve, la página sigue sola.',
+          },
+          {
+            tipo: 'cambio',
+            texto:
+              'La página de «no existe» y la de mantenimiento tienen su propio dibujo, y se mueve.',
           },
         ],
       },
