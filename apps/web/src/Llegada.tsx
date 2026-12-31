@@ -215,15 +215,15 @@ function HoyEnLaCalle() {
   if (!esperando && filas.length === 0) return null;
   return (
     <section className="llegada-hoy" aria-labelledby="hoy-llegada" aria-busy={esperando}>
-      <h2 id="hoy-llegada">{conHoy ? 'Hoy en la calle' : 'Los más temidos'}</h2>
+      <h2 id="hoy-llegada">{conHoy ? 'Hoy en la calle' : 'Los que más han ganado'}</h2>
       <p>
         {tramo !== undefined && conHoy
           ? `Estos van ganando hoy: ${textoTramo(tramo).toLowerCase()}.`
-          : 'Los que más lejos han llegado. Todos empezaron con un nombre.'}
+          : 'Todos empezaron con un nombre.'}
       </p>
       <div className="rk-panel">
         {filas.map((fila) => (
-          <FilaRanking key={fila.slug} fila={fila} mia={false} dato={conHoy ? 'dia' : 'record'} />
+          <FilaRanking key={fila.slug} fila={fila} mia={false} dato={conHoy ? 'dia' : 'hoy'} />
         ))}
       </div>
       {hoy.data !== undefined && <Destacadas destacadas={hoy.data.destacadas.slice(0, 1)} />}

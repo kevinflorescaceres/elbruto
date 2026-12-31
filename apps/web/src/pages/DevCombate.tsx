@@ -14,6 +14,7 @@ import {
   growTo,
   maxHpFor,
   mulberry32,
+  PUNTOS_PRECIO,
   simulate,
   simulateTeams,
   xpForLevel,
@@ -235,6 +236,7 @@ function useDueno(replay: FightReplay, dueno: Dueno | null): ResultadoReciente |
       xpExtra: extra,
       leveledUp: sube,
       precio,
+      puntos: (gana ? 3 : 2 + extra) + (precio === null ? 0 : PUNTOS_PRECIO),
     };
   });
   return resultado;

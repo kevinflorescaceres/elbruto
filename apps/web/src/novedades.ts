@@ -70,7 +70,7 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'nuevo',
             sujeto: 'Ganarle al podio',
             texto:
-              'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da.',
+              'si le ganas a uno del podio de hoy o de ayer, son 2 puntos más. Esos 2 no son experiencia. Al elegir rival ves quién los da, y al terminar, cuánto sumaste.',
           },
           {
             tipo: 'nuevo',
@@ -119,11 +119,37 @@ export const NOVEDADES: readonly Novedad[] = [
             enlace: { a: '/ranking/hoy?ver=buscados', texto: 'Ver los más buscados' },
           },
           {
+            tipo: 'cambio',
+            sujeto: 'El histórico',
+            texto: 'ahora manda quién ha ganado más peleas. El nivel solo desempata.',
+            enlace: { a: '/ranking', texto: 'Ver el histórico' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Los más temidos',
+            texto:
+              'quiénes tienen mejor porcentaje de victorias. Entras con 50 peleas y si atacaste en los últimos 7 días. Está en el histórico.',
+            enlace: { a: '/ranking?ver=temidos', texto: 'Ver a los más temidos' },
+          },
+          {
             tipo: 'nuevo',
             sujeto: 'Nadie los baja',
             texto:
-              'quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero. Está en el histórico.',
+              'quiénes llevan más defensas ganadas seguidas. Si pierdes una, vuelves a cero, y si nadie te ataca en 7 días, sales. Está en el histórico.',
             enlace: { a: '/ranking?ver=invictos', texto: 'Ver quiénes son' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'Los más altos',
+            texto:
+              'una escalera con los cinco niveles más altos y quiénes están en cada uno. Primero salen los más nuevos. Está en el histórico.',
+            enlace: { a: '/ranking?ver=altos', texto: 'Ver la escalera' },
+          },
+          {
+            tipo: 'nuevo',
+            sujeto: 'El primero de cada histórico',
+            texto:
+              'sale en su propio marco: laureles al que más gana, facones al más temido y un escudo al que nadie baja.',
           },
           {
             tipo: 'nuevo',
@@ -150,6 +176,15 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'cambio',
             texto:
               'La página de «no existe» y la de mantenimiento tienen su propio dibujo, y se mueve.',
+          },
+          {
+            tipo: 'arreglo',
+            texto: 'Si una ficha no carga, ya no dice que el peleón no existe: te deja reintentar.',
+          },
+          {
+            tipo: 'arreglo',
+            texto:
+              'Al crear un peleón, el aspecto que elegiste ya no se pierde a veces al cambiarle el nombre.',
           },
         ],
       },

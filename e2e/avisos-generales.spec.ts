@@ -59,6 +59,44 @@ test('con el juego abierto, el mantenimiento se dice y la pagina se arregla sola
   await expect(fallo).toHaveCount(0);
 });
 
+test('una ficha que no carga no dice que el peleon no existe', async ({ page }) => {
+  const nombre = `Falla ${Date.now().toString(36).slice(-6)}`;
+  const res = await page.request.post('/api/brutes', { data: { name: nombre, gender: 'male' } });
+  const { slug } = ((await res.json()) as { brute: { slug: string } }).brute;
+  // Desde otra pagina: entrando directo, los datos ya vienen en el HTML.
+  await page.goto('/mis-peleones');
+  const enlace = page.locator(`main a[href="/b/${slug}"]`).first();
+  await expect(enlace).toBeVisible();
+
+  const api = `**/api/brutes/${slug}`;
+  await page.route(api, (ruta) => ruta.fulfill({ status: 500, json: { error: 'Roto' } }));
+  await enlace.click();
+  await expect(
+    page.getByRole('heading', { name: 'No se ha podido cargar el peleón' }),
+  ).toBeVisible();
+  await expect(page.getByText('No hay nadie con ese nombre')).toHaveCount(0);
+
+  await page.unroute(api);
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  const titulo = page.getByRole('heading', { name: nombre });
+  await expect(titulo).toBeVisible();
+
+  // Ya vista, un fallo al ponerla al dia no la quita.
+  await page.goBack();
+  // Lo recien bajado vale 5 s: hasta entonces no se pide otra vez.
+  await page.clock.setFixedTime(Date.now() + 60_000);
+  await page.route(api, (ruta) => ruta.fulfill({ status: 500, json: { error: 'Roto' } }));
+  const fallo = page.waitForResponse((r) => r.url().endsWith(`/api/brutes/${slug}`));
+  await enlace.click();
+  await (await fallo).finished();
+  await expect(titulo).toBeVisible();
+  await expect(page.getByText('No se ha podido cargar el peleón')).toHaveCount(0);
+
+  // El que de verdad no existe lo sigue diciendo.
+  await page.goto('/b/nadie-se-llama-asi');
+  await expect(page.getByRole('heading', { name: 'No hay nadie con ese nombre' })).toBeVisible();
+});
+
 test('una direccion inventada da un 404 con su pagina', async ({ page }) => {
   const respuesta = await page.goto('/esto/no/existe');
   expect(respuesta?.status()).toBe(404);

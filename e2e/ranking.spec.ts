@@ -31,30 +31,31 @@ test.beforeEach(async ({ context }) => {
 });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
-test('el de siempre: el primero con su retrato y los demas por nivel', async ({ page }) => {
+test('el de siempre: el primero con su retrato y los demas por ganadas', async ({ page }) => {
   await conNiveles(page, [12, 11, 11, 9]);
   // Con las direcciones de antes, lo mismo.
   for (const url of ['/ranking', '/ranking?ver=siempre', '/ranking?ver=bajo']) {
     await page.goto(url);
     await expect(page.getByRole('heading', { name: 'Ranking histórico' })).toBeVisible();
     await expect(page.locator('.jefe')).toContainText('Peleon 1');
-    await expect(page.locator('main h2')).toHaveText(['Peleon 1', 'Nivel 11', 'Nivel 9']);
+    await expect(page.locator('main h2')).toHaveText(['Peleon 1']);
   }
   const jefe = page.locator('.jefe');
   await expect(jefe).toHaveAttribute('href', '/b/peleon-1');
-  await expect(jefe.locator('dl')).toHaveText(/nivel\s*12\s*ganadas\s*90\s*perdidas\s*1/);
+  await expect(jefe.locator('.marco-jefe')).toHaveAttribute('data-forma', 'laurel');
+  await expect(jefe.locator('dl')).toHaveText(/ganadas\s*90\s*perdidas\s*1\s*nivel\s*12/);
 
   const filas = page.locator('.rk-panel .rk-fila');
   await expect(filas).toHaveCount(3);
   await expect(filas.first()).toContainText('89 ganadas');
   await expect(filas.first()).toContainText('1 perdida');
   await expect(filas.first().getByRole('img', { name: /5/ })).toBeVisible();
-  await expect(filas.first()).not.toContainText('Nivel');
+  await expect(filas.first()).toContainText('Nivel 11');
   // Mi mejor peleon, aparte.
   await expect(page.locator('.rk-propia')).toContainText('Tu peleón');
 });
 
-test('con uno solo, el retrato y ningun grupo', async ({ page }) => {
+test('con uno solo, el retrato y ninguna tabla debajo', async ({ page }) => {
   await conNiveles(page, [3]);
   await page.goto('/ranking');
   await expect(page.locator('.jefe')).toBeVisible();
@@ -151,8 +152,114 @@ test('«Los más buscados» y «Nadie los baja», cada uno en su pestaña y con 
   await expect(page.locator('.jefe')).toHaveCount(0);
 });
 
+test('en «Nadie los baja», el primero con su retrato y las defensas dichas enteras', async ({
+  page,
+}) => {
+  const { brutes } = (await (await page.request.get('/api/ranking')).json()) as Ranking;
+  const { appearance } = brutes[0]!;
+  const fila = (rank: number, defensas: number) => ({
+    rank,
+    name: `Firme ${rank}`,
+    slug: `firme-${rank}`,
+    level: 5,
+    defensas,
+    appearance,
+  });
+  await page.route('**/api/ranking/defensas', (ruta) =>
+    ruta.fulfill({ json: { brutes: [fila(1, 8), fila(2, 6)], total: 2, mio: null } }),
+  );
+  await page.goto('/ranking?ver=invictos');
+  const jefe = page.locator('.jefe');
+  await expect(jefe).toHaveAttribute('href', '/b/firme-1');
+  await expect(jefe.locator('.marco-jefe')).toHaveAttribute('data-forma', 'escudo');
+  await expect(jefe.locator('dl')).toHaveText(/defensas seguidas\s*8\s*nivel\s*5/);
+  const filas = page.locator('.rk-panel .rk-fila');
+  await expect(filas).toHaveCount(1);
+  await expect(filas).toContainText('6 defensas');
+  await expect(filas).toContainText('Nivel 5');
+});
+
+test('«Los más temidos» va por porcentaje', async ({ page }) => {
+  const { brutes } = (await (await page.request.get('/api/ranking')).json()) as Ranking;
+  const { appearance } = brutes[0]!;
+  const fila = (rank: number, wins: number, losses: number) => ({
+    rank,
+    name: `Bravo ${rank}`,
+    slug: `bravo-${rank}`,
+    level: 5,
+    wins,
+    losses,
+    appearance,
+  });
+  await page.route('**/api/ranking/temidos', (ruta) =>
+    ruta.fulfill({ json: { brutes: [fila(1, 42, 22), fila(2, 250, 143)], total: 2, mio: null } }),
+  );
+  await page.goto('/ranking');
+  await page
+    .getByRole('group', { name: 'Qué ranking histórico ver' })
+    .getByRole('button', { name: 'Los más temidos' })
+    .click();
+  await expect(page).toHaveURL(/\/ranking\?ver=temidos$/);
+  await expect(page.locator('.jefe .marco-jefe')).toHaveAttribute('data-forma', 'filos');
+  await expect(page.locator('.jefe dl')).toHaveText(/de victorias\s*65,6\s%\s*nivel\s*5/);
+  await expect(page.locator('.rk-panel .rk-fila')).toContainText('63,6');
+  await expect(page.locator('.rk-panel .rk-fila')).toContainText('Ganó 250 de 393');
+});
+
+test('«Los más altos» va por peldaños, y dice cuánto le falta al mío', async ({ page }) => {
+  const { brutes } = (await (await page.request.get('/api/ranking')).json()) as Ranking;
+  const { appearance } = brutes[0]!;
+  const alto = (n: number, creado: string) => ({
+    name: `Alto ${n}`,
+    slug: `alto-${n}`,
+    appearance,
+    creado,
+  });
+  await page.route('**/api/ranking/altos', (ruta) =>
+    ruta.fulfill({
+      json: {
+        peldanos: [
+          { level: 15, total: 2, brutes: [alto(1, '2026-12-12'), alto(2, '2026-11-28')] },
+          { level: 13, total: 30, brutes: [alto(3, '2026-12-01')] },
+        ],
+        mio: { name: 'El Mío', slug: 'el-mio', appearance, level: 11, faltan: 2 },
+      },
+    }),
+  );
+  await page.goto('/ranking?ver=altos');
+  await expect(page.locator('main h2')).toHaveText(['Nivel 15', 'Nivel 13']);
+  const arriba = page.getByRole('region', { name: 'Nivel 15' });
+  await expect(arriba).toContainText('2 peleones');
+  await expect(arriba.getByRole('link')).toHaveText([/Alto 1.*12 dic/, /Alto 2.*28 nov/]);
+  await expect(arriba.getByRole('link').first()).toHaveAttribute('href', '/b/alto-1');
+  await expect(page.getByRole('region', { name: 'Nivel 13' })).toContainText('Y 29 más.');
+  await expect(page.locator('.rk-propia')).toContainText('Le faltan 2 niveles');
+});
+
 test.describe('en el móvil', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('las cuatro del histórico, en una fila y con el nombre entero arriba', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/ranking');
+    const solapas = page.getByRole('group', { name: 'Qué ranking histórico ver' });
+    await expect(solapas.getByRole('button')).toHaveText([
+      'Ganadas',
+      'Temidos',
+      'Defensas',
+      'Altos',
+    ]);
+    const cajas = await solapas
+      .getByRole('button')
+      .evaluateAll((b) =>
+        b.map((x) => [x.getBoundingClientRect().top, x.scrollWidth - x.clientWidth]),
+      );
+    expect(new Set(cajas.map(([arriba]) => arriba)).size).toBe(1);
+    expect(cajas.every(([, sobra]) => sobra === 0)).toBe(true);
+    await solapas.getByRole('button', { name: 'Defensas' }).click();
+    await expect(page.getByRole('heading', { name: 'Nadie los baja' })).toBeInViewport();
+    await expect(page).toHaveURL(/ver=invictos$/);
+  });
 
   test('se pasa de una tabla a otra con el dedo, también a mitad de la lista', async ({ page }) => {
     const filas = (n: number, prefijo: string, brute: object) =>
@@ -181,14 +288,14 @@ test.describe('en el móvil', () => {
     );
     // Los toques uno a uno: `synthesizeScrollGesture` no mueve nada en Chromium sin ventana.
     const cdp = await page.context().newCDPSession(page);
-    const deslizar = async (xDistance: number) => {
+    const deslizar = async (xDistance: number, pasos = 14) => {
       const punto = (x: number) => [{ x, y: 420 }];
       const desde = xDistance < 0 ? 330 : 60;
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punto(desde) });
-      for (let i = 1; i <= 14; i++) {
+      for (let i = 1; i <= pasos; i++) {
         await cdp.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
-          touchPoints: punto(desde + (xDistance * i) / 14),
+          touchPoints: punto(desde + (xDistance * i) / pasos),
         });
         await page.waitForTimeout(16);
       }
@@ -221,5 +328,11 @@ test.describe('en el móvil', () => {
     await page.getByRole('button', { name: 'Los más buscados' }).click();
     await expect(page.getByText('Busca 3', { exact: true })).toBeInViewport();
     await expect(page).toHaveURL(/\?ver=buscados$/);
+
+    // Un empujon corto basta, y el siguiente vale aunque la tabla aun este llegando.
+    await page.goto('/ranking');
+    await expect(page.locator('.jefe, .fila').first()).toBeVisible();
+    for (let n = 0; n < 3; n++) await deslizar(-75, 3);
+    await expect(page).toHaveURL(/\?ver=altos$/);
   });
 });

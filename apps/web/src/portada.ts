@@ -240,3 +240,7 @@ export function esperaDeRenovar(cierre: number, ahora: number, intento: number):
   if (intento === 0 && hastaElCierre > 0) return hastaElCierre;
   return Math.min(5 * 60_000, 5000 * 2 ** (Math.max(intento, 1) - 1));
 }
+
+/** «63,6 %», con un decimal: entre los primeros hay menos de un punto de diferencia. */
+export const textoPorcentaje = (ganadas: number, perdidas: number): string =>
+  `${((100 * ganadas) / Math.max(1, ganadas + perdidas)).toFixed(1).replace('.', ',')}\u00a0%`;

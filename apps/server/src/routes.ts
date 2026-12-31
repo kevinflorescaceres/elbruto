@@ -84,10 +84,10 @@ import { soltarReclutasPropios } from './reclutas.js';
 const slugParams = z.object({ slug: z.string().min(1) });
 const idParams = z.object({ id: z.string().min(1) });
 
-/** Primero el nivel, luego las victorias, y a igualdad el mas veterano. */
+/** Manda quien ha ganado mas; a igualdad, el nivel y despues el mas veterano. */
 const ORDEN_RANKING = [
-  { level: 'desc' },
   { wins: 'desc' },
+  { level: 'desc' },
   { createdAt: 'asc' },
 ] satisfies Prisma.BruteOrderByWithRelationInput[];
 

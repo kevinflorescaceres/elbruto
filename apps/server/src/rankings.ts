@@ -5,7 +5,10 @@
 import type { FastifyInstance } from 'fastify';
 import {
   ataquesQueQuedan,
+  DIAS_SIN_PELEAR,
   faltanParaPodio,
+  PELDANOS,
+  PELEAS_PARA_TEMIDO,
   RACHA_VISIBLE,
   TRAMOS,
   tramoDeNivel,
@@ -15,11 +18,13 @@ import {
 } from '@camorra/engine';
 import {
   appearanceSchema,
+  type Altos,
   type Buscados,
   type Defensas,
   type FilaTramo,
   type RankingHoy,
   type Rankings,
+  type Temidos,
 } from '@camorra/shared';
 import { gameDay, limitesDelDia, nextReset, prisma } from './db.js';
 import { currentKeeperId } from './keeper.js';
@@ -30,6 +35,8 @@ import { tablasDeHoy } from './tablas.js';
 export const RANKINGS_MAX = 10;
 /** Filas del ranking de hoy, como el historico. */
 export const RANKING_HOY_MAX = 50;
+/** Caras de cada peldano de los mas altos. */
+export const PELDANO_MAX = 24;
 
 const DATOS_FILA = {
   id: true,
@@ -130,16 +137,65 @@ function filasBuscados(keeperId: string | null): Promise<FilaBuscado[]> {
     SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
 }
 
-/** Quienes llevan una racha de defensas que ya se nota. */
+const haceUnosDias = (): Date => new Date(Date.now() - DIAS_SIN_PELEAR * 24 * 60 * 60 * 1000);
+
+/** Quienes ganan mayor parte de sus peleas. Hay que seguir atacando: si no, quieto no se pierde el puesto. */
+function filasTemidos(keeperId: string | null): Promise<FilaHoy[]> {
+  return prisma.$queryRaw<FilaHoy[]>`
+    WITH tabla AS (
+      SELECT b.id, b.name, b.slug, b.level, b."keeperId", b.appearance, b.wins, b.losses,
+        (ROW_NUMBER() OVER (
+          ORDER BY b.wins::float / (b.wins + b.losses) DESC, b.wins DESC, b."createdAt", b.id
+        ))::int AS rank,
+        (COUNT(*) OVER ())::int AS total
+      FROM "Brute" b
+      WHERE b.wins + b.losses >= ${PELEAS_PARA_TEMIDO} AND NOT b."isBot" AND EXISTS (
+        SELECT 1 FROM "Fight" f WHERE f."bruteAId" = b.id AND f."createdAt" >= ${haceUnosDias()}
+      )
+    )
+    SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
+}
+
+/** Quienes llevan una racha de defensas que ya se nota, si todavia hay quien los ataque. */
 function filasDefensas(keeperId: string | null): Promise<FilaDefensas[]> {
   return prisma.$queryRaw<FilaDefensas[]>`
     WITH tabla AS (
-      SELECT id, name, slug, level, "keeperId", appearance, defensas,
-        (ROW_NUMBER() OVER (ORDER BY defensas DESC, level DESC, "createdAt", id))::int AS rank,
+      SELECT b.id, b.name, b.slug, b.level, b."keeperId", b.appearance, b.defensas,
+        (ROW_NUMBER() OVER (
+          ORDER BY b.defensas DESC, b.level DESC, b."createdAt", b.id
+        ))::int AS rank,
         (COUNT(*) OVER ())::int AS total
-      FROM "Brute" WHERE defensas >= ${RACHA_VISIBLE} AND NOT "isBot"
+      FROM "Brute" b
+      WHERE b.defensas >= ${RACHA_VISIBLE} AND NOT b."isBot" AND EXISTS (
+        SELECT 1 FROM "Fight" f WHERE f."bruteBId" = b.id AND f."createdAt" >= ${haceUnosDias()}
+      )
     )
     SELECT * FROM tabla WHERE rank <= ${RANKING_HOY_MAX} OR "keeperId" = ${keeperId} ORDER BY rank`;
+}
+
+interface FilaAlto extends Peleon {
+  createdAt: Date;
+  /** 1, el nivel mas alto con gente. */
+  escalon: number;
+  puesto: number;
+  total: number;
+}
+
+/** Los niveles mas altos con gente y todos los de `keeperId`. El mas nuevo subio en menos tiempo. */
+function filasAltos(keeperId: string | null): Promise<FilaAlto[]> {
+  return prisma.$queryRaw<FilaAlto[]>`
+    WITH tabla AS (
+      SELECT b.id, b.name, b.slug, b.level, b."keeperId", b.appearance, b."createdAt",
+        (DENSE_RANK() OVER (ORDER BY b.level DESC))::int AS escalon,
+        (ROW_NUMBER() OVER (
+          PARTITION BY b.level ORDER BY b."createdAt" DESC, b.id
+        ))::int AS puesto,
+        (COUNT(*) OVER (PARTITION BY b.level))::int AS total
+      FROM "Brute" b WHERE NOT b."isBot"
+    )
+    SELECT * FROM tabla
+    WHERE (escalon <= ${PELDANOS} AND puesto <= ${PELDANO_MAX}) OR "keeperId" = ${keeperId}
+    ORDER BY escalon, puesto`;
 }
 
 /** Los que caben, cuantos hay y el mejor de quien pregunta, este o no entre ellos. */
@@ -157,6 +213,12 @@ const quien = ({ rank, name, slug, level, appearance }: Puesto) => ({
   name,
   slug,
   level,
+  appearance: appearanceSchema.parse(appearance),
+});
+
+const cara = ({ name, slug, appearance }: Peleon) => ({
+  name,
+  slug,
   appearance: appearanceSchema.parse(appearance),
 });
 
@@ -184,10 +246,37 @@ export function registerRankings(app: FastifyInstance): void {
     };
   });
 
+  app.get('/api/ranking/temidos', async (request): Promise<Temidos> => {
+    const keeperId = await currentKeeperId(request);
+    const filas = await filasTemidos(keeperId);
+    return enTabla(filas, keeperId, (f) => ({ ...quien(f), wins: f.wins, losses: f.losses }));
+  });
+
   app.get('/api/ranking/defensas', async (request): Promise<Defensas> => {
     const keeperId = await currentKeeperId(request);
     const filas = await filasDefensas(keeperId);
     return enTabla(filas, keeperId, (f) => ({ ...quien(f), defensas: f.defensas }));
+  });
+
+  app.get('/api/ranking/altos', async (request): Promise<Altos> => {
+    const keeperId = await currentKeeperId(request);
+    const filas = await filasAltos(keeperId);
+    const peldanos = new Map<number, Altos['peldanos'][number]>();
+    for (const f of filas) {
+      if (f.escalon > PELDANOS || f.puesto > PELDANO_MAX) continue;
+      const peldano = peldanos.get(f.level) ?? { level: f.level, total: f.total, brutes: [] };
+      peldanos.set(f.level, peldano);
+      peldano.brutes.push({ ...cara(f), creado: gameDay(f.createdAt) });
+    }
+    const ultimo = Math.min(...peldanos.keys());
+    const mio = keeperId === null ? undefined : filas.find((f) => f.keeperId === keeperId);
+    return {
+      peldanos: [...peldanos.values()],
+      mio:
+        mio === undefined
+          ? null
+          : { ...cara(mio), level: mio.level, faltan: Math.max(0, ultimo - mio.level) },
+    };
   });
 
   app.get('/api/rankings', async (request): Promise<Rankings> => {

@@ -3,7 +3,6 @@ import type { FilaTramo, Rankings } from '@camorra/shared';
 import {
   miDelTramo,
   podioDe,
-  porNivel,
   situacion,
   textoCinta,
   textoPodios,
@@ -103,21 +102,6 @@ describe('situacion', () => {
     for (const wins of [0, 1])
       expect(situacion(mio({ wins }), dos)).toMatchObject({ texto, puedeSubir: false });
     expect(situacion(mio(), enLaOtra).texto).toBe('Hoy ya no llega al podio.');
-  });
-});
-
-describe('porNivel', () => {
-  it('agrupa los seguidos del mismo nivel, sin cambiar el orden', () => {
-    const [a, b, c] = [
-      { slug: 'a', level: 11 },
-      { slug: 'b', level: 11 },
-      { slug: 'c', level: 10 },
-    ];
-    expect(porNivel([a, b, c])).toEqual([
-      { nivel: 11, filas: [a, b] },
-      { nivel: 10, filas: [c] },
-    ]);
-    expect(porNivel([])).toEqual([]);
   });
 });
 

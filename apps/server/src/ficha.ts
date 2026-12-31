@@ -13,8 +13,7 @@ export const PELEAS_POR_TANDA = 20;
 
 /**
  * Cuantos van por delante, mas uno. Es una consulta extra por ficha vista.
- * ponytail: cuenta sobre el indice (isBot, level); si algun dia hay muchos
- * jugadores, guardar el puesto y recalcularlo al terminar un combate.
+ * ponytail: recorre a todos los que no son bots; si algun dia hay muchos jugadores, guardar el puesto y recalcularlo al terminar un combate.
  */
 async function puestoDe(row: { level: number; wins: number; createdAt: Date }): Promise<number> {
   // Mismo orden que ORDEN_RANKING (routes.ts), desempate incluido. Sin el, la ficha daba un
@@ -23,8 +22,8 @@ async function puestoDe(row: { level: number; wins: number; createdAt: Date }): 
     where: {
       isBot: false,
       OR: [
-        { level: { gt: row.level } },
-        { level: row.level, wins: { gt: row.wins } },
+        { wins: { gt: row.wins } },
+        { wins: row.wins, level: { gt: row.level } },
         { level: row.level, wins: row.wins, createdAt: { lt: row.createdAt } },
       ],
     },

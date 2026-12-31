@@ -60,6 +60,35 @@ test('al crear se elige el aspecto, y sobrevive a cambiar de nombre', async ({ p
   await expect(page.getByRole('button', { name: 'Cambiar aspecto' })).toHaveCount(0);
 });
 
+test('lo elegido se conserva aunque se vea igual que el del primer nombre', async ({ page }) => {
+  const parecido = (() => {
+    for (;;) {
+      const nombre = unico('Igual');
+      const { appearance } = createBrute(nombre, 'male');
+      if (appearance.hair === 5 && appearance.beard === 5) return nombre;
+    }
+  })();
+  await llenar(page, parecido);
+  await page.getByRole('button', { name: 'Personalizar aspecto' }).click();
+  await editor(page).getByRole('button', { name: 'Pelo' }).click();
+  await editor(page).getByRole('radio', { name: 'Rapado' }).check();
+  await editor(page).getByRole('radio', { name: 'Calvo' }).check();
+  await editor(page).getByRole('button', { name: 'Listo' }).click();
+  await expect(editor(page)).toHaveCount(0);
+
+  const nombre = (() => {
+    for (;;) {
+      const otro = unico('Otro');
+      if (createBrute(otro, 'male').appearance.hair !== 5) return otro;
+    }
+  })();
+  await page.getByLabel('Nombre del peleón').fill(nombre);
+  expect(await guardado(await crear(page, nombre))).toMatchObject({
+    appearance: { hair: 5, beard: 5 },
+    cambioAspecto: false,
+  });
+});
+
 test('volver al del nombre, o cerrar sin «Listo», no gasta el cambio', async ({ page }) => {
   const nombre = unico('Suyo');
   await llenar(page, nombre);
