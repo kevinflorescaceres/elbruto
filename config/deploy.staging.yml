@@ -26,6 +26,8 @@ env:
     PUBLIC_URL: https://camorra-staging.florescaceres.cl
     # Que ningun buscador indexe la copia (X-Robots-Tag en todas las respuestas).
     NO_INDEX: "true"
+    # El cartel de «version de pruebas» en todas las paginas, con un enlace al juego de verdad.
+    PRODUCCION_URL: https://camorra.florescaceres.cl
 
 accessories:
   # Postgres propio: camorra-staging-db, con sus datos en ~/camorra-staging-db/data del VPS.

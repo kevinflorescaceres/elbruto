@@ -80,6 +80,10 @@
   --apagado: var(--tinta-suave);
   --fondo-suave: var(--papel-hondo);
   color-scheme: light;
+  /* Solo el cartel de staging (`.marca-pruebas`): fuera de la paleta a proposito. */
+  --pruebas: #ffd400;
+  --pruebas-tinta: #000;
+  --pruebas-barra: #a3001b;
 }
 
 /*
@@ -4087,6 +4091,57 @@ details.novedad-categoria[open] summary {
   stroke: currentcolor;
   stroke-width: 2.5;
   stroke-linecap: round;
+}
+
+/* --- «Version de pruebas»: solo en staging, lo pone el servidor (`cartelDePruebas`, web.ts) --- */
+
+/* `--pruebas`: colores de fuera de la paleta a proposito: no puede parecer parte del juego. */
+.marca-pruebas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2) var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  background: var(--pruebas);
+  border-bottom: var(--borde) solid var(--pruebas-tinta);
+  color: var(--pruebas-tinta);
+  font-size: var(--t-h3);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.marca-pruebas p {
+  margin: 0;
+}
+
+.marca-pruebas strong {
+  text-transform: uppercase;
+}
+
+.marca-pruebas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0 var(--e-4);
+  background: var(--pruebas-tinta);
+  color: var(--pruebas);
+  font-size: var(--t-cuerpo);
+  font-weight: 700;
+}
+
+/* La barra se va al bajar: el marco de la ventana es lo que queda siempre a la vista. */
+.marca-pruebas::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  border: 5px solid var(--pruebas);
+  pointer-events: none;
+}
+
+.marca-pruebas ~ #root .barra-superior {
+  background: var(--pruebas-barra);
 }
 
 /* --- El 404 (NoEncontrada.tsx) --- */

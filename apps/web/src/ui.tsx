@@ -512,7 +512,9 @@ export function Pagina({
     tapada ?? (typeof cabecera?.titulo === 'string' ? cabecera.titulo : (pestana ?? null));
   const conAvisos = sinAvisos !== true && tapada === null;
   useEffect(() => {
-    document.title = titulo === null ? 'Camorra' : `${titulo} · Camorra`;
+    // El cartel lo pone el servidor, solo en staging (`cartelDePruebas`, web.ts).
+    const marca = document.querySelector('.marca-pruebas') === null ? '' : '[PRUEBAS] ';
+    document.title = marca + (titulo === null ? 'Camorra' : `${titulo} · Camorra`);
   }, [titulo]);
   // Una vez por carga: liga el aviso push de este navegador al guardian de ahora.
   useEffect(() => {

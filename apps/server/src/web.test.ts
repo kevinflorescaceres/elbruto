@@ -13,7 +13,10 @@ const app = Fastify();
 
 beforeAll(async () => {
   mkdirSync(join(dist, 'assets'));
-  writeFileSync(join(dist, 'index.html'), '<html><head><title>x</title></head></html>');
+  writeFileSync(
+    join(dist, 'index.html'),
+    '<html><head><title>x</title></head><body><div id="root"></div></body></html>',
+  );
   writeFileSync(join(dist, 'assets', 'index-abc123.js'), js);
   writeFileSync(join(dist, 'assets', 'index-abc123.js.br'), brotliCompressSync(js));
   writeFileSync(join(dist, 'assets', 'index-abc123.js.gz'), gzipSync(js));
@@ -165,4 +168,34 @@ it('anuncia el trozo que de verdad pinta cada ruta', () => {
   }
   // La arena no tiene <Route>: es un modal, y entrando directo lo que se pinta es la ficha.
   expect(paginaDe('/b/x-1/arena')).toBe('Brute');
+});
+
+it('sin PRODUCCION_URL (produccion) no hay cartel de pruebas', async () => {
+  delete process.env.PRODUCCION_URL;
+  const { body } = await app.inject({ url: '/legal' });
+  expect(body).toContain('<body><div id="root">');
+  expect(body).not.toContain('marca-pruebas');
+  expect(body).not.toContain('[PRUEBAS]');
+});
+
+it('con PRODUCCION_URL (staging) el cartel va en todas las paginas, tambien en un 404', async () => {
+  process.env.PRODUCCION_URL = 'https://de-verdad.test';
+  try {
+    for (const url of ['/', '/legal', '/inventada']) {
+      const { body } = await app.inject({ url });
+      expect(body, url).toContain('class="marca-pruebas"');
+      expect(body, url).toContain('href="https://de-verdad.test"');
+      expect(body, url).toContain('<title>[PRUEBAS] ');
+      expect(body.indexOf('marca-pruebas'), url).toBeLessThan(body.indexOf('id="root"'));
+    }
+  } finally {
+    delete process.env.PRODUCCION_URL;
+  }
+});
+
+it('solo staging tiene PRODUCCION_URL en su despliegue', () => {
+  const leer = (nombre: string) =>
+    readFileSync(resolve(import.meta.dirname, '../../../config', nombre), 'utf8');
+  expect(leer('deploy.yml')).not.toContain('PRODUCCION_URL');
+  expect(leer('deploy.staging.yml')).toContain('PRODUCCION_URL:');
 });
