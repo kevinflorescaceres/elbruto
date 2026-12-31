@@ -290,6 +290,18 @@ export function datosIniciales(me: unknown, { pelea, ficha, aviso }: DatosDePagi
   return `<script type="application/json" id="datos-iniciales">${json}</script>`;
 }
 
+/**
+ * El cartel de «version de pruebas», solo donde esta puesta `PRODUCCION_URL` (staging): un jugador
+ * creo alli su peleon y lo perdio al cambiar la base. Va en el HTML, fuera de `#root`: se ve antes
+ * de que baje el JS y React no lo quita. Los colores, en styles.css (`.marca-pruebas`).
+ */
+function cartelDePruebas(produccion: string): string {
+  return `<aside class="marca-pruebas" aria-label="Versión de pruebas">
+      <p><strong>Versión de pruebas.</strong> Lo que hagas aquí se borra.</p>
+      <a href="${escape(produccion)}">Ir al juego de verdad</a>
+    </aside>`;
+}
+
 function inject(
   template: string,
   meta: Meta,
@@ -298,7 +310,10 @@ function inject(
   datos: string | null,
   extra: string[] = [],
 ): string {
-  const title = escape(meta.title === SITE ? SITE : `${meta.title} · ${SITE}`);
+  // Vacia cuenta como que no esta.
+  const produccion = process.env.PRODUCCION_URL || null;
+  const marca = produccion === null ? '' : '[PRUEBAS] ';
+  const title = escape(marca + (meta.title === SITE ? SITE : `${meta.title} · ${SITE}`));
   const description = escape(meta.description);
   const alt = escape(meta.image?.alt ?? ALT_POR_DEFECTO);
   const tags = [
@@ -325,6 +340,9 @@ function inject(
       .replace(/<title>.*?<\/title>/s, '')
       // Con funcion: en un texto, `$'` o `$&` (que caben en un nombre) copiarian trozos del HTML.
       .replace('</head>', () => `  ${tags.join('\n    ')}\n  </head>`)
+      .replace('<body>', () =>
+        produccion === null ? '<body>' : `<body>\n    ${cartelDePruebas(produccion)}`,
+      )
   );
 }
 
