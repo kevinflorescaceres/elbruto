@@ -252,7 +252,8 @@ export function EditorAspecto({
   inicial: Aspecto;
   /** Adonde lleva «Volver al del nombre». Sin el, vuelve al inicial: «Como estaba». */
   original?: Aspecto;
-  guardar: (a: Aspecto) => void;
+  /** `delNombre`: sin tocar, o devuelto al del nombre. Elegir algo que se ve igual no lo es. */
+  guardar: (a: Aspecto, delNombre: boolean) => void;
   /** Guardar no tiene vuelta atras: se pregunta antes, y el modal lo cierra quien guarda. */
   unaVez?: {
     abierto: boolean;
@@ -264,6 +265,7 @@ export function EditorAspecto({
 }) {
   const id = useId();
   const [aspecto, setAspecto] = useState(inicial);
+  const [delNombre, setDelNombre] = useState(inicial === original);
   const [grupo, setGrupo] = useState<(typeof GRUPOS_ASPECTO)[number]['id']>('cuerpo');
   const [preguntando, setPreguntando] = useState(false);
   // Lo que salio al azar, para el lector de pantalla: el dibujo cambia sin decir nada.
@@ -280,9 +282,10 @@ export function EditorAspecto({
     }
   };
 
-  const poner = (a: Aspecto, entero = false) => {
+  const poner = (a: Aspecto, entero = false, sigueDelNombre = false) => {
     mover(entero ? VUELTA : BOTE, entero ? 420 : 280);
     setAspecto(a);
+    setDelNombre(sigueDelNombre);
     setSalio('');
   };
   const sortear = () => {
@@ -312,7 +315,7 @@ export function EditorAspecto({
         className="boton-texto"
         aria-disabled={sinCambios}
         onClick={() => {
-          if (!sinCambios) poner(vuelta, true);
+          if (!sinCambios) poner(vuelta, true, true);
         }}
       >
         {original === undefined ? 'Como estaba' : 'Volver al del nombre'}
@@ -324,7 +327,7 @@ export function EditorAspecto({
     unaVez === undefined ? (
       <>
         {atajos}
-        <BotonListo onClick={() => guardar(aspecto)}>Listo</BotonListo>
+        <BotonListo onClick={() => guardar(aspecto, delNombre)}>Listo</BotonListo>
       </>
     ) : (
       <>
@@ -387,7 +390,7 @@ export function EditorAspecto({
                         grupo={`${id}-sexo`}
                         nombre={sexo}
                         puesta={aspecto.gender === valor}
-                        alElegir={() => poner({ ...aspecto, gender: valor })}
+                        alElegir={() => poner({ ...aspecto, gender: valor }, false, delNombre)}
                       >
                         <Muestra
                           aspecto={{ ...aspecto, gender: valor }}
@@ -447,7 +450,7 @@ export function EditorAspecto({
           abierto={unaVez.abierto}
           guardando={guardando}
           error={unaVez.error}
-          guardar={() => guardar(aspecto)}
+          guardar={() => guardar(aspecto, delNombre)}
           alCerrar={() => {
             setPreguntando(false);
             unaVez.olvidarError();

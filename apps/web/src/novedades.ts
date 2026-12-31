@@ -181,6 +181,11 @@ export const NOVEDADES: readonly Novedad[] = [
             tipo: 'arreglo',
             texto: 'Si una ficha no carga, ya no dice que el peleón no existe: te deja reintentar.',
           },
+          {
+            tipo: 'arreglo',
+            texto:
+              'Al crear un peleón, el aspecto que elegiste ya no se pierde a veces al cambiarle el nombre.',
+          },
         ],
       },
     ],

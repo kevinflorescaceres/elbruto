@@ -45,7 +45,12 @@ export function useCrearPeleon(
     mutationFn: () => {
       // El formulario ya lo pide antes de enviar; esto es solo para el tipo.
       if (gender === null) throw new Error('Falta elegir si es hombre o mujer');
-      return api.createBrute(name, gender, masterSlug, elegida ?? undefined);
+      // Con el mismo que sale del nombre no se elige nada, y le queda su cambio.
+      const suya =
+        elegida !== null && !seVenIguales({ ...elegida, gender }, delNombre(name, gender).aspecto)
+          ? elegida
+          : undefined;
+      return api.createBrute(name, gender, masterSlug, suya);
     },
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ['me'] });
@@ -84,16 +89,13 @@ export function useCrearPeleon(
     gender,
     setGender,
     elegida,
-    /** Con el mismo que sale del nombre no se elige nada, y le queda su cambio. */
-    personalizar: (aspecto: Aspecto | null) => {
-      if (aspecto === null) {
-        setElegida(null);
-        return;
-      }
+    /** Lo tocado se guarda aunque hoy se vea como el del nombre: con otro nombre dejaria de serlo. */
+    personalizar: (aspecto: Aspecto, sinTocar: boolean) => {
       const { gender: sexo, ...cara } = aspecto;
       setGender(sexo);
-      setElegida(seVenIguales(aspecto, delNombre(name, sexo).aspecto) ? null : cara);
+      setElegida(sinTocar ? null : cara);
     },
+    volverAlDelNombre: () => setElegida(null),
     ayuda,
     create,
     proponer,
@@ -244,7 +246,18 @@ function ElegirSexo({
 }
 
 export function FormularioCrear({
-  nuevo: { name, escribir, gender, setGender, elegida, personalizar, ayuda, create, proponer },
+  nuevo: {
+    name,
+    escribir,
+    gender,
+    setGender,
+    elegida,
+    personalizar,
+    volverAlDelNombre,
+    ayuda,
+    create,
+    proponer,
+  },
 }: {
   nuevo: NuevoPeleon;
 }) {
@@ -354,7 +367,7 @@ export function FormularioCrear({
             type="button"
             className="boton-texto"
             onClick={() => {
-              personalizar(null);
+              volverAlDelNombre();
               // Desaparece al pulsarlo: el foco va al de al lado.
               formulario.current?.querySelector<HTMLElement>('.crear-aspecto .boton')?.focus();
             }}
